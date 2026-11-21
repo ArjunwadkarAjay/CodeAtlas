@@ -1,0 +1,30 @@
+{
+  "name": "code-atlas",
+  "version": "0.1.0",
+  "description": "Code Atlas — visualize codebases (via ast-index) and review AI-generated change proposals.",
+  "main": "src/main/main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/unit/",
+    "test:e2e": "node tests/e2e/app.e2e.js",
+    "index": "node scripts/build-index.js",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "@ast-index/cli": "^3.56.0"
+  },
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "dev.codeatlas.app",
+    "productName": "Code Atlas",
+    "files": ["src/**", "schema/**", "package.json"],
+    "asarUnpack": ["node_modules/@ast-index/**"],
+    "mac": { "target": "dmg", "category": "public.app-category.developer-tools" },
+    "win": { "target": "nsis" },
+    "linux": { "target": "AppImage", "category": "Development" }
+  }
+}

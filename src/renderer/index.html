@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code Atlas</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span><b>Code Atlas</b><span class="muted"> / code graph + change proposals</span></div>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search symbol or key" autocomplete="off" spellcheck="false" aria-label="Search symbols">
+      <div id="searchResults" class="search-results" hidden></div>
+    </div>
+    <select id="layout" title="Layout" aria-label="Layout">
+      <option value="auto">Auto</option>
+      <option value="layered">Layered ↓</option>
+      <option value="grid">Grid</option>
+      <option value="concentric">Concentric</option>
+      <option value="circle">Circle</option>
+    </select>
+    <select id="proposalSelect" title="Active proposal" aria-label="Active proposal">
+      <option value="">No proposal</option>
+    </select>
+    <div class="spacer"></div>
+    <button id="btnOpenRepo" title="Open a repository folder and index it with ast-index (Ctrl/Cmd+O)">Open repo…</button>
+    <button id="btnReindex" title="Re-run ast-index on the current repository (Ctrl/Cmd+R)" disabled>Re-index</button>
+    <button id="btnLoadProposal" title="Load one or more proposal JSON files (Ctrl/Cmd+P)">Load proposal…</button>
+    <button id="btnLoadIndex" title="Load a saved Code Atlas index JSON">Load index…</button>
+    <button id="btnPlan" title="Show the plan document of the active proposal">Proposal ▸</button>
+    <button id="btnSettings" class="icon" title="Settings" aria-label="Settings">⚙</button>
+    <button id="btnTheme" class="icon" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
+  </header>
+
+  <div class="subbar">
+    <span id="statsLine">No index loaded</span>
+    <span id="indexLine"></span>
+  </div>
+  <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+
+  <main class="layout">
+    <aside class="left" id="left">
+      <section>
+        <h3>Kinds</h3>
+        <div class="chips" id="kindChips"></div>
+      </section>
+      <section>
+        <h3>Relations</h3>
+        <div class="chips" id="relationChips"></div>
+      </section>
+      <section>
+        <h3>Confidence</h3>
+        <div class="chips" id="confidenceChips"></div>
+      </section>
+      <section>
+        <h3>Links per level</h3>
+        <div class="row">
+          <select id="linksMode" aria-label="Links per level">
+            <option value="strongest">Strongest only</option>
+            <option value="all">All relations</option>
+          </select>
+          <label class="check"><input type="checkbox" id="showTests"> Show tests</label>
+        </div>
+      </section>
+      <section>
+        <h3>Legend</h3>
+        <ul class="legend">
+          <li><span class="sw sw-existing"></span>existing</li>
+          <li><span class="sw sw-added"></span>proposed add</li>
+          <li><span class="sw sw-removed"></span>proposed remove</li>
+          <li><span class="sw sw-modified"></span>proposed modify</li>
+          <li><span class="sw sw-ambiguous"></span>dashed grey edge = ambiguous (several candidates)</li>
+          <li><span class="sw sw-impact"></span>impact heat (darker = closer)</li>
+        </ul>
+      </section>
+    </aside>
+
+    <section class="canvas-wrap">
+      <div id="cy" aria-label="Code graph"></div>
+      <div class="hint">Folders → files → classes → methods: double-click a box to open it; click a node to see only its relations · click a breadcrumb to jump back up</div>
+      <div id="empty" class="empty">
+        <div class="empty-card">
+          <h2>Code Atlas</h2>
+          <p>Open a repository to index it with <code>ast-index</code> and explore its code graph, or load a saved index.</p>
+          <div class="row center">
+            <button id="emptyOpen" class="primary">Open repository…</button>
+            <button id="emptyLoad">Load index…</button>
+            <button id="emptySample" hidden>Open sample project</button>
+          </div>
+          <div id="recentList" class="recent"></div>
+          <p class="muted small" id="binaryInfo"></p>
+        </div>
+      </div>
+      <div id="progress" class="progress" hidden><span class="spinner"></span><span id="progressText">Indexing…</span></div>
+      <aside id="planPanel" class="plan-panel" hidden></aside>
+      <div id="toast" class="toast" hidden></div>
+    </section>
+
+    <aside class="right" id="right">
+      <div id="inspector" class="inspector"><p class="muted">Click a node to inspect it.</p></div>
+      <section class="changes" id="changesSection">
+        <h3>Proposed changes <span class="count" id="changeCount">0</span></h3>
+        <div id="changeList" class="change-list"><p class="muted small">Load a proposal to review its changes.</p></div>
+        <button id="btnExport" class="wide" disabled>Export merged view (JSON)</button>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="settingsDialog">
+    <form method="dialog" class="settings">
+      <h2>Settings</h2>
+      <label>ast-index binary <small>(empty = bundled @ast-index/cli, then PATH)</small>
+        <input name="astIndexPath" placeholder="/usr/local/bin/ast-index"></label>
+      <label>Test command override <small>(empty = auto-detect; <code>{files}</code> and <code>{tests}</code> are replaced)</small>
+        <input name="testCommand" placeholder="npx vitest run {files}"></label>
+      <label>Editor command <small>(called as <code>editor -g file:line</code>)</small>
+        <input name="editorCommand" placeholder="code"></label>
+      <label>Default impact depth
+        <input name="impactDepth" type="number" min="1" max="8"></label>
+      <p class="muted small" id="settingsBinary"></p>
+      <div class="row end">
+        <button value="cancel">Cancel</button>
+        <button value="save" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="helpDialog">
+    <div class="help">
+      <h2>Proposal format</h2>
+      <p>A proposal is a JSON plan document plus graph changes. Minimal example:</p>
+      <pre id="helpExample"></pre>
+      <p class="muted small">Ops: <code>add_node</code>, <code>modify_node</code>, <code>remove_node</code>, <code>move_node</code>, <code>add_edge</code>, <code>remove_edge</code>. Full reference: <code>docs/PROPOSAL_FORMAT.md</code> and <code>schema/proposal.schema.json</code>.</p>
+      <form method="dialog" class="row end"><button class="primary">Close</button></form>
+    </div>
+  </dialog>
+
+  <script src="vendor/cytoscape.min.js"></script>
+  <script src="vendor/dagre.min.js"></script>
+  <script src="vendor/cytoscape-dagre.js"></script>
+  <script src="../shared/model.js"></script>
+  <script src="../shared/aggregate.js"></script>
+  <script src="../shared/proposal.js"></script>
+  <script src="../shared/impact.js"></script>
+  <script src="../shared/docstrings.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/palette.js"></script>
+  <script src="js/graphview.js"></script>
+  <script src="js/filters.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/sidebar.js"></script>
+  <script src="js/planview.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
