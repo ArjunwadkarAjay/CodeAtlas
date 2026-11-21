@@ -1,11 +1,17 @@
 /*
- * Code Atlas renderer — VS Code-style bottom dock:
+ * Code Atlas renderer — VS Code-style panel areas with movable tabs.
+ *
+ *   bottom  the dock under the graph (Files, Patterns, AI, terminals)
+ *   right   the right panel (Inspector by default)
+ *
+ * Any tab can be dragged to reorder it or to move it to the other area; the
+ * placement, order, active tab, sizes and visibility are saved (layout.ts).
  *   Files     lazy file explorer of the opened codebase + read-only viewer
- *             with syntax highlighting, jumping to a symbol's line range
- *   Terminal  integrated shells (xterm.js; node-pty or script(1) backend)
+ *   Terminal  integrated shells (xterm.js; node-pty / python pty / script / pipes)
  */
 import { $, h, toast } from './util.js';
 import { state, actions } from './context.js';
+import * as layout from './layout.js';
 import type { DirEntry, TerminalInfo } from '../../shared/ipc.js';
 import type { ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 
@@ -13,9 +19,13 @@ interface TermTab { kind: 'terminal'; info: TerminalInfo; term: XTerm; fit: { fi
 
 const terms = new Map<number, TermTab>();
 /** 'files' | 'patterns' | 'ai' or a terminal id */
-type Tab = 'files' | 'patterns' | 'ai' | number;
-const PANES: Record<string, string> = { files: '#filesPane', patterns: '#patternsPane', ai: '#aiPane' };
+type Tab = 'files' | 'patterns' | 'ai' | 'inspector' | number;
+type Area = 'bottom' | 'right';
+const PANES: Record<string, string> = { files: '#filesPane', patterns: '#patternsPane', ai: '#aiPane', inspector: '#inspectorPane' };
+const TAB_EL: Record<string, string> = { files: '#filesTab', patterns: '#patternsTab', ai: '#aiTab', inspector: '#inspectorTab' };
+/** active tab of the bottom area (`active`) and of the right area */
 let active: Tab = 'files';
+let rightActive: Tab = 'inspector';
 let height = 300;
 let termCount = 0;
 let currentFile: { path: string; from?: number; to?: number } | null = null;
@@ -43,6 +53,106 @@ const langOf = (p: string) => {
 
 // ------------------------------------------------------------ layout
 
+const AREA = {
+  bottom: { tabs: () => $('#dockTabs'), body: () => $('#dockBody'), anchor: () => $('#newTerm') },
+  right: { tabs: () => $('#rightTabs'), body: () => $('#rightBody'), anchor: () => $('#rightTabs .spacer') },
+};
+const tabEl = (tab: Tab): HTMLElement | null => (typeof tab === 'number' ? (terms.get(tab) || { tab: null }).tab : document.querySelector<HTMLElement>(TAB_EL[tab]));
+const paneEl = (tab: Tab): HTMLElement | null => (typeof tab === 'number' ? (terms.get(tab) || { pane: null }).pane : document.querySelector<HTMLElement>(PANES[tab]));
+const keyOf = (tab: Tab) => String(tab);
+const tabOf = (key: string): Tab => (/^\d+$/.test(key) ? Number(key) : key as Tab);
+export function areaOf(tab: Tab): Area {
+  const el = tabEl(tab);
+  return el && el.closest('#rightTabs') ? 'right' : 'bottom';
+}
+const rightVisible = () => !document.body.classList.contains('no-right');
+/** Hook set by the workbench to show / hide the right panel. */
+export const hooks: { showRight(show: boolean): void } = { showRight: () => undefined };
+
+function tabsIn(area: Area): Tab[] {
+  return [...AREA[area].tabs().querySelectorAll<HTMLElement>('.dtab')].map((e) => tabOf(e.dataset.tab || ''));
+}
+
+/** Move a tab (and its pane) to an area, before another tab or at the end. */
+export function moveTab(tab: Tab, area: Area, before?: HTMLElement | null): void {
+  const t = tabEl(tab), p = paneEl(tab);
+  if (!t || !p) return;
+  const from = areaOf(tab);
+  const a = AREA[area];
+  a.tabs().insertBefore(t, before && before.parentElement === a.tabs() ? before : a.anchor());
+  a.body().appendChild(p);
+  if (from !== area) {
+    const rest = tabsIn(from);
+    if (from === 'bottom' && active === tab) { if (rest.length) select(rest[0]); else toggle(false); }
+    if (from === 'right' && rightActive === tab) { if (rest.length) select(rest[0]); else hooks.showRight(false); }
+  }
+  select(tab);
+  persistTabs();
+}
+
+function persistTabs(): void {
+  const named = (area: Area) => tabsIn(area).filter((t) => typeof t !== 'number').map(keyOf);
+  layout.save({ areas: { bottom: named('bottom'), right: named('right') }, active: { bottom: keyOf(active), right: keyOf(rightActive) } });
+}
+
+/** Drag & drop: reorder tabs in a strip or move them to the other area. */
+function setupDrag(): void {
+  let dragging: Tab | null = null;
+  const clear = () => document.querySelectorAll('.drop-before, .drop-target').forEach((e) => e.classList.remove('drop-before', 'drop-target'));
+  document.addEventListener('dragstart', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>('.area-tabs .dtab');
+    if (!t) return;
+    dragging = tabOf(t.dataset.tab || '');
+    e.dataTransfer!.effectAllowed = 'move';
+    e.dataTransfer!.setData('text/x-codeatlas-tab', t.dataset.tab || '');
+  });
+  for (const area of ['bottom', 'right'] as Area[]) {
+    const strip = AREA[area].tabs();
+    strip.addEventListener('dragover', (e) => {
+      if (dragging == null) return;
+      e.preventDefault();
+      clear();
+      strip.classList.add('drop-target');
+      const over = (e.target as HTMLElement).closest<HTMLElement>('.dtab');
+      if (over && tabOf(over.dataset.tab || '') !== dragging) over.classList.add('drop-before');
+    });
+    strip.addEventListener('dragleave', (e) => { if (!strip.contains(e.relatedTarget as Node)) clear(); });
+    strip.addEventListener('drop', (e) => {
+      if (dragging == null) return;
+      e.preventDefault();
+      const over = (e.target as HTMLElement).closest<HTMLElement>('.dtab');
+      const t = dragging;
+      dragging = null;
+      clear();
+      if (area === 'bottom') toggle(true); else hooks.showRight(true);
+      moveTab(t, area, over && tabOf(over.dataset.tab || '') !== t ? over : null);
+    });
+  }
+  document.addEventListener('dragend', () => { dragging = null; clear(); });
+}
+
+/** Re-apply saved tab placement (called once the settings are loaded). */
+export function restore(): void {
+  const l = layout.get();
+  if (typeof l.dockH === 'number') height = l.dockH;
+  for (const area of ['bottom', 'right'] as Area[]) {
+    for (const k of (l.areas && l.areas[area]) || []) {
+      const t = tabOf(k);
+      if (typeof t !== 'number' && tabEl(t) && paneEl(t)) {
+        const a = AREA[area];
+        a.tabs().insertBefore(tabEl(t)!, a.anchor());
+        a.body().appendChild(paneEl(t)!);
+      }
+    }
+  }
+  const act = l.active || {};
+  if (act.right && tabEl(tabOf(act.right)) && areaOf(tabOf(act.right)) === 'right') selectIn('right', tabOf(act.right));
+  else { const r = tabsIn('right'); if (r.length) selectIn('right', r[0]); }
+  if (act.bottom && tabEl(tabOf(act.bottom)) && areaOf(tabOf(act.bottom)) === 'bottom') selectIn('bottom', tabOf(act.bottom));
+  else { const b = tabsIn('bottom'); if (b.length) selectIn('bottom', b[0]); }
+  if (l.dockOpen) toggle(true); else applyHeight();
+}
+
 function applyHeight(): void {
   const open = isOpen();
   dock().style.height = `${height}px`;
@@ -57,35 +167,47 @@ function applyHeight(): void {
 export function toggle(force?: boolean): void {
   const show = force == null ? !isOpen() : force;
   dock().hidden = !show;
-  syncButtons();
   applyHeight();
   if (show && active === 'files') void ensureExplorer();
-  if (!show) syncButtons();
+  syncButtons();
+  layout.save({ dockOpen: show });
 }
 
-function syncButtons(): void {
-  const open = isOpen();
-  $('#btnFiles').classList.toggle('on', open && active === 'files');
-  $('#btnTerminal').classList.toggle('on', open && typeof active === 'number');
-  $('#btnPatterns').classList.toggle('on', open && active === 'patterns');
-  $('#btnAI').classList.toggle('on', open && active === 'ai');
+/** Is this tab currently on screen (its area visible and it is the active tab there)? */
+function showing(tab: Tab): boolean {
+  return areaOf(tab) === 'bottom' ? isOpen() && active === tab : rightVisible() && rightActive === tab;
 }
 
-/** Show a dock tab ('files', 'patterns', 'ai' or a terminal id). */
+export function syncButtons(): void {
+  $('#btnFiles').classList.toggle('on', showing('files'));
+  $('#btnPatterns').classList.toggle('on', showing('patterns'));
+  $('#btnAI').classList.toggle('on', showing('ai'));
+  $('#btnTerminal').classList.toggle('on', [...terms.keys()].some((id) => showing(id)));
+  const tb = document.getElementById('toggleBottom');
+  if (tb) tb.classList.toggle('on', isOpen());
+}
+
+/** Make `tab` the active one of its area without changing visibility. */
+function selectIn(area: Area, tab: Tab): void {
+  if (area === 'bottom') active = tab; else rightActive = tab;
+  for (const el of AREA[area].tabs().querySelectorAll<HTMLElement>('.dtab')) el.classList.toggle('active', el.dataset.tab === String(tab));
+  for (const el of [...AREA[area].body().children] as HTMLElement[]) el.hidden = el !== paneEl(tab);
+}
+
+/** Show a tab ('files', 'patterns', 'ai', 'inspector' or a terminal id) in whichever area holds it. */
 export function select(tab: Tab): void {
-  active = tab;
-  for (const el of document.querySelectorAll<HTMLElement>('#dockTabs .dtab')) el.classList.toggle('active', el.dataset.tab === String(tab));
-  for (const [name, sel] of Object.entries(PANES)) { const el = document.querySelector<HTMLElement>(sel); if (el) el.hidden = tab !== name; }
-  for (const t of terms.values()) t.pane.hidden = t.info.id !== tab;
+  const area = areaOf(tab);
+  selectIn(area, tab);
+  if (area === 'bottom') { if (!isOpen()) toggle(true); } else if (!rightVisible()) hooks.showRight(true);
   syncButtons();
   if (typeof tab === 'number') { fitTerm(tab); const t = terms.get(tab); if (t) t.term.focus(); }
   else if (tab === 'files') void ensureExplorer();
+  persistTabs();
 }
 
-/** Open the dock on a tab, or close it when that tab is already showing. */
-export function toggleTab(tab: 'files' | 'patterns' | 'ai'): void {
-  if (isOpen() && active === tab) { toggle(false); return; }
-  toggle(true);
+/** Show a tab, or hide its area when that tab is already showing. */
+export function toggleTab(tab: 'files' | 'patterns' | 'ai' | 'inspector'): void {
+  if (showing(tab)) { if (areaOf(tab) === 'bottom') toggle(false); else hooks.showRight(false); return; }
   select(tab);
 }
 
@@ -98,6 +220,7 @@ function setupResize(): void {
     const move = (ev: MouseEvent) => {
       height = Math.max(120, Math.min(wrap.clientHeight - 80, startH + (startY - ev.clientY)));
       applyHeight();
+      layout.save({ dockH: height });
     };
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
     window.addEventListener('mousemove', move);
@@ -152,7 +275,6 @@ async function dirList(rel: string): Promise<HTMLElement> {
 /** Open a file in the viewer, optionally highlighting lines from–to. */
 export async function openFile(rel: string, from?: number, to?: number): Promise<void> {
   if (!state.root) { toast('Open a repository first', 'error'); return; }
-  if (!isOpen()) toggle(true);
   select('files');
   currentFile = { path: rel, from, to };
   for (const el of document.querySelectorAll('#explorer .row-item.active')) el.classList.remove('active');
@@ -242,9 +364,13 @@ export function openTerminal(rel?: string): Promise<TerminalInfo | null> {
  * command such as `openwiki --update`). `onExit` runs when it ends.
  */
 export async function runInTerminal(start: (size: { cols: number; rows: number }) => Promise<TerminalInfo>, onExit?: (code: number | null) => void): Promise<TerminalInfo | null> {
-  if (!isOpen()) toggle(true);
+  // New terminals open in the area that already holds terminals (bottom by default).
+  const last = [...terms.values()].pop();
+  const area: Area = last ? areaOf(last.info.id) : 'bottom';
+  if (area === 'bottom' && !isOpen()) toggle(true);
+  if (area === 'right' && !rightVisible()) hooks.showRight(true);
   const pane = h('div.term-pane');
-  $('#dockBody').appendChild(pane);
+  AREA[area].body().appendChild(pane);
   const term = new window.Terminal({
     fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--mono') || 'monospace',
     fontSize: 12, cursorBlink: true, scrollback: 5000, theme: termTheme(), allowProposedApi: false,
@@ -268,8 +394,9 @@ export async function runInTerminal(start: (size: { cols: number; rows: number }
     h('span', '▸ ' + label),
     h('button.x', { title: 'Kill terminal', onclick: (e: Event) => { e.stopPropagation(); closeTerminal(info.id); } }, '×'));
   tab.dataset.tab = String(info.id);
+  tab.draggable = true;
   tab.onclick = () => select(info.id);
-  $('#dockTabs').insertBefore(tab, $('#newTerm'));
+  AREA[area].tabs().insertBefore(tab, AREA[area].anchor());
   const entry: TermTab = { kind: 'terminal', info, term, fit, pane, tab, exited: false, onExit };
   terms.set(info.id, entry);
   term.onData((d) => {
@@ -292,7 +419,10 @@ function closeTerminal(id: number): void {
   t.pane.remove();
   t.tab.remove();
   terms.delete(id);
-  if (active === id) select(terms.size ? [...terms.keys()].pop()! : 'files');
+  const rest = tabsIn('bottom');
+  if (active === id) { if (rest.length) select(rest[rest.length - 1]); else toggle(false); }
+  if (rightActive === id) { const r = tabsIn('right'); if (r.length) select(r[0]); else hooks.showRight(false); }
+  syncButtons();
 }
 
 // ------------------------------------------------------------ init
@@ -302,6 +432,8 @@ export function init(): void {
   $('#filesTab').onclick = () => select('files');
   $('#patternsTab').onclick = () => select('patterns');
   $('#aiTab').onclick = () => select('ai');
+  $('#inspectorTab').onclick = () => select('inspector');
+  setupDrag();
   $('#newTerm').onclick = () => { void openTerminal(); };
   $('#dockClose').onclick = () => toggle(false);
   $('#dockMax').onclick = () => {
@@ -314,8 +446,10 @@ export function init(): void {
   $('#btnPatterns').onclick = () => toggleTab('patterns');
   $('#btnAI').onclick = () => toggleTab('ai');
   $('#btnTerminal').onclick = () => {
-    if (isOpen() && typeof active === 'number') { toggle(false); return; }
-    if (terms.size) { toggle(true); select([...terms.keys()].pop()!); } else void openTerminal();
+    const ids = [...terms.keys()];
+    const shown = ids.find((id) => showing(id));
+    if (shown != null) { if (areaOf(shown) === 'bottom') toggle(false); else hooks.showRight(false); return; }
+    if (ids.length) select(ids[ids.length - 1]); else void openTerminal();
   };
   window.atlas.onTermData((e) => { const t = terms.get(e.id); if (t) t.term.write(e.data); });
   window.atlas.onTermExit((e) => {
@@ -325,11 +459,6 @@ export function init(): void {
     t.term.write(`\r\n\x1b[2m[process exited${e.code != null ? ` with code ${e.code}` : ''}]\x1b[0m\r\n`);
     t.tab.classList.add('exited');
     if (t.onExit) t.onExit(e.code);
-  });
-  document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'F' || e.key === 'f')) { e.preventDefault(); toggleTab('patterns'); }
-    if ((e.ctrlKey || e.metaKey) && e.key === '`') { e.preventDefault(); $('#btnTerminal').click(); }
-    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'E' || e.key === 'e')) { e.preventDefault(); $('#btnFiles').click(); }
   });
   window.addEventListener('resize', () => applyHeight());
 }

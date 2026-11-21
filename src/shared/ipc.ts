@@ -6,6 +6,24 @@ import type { CodeAtlasIndex } from './types.js';
 
 export type WorkspaceModeSetting = 'auto' | 'single' | 'multi';
 
+/** Persisted workbench layout (renderer). */
+export interface LayoutState {
+  /** open side-bar view, or null when the side bar is hidden */
+  side?: string | null;
+  sideW?: number;
+  rightW?: number;
+  rightOpen?: boolean;
+  dockH?: number;
+  dockOpen?: boolean;
+  /** activity-bar item order (ids) */
+  order?: string[];
+  /** tab ids per panel area, in order (terminals are not persisted) */
+  areas?: { bottom?: string[]; right?: string[] };
+  active?: { bottom?: string; right?: string };
+  /** collapsed side-bar sections */
+  collapsed?: string[];
+}
+
 export interface AppSettings {
   /** extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules) */
   rulesDir: string;
@@ -31,6 +49,9 @@ export interface AppSettings {
   /** shell for the integrated terminal; empty = $SHELL / PowerShell */
   terminalShell: string;
   recentRepos: string[];
+  layout: LayoutState;
+  /** keybinding overrides: command id → combo ('' = unbound) */
+  keybindings: Record<string, string>;
 }
 
 /** An OpenWiki workspace (`openwiki link`) and whether its merged code graph is built. */

@@ -3,7 +3,8 @@ import { Menu, app, shell, type MenuItemConstructorOptions } from 'electron';
 export type MenuAction =
   | 'openRepo' | 'openRecent' | 'reindex' | 'sync' | 'loadIndex' | 'loadProposal' | 'exportMerged' | 'settings'
   | 'toggleTheme' | 'togglePlan' | 'toggleTerminal' | 'toggleFiles' | 'up' | 'fit' | 'help' | 'openWorkspace' | 'linkWorkspace'
-  | 'wikiInit' | 'wikiUpdate' | 'wikiVisualize' | 'wikiIntegrations' | 'wikiChat' | 'togglePatterns';
+  | 'wikiInit' | 'wikiUpdate' | 'wikiVisualize' | 'wikiIntegrations' | 'wikiChat' | 'togglePatterns'
+  | 'palette' | 'shortcuts' | 'toggleSide' | 'toggleBottom' | 'toggleRight' | 'resetLayout' | 'toggleAI';
 
 export function buildMenu(send: (action: MenuAction, arg?: string) => void, recent: string[], workspaces: string[]): void {
   const isMac = process.platform === 'darwin';
@@ -13,13 +14,13 @@ export function buildMenu(send: (action: MenuAction, arg?: string) => void, rece
     {
       label: 'File',
       submenu: [
-        { label: 'Open Repository or Folder…', accelerator: 'CmdOrCtrl+O', click: action('openRepo') },
+        { label: 'Open Repository or Folder…', accelerator: 'CmdOrCtrl+O', registerAccelerator: false, click: action('openRepo') },
         {
           label: 'Open Recent',
           submenu: recent.length ? recent.map((r) => ({ label: r, click: action('openRecent', r) })) : [{ label: 'No recent repositories', enabled: false }],
         },
-        { label: 'Re-index', accelerator: 'CmdOrCtrl+R', click: action('reindex') },
-        { label: 'Sync Index', accelerator: 'CmdOrCtrl+Shift+S', click: action('sync') },
+        { label: 'Re-index', accelerator: 'CmdOrCtrl+R', registerAccelerator: false, click: action('reindex') },
+        { label: 'Sync Index', accelerator: 'CmdOrCtrl+Shift+S', registerAccelerator: false, click: action('sync') },
         { type: 'separator' },
         {
           label: 'Open Workspace',
@@ -27,11 +28,11 @@ export function buildMenu(send: (action: MenuAction, arg?: string) => void, rece
         },
         { label: 'Link Repositories… (openwiki link)', click: action('linkWorkspace') },
         { type: 'separator' },
-        { label: 'Load Index…', accelerator: 'CmdOrCtrl+Shift+I', click: action('loadIndex') },
-        { label: 'Load Proposal…', accelerator: 'CmdOrCtrl+P', click: action('loadProposal') },
-        { label: 'Export Merged View (JSON)…', accelerator: 'CmdOrCtrl+E', click: action('exportMerged') },
+        { label: 'Load Index…', registerAccelerator: false, click: action('loadIndex') },
+        { label: 'Load Proposal…', accelerator: 'CmdOrCtrl+Alt+O', registerAccelerator: false, click: action('loadProposal') },
+        { label: 'Export Merged View (JSON)…', accelerator: 'CmdOrCtrl+E', registerAccelerator: false, click: action('exportMerged') },
         { type: 'separator' },
-        { label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: action('settings') },
+        { label: 'Settings…', accelerator: 'CmdOrCtrl+,', registerAccelerator: false, click: action('settings') },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
       ],
@@ -54,13 +55,22 @@ export function buildMenu(send: (action: MenuAction, arg?: string) => void, rece
     {
       label: 'View',
       submenu: [
-        { label: 'Toggle Theme', accelerator: 'CmdOrCtrl+Shift+L', click: action('toggleTheme') },
-        { label: 'Plan Document', accelerator: 'CmdOrCtrl+Shift+P', click: action('togglePlan') },
+        { label: 'Toggle Theme', accelerator: 'CmdOrCtrl+Shift+L', registerAccelerator: false, click: action('toggleTheme') },
+        { label: 'Command Palette…', accelerator: 'CmdOrCtrl+Shift+P', registerAccelerator: false, click: action('palette') },
+        { label: 'Keyboard Shortcuts…', accelerator: 'CmdOrCtrl+Alt+K', registerAccelerator: false, click: action('shortcuts') },
+        { type: 'separator' },
+        { label: 'Plan Document', accelerator: 'CmdOrCtrl+Alt+P', registerAccelerator: false, click: action('togglePlan') },
         { label: 'Terminal', accelerator: 'CmdOrCtrl+`', registerAccelerator: false, click: action('toggleTerminal') },
         { label: 'Files', accelerator: 'CmdOrCtrl+Shift+E', registerAccelerator: false, click: action('toggleFiles') },
+        { label: 'Toggle Side Bar', accelerator: 'CmdOrCtrl+B', registerAccelerator: false, click: action('toggleSide') },
+        { label: 'Toggle Bottom Panel', accelerator: 'CmdOrCtrl+J', registerAccelerator: false, click: action('toggleBottom') },
+        { label: 'Toggle Right Panel', accelerator: 'CmdOrCtrl+Alt+B', registerAccelerator: false, click: action('toggleRight') },
+        { label: 'Reset Layout', click: action('resetLayout') },
+        { type: 'separator' },
+        { label: 'AI Agent', accelerator: 'CmdOrCtrl+Shift+A', registerAccelerator: false, click: action('toggleAI') },
         { label: 'Patterns (ast-grep)', accelerator: 'CmdOrCtrl+Shift+F', registerAccelerator: false, click: action('togglePatterns') },
         { label: 'Go Up a Level', accelerator: 'Backspace', registerAccelerator: false, click: action('up') },
-        { label: 'Fit Graph', accelerator: 'CmdOrCtrl+0', click: action('fit') },
+        { label: 'Fit Graph', accelerator: 'CmdOrCtrl+0', registerAccelerator: false, click: action('fit') },
         { type: 'separator' },
         { role: 'reload', accelerator: 'CmdOrCtrl+Shift+R' },
         { role: 'toggleDevTools' },

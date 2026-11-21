@@ -4,6 +4,9 @@ import { kindColor } from './palette.js';
 import type { Model } from '../../shared/model.js';
 import type { IndexNode } from '../../shared/types.js';
 
+/** Focus the search box (command: Go to symbol). */
+export function focus(): void { const i = document.getElementById('search') as HTMLInputElement | null; if (i) { i.focus(); i.select(); } }
+
 export function init(getModel: () => Model | null, onPick: (id: string) => void): void {
   const input = $<HTMLInputElement>('#search');
   const box = $('#searchResults');
@@ -48,11 +51,5 @@ export function init(getModel: () => Model | null, onPick: (id: string) => void)
     else if (e.key === 'ArrowUp') { active = Math.max(0, active - 1); draw(); e.preventDefault(); }
     else if (e.key === 'Enter') { pick(active); e.preventDefault(); }
     else if (e.key === 'Escape') { close(); input.blur(); }
-  });
-  document.addEventListener('keydown', (e) => {
-    const a = document.activeElement;
-    if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && a !== input && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) {
-      input.focus(); input.select(); e.preventDefault();
-    }
   });
 }

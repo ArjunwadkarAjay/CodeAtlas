@@ -18,10 +18,12 @@ const CONF_DESC: Record<string, string> = {
 
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
+let showAbsent = false;
+
 function chipGroup(box: HTMLElement, groups: Record<string, string>, members: Record<string, string[]>,
   counts: Record<string, number>, hidden: Set<string>, color: (k: string) => string, desc: (k: string) => string, onChange: () => void) {
   for (const g of Object.keys(groups)) {
-    const list = members[g] || [];
+    const list = (members[g] || []).filter((k) => showAbsent || counts[k]);
     if (!list.length) continue;
     box.appendChild(h('div.chip-group-label', groups[g]));
     for (const k of list) {
@@ -41,6 +43,7 @@ function chipGroup(box: HTMLElement, groups: Record<string, string>, members: Re
 export function render(st: AppStateRenderer, onChange: () => void): void {
   const stats = st.model ? st.model.stats() : { kinds: {}, relations: {}, confidences: {} } as ReturnType<NonNullable<AppStateRenderer['model']>['stats']>;
   const f = st.filters;
+  showAbsent = f.showAbsent;
 
   const kc = $('#kindChips');
   kc.textContent = '';
@@ -50,6 +53,7 @@ export function render(st: AppStateRenderer, onChange: () => void): void {
     (byLevel[lvl] = byLevel[lvl] || []).push(k);
   }
   chipGroup(kc, LEVEL_LABELS, byLevel, stats.kinds, f.hiddenKinds, kindColor, (k) => (has(KIND_INFO, k) ? KIND_INFO[k].desc : k), onChange);
+  kc.appendChild(h('button.link.small.show-absent', { onclick: () => { f.showAbsent = !f.showAbsent; onChange(); } }, f.showAbsent ? 'Hide kinds and relations not in this index' : 'Show all kinds and relations'));
 
   const rc = $('#relationChips');
   rc.textContent = '';

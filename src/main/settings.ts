@@ -20,6 +20,8 @@ export const DEFAULTS: AppSettings = {
   aiBaseUrl: '',
   terminalShell: '',
   recentRepos: [],
+  layout: {},
+  keybindings: {},
 };
 
 export class Settings {

@@ -6,6 +6,9 @@ import * as search from './search.js';
 import * as sidebar from './sidebar.js';
 import * as wiki from './wiki.js';
 import * as ai from './ai.js';
+import * as workbench from './workbench.js';
+import * as commands from './commands.js';
+import * as layoutStore from './layout.js';
 import * as plan from './planview.js';
 import * as dock from './dock.js';
 import * as patterns from './patterns.js';
@@ -80,6 +83,8 @@ function renderIndexLine(): void {
   const el = $('#indexLine');
   el.textContent = '';
   const m = state.base && state.base.meta;
+  const info = document.getElementById('projectInfo');
+  if (info) info.textContent = m ? `${state.workspace ? 'Workspace ' + state.workspace : m.name || ''}${state.root && !state.root.startsWith('workspace:') ? ' — ' + state.root : ''}` : 'No repository open.';
   if (!m) return;
   const c = m.counts;
   const g = m.graph;
@@ -465,16 +470,87 @@ function showHelp(): void {
 }
 
 function renderEmptyState(recent: string[], workspaces: { name: string; repos: string[] }[]): void {
-  const box = $('#recentList');
-  box.textContent = '';
-  if (workspaces.length) {
-    box.appendChild(h('h3', 'Workspaces'));
-    for (const w of workspaces) box.appendChild(h('a', { title: w.repos.join('\n'), onclick: () => { void openWorkspace(w.name); } }, `${w.name} · ${plural(w.repos.length, 'repo')}`));
+  for (const box of [$('#recentList'), $('#sideRecent')]) {
+    box.textContent = '';
+    if (workspaces.length) {
+      box.appendChild(h('h3', 'Workspaces'));
+      for (const w of workspaces) box.appendChild(h('a', { title: w.repos.join('\n'), onclick: () => { void openWorkspace(w.name); } }, `${w.name} · ${plural(w.repos.length, 'repo')}`));
+    }
+    if (recent.length) {
+      box.appendChild(h('h3', 'Recent'));
+      for (const r of recent) box.appendChild(h('a', { title: r, onclick: () => { state.base = null; void openRepo(r); } }, r.split(/[\\/]/).slice(-2).join('/')));
+    }
+    if (!recent.length && !workspaces.length) box.appendChild(h('p.muted.small', 'Nothing yet — open a repository.'));
   }
-  if (recent.length) {
-    box.appendChild(h('h3', 'Recent'));
-    for (const r of recent) box.appendChild(h('a', { title: r, onclick: () => { void openRepo(r); } }, r));
-  }
+}
+
+// ------------------------------------------------------------ commands & keybindings
+
+function goUp(): void { if (state.container && state.model) openContainer(state.model.get(state.container)!.parent || ''); }
+
+async function setSetting(patch: Partial<AppSettings>, note: string): Promise<void> {
+  state.settings = await window.atlas.setSettings(patch);
+  toast(note);
+}
+
+function registerCommands(): void {
+  const has = () => !!state.model;
+  const repo = () => !!state.repo;
+  const C = (id: string, category: string, title: string, run: () => unknown, keys?: string, extra?: Partial<commands.Command>): commands.Command => ({ id, category, title, run, keys, ...extra });
+  const layouts: [string, string][] = [['auto', 'Auto'], ['layered', 'Layered'], ['grid', 'Grid'], ['concentric', 'Concentric'], ['circle', 'Circle']];
+  commands.register([
+    C('palette', 'View', 'Show All Commands', () => commands.openPalette(), 'Mod+Shift+P', { keywords: 'command palette' }),
+    C('shortcuts', 'Preferences', 'Keyboard Shortcuts', () => commands.openShortcuts(async (k) => { state.settings = await window.atlas.setSettings({ keybindings: k }); }), 'Mod+Alt+K', { keywords: 'keybindings keys' }),
+    C('settings', 'Preferences', 'Open Settings', openSettings, 'Mod+,'),
+    C('toggleTheme', 'Preferences', 'Toggle Light / Dark Theme', toggleTheme, 'Mod+Shift+L'),
+    C('search', 'Go', 'Go to Symbol, File or Route…', () => search.focus(), 'Mod+P, Mod+K, /', { keywords: 'search find quick open' }),
+    C('up', 'Go', 'Up One Level', goUp, 'Backspace', { when: has }),
+    C('home', 'Go', 'Top Level (Home)', () => openContainer(''), 'Alt+Home', { when: has }),
+    C('fit', 'Graph', 'Fit Graph to Window', () => graph.fit(), 'Mod+0', { when: has }),
+    ...layouts.map(([v, t]) => C(`layout.${v}`, 'Graph', `Layout: ${t}`, () => { state.layout = v; ($('#layout') as HTMLSelectElement).value = v; renderLevel(false); }, undefined, { when: has })),
+    C('graph.tests', 'Graph', 'Toggle Show Tests', () => { const cb = $('#showTests') as HTMLInputElement; cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); }, 'Mod+Alt+T', { when: has }),
+    C('graph.links', 'Graph', 'Toggle Strongest / All Links', () => { const sel = $('#linksMode') as HTMLSelectElement; sel.value = sel.value === 'all' ? 'strongest' : 'all'; sel.dispatchEvent(new Event('change')); }, 'Mod+Alt+L', { when: has }),
+    C('impact', 'Graph', 'Impact Analysis of Selected Node', () => state.selected && sidebar.runImpact([state.selected], state.model!.get(state.selected)!.name), 'Mod+Alt+I', { when: () => !!state.selected }),
+    C('openRepo', 'Project', 'Open Repository or Folder…', chooseAndOpenRepo, 'Mod+O'),
+    C('reindex', 'Project', 'Re-index', () => state.repo && openRepo(state.repo, { incremental: true }), 'Mod+R', { when: repo }),
+    C('sync', 'Project', 'Sync Index (rebuild if changed)', () => state.repo && openRepo(state.repo, { sync: true }), 'Mod+Shift+S', { when: repo }),
+    C('loadIndex', 'Project', 'Load Index File…', loadIndexFile),
+    C('loadProposal', 'Proposals', 'Load Proposal…', loadProposals, 'Mod+Alt+O'),
+    C('unloadProposal', 'Proposals', 'Unload Active Proposal', () => state.activeId && unloadProposal(state.activeId), undefined, { when: () => !!state.activeId && state.activeId !== '__all__' }),
+    C('togglePlan', 'Proposals', 'Toggle Plan Document', () => plan.toggle(), 'Mod+Alt+P'),
+    C('exportMerged', 'Proposals', 'Export Merged View (JSON)…', exportMerged, 'Mod+E', { when: has }),
+    C('view.project', 'View', 'Show Project', () => workbench.toggleView('project'), 'Mod+Alt+1'),
+    C('view.graph', 'View', 'Show Graph Filters', () => workbench.toggleView('graph'), 'Mod+Alt+2'),
+    C('view.findings', 'View', 'Show Findings', () => workbench.toggleView('findings'), 'Mod+Alt+3'),
+    C('view.proposals', 'View', 'Show Proposals', () => workbench.toggleView('proposals'), 'Mod+Alt+4'),
+    C('view.wiki', 'View', 'Show OpenWiki', () => workbench.toggleView('wiki'), 'Mod+Alt+5'),
+    C('toggleSide', 'View', 'Toggle Side Bar', () => workbench.toggleSide(), 'Mod+B'),
+    C('toggleBottom', 'View', 'Toggle Bottom Panel', () => dock.toggle(), 'Mod+J'),
+    C('toggleRight', 'View', 'Toggle Right Panel', () => workbench.showRight(!workbench.rightOpen()), 'Mod+Alt+B'),
+    C('resetLayout', 'View', 'Reset Layout', async () => { state.settings = await window.atlas.setSettings({ layout: {} }); location.reload(); }),
+    C('toggleFiles', 'View', 'Toggle Files (explorer & viewer)', () => dock.toggleTab('files'), 'Mod+Shift+E'),
+    C('toggleInspector', 'View', 'Toggle Inspector', () => dock.toggleTab('inspector'), 'Mod+I'),
+    C('togglePatterns', 'View', 'Toggle Patterns (ast-grep)', () => dock.toggleTab('patterns'), 'Mod+Shift+F'),
+    C('toggleAI', 'View', 'Toggle AI Agent', () => dock.toggleTab('ai'), 'Mod+Shift+A'),
+    C('toggleTerminal', 'Terminal', 'Toggle Terminal', () => $('#btnTerminal').click(), 'Mod+`'),
+    C('newTerminal', 'Terminal', 'New Terminal', () => dock.openTerminal(), 'Mod+Shift+`'),
+    C('wikiInit', 'Wiki', 'Generate Wiki (openwiki --init)', () => wiki.run('init')),
+    C('wikiUpdate', 'Wiki', 'Update Wiki (openwiki --update)', () => wiki.run('update'), 'Mod+Alt+U'),
+    C('wikiChat', 'Wiki', 'Ask the Wiki (openwiki chat)', () => wiki.run('chat')),
+    C('wikiVisualize', 'Wiki', 'Visualize Wiki', () => wiki.run('visualize')),
+    C('linkWorkspace', 'Wiki', 'Link Repositories… (openwiki link)', linkWorkspace),
+    C('wikiIntegrations', 'Wiki', 'Install Agent Integration…', () => workbench.showView('wiki')),
+    C('ai.plan', 'AI', 'Agent: Plan Mode', () => { dock.select('ai'); ($('#aiModePlan') as HTMLElement).click(); }),
+    C('ai.auto', 'AI', 'Agent: Auto Mode', () => { dock.select('ai'); ($('#aiModeAuto') as HTMLElement).click(); }),
+    C('ai.stop', 'AI', 'Agent: Stop', () => window.atlas.aiStop()),
+    C('help', 'Help', 'Proposal Format', showHelp),
+    // Settings straight from the palette
+    C('set.hidden', 'Settings', 'Toggle Show Hidden Files (dotfiles)', () => setSetting({ showHidden: !state.settings.showHidden }, `Hidden files ${!state.settings.showHidden ? 'shown' : 'hidden'} — re-index to apply`), undefined, { keywords: 'dotfiles gitignore' }),
+    C('set.autosync', 'Settings', 'Toggle Auto Sync on File Changes', () => setSetting({ autoSync: !state.settings.autoSync }, `Auto sync ${!state.settings.autoSync ? 'on' : 'off'} — re-open the repository to apply`)),
+    ...(['on', 'public', 'off'] as const).map((m) => C(`set.docs.${m}`, 'Settings', `Docs Rules: ${m === 'on' ? 'every symbol' : m === 'public' ? 'public API only' : 'off'}`, () => setSetting({ docsRules: m }, `Docs rules: ${m} — re-index to apply`))),
+    ...(['auto', 'multi', 'single'] as const).map((m) => C(`set.ws.${m}`, 'Settings', `Folders of Projects: ${m === 'auto' ? 'auto-detect' : m === 'multi' ? 'always separate' : 'one project'}`, () => setSetting({ workspaceMode: m }, `Workspace mode: ${m} — re-index to apply`))),
+    C('set.ai', 'Settings', 'AI Provider, Model and Token…', openSettings, undefined, { keywords: 'openai anthropic key api token pi openwiki' }),
+  ]);
 }
 
 // ------------------------------------------------------------ boot
@@ -494,7 +570,7 @@ async function boot(): Promise<void> {
   dock.init();
   void patterns.init();
   ai.init({ reopenWorkspace: (name) => openWorkspace(name) });
-  wiki.init({ openWorkspace, onWorkspacesChanged: (list) => { if (!state.base) renderEmptyState(state.settings.recentRepos || [], list); } });
+  wiki.init({ openWorkspace, onWorkspacesChanged: (list) => renderEmptyState(state.settings.recentRepos || [], list) });
 
   const on = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
   on('#btnOpenRepo', chooseAndOpenRepo);
@@ -516,43 +592,22 @@ async function boot(): Promise<void> {
   document.addEventListener('keydown', (e) => {
     const a = document.activeElement;
     if ((a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || document.querySelector('dialog[open]')) return;
-    if (a && a.closest('#dock')) return; // keys belong to the terminal / file viewer
-    if (e.key === 'Escape' || e.key === 'Backspace') {
-      if (plan.isOpen() && e.key === 'Escape') { plan.toggle(false); return; }
-      if (state.selected && e.key === 'Escape') { select(null); return; }
-      if (state.container && state.model) openContainer(state.model.get(state.container)!.parent || '');
+    if (a && a.closest('#dock, #right .area-body')) return; // keys belong to the terminal / file viewer
+    if (e.key === 'Escape') {
+      if (plan.isOpen()) { plan.toggle(false); return; }
+      if (state.selected) { select(null); return; }
+      goUp();
       e.preventDefault();
     }
   });
 
+  registerCommands();
+  commands.init();
   window.atlas.onMenu(({ action, arg }: MenuEvent) => {
-    const map: Record<string, () => unknown> = {
-      openRepo: chooseAndOpenRepo,
-      openRecent: () => { state.base = null; return arg && openRepo(arg); },
-      reindex: () => state.repo && openRepo(state.repo, { incremental: true }),
-      sync: () => state.repo && openRepo(state.repo, { sync: true }),
-      openWorkspace: () => arg && openWorkspace(arg),
-      linkWorkspace,
-      loadIndex: loadIndexFile,
-      loadProposal: loadProposals,
-      exportMerged,
-      settings: openSettings,
-      toggleTheme,
-      togglePlan: () => plan.toggle(),
-      up: () => state.container && state.model && openContainer(state.model.get(state.container)!.parent || ''),
-      fit: () => graph.fit(),
-      help: showHelp,
-      toggleTerminal: () => $('#btnTerminal').click(),
-      toggleFiles: () => $('#btnFiles').click(),
-      togglePatterns: () => $('#btnPatterns').click(),
-      wikiInit: () => wiki.run('init'),
-      wikiUpdate: () => wiki.run('update'),
-      wikiChat: () => wiki.run('chat'),
-      wikiVisualize: () => wiki.run('visualize'),
-      wikiIntegrations: () => $('#btnWiki').click(),
-    };
-    const fn = map[action];
-    if (fn) void fn();
+    // Menu items with arguments; everything else is a command id.
+    if (action === 'openRecent') { state.base = null; if (arg) void openRepo(arg); return; }
+    if (action === 'openWorkspace') { if (arg) void openWorkspace(arg); return; }
+    commands.run(action);
   });
 
   // Auto-sync pushed a fresh index for the open repository.
@@ -566,6 +621,9 @@ async function boot(): Promise<void> {
 
   const s = await window.atlas.getState();
   state.settings = s.settings;
+  layoutStore.load(s.settings.layout);
+  workbench.init();
+  workbench.onView('wiki', () => { void wiki.renderView(); });
   state.impactDepth = s.settings.impactDepth || 3;
   applyTheme(s.settings.theme);
   $('#binaryInfo').textContent = s.engine;
@@ -585,7 +643,8 @@ window.CA = {
     addProposal: (data: unknown, src: string) => { const p = addProposal(data, src); if (p) activate(p); return p && p.id; },
   },
   graph: { get cy() { return graph.instance(); } },
-  dock: { openFile: dock.openFile, openTerminal: dock.openTerminal },
+  dock: { openFile: dock.openFile, openTerminal: dock.openTerminal, moveTab: dock.moveTab, select: dock.select },
+  commands: { run: commands.run, all: () => commands.all().map((c) => ({ id: c.id, title: c.title, keys: commands.keysOf(c) })) },
   wiki: { run: wiki.run },
 };
 

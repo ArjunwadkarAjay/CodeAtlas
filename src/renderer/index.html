@@ -25,63 +25,93 @@
     <path d="M300 173l-18 17 18 17 M340 173l18 17-18 17 M329 166l-18 49"/>
   </g></symbol></svg>
   <header class="topbar">
-    <div class="brand"><svg class="brand-logo" role="img" aria-label="Code Atlas logo"><use href="#ca-mark"/></svg><b>Code Atlas</b><span class="muted"> / code graph + change proposals</span></div>
+    <div class="brand"><svg class="brand-logo" role="img" aria-label="Code Atlas logo"><use href="#ca-mark"/></svg><b>Code Atlas</b></div>
     <div class="search">
-      <input id="search" type="search" placeholder="Search symbol or key" autocomplete="off" spellcheck="false" aria-label="Search symbols">
+      <input id="search" type="search" placeholder="Search symbols, files, docstrings, routes  ( / or Ctrl/Cmd+K )" autocomplete="off" spellcheck="false" aria-label="Search symbols">
       <div id="searchResults" class="search-results" hidden></div>
     </div>
-    <select id="layout" title="Layout" aria-label="Layout">
+    <select id="layout" title="Graph layout" aria-label="Layout">
       <option value="auto">Auto</option>
       <option value="layered">Layered ↓</option>
       <option value="grid">Grid</option>
       <option value="concentric">Concentric</option>
       <option value="circle">Circle</option>
     </select>
-    <select id="proposalSelect" title="Active proposal" aria-label="Active proposal">
-      <option value="">No proposal</option>
-    </select>
-    <button id="btnUnloadProposal" class="icon" title="Unload this proposal (removes it and its colours from the graph)" hidden>×</button>
     <div class="spacer"></div>
-    <button id="btnOpenRepo" title="Open a repository — or a folder of services — and index it with ast-grep (Ctrl/Cmd+O)">Open repo…</button>
-    <button id="btnReindex" title="Re-index the current repository with ast-grep (Ctrl/Cmd+R)" disabled>Re-index</button>
-    <button id="btnLoadProposal" title="Load one or more proposal JSON files (Ctrl/Cmd+P)">Load proposal…</button>
-    <button id="btnLoadIndex" title="Load a saved Code Atlas index JSON">Load index…</button>
-    <button id="btnPlan" title="Show the plan document of the active proposal">Proposal ▸</button>
-    <button id="btnFiles" class="icon" title="File explorer &amp; viewer (Ctrl/Cmd+Shift+E)">Files</button>
-    <button id="btnTerminal" class="icon" title="Integrated terminal (Ctrl/Cmd+`)">Terminal</button>
-    <button id="btnPatterns" class="icon" title="ast-grep pattern search &amp; rewrite (Ctrl/Cmd+Shift+F)">Patterns</button>
-    <button id="btnWiki" class="icon" title="OpenWiki: generate / update the repository wiki, link repositories into workspaces">Wiki ▾</button>
-    <button id="btnAI" class="icon" title="AI agent (pi) — plan or apply changes using the graph">AI</button>
-    <button id="btnSettings" class="icon" title="Settings" aria-label="Settings">⚙</button>
-    <button id="btnTheme" class="icon" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
+    <div class="layout-toggles">
+      <button id="toggleSide" class="icon" title="Toggle side bar (Ctrl/Cmd+B)"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+      <button id="toggleBottom" class="icon" title="Toggle bottom panel (Ctrl/Cmd+J)"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/></svg></button>
+      <button id="toggleRight" class="icon" title="Toggle right panel (Ctrl/Cmd+Alt+B)"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    </div>
   </header>
-
-  <div class="subbar">
-    <span id="statsLine">No index loaded</span>
-    <span id="indexLine"></span>
-  </div>
   <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
 
   <main class="layout">
-    <aside class="left" id="left">
-      <section>
-        <h3>Kinds</h3>
+    <nav class="activity" id="activity" aria-label="Activity bar">
+      <div class="act-group" id="actTop">
+      <button id="actProject" class="act" data-act="project" data-kind="view" title="Project — open, re-index, recent, workspaces" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+      <button id="actGraph" class="act" data-act="graph" data-kind="view" title="Graph filters — kinds, relations, confidence, legend" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.3 7.2l7.3.4M7.2 8.2l3.7 7.6M16.9 9.3l-3.8 6.5"/></svg></button>
+      <button id="actFindings" class="act" data-act="findings" data-kind="view" title="Findings — rules and missing docs" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg></button>
+      <button id="actProposals" class="act" data-act="proposals" data-kind="view" title="Proposals — load, review, plan, export" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-4m0 0 2-2m-2 2 2 2"/></svg></button>
+      <button id="btnWiki" class="act" data-act="wiki" data-kind="view" title="OpenWiki — wiki and workspaces" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></button>
+        <div class="act-sep"></div>
+      <button id="btnFiles" class="act" data-act="files" data-kind="panel" title="Files — explorer and viewer (Ctrl/Cmd+Shift+E)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></button>
+      <button id="btnTerminal" class="act" data-act="terminal" data-kind="panel" title="Terminal (Ctrl/Cmd+`)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg></button>
+      <button id="btnPatterns" class="act" data-act="patterns" data-kind="panel" title="Patterns — ast-grep search and rewrite (Ctrl/Cmd+Shift+F)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M9 8l-2 2.5L9 13M12 8l2 2.5-2 2.5"/></svg></button>
+      <button id="btnAI" class="act" data-act="ai" data-kind="panel" title="AI agent (pi)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg></button>
+      </div>
+      <div class="act-group act-bottom">
+        <button id="btnTheme" class="act" title="Toggle light / dark (Ctrl/Cmd+Shift+L)" aria-label="Toggle theme"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+        <button id="btnSettings" class="act" title="Settings (Ctrl/Cmd+,)" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </nav>
+    <aside class="side" id="side">
+      <div class="side-head"><span id="sideTitle">Graph</span><div class="spacer"></div><button id="sideClose" class="tiny" title="Hide side bar (Ctrl/Cmd+B)">×</button></div>
+      <div class="side-body">
+      <div class="view" data-view="project" hidden>
+        <section class="side-sec" data-sec="repository">
+          <h3 class="sec-head">Repository</h3>
+          <div class="sec-body">
+            <div class="btn-col">
+              <button id="btnOpenRepo" class="primary" title="Open a repository — or a folder of services — and index it with ast-grep (Ctrl/Cmd+O)">Open repository…</button>
+              <button id="btnReindex" title="Re-index the current repository (Ctrl/Cmd+R)" disabled>Re-index</button>
+              <button id="btnLoadIndex" title="Load a saved Code Atlas index JSON">Load index…</button>
+            </div>
+            <div id="projectInfo" class="small muted"></div>
+          </div>
+        </section>
+        <section class="side-sec" data-sec="recent">
+          <h3 class="sec-head">Recent & workspaces</h3>
+          <div class="sec-body">
+            <div id="sideRecent" class="recent"></div>
+          </div>
+        </section>
+      </div>
+      <div class="view" data-view="graph">
+        <section class="side-sec" data-sec="kinds">
+          <h3 class="sec-head">Kinds</h3>
+          <div class="sec-body">
         <div class="chips" id="kindChips"></div>
-      </section>
-      <section>
-        <h3>Relations</h3>
+
+          </div>
+        </section>
+        <section class="side-sec" data-sec="relations">
+          <h3 class="sec-head">Relations</h3>
+          <div class="sec-body">
         <div class="chips" id="relationChips"></div>
-      </section>
-      <section>
-        <h3>Confidence</h3>
+
+          </div>
+        </section>
+        <section class="side-sec" data-sec="confidence">
+          <h3 class="sec-head">Confidence</h3>
+          <div class="sec-body">
         <div class="chips" id="confidenceChips"></div>
-      </section>
-      <section>
-        <h3>Findings <span class="count" id="findingCount">0</span></h3>
-        <div class="chips" id="findingChips"></div>
-      </section>
-      <section>
-        <h3>Links per level</h3>
+
+          </div>
+        </section>
+        <section class="side-sec" data-sec="links-per-level">
+          <h3 class="sec-head">Links per level</h3>
+          <div class="sec-body">
         <div class="row">
           <select id="linksMode" aria-label="Links per level">
             <option value="strongest">Strongest only</option>
@@ -89,9 +119,12 @@
           </select>
           <label class="check"><input type="checkbox" id="showTests"> Show tests</label>
         </div>
-      </section>
-      <section>
-        <h3>Legend</h3>
+
+          </div>
+        </section>
+        <section class="side-sec" data-sec="legend">
+          <h3 class="sec-head">Legend</h3>
+          <div class="sec-body">
         <ul class="legend">
           <li><span class="sw sw-existing"></span>existing</li>
           <li><span class="sw sw-added"></span>proposed add</li>
@@ -100,7 +133,40 @@
           <li><span class="sw sw-ambiguous"></span>dashed grey edge = ambiguous (several candidates)</li>
           <li><span class="sw sw-impact"></span>impact heat (darker = closer)</li>
         </ul>
-      </section>
+
+          </div>
+        </section>
+      </div>
+      <div class="view" data-view="findings" hidden>
+        <section class="side-sec" data-sec="findings">
+          <h3 class="sec-head">Findings <span class="count" id="findingCount">0</span></h3>
+          <div class="sec-body">
+        <div class="chips" id="findingChips"></div>
+
+          </div>
+        </section>
+      </div>
+      <div class="view" data-view="proposals" hidden>
+        <section class="side-sec" data-sec="active-proposal">
+          <h3 class="sec-head">Active proposal</h3>
+          <div class="sec-body">
+            <div class="row"><select id="proposalSelect" title="Active proposal" aria-label="Active proposal"><option value="">No proposal</option></select>
+            <button id="btnUnloadProposal" class="tiny" title="Unload this proposal (removes it and its colours from the graph)" hidden>Unload</button></div>
+            <div class="btn-col">
+              <button id="btnLoadProposal" title="Load one or more proposal JSON files (Ctrl/Cmd+P)">Load proposal…</button>
+              <button id="btnPlan" title="Show the plan document of the active proposal">Proposal ▸</button>
+              <button id="btnExport" disabled>Export merged view (JSON)</button>
+            </div>
+          </div>
+        </section>
+        <section class="side-sec changes" id="changesSection" data-sec="changes">
+          <h3 class="sec-head">Proposed changes <span class="count" id="changeCount">0</span></h3>
+          <div class="sec-body"><div id="changeList" class="change-list"><p class="muted small">Load a proposal to review its changes.</p></div></div>
+        </section>
+      </div>
+      <div class="view" data-view="wiki" hidden><div id="wikiView" class="wiki-view"></div></div>
+      </div>
+      <div class="side-resize" id="sideResize" title="Drag to resize"></div>
     </aside>
 
     <section class="canvas-wrap">
@@ -125,16 +191,16 @@
       <div id="toast" class="toast" hidden></div>
       <section id="dock" class="dock" hidden>
         <div id="dockResize" class="dock-resize" title="Drag to resize"></div>
-        <div id="dockTabs" class="dock-tabs">
-          <div id="filesTab" class="dtab active" data-tab="files"><span>Files</span></div>
-          <div id="patternsTab" class="dtab" data-tab="patterns"><span>Patterns</span></div>
-          <div id="aiTab" class="dtab" data-tab="ai"><span>AI</span></div>
+        <div id="dockTabs" class="dock-tabs area-tabs" data-area="bottom">
+          <div id="filesTab" draggable="true" class="dtab active" data-tab="files"><span>Files</span></div>
+          <div id="patternsTab" draggable="true" class="dtab" data-tab="patterns"><span>Patterns</span></div>
+          <div id="aiTab" draggable="true" class="dtab" data-tab="ai"><span>AI</span></div>
           <button id="newTerm" class="tiny" title="New terminal">+ Terminal</button>
           <div class="spacer"></div>
           <button id="dockMax" class="tiny" title="Maximize / restore">▭</button>
           <button id="dockClose" class="tiny" title="Close panel">×</button>
         </div>
-        <div id="dockBody" class="dock-body">
+        <div id="dockBody" class="dock-body area-body">
           <div id="patternsPane" class="patterns-pane" hidden>
             <div class="pat-editor">
               <div class="row">
@@ -175,14 +241,18 @@
     </section>
 
     <aside class="right" id="right">
-      <div id="inspector" class="inspector"><p class="muted">Click a node to inspect it.</p></div>
-      <section class="changes" id="changesSection">
-        <h3>Proposed changes <span class="count" id="changeCount">0</span></h3>
-        <div id="changeList" class="change-list"><p class="muted small">Load a proposal to review its changes.</p></div>
-        <button id="btnExport" class="wide" disabled>Export merged view (JSON)</button>
-      </section>
+      <div class="right-resize" id="rightResize" title="Drag to resize"></div>
+      <div id="rightTabs" class="area-tabs" data-area="right">
+        <div id="inspectorTab" class="dtab active" data-tab="inspector" draggable="true"><span>Inspector</span></div>
+        <div class="spacer"></div>
+        <button id="rightClose" class="tiny" title="Hide right panel (Ctrl/Cmd+Alt+B)">×</button>
+      </div>
+      <div id="rightBody" class="area-body">
+        <div id="inspectorPane" class="inspector-pane"><div id="inspector" class="inspector"><p class="muted">Click a node to inspect it.</p></div></div>
+      </div>
     </aside>
   </main>
+  <footer class="statusbar"><span id="statsLine">No index loaded</span><span class="spacer"></span><span id="indexLine"></span></footer>
 
   <dialog id="settingsDialog">
     <form method="dialog" class="settings">
@@ -228,6 +298,15 @@
         <button value="cancel">Cancel</button>
         <button value="save" class="primary">Save</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="shortcutsDialog" class="shortcuts">
+    <form method="dialog">
+      <div class="row"><h2 class="grow">Keyboard shortcuts</h2><button value="close" class="tiny">Close</button></div>
+      <div class="row"><input id="shortcutsFilter" class="grow" placeholder="Search commands or keys (e.g. terminal, ⌘J, Ctrl+B)"><button id="shortcutsResetAll" type="button" class="tiny" title="Remove all custom keybindings">Reset all</button></div>
+      <p class="muted small">Mod = ⌘ on macOS, Ctrl elsewhere. Click <b>Change</b> and press the new combination. Ctrl/Cmd+Shift+P opens the command palette.</p>
+      <div class="shortcuts-scroll"><table><tbody id="shortcutsTable"></tbody></table></div>
     </form>
   </dialog>
 

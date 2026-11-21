@@ -36,6 +36,7 @@ async function after(action: WikiAction, code: number | null): Promise<void> {
   if (action === 'link') {
     const list = await window.atlas.listWorkspaces();
     onWorkspacesChanged(list);
+    void renderView();
     toast(list.length ? `${plural(list.length, 'OpenWiki workspace')} — open one from Wiki ▾` : 'No OpenWiki workspaces yet');
   } else if ((action === 'init' || action === 'update') && code === 0) {
     toast('Wiki updated — the inspector now lists pages per node');
@@ -43,10 +44,13 @@ async function after(action: WikiAction, code: number | null): Promise<void> {
   }
 }
 
-function closeMenu(): void { const m = document.getElementById('wikiMenu'); if (m) m.remove(); }
+/** Items re-render the view after acting (it stays open in the side bar). */
+function closeMenu(): void { setTimeout(() => { if (document.getElementById('wikiMenu')) void renderView(); }, 300); }
 
-async function showMenu(anchor: HTMLElement): Promise<void> {
-  if (document.getElementById('wikiMenu')) { closeMenu(); return; }
+/** Render the OpenWiki view into the side bar. */
+export async function renderView(): Promise<void> {
+  const host = document.getElementById('wikiView');
+  if (!host) return;
   const [status, list] = await Promise.all([window.atlas.openwikiStatus(), window.atlas.listWorkspaces()]);
   const item = (label: string, title: string, fn: () => unknown, disabled?: boolean) =>
     h('button.menu-item', { title, disabled: disabled ? true : null, onclick: () => { closeMenu(); void fn(); } }, label);
@@ -72,13 +76,8 @@ async function showMenu(anchor: HTMLElement): Promise<void> {
     h('div.menu-row', h('span.small', 'Agent integration '),
       ...HOSTS.slice(0, 5).map((host) => h('button.tiny', { title: `openwiki integrations install ${host}`, disabled: status.available ? null : true, onclick: () => { closeMenu(); void run('integrations', host); } }, host))),
   );
-  const r = anchor.getBoundingClientRect();
-  menu.style.top = `${r.bottom + 4}px`;
-  menu.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
-  document.body.appendChild(menu);
-  setTimeout(() => document.addEventListener('mousedown', function off(e) {
-    if (!menu.contains(e.target as Node) && e.target !== anchor) { closeMenu(); document.removeEventListener('mousedown', off); }
-  }), 0);
+  host.textContent = '';
+  host.appendChild(menu);
 }
 
 async function workspaceCmd(sub: 'use' | 'current' | 'clear', name?: string): Promise<void> {
@@ -113,6 +112,5 @@ export async function section(id: string): Promise<void> {
 export function init(hooks: { openWorkspace: typeof openWorkspace; onWorkspacesChanged: typeof onWorkspacesChanged }): void {
   openWorkspace = hooks.openWorkspace;
   onWorkspacesChanged = hooks.onWorkspacesChanged;
-  const btn = $('#btnWiki');
-  btn.onclick = () => { void showMenu(btn); };
+
 }

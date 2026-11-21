@@ -13,7 +13,7 @@
  */
 import { $, h, plural, toast, diffHtml, md } from './util.js';
 import { state, actions, type LoadedProposal } from './context.js';
-import { select as selectTab, toggle as toggleDock } from './dock.js';
+import { select as selectTab } from './dock.js';
 import { findingActions } from './sidebar.js';
 import type { AiEventIpc, AiFileChange, AiLink, AiMode } from '../../shared/ipc.js';
 import type { Finding } from '../../shared/types.js';
@@ -278,7 +278,7 @@ function setMode(m: AiMode): void {
   $('#aiModeAuto').classList.toggle('on', m === 'auto');
 }
 
-function open(): void { toggleDock(true); selectTab('ai'); }
+function open(): void { selectTab('ai'); }
 
 export function onIndexChanged(): void {
   ($('#aiLinks') as HTMLButtonElement).hidden = !state.workspace;

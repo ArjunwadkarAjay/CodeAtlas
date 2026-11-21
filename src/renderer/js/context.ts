@@ -16,6 +16,8 @@ export interface Filters {
   hiddenSeverities: Set<string>; hiddenCategories: Set<string>; hiddenRules: Set<string>;
   /** finding counts on graph boxes */
   findingBadges: boolean;
+  /** also list kinds / relations absent from this index */
+  showAbsent: boolean;
 }
 
 export interface AppStateRenderer {
@@ -53,7 +55,7 @@ export const state: AppStateRenderer = {
   container: '',
   selected: null,
   filters: { hiddenKinds: new Set(), hiddenRelations: new Set(), hiddenConfidences: new Set(), showTests: false,
-    hiddenSeverities: new Set(), hiddenCategories: new Set(), hiddenRules: new Set(), findingBadges: true },
+    hiddenSeverities: new Set(), hiddenCategories: new Set(), hiddenRules: new Set(), findingBadges: true, showAbsent: false },
   linksMode: 'strongest',
   layout: 'auto',
   root: null,
