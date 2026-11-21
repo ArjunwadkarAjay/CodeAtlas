@@ -112,6 +112,8 @@ function select(id: string | null): void {
   state.selected = id;
   graph.select(id);
   if (id) sidebar.showNode(id); else sidebar.clear();
+  // Like an IDE's details view: selecting a node brings the Inspector forward.
+  if (id) dock.reveal('inspector');
 }
 
 function reveal(id: string): void {
@@ -129,6 +131,7 @@ function reveal(id: string): void {
   graph.select(id);
   graph.center(id);
   sidebar.showNode(id);
+  dock.reveal('inspector');
 }
 
 function focusChange(p: LoadedProposal, c: ProposalChange): void {
@@ -223,6 +226,7 @@ function setIndex(index: CodeAtlasIndex, opts?: { keepView?: boolean }): void {
   recompute();
   dock.onIndexChanged();
   ai.onIndexChanged();
+  if (workbench.currentView() === 'wiki') void wiki.renderView();
   if (keep && state.model) {
     if (keep.container && state.model.get(keep.container)) state.container = keep.container;
     if (keep.selected && state.model.get(keep.selected)) state.selected = keep.selected;
@@ -527,7 +531,7 @@ function registerCommands(): void {
     C('toggleSide', 'View', 'Toggle Side Bar', () => workbench.toggleSide(), 'Mod+B'),
     C('toggleBottom', 'View', 'Toggle Bottom Panel', () => dock.toggle(), 'Mod+J'),
     C('toggleRight', 'View', 'Toggle Right Panel', () => workbench.showRight(!workbench.rightOpen()), 'Mod+Alt+B'),
-    C('resetLayout', 'View', 'Reset Layout', async () => { state.settings = await window.atlas.setSettings({ layout: {} }); location.reload(); }),
+    C('resetLayout', 'View', 'Reset Layout', () => { workbench.reset(); toast('Layout reset'); }),
     C('toggleFiles', 'View', 'Toggle Files (explorer & viewer)', () => dock.toggleTab('files'), 'Mod+Shift+E'),
     C('toggleInspector', 'View', 'Toggle Inspector', () => dock.toggleTab('inspector'), 'Mod+I'),
     C('togglePatterns', 'View', 'Toggle Patterns (ast-grep)', () => dock.toggleTab('patterns'), 'Mod+Shift+F'),

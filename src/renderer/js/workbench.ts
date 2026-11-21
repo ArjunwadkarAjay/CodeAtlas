@@ -114,6 +114,23 @@ function setupSections(): void {
   }
 }
 
+const DEFAULT_ORDER = ['actProject', 'actGraph', 'actFindings', 'actProposals', 'btnWiki', 'sep', 'btnFiles', 'btnTerminal', 'btnPatterns', 'btnAI'];
+
+/** Back to the default arrangement (in place; the window does not reload). */
+export function reset(): void {
+  const group = $('#actTop');
+  const byId = new Map([...group.children].map((c) => [(c as HTMLElement).id || 'sep', c]));
+  for (const id of DEFAULT_ORDER) { const el = byId.get(id); if (el) group.appendChild(el); }
+  setWidth('--side-w', 280);
+  setWidth('--right-w', 360);
+  for (const sec of document.querySelectorAll('#side .side-sec')) sec.classList.remove('collapsed');
+  layout.load({});
+  dock.resetTabs();
+  showRight(true);
+  showView('graph');
+  layout.save({ side: 'graph', rightOpen: true, dockOpen: false, sideW: 280, rightW: 360, order: DEFAULT_ORDER, collapsed: [] });
+}
+
 /** Wire the shell and apply the saved layout. */
 export function init(): void {
   const l = layout.get();
@@ -136,12 +153,14 @@ export function init(): void {
   $('#toggleRight').onclick = () => showRight(!rightOpen());
   $('#toggleBottom').onclick = () => dock.toggle();
   // Sizes
-  let sideW = l.sideW || 280, rightW = l.rightW || 360;
-  setWidth('--side-w', sideW);
-  setWidth('--right-w', rightW);
-  let s0 = sideW, r0 = rightW;
-  dragResize($('#sideResize'), (dx) => { sideW = Math.max(180, Math.min(560, s0 + dx)); setWidth('--side-w', sideW); }, () => { s0 = sideW; layout.save({ sideW }); });
-  dragResize($('#rightResize'), (dx) => { rightW = Math.max(240, Math.min(760, r0 - dx)); setWidth('--right-w', rightW); }, () => { r0 = rightW; layout.save({ rightW }); });
+  setWidth('--side-w', l.sideW || 280);
+  setWidth('--right-w', l.rightW || 360);
+  const width = (sel: string) => $(sel).getBoundingClientRect().width;
+  let s0 = 0, r0 = 0, sideW = 0, rightW = 0;
+  $('#sideResize').addEventListener('mousedown', () => { s0 = width('#side'); }, true);
+  $('#rightResize').addEventListener('mousedown', () => { r0 = width('#right'); }, true);
+  dragResize($('#sideResize'), (dx) => { sideW = Math.max(180, Math.min(560, s0 + dx)); setWidth('--side-w', sideW); }, () => { if (sideW) layout.save({ sideW }); });
+  dragResize($('#rightResize'), (dx) => { rightW = Math.max(240, Math.min(760, r0 - dx)); setWidth('--right-w', rightW); }, () => { if (rightW) layout.save({ rightW }); });
   // Visibility
   const side = l.side === undefined ? 'graph' : l.side;
   if (side) lastView = side as SideView;

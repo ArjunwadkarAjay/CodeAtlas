@@ -25,6 +25,8 @@ export interface Command {
 }
 
 const commands = new Map<string, Command>();
+/** Several bindings are separated by ', ' (comma + space), so 'Mod+,' stays one combo. */
+const KEY_SEP = /,\s+/;
 export const isMac = navigator.platform.toUpperCase().includes('MAC');
 
 export function register(list: Command[]): void { for (const c of list) commands.set(c.id, c); }
@@ -75,7 +77,7 @@ function onKey(e: KeyboardEvent): void {
   if (document.querySelector('dialog[open]') && combo !== 'Escape') return;
   for (const c of commands.values()) {
     const k = keysOf(c);
-    if (!k || k.split(/\s*,\s*/).indexOf(combo) < 0) continue;
+    if (!k || k.split(KEY_SEP).indexOf(combo) < 0) continue;
     e.preventDefault();
     e.stopPropagation();
     run(c.id);
@@ -122,7 +124,7 @@ export function openPalette(prefill = ''): void {
       const k = keysOf(c);
       list.appendChild(h('div.pal-item' + (i === sel ? '.on' : ''), { onmousemove: () => { if (sel !== i) { sel = i; render(); } }, onclick: () => choose(i) },
         h('span.pal-cat', c.category + ': '), h('span.pal-title', c.title), recent.includes(c.id) && !input.value ? h('span.pal-recent', 'recently used') : null,
-        k ? h('kbd.pal-keys', pretty(k.split(/\s*,\s*/)[0])) : null));
+        k ? h('kbd.pal-keys', pretty(k.split(KEY_SEP)[0])) : null));
     });
     if (!items.length) list.appendChild(h('div.pal-empty', 'No matching commands'));
     const on = list.querySelector('.on');
@@ -165,10 +167,10 @@ export function openShortcuts(save: (k: Record<string, string>) => Promise<void>
     const rows = all().map((c) => ({ c, k: keysOf(c), s: score(q, `${c.category} ${c.title} ${keysOf(c)} ${pretty(keysOf(c))}`) })).filter((r) => r.s > 0)
       .sort((a, b) => a.c.category.localeCompare(b.c.category) || a.c.title.localeCompare(b.c.title));
     const dup = new Map<string, number>();
-    for (const r of rows) for (const k of r.k.split(/\s*,\s*/).filter(Boolean)) dup.set(k, (dup.get(k) || 0) + 1);
+    for (const r of rows) for (const k of r.k.split(KEY_SEP).filter(Boolean)) dup.set(k, (dup.get(k) || 0) + 1);
     for (const { c, k } of rows) {
       const custom = Object.prototype.hasOwnProperty.call(overrides(), c.id);
-      const clash = k.split(/\s*,\s*/).some((x) => x && (dup.get(x) || 0) > 1);
+      const clash = k.split(KEY_SEP).some((x) => x && (dup.get(x) || 0) > 1);
       const keyCell = h('td.keys', k ? h('kbd', pretty(k)) : h('span.muted', '—'), clash ? h('span.warn-inline', ' conflict') : null);
       table.appendChild(h('tr' + (custom ? '.custom' : ''),
         h('td', h('span.muted', c.category + ': '), c.title), keyCell,

@@ -131,6 +131,19 @@ function setupDrag(): void {
   document.addEventListener('dragend', () => { dragging = null; clear(); });
 }
 
+/** Put every tab back in its default area and order (Reset Layout). */
+export function resetTabs(): void {
+  for (const t of ['files', 'patterns', 'ai'] as Tab[]) { const te = tabEl(t), pe = paneEl(t); if (te && pe) { AREA.bottom.tabs().insertBefore(te, AREA.bottom.anchor()); AREA.bottom.body().appendChild(pe); } }
+  for (const id of [...terms.keys()]) { const t = terms.get(id)!; AREA.bottom.tabs().insertBefore(t.tab, AREA.bottom.anchor()); AREA.bottom.body().appendChild(t.pane); }
+  const it = tabEl('inspector'), ip = paneEl('inspector');
+  if (it && ip) { AREA.right.tabs().insertBefore(it, AREA.right.anchor()); AREA.right.body().appendChild(ip); }
+  height = 300;
+  selectIn('right', 'inspector');
+  selectIn('bottom', 'files');
+  toggle(false);
+  persistTabs();
+}
+
 /** Re-apply saved tab placement (called once the settings are loaded). */
 export function restore(): void {
   const l = layout.get();
@@ -203,6 +216,18 @@ export function select(tab: Tab): void {
   if (typeof tab === 'number') { fitTerm(tab); const t = terms.get(tab); if (t) t.term.focus(); }
   else if (tab === 'files') void ensureExplorer();
   persistTabs();
+}
+
+/** Bring a tab to the front of its area if that area is visible (never opens a hidden panel). */
+let lastPointer: { el: Element | null; t: number } = { el: null, t: 0 };
+document.addEventListener('pointerdown', (e) => { lastPointer = { el: e.target as Element, t: Date.now() }; }, true);
+
+export function reveal(tab: Tab): void {
+  const area = areaOf(tab);
+  if (area === 'bottom' ? !isOpen() : !rightVisible()) return;
+  // Don't pull the user away from the pane they just clicked in (e.g. a Patterns match).
+  if (Date.now() - lastPointer.t < 800 && lastPointer.el && AREA[area].body().contains(lastPointer.el)) return;
+  if ((area === 'bottom' ? active : rightActive) !== tab) select(tab);
 }
 
 /** Show a tab, or hide its area when that tab is already showing. */

@@ -114,18 +114,27 @@ async function test(): Promise<void> {
   const lang = ($('#patLang') as HTMLSelectElement).value;
   const snippet = ($('#patSnippet') as HTMLTextAreaElement).value;
   const out = $('#patTestOut');
-  if (!lang && mode === 'pattern') { out.textContent = 'Choose a language to test a pattern.'; return; }
+  const use = lang || guessLang(snippet);
   try {
     const q = query();
-    const r = await window.atlas.patternTest(lang || 'TypeScript', snippet, q);
-    out.textContent = `${plural(r.matches.length, 'match')}\n` + r.matches.map((m) => `L${m.line}: ${m.text.split('\n')[0]}  ${Object.entries(m.vars).map(([k, v]) => `$${k}=${v}`).join(' ')}`).join('\n') + (r.output ? `\n\n— after rewrite —\n${r.output}` : '');
+    const r = await window.atlas.patternTest(use, snippet, q);
+    out.textContent = (lang ? '' : `(language guessed: ${use} — pick one above to change)\n`) + `${plural(r.matches.length, 'match')}\n` + r.matches.map((m) => `L${m.line}: ${m.text.split('\n')[0]}  ${Object.entries(m.vars).map(([k, v]) => `$${k}=${v}`).join(' ')}`).join('\n') + (r.output ? `\n\n— after rewrite —\n${r.output}` : '');
   } catch (e) { out.textContent = (e as Error).message; }
 }
 
 async function tree(): Promise<void> {
-  const lang = ($('#patLang') as HTMLSelectElement).value || 'TypeScript';
   const snippet = ($('#patSnippet') as HTMLTextAreaElement).value;
+  const lang = ($('#patLang') as HTMLSelectElement).value || guessLang(snippet);
   try { $('#patTestOut').textContent = await window.atlas.syntaxTree(lang, snippet); } catch (e) { $('#patTestOut').textContent = (e as Error).message; }
+}
+
+/** Best guess of a snippet's language when none is chosen (rule lab). */
+function guessLang(snippet: string): string {
+  if (/^\s*(def |class \w+.*:\s*$|import \w+$|from \w+ import)/m.test(snippet)) return 'python';
+  if (/^\s*(func |package \w+)/m.test(snippet)) return 'go';
+  if (/^\s*(fn |let mut |impl |use \w+::)/m.test(snippet)) return 'rust';
+  if (/^\s*(public |private )?(class|interface) \w+.*\{/m.test(snippet) && /;\s*$/m.test(snippet) && !/=>|const |let /.test(snippet)) return 'java';
+  return 'TypeScript';
 }
 
 function setMode(m: 'pattern' | 'rule'): void {

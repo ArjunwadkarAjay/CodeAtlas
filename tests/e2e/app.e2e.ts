@@ -1,289 +1,449 @@
 /*
- * End-to-end test: launches the real Electron app on the sample project and
- * drives it with Playwright. Needs a display (use xvfb-run on Linux CI):
- *   npm run test:e2e -- --shots <dir>
+ * QA end-to-end suite for Code Atlas (real Electron app, Playwright).
+ *   xvfb-run -a npm run test:e2e [-- --shots <dir>]
+ * Set CODEATLAS_PI=…/pi-coding-agent/dist/bundle/cli.js to include the AI specs.
+ * Writes tests/e2e/report.md.
  */
 import * as path from 'path';
 import * as fs from 'fs';
-import * as os from 'os';
 import assert from 'assert';
+import { runSuite, MOD, ROOT, SAMPLE, type Spec, type Any } from './harness.js';
 import { startFakeLlm } from '../fixtures/fake-llm.js';
 
-/* Playwright is resolved at runtime (preinstalled globally or as a dev dependency). */
-interface Page {
-  on(ev: string, cb: (x: { type(): string; text(): string } & Error) => void): void;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  waitForFunction<A = any>(fn: (arg: A) => unknown, arg?: A, opts?: { timeout?: number }): Promise<unknown>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  evaluate<T, A = any>(fn: (arg: A) => T, arg?: A): Promise<T>;
-  screenshot(o: { path: string }): Promise<unknown>;
-  click(sel: string): Promise<void>;
-  waitForSelector(sel: string, o?: { timeout?: number }): Promise<unknown>;
-  textContent(sel: string): Promise<string | null>;
-}
-interface ElectronApp { firstWindow(): Promise<Page>; close(): Promise<void> }
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { _electron: electron } = require('playwright') as { _electron: { launch(o: object): Promise<ElectronApp> } };
-
-const ROOT = path.resolve(__dirname, '..', '..', '..', '..');
-const SAMPLE = path.join(ROOT, 'examples', 'sample-project');
-const shotsArg = process.argv.indexOf('--shots');
-const SHOTS = shotsArg > 0 ? path.resolve(process.argv[shotsArg + 1]) : path.join(ROOT, 'tests', 'e2e', 'screenshots');
-
-// Page-side code: window.CA is exposed by the renderer for tests. The page's
-// CSP forbids eval, so every predicate is a function (injected via CDP).
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Any = any;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-declare const window: { CA: Any };
 declare const document: Any;
+const nodeIds = (c: { win: Any }) => c.win.evaluate(() => [...window.CA.app.state.model.nodes.keys()] as string[]) as Promise<string[]>;
+const visible = (c: { win: Any }) => c.win.evaluate(() => window.CA.graph.cy.nodes().map((n: Any) => n.id()) as string[]) as Promise<string[]>;
 
-async function main(): Promise<void> {
-  fs.mkdirSync(SHOTS, { recursive: true });
-  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'codeatlas-e2e-'));
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const executablePath = require(path.join(ROOT, 'node_modules', 'electron')) as string;
-  const app = await electron.launch({
-    executablePath,
-    args: [ROOT, '--no-sandbox', '--repo', SAMPLE],
-    env: { ...process.env, CODEATLAS_USER_DATA: userData, OPENWIKI_CONFIG_DIR: path.join(userData, 'openwiki'), CODEATLAS_CACHE_DIR: path.join(userData, 'cache'), ELECTRON_DISABLE_SECURITY_WARNINGS: '1' },
+const specs: Spec[] = [
+  // ------------------------------------------------------------ empty app
+  {
+    name: 'Launch, logo, theme', phase: 'empty',
+    async run(c) {
+      await c.win.waitForSelector('#empty:not([hidden])');
+      const logo = await c.win.evaluate(() => { const r = document.querySelector('.brand-logo').getBoundingClientRect(); const e = document.querySelector('.empty-logo').getBoundingClientRect(); return { w: r.width, h: r.height, ew: e.width }; });
+      assert.ok(logo.w >= 18 && logo.h >= 18 && logo.ew >= 64, `logo rendered ${JSON.stringify(logo)}`);
+      c.step(`header logo ${logo.w}px and empty-state logo ${logo.ew}px are rendered`);
+      await c.shot('01-empty-light.png');
+      await c.win.click('#btnTheme');
+      assert.equal(await c.win.evaluate(() => document.documentElement.dataset.theme), 'dark');
+      const color = await c.win.evaluate(() => getComputedStyle(document.querySelector('.brand-logo')).color);
+      assert.ok(!/rgb\(32, 36, 43\)/.test(color), 'logo is not dark-on-dark');
+      await c.shot('02-empty-dark.png');
+      await c.win.click('#btnTheme');
+      c.step('theme toggles light ↔ dark and the logo follows the theme');
+      await c.win.waitForTimeout(1500);
+      assert.equal(await c.win.evaluate(() => window.CA.app.state.base), null, 'launching without a repository opens nothing');
+      c.step('launching without a repository stays on the start screen');
+    },
+  },
+  {
+    name: 'Activity bar, side views, command palette', phase: 'empty',
+    async run(c) {
+      for (const [btn, view] of [['#actProject', 'project'], ['#actFindings', 'findings'], ['#actProposals', 'proposals'], ['#btnWiki', 'wiki'], ['#actGraph', 'graph']]) {
+        await c.win.click(btn);
+        assert.equal(await c.win.evaluate((v: string) => !document.querySelector(`#side .view[data-view="${v}"]`).hidden, view), true, `${view} view shown`);
+      }
+      c.step('each activity item opens its side-bar view');
+      await c.win.click('#actGraph');
+      assert.ok(await c.win.evaluate(() => document.body.classList.contains('no-side')), 'clicking the active item hides the side bar');
+      await c.win.keyboard.press(`${MOD}+B`);
+      assert.ok(!(await c.win.evaluate(() => document.body.classList.contains('no-side'))), 'Mod+B shows it again');
+      c.step('side bar hides via the active item and toggles with Mod+B');
+      await c.win.keyboard.press(`${MOD}+Shift+P`);
+      await c.win.waitForSelector('#palette');
+      await c.win.keyboard.type('keyboard short');
+      const top = await c.win.evaluate(() => document.querySelector('#palette .pal-item.on').textContent as string);
+      assert.match(top, /Keyboard Shortcuts/);
+      await c.shot('03-palette.png');
+      await c.win.keyboard.press('Enter');
+      await c.win.waitForSelector('#shortcutsDialog[open]');
+      const rows = await c.win.evaluate(() => document.querySelectorAll('#shortcutsTable tr').length as number);
+      assert.ok(rows > 40, `${rows} commands listed`);
+      c.step(`palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with ${rows} commands`);
+      await c.win.evaluate(() => (document.querySelector('#shortcutsFilter') as Any).value = 'toggle bottom');
+      await c.win.evaluate(() => document.querySelector('#shortcutsFilter').dispatchEvent(new Event('input')));
+      await c.win.evaluate(() => [...document.querySelectorAll('#shortcutsTable button')].find((b: Any) => b.textContent === 'Change').click());
+      await c.win.keyboard.press(`${MOD}+Alt+9`);
+      await c.win.waitForTimeout(300);
+      const saved = await c.win.evaluate(() => (window as Any).atlas.getState().then((s: Any) => s.settings.keybindings));
+      assert.equal(saved.toggleBottom, 'Mod+Alt+9');
+      await c.shot('04-shortcuts.png');
+      await c.win.evaluate(() => (document.querySelector('#shortcutsDialog') as Any).close());
+      await c.win.keyboard.press(`${MOD}+Alt+9`);
+      assert.ok(await c.win.evaluate(() => !document.querySelector('#dock').hidden), 'new binding opens the bottom panel');
+      await c.win.keyboard.press(`${MOD}+Alt+9`);
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ keybindings: {} }).then((s: Any) => { window.CA.app.state.settings = s; }));
+      c.step('a rebound shortcut is saved to settings and works; reset restores defaults');
+    },
+  },
+  {
+    name: 'Settings dialog', phase: 'empty',
+    async run(c) {
+      await c.win.keyboard.press(`${MOD}+,`);
+      await c.win.waitForSelector('#settingsDialog[open]');
+      const p = await c.win.evaluate(() => [...document.querySelectorAll('#settingsDialog select[name=aiProvider] option')].map((o: Any) => o.value) as string[]);
+      assert.ok(p.includes('anthropic') && p.includes('openai-compatible') && p.includes(''));
+      const tokenType = await c.win.evaluate(() => document.querySelector('#settingsDialog input[name=aiToken]').type);
+      assert.equal(tokenType, 'password');
+      const hasHidden = await c.win.evaluate(() => !!document.querySelector('#settingsDialog input[name=showHidden]'));
+      assert.ok(hasHidden);
+      await c.shot('05-settings.png');
+      await c.win.evaluate(() => (document.querySelector('#settingsDialog') as Any).close('cancel'));
+      c.step('settings list AI providers, mask the token and offer "Show hidden files"');
+      const st = await c.win.evaluate(() => (window as Any).atlas.getState());
+      assert.equal(st.aiTokenSet, false);
+      const res = await c.win.evaluate(() => (window as Any).atlas.setAiToken('sk-qa-secret-123456').then(() => 'saved', (e: Any) => String(e.message)));
+      const secretsFile = path.join(c.userData, 'secrets.json');
+      if (res === 'saved') assert.ok(!fs.readFileSync(secretsFile, 'utf8').includes('sk-qa-secret'), 'token stored encrypted');
+      else assert.match(res, /Secure storage is not available/);
+      const st2 = await c.win.evaluate(() => (window as Any).atlas.getState());
+      assert.ok(!JSON.stringify(st2).includes('sk-qa-secret'), 'token never returned to the renderer');
+      await c.win.evaluate(() => (window as Any).atlas.setAiToken(''));
+      c.step(res === 'saved' ? 'token saved encrypted (no plaintext on disk) and never sent back to the UI' : 'token refused without a keyring (no obfuscated storage); never sent back to the UI');
+    },
+  },
+  // ------------------------------------------------------------ repository
+  {
+    name: 'Indexing: full tree, .gitignore, dotfiles',
+    async run(c) {
+      const ids = await nodeIds(c);
+      assert.ok(ids.includes('README.md') && ids.includes('AGENTS.md'), 'non-source files are nodes');
+      assert.ok(ids.includes('openwiki/pricing.md'));
+      assert.ok(!ids.some((i) => i.startsWith('dist/')), 'committed-then-ignored dist/ is hidden');
+      assert.ok(!ids.some((i) => /(^|\/)\.[^/]/.test(i)), 'dotfiles hidden by default');
+      c.step('every non-ignored file is a node; committed-then-ignored and dotfiles are hidden');
+      await c.palette('Toggle Show Hidden Files');
+      await c.palette('Re-index');
+      await c.waitIndexed();
+      await c.win.waitForFunction(() => window.CA.app.state.model.get('.gitignore'), undefined, { timeout: 120000 });
+      c.step('"Show hidden files" (palette) + re-index shows .gitignore');
+      await c.palette('Toggle Show Hidden Files');
+      await c.palette('Re-index');
+      await c.win.waitForFunction(() => !window.CA.app.state.model.get('.gitignore'), undefined, { timeout: 120000 });
+      c.step('turning it off hides dotfiles again');
+      fs.appendFileSync(path.join(c.repo, 'web/lib/money.ts'), '\n/** QA probe. */\nexport function qaProbe(): number { return 1; }\n');
+      await c.win.keyboard.press(`${MOD}+R`);
+      await c.win.waitForFunction(() => window.CA.app.state.model.get('web/lib/money.ts::qaProbe'), undefined, { timeout: 120000 });
+      c.git('checkout', '--', 'web/lib/money.ts');
+      await c.win.keyboard.press(`${MOD}+R`);
+      await c.win.waitForFunction(() => !window.CA.app.state.model.get('web/lib/money.ts::qaProbe'), undefined, { timeout: 120000 });
+      c.step('Mod+R re-index picks up an added function and its removal');
+    },
+  },
+  {
+    name: 'Graph navigation and filters',
+    async run(c) {
+      await c.win.evaluate(() => window.CA.app.openContainer(''));
+      const top = await visible(c);
+      assert.ok(top.includes('web') && top.includes('services'));
+      await c.win.evaluate(() => window.CA.graph.cy.getElementById('web').emit('dbltap'));
+      await c.win.waitForFunction(() => window.CA.app.state.container === 'web');
+      const crumbs = await c.win.textContent('#crumbs');
+      assert.match(crumbs || '', /Home.*web/);
+      await c.win.keyboard.press('Backspace');
+      await c.win.waitForFunction(() => window.CA.app.state.container === '');
+      c.step('double-click drills in, breadcrumbs follow, Backspace goes up');
+      await c.palette('Layout: Grid');
+      assert.equal(await c.win.evaluate(() => window.CA.app.state.layout), 'grid');
+      await c.palette('Layout: Auto');
+      c.step('layout commands switch the graph layout');
+      await c.win.evaluate(() => window.CA.app.openContainer('web/lib'));
+      const before = (await visible(c)).length;
+      await c.win.evaluate(() => [...document.querySelectorAll('#kindChips .chip')].find((b: Any) => /^file/.test(b.textContent)).click());
+      const after = (await visible(c)).length;
+      assert.ok(after < before, `file chip hides files (${before} → ${after})`);
+      await c.win.evaluate(() => [...document.querySelectorAll('#kindChips .chip')].find((b: Any) => /^file/.test(b.textContent)).click());
+      c.step('kind chips hide and show node kinds');
+      const allBefore = await c.win.evaluate(() => window.CA.graph.cy.edges().length as number);
+      await c.palette('Toggle Strongest / All Links');
+      const allAfter = await c.win.evaluate(() => window.CA.graph.cy.edges().length as number);
+      assert.ok(allAfter >= allBefore);
+      await c.palette('Toggle Strongest / All Links');
+      c.step(`strongest vs all links (${allBefore} → ${allAfter} edges)`);
+      await c.win.keyboard.press(`${MOD}+P`);
+      await c.win.keyboard.type('quote');
+      await c.win.waitForSelector('#searchResults:not([hidden]) .item');
+      await c.win.keyboard.press('Enter');
+      await c.win.waitForFunction(() => /pricing\.ts::quote$/.test(window.CA.app.state.selected || ''));
+      c.step('Mod+P search jumps to and selects a symbol');
+      await c.shot('10-graph.png');
+    },
+  },
+  {
+    name: 'Inspector, impact and tests',
+    async run(c) {
+      await c.win.evaluate(async (id: string) => window.CA.app.reveal(id), await c.findId('pricing.ts::quote'));
+      const text = await c.win.textContent('#inspector') || '';
+      assert.match(text, /Full price breakdown/);
+      assert.match(text, /applyDiscount/);
+      c.step('inspector shows docstring and relations');
+      await c.win.waitForSelector('#wikiBox li');
+      assert.match(await c.win.textContent('#wikiBox') || '', /Pricing/);
+      c.step('inspector Wiki section lists the OpenWiki page citing the file');
+      await c.win.click('#inspector button.primary');
+      await c.win.waitForSelector('#impactBox .risk');
+      assert.match(await c.win.textContent('#impactBox') || '', /CartSummary|CheckoutPage/);
+      await c.win.click('#impactBox button.primary');
+      await c.win.waitForFunction(() => /exit 0/.test((document.querySelector('#impactBox .test-output') || {}).textContent || ''), undefined, { timeout: 120000 });
+      c.step('impact analysis lists dependents; affected tests run and pass');
+      await c.win.click('#inspector button[title="Open the whole file in the file viewer"]');
+      await c.win.waitForSelector('#viewerBody .cl.hl');
+      c.step('"View file" opens the viewer with the symbol highlighted');
+      await c.shot('11-inspector.png');
+      await c.win.evaluate(() => window.CA.app.state.impact = null);
+    },
+  },
+  {
+    name: 'Findings and docs rules',
+    async run(c) {
+      await c.win.click('#actFindings');
+      await c.win.waitForSelector('#findingChips .chip');
+      const chips = await c.win.evaluate(() => [...document.querySelectorAll('#findingChips .chip')].map((e: Any) => e.textContent) as string[]);
+      assert.ok(chips.some((t) => /^Docs\d/.test(t)) && chips.some((t) => /float-money-formatting/.test(t)));
+      c.step('Findings view: Docs category and project-rule chips');
+      await c.win.evaluate(() => window.CA.app.openContainer(''));
+      const badged = () => c.win.evaluate(() => window.CA.graph.cy.nodes().filter((n: Any) => /✎\d/.test(n.data('label'))).length as number);
+      const b1 = await badged();
+      await c.win.evaluate(() => [...document.querySelectorAll('#findingChips .chip')].find((b: Any) => /^Docs/.test(b.textContent)).click());
+      assert.equal(await badged(), 0, 'hiding Docs removes ✎ badges');
+      await c.win.evaluate(() => [...document.querySelectorAll('#findingChips .chip')].find((b: Any) => /^Docs/.test(b.textContent)).click());
+      assert.equal(await badged(), b1);
+      c.step(`Docs chip toggles ✎ badges on ${b1} boxes`);
+      await c.win.evaluate(async (id: string) => window.CA.app.reveal(id), await c.findId('money.ts::formatMoney'));
+      await c.win.waitForSelector('#findingsBox li.finding');
+      await c.win.evaluate(() => [...document.querySelectorAll('#findingsBox button.link')].find((e: Any) => e.textContent === 'Fix preview').click());
+      assert.match(await c.win.textContent('#findingsBox pre.diff') || '', /formatCents\(cents\)/);
+      c.step('inspector finding shows the rule fix as a diff');
+      await c.palette('Docs Rules: off');
+      await c.palette('Re-index');
+      await c.win.waitForFunction(() => !(window.CA.app.state.base.findings || []).some((f: Any) => f.category === 'docs'), undefined, { timeout: 120000 });
+      await c.palette('Docs Rules: every symbol');
+      await c.palette('Re-index');
+      await c.win.waitForFunction(() => (window.CA.app.state.base.findings || []).some((f: Any) => f.category === 'docs'), undefined, { timeout: 120000 });
+      c.step('docs rules off / on (settings + re-index) removes and restores docs findings');
+      await c.shot('12-findings.png');
+    },
+  },
+  {
+    name: 'Patterns (ast-grep)',
+    async run(c) {
+      await c.win.keyboard.press(`${MOD}+Shift+F`);
+      await c.win.waitForSelector('#patternsPane:not([hidden])');
+      await c.win.fill('#patInput', 'fetch($URL, $$$)');
+      await c.win.click('#patRun');
+      await c.win.waitForSelector('#patResults li', { timeout: 30000 });
+      const hl = await c.win.evaluate(() => [...(window.CA.app.state.highlight || [])] as string[]);
+      assert.ok(hl.some((i) => /api\.ts/.test(i)));
+      c.step('pattern search lists matches and highlights them on the graph');
+      await c.win.click('#patModeRule');
+      await c.win.fill('#patInput', 'id: broken\nlanguage: TypeScript\nrule: { kind: no_such_kind }');
+      await c.win.click('#patRun');
+      await c.win.waitForSelector('#patResults .err, #patResults .warn', { timeout: 30000 });
+      c.step('an invalid YAML rule reports an error instead of crashing');
+      await c.win.click('#patModePattern');
+      await c.win.fill('#patInput', '($A / $B).toFixed($N)');
+      await c.win.fill('#patRewrite', 'formatCents($A)');
+      await c.win.click('#patPreview');
+      await c.win.waitForSelector('#patResults pre.diff');
+      assert.match(await c.win.textContent('#patResults pre.diff') || '', /formatCents\(cents\)/);
+      await c.win.evaluate(() => [...document.querySelectorAll('#patResults button')].find((b: Any) => b.textContent === 'Apply rewrite').click());
+      await c.win.waitForFunction(() => document.querySelector('#patResults .status-added'), undefined, { timeout: 30000 });
+      assert.match(fs.readFileSync(path.join(c.repo, 'web/lib/money.ts'), 'utf8'), /formatCents\(cents\)/);
+      c.git('checkout', '--', 'web/lib/money.ts');
+      c.step('rewrite preview shows the diff; apply writes the file (reverted with git)');
+      await c.win.fill('#patRewrite', '');
+      await c.win.evaluate(() => { document.querySelector('.pat-lab').open = true; });
+      await c.win.fill('#patSnippet', 'const x = foo(1, 2);');
+      await c.win.fill('#patInput', 'foo($A, $B)');
+      await c.win.click('#patTest');
+      await c.win.waitForFunction(() => /\$A|1/.test(document.querySelector('#patTestOut').textContent));
+      await c.win.click('#patTree');
+      await c.win.waitForFunction(() => /call_expression/.test(document.querySelector('#patTestOut').textContent));
+      c.step('rule lab tests a pattern on a snippet and prints the syntax tree');
+      await c.shot('13-patterns.png');
+      await c.win.click('#patClear');
+    },
+  },
+  {
+    name: 'Proposals: overlay, review, plan, unload',
+    async run(c) {
+      const proposal = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'proposal.json'), 'utf8'));
+      const bad = await c.win.evaluate(() => window.CA.app.addProposal({ format: 'codeatlas.proposal/v1', id: 'x' }, 'bad'));
+      assert.equal(bad, null, 'an invalid proposal is rejected');
+      c.step('invalid proposal JSON is rejected with an error');
+      await c.win.evaluate((p: Any) => window.CA.app.addProposal(p, 'qa'), proposal);
+      await c.win.click('#actProposals');
+      const st = await c.win.evaluate(() => { const o: Any = {}; for (const n of window.CA.app.state.model.nodes.values()) if (n.status) o[n.status] = (o[n.status] || 0) + 1; return o; });
+      assert.ok(st.added >= 1 && st.modified >= 1);
+      assert.equal(await c.win.evaluate(() => document.querySelectorAll('#changeList .change').length), proposal.changes.length);
+      c.step(`overlay: ${JSON.stringify(st)}; every change listed in the Proposals view`);
+      await c.win.evaluate(() => document.querySelector('#changeList .change button[title^="Reject"]').click());
+      assert.ok(await c.win.evaluate(() => Object.values(window.CA.app.state.review).includes('rejected')));
+      c.step('a change can be rejected in review');
+      const heatBefore = await c.win.evaluate(() => window.CA.graph.cy.nodes('.heat-0, .heat-1, .heat-2, .heat-3').map((n: Any) => n.id()).sort().join(','));
+      await c.win.keyboard.press(`${MOD}+Alt+P`);
+      await c.win.waitForSelector('#planPanel .step');
+      await c.win.click('#planPanel .actions button.primary');
+      await c.win.waitForFunction(() => !!window.CA.app.state.impact);
+      c.step('plan document renders (Mod+Alt+P) and proposal impact paints heat');
+      await c.shot('14-proposal.png');
+      await c.win.click('#btnUnloadProposal');
+      const left = await c.win.evaluate(() => ({
+        status: window.CA.graph.cy.nodes().filter((n: Any) => n.data('status') || n.data('changed')).length,
+        heat: window.CA.graph.cy.nodes('.heat-0, .heat-1, .heat-2, .heat-3').map((n: Any) => n.id()).sort().join(','),
+        proposals: window.CA.app.state.proposals.length, changes: document.querySelectorAll('#changeList .change').length,
+      }));
+      assert.deepEqual(left, { status: 0, heat: heatBefore, proposals: 0, changes: 0 }, JSON.stringify(left));
+      c.step('Unload removes the proposal and every colour / heat it drew');
+      await c.win.keyboard.press(`${MOD}+Alt+P`);
+    },
+  },
+  {
+    name: 'Terminal',
+    async run(c) {
+      await c.win.keyboard.press(`${MOD}+\``);
+      await c.win.waitForSelector('.term-pane:not([hidden]) .xterm');
+      await c.win.waitForFunction(() => /\$|#|%|>/.test(document.querySelector('.term-pane:not([hidden]) .xterm-rows').textContent), undefined, { timeout: 20000 });
+      await c.win.evaluate(() => document.querySelector('.term-pane:not([hidden]) textarea').focus());
+      await c.win.keyboard.type('echo QA_$((6*7)) && basename "$PWD"');
+      await c.win.keyboard.press('Enter');
+      await c.win.waitForFunction((name: string) => new RegExp(`QA_42[\\s\\S]*${name}`).test(document.querySelector('.term-pane:not([hidden]) .xterm-rows').textContent), path.basename(c.repo), { timeout: 20000 });
+      const backend = await c.win.evaluate(() => document.querySelector('#dockTabs .dtab.active').title as string);
+      c.step(`Mod+\` opens a shell in the repo and runs commands (${/backend: (\w+)/.exec(backend)?.[1]})`);
+      await c.win.evaluate(() => window.CA.dock.openTerminal());
+      await c.win.waitForFunction(() => document.querySelectorAll('#dockTabs .dtab[data-tab]').length >= 5);
+      const terms = await c.win.evaluate(() => [...document.querySelectorAll('#dockTabs .dtab')].filter((t: Any) => /^\d+$/.test(t.dataset.tab)).length as number);
+      assert.ok(terms >= 2);
+      await c.win.evaluate(() => [...document.querySelectorAll('#dockTabs .dtab')].filter((t: Any) => /^\d+$/.test(t.dataset.tab)).pop().querySelector('.x').click());
+      c.step('a second terminal tab opens and can be killed');
+      await c.shot('15-terminal.png');
+    },
+  },
+  {
+    name: 'Movable panels and layout persistence',
+    async run(c) {
+      await c.win.evaluate(() => window.CA.dock.moveTab('files', 'right'));
+      assert.ok(await c.win.evaluate(() => !!document.querySelector('#rightTabs #filesTab') && !!document.querySelector('#rightBody #filesPane')));
+      await c.win.evaluate(() => window.CA.dock.select('inspector'));
+      c.step('Files tab moves to the right panel next to the Inspector');
+      // Real drag & drop between strips (HTML5 DnD events).
+      await c.win.evaluate(() => {
+        const dt = new DataTransfer();
+        const tab = document.querySelector('#patternsTab');
+        tab.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+        const strip = document.querySelector('#rightTabs');
+        strip.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+        strip.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+        tab.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt }));
+      });
+      assert.ok(await c.win.evaluate(() => !!document.querySelector('#rightTabs #patternsTab')), 'drag & drop moved Patterns');
+      c.step('dragging the Patterns tab onto the right strip moves it');
+      await c.win.keyboard.press(`${MOD}+J`);
+      await c.win.keyboard.press(`${MOD}+Alt+B`);
+      assert.ok(await c.win.evaluate(() => document.body.classList.contains('no-right')));
+      await c.win.keyboard.press(`${MOD}+Alt+B`);
+      await c.win.click('#actFindings');
+      c.step('Mod+J / Mod+Alt+B toggle the bottom and right panels');
+      await c.shot('16-panels.png');
+      await c.win.waitForTimeout(800); // layout saves are debounced
+    },
+  },
+  {
+    name: 'Layout restored after restart', phase: 'relaunch',
+    async run(c) {
+      const saved = await c.win.evaluate(() => (window as Any).atlas.getState().then((s: Any) => s.settings.layout));
+      const l = await c.win.evaluate(() => ({ files: !!document.querySelector('#rightTabs #filesTab'), patterns: !!document.querySelector('#rightTabs #patternsTab'), view: [...document.querySelectorAll('#side .view')].find((v: Any) => !v.hidden)?.dataset.view || null }));
+      assert.deepEqual(l, { files: true, patterns: true, view: saved.side === undefined ? 'graph' : saved.side });
+      c.step('tab placement and the open side view survive a restart');
+      await c.palette('Reset Layout');
+      await c.win.waitForFunction(() => window.CA && !!document.querySelector('#dockTabs #filesTab'), undefined, { timeout: 60000 });
+      c.step('"Reset Layout" restores the default arrangement');
+    },
+  },
+  {
+    name: 'OpenWiki and workspaces',
+    async run(c) {
+      await c.win.click('#btnWiki');
+      await c.win.waitForSelector('#wikiMenu .menu-item');
+      const menu = await c.win.textContent('#wikiMenu') || '';
+      assert.match(menu, /Generate wiki/);
+      assert.match(menu, /Link repositories/);
+      c.step('OpenWiki view offers generate / update / chat / visualize / link');
+      // A registry like `openwiki link` writes: web + inventory as one workspace.
+      const base = fs.mkdtempSync(path.join(require('os').tmpdir(), 'atlas-qa-ws-'));
+      for (const [name, src] of [['shop-web', 'web'], ['shop-inventory', 'services/inventory']]) fs.cpSync(path.join(SAMPLE, src), path.join(base, name), { recursive: true, filter: (p: string) => !/__pycache__/.test(p) });
+      const reg = { version: 1, wikis: [{ id: 'w1', name: 'shop-web', root: path.join(base, 'shop-web') }, { id: 'w2', name: 'shop-inventory', root: path.join(base, 'shop-inventory') }], workspaces: [{ id: 'ws-shop', name: 'Shop', wikis: ['w1', 'w2'] }], active: [] };
+      fs.mkdirSync(path.join(c.userData, 'openwiki'), { recursive: true });
+      fs.writeFileSync(path.join(c.userData, 'openwiki', 'wiki-workspaces.json'), JSON.stringify(reg));
+      await c.win.click('#actGraph');
+      await c.win.click('#btnWiki');
+      await c.win.waitForFunction(() => /Shop/.test(document.querySelector('#wikiMenu').textContent), undefined, { timeout: 10000 });
+      await c.win.evaluate(() => [...document.querySelectorAll('#wikiMenu .menu-item')].find((b: Any) => /^Shop/.test(b.textContent)).click());
+      await c.win.waitForFunction(() => window.CA.app.state.workspace === 'Shop' && document.querySelector('#progress').hidden, undefined, { timeout: 180000 });
+      const cross = await c.win.evaluate(() => window.CA.app.state.base.edges.filter((e: Any) => e.crossProject).map((e: Any) => `${e.from} -${e.relation}-> ${e.to}`) as string[]);
+      assert.ok(cross.some((e) => /http_calls/.test(e)), 'cross-repo http link: ' + cross.join('; '));
+      c.step(`workspace from the OpenWiki registry opens as one graph with ${cross.length} cross-repo links`);
+      const ids = await nodeIds(c);
+      const from = ids.find((i) => /shop-web\/lib\/cart\.ts::Cart$/.test(i))!;
+      const to = ids.find((i) => /shop-inventory\/inventory\/warehouse\.py::Warehouse$/.test(i)) || ids.find((i) => i.startsWith('shop-inventory/') && i.includes('::'))!;
+      await c.win.evaluate((l: Any) => (window as Any).atlas.aiLinksSave('Shop', [l]), { from, to, relation: 'depends_on', evidence: ['shop-web/lib/cart.ts:1'], rationale: 'QA link' });
+      await c.win.evaluate(() => window.CA.app.state.workspace && (window as Any).atlas.openWorkspace('Shop').then((ix: Any) => window.CA.app.setIndex(ix)));
+      await c.win.waitForFunction(() => window.CA.app.state.base.edges.some((e: Any) => e.resolution === 'ai'), undefined, { timeout: 60000 });
+      c.step('an accepted AI link is saved and drawn (resolution "ai") when the workspace loads');
+      await c.shot('17-workspace.png');
+      await c.win.evaluate((r: string) => window.CA.app.openRepo(r), c.repo);
+      await c.waitIndexed();
+    },
+  },
+];
+
+// ------------------------------------------------------------ AI (needs pi)
+if (process.env.CODEATLAS_PI) {
+  specs.push({
+    name: 'AI agent (pi): plan, apply, revert, errors',
+    async run(c) {
+      const docProposal = {
+        id: 'ai-docs', title: 'Document pricing helpers', plan: { summary: 'Add docstrings', steps: [{ id: 's1', title: 'docs', changes: ['c1'] }] },
+        changes: [{ id: 'c1', op: 'modify_node', step: 's1', target: 'web/lib/money.ts::formatMoney', patch: { doc: 'Formats cents as money.' }, rationale: 'missing docs' }],
+      };
+      const llm = await startFakeLlm([
+        { tool: 'atlas_findings', args: { category: 'docs', path: 'web' } },
+        { tool: 'atlas_propose', args: { proposal: JSON.stringify(docProposal) } },
+        { text: 'Proposed docs for the pricing helpers.' },
+        { tool: 'write', args: { path: 'web/lib/AI_NOTES.md', content: '# AI notes\n' } },
+        { text: 'Wrote notes.' },
+        { status: 500, message: 'upstream exploded' },
+        { status: 500, message: 'upstream exploded' },
+        { status: 500, message: 'upstream exploded' },
+        { status: 500, message: 'upstream exploded' },
+      ]);
+      await c.win.evaluate((url: string) => (window as Any).atlas.setSettings({ aiProvider: 'openai-compatible', aiModel: 'fake-model', aiBaseUrl: url }).then((s: Any) => { window.CA.app.state.settings = s; }), llm.url);
+      await c.win.evaluate((id: string) => window.CA.app.reveal(id), 'web');
+      await c.win.waitForSelector('#findingsBox button[title^="Ask the AI to document everything"]');
+      await c.win.click('#findingsBox button[title^="Ask the AI to document everything"]');
+      await c.win.waitForFunction(() => window.CA.app.state.proposals.some((p: Any) => p.id === 'ai-docs'), undefined, { timeout: 120000 });
+      assert.equal(await c.win.evaluate(() => window.CA.app.state.model.get('web/lib/money.ts::formatMoney').status), 'modified');
+      c.step('"Document missing" → pi uses atlas tools → proposal drawn on the graph');
+      await c.shot('18-ai-plan.png');
+      await c.win.click('#aiModeAuto');
+      await c.win.evaluate(() => { (document.querySelector('#aiInput') as Any).value = 'Add a notes file'; });
+      await c.win.click('#aiSend');
+      await c.win.waitForSelector('#aiReview pre.diff', { timeout: 120000 });
+      assert.ok(fs.existsSync(path.join(c.repo, 'web/lib/AI_NOTES.md')));
+      await c.win.evaluate(() => [...document.querySelectorAll('#aiReview button')].find((e: Any) => e.textContent === 'Revert all').click());
+      await c.win.waitForFunction(() => !document.querySelector('#aiReview pre.diff'), undefined, { timeout: 30000 });
+      assert.ok(!fs.existsSync(path.join(c.repo, 'web/lib/AI_NOTES.md')));
+      c.step('Auto mode edit is snapshotted, shown as a diff and reverted');
+      await c.win.evaluate(() => { (document.querySelector('#aiInput') as Any).value = 'Trigger an error'; });
+      await c.win.click('#aiSend');
+      await c.win.waitForSelector('#aiLog .ai-msg.error', { timeout: 120000 });
+      c.step('a provider failure is shown in the AI tab instead of hanging');
+      await c.win.evaluate(() => (window as Any).atlas.aiStop());
+      await llm.close();
+      await c.win.evaluate(() => { const p = window.CA.app.state.proposals.find((x: Any) => x.id === 'ai-docs'); if (p) { window.CA.app.state.activeId = ''; } });
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiProvider: '', aiModel: '', aiBaseUrl: '' }));
+    },
   });
-  const errors: string[] = [];
-  const win = await app.firstWindow();
-  win.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  win.on('pageerror', (e) => errors.push(String(e)));
-  const step = (name: string) => console.log('✓', name);
-  const shot = (name: string) => win.screenshot({ path: path.join(SHOTS, name) });
-  const findId = (suffix: string) => win.evaluate((sfx: string) => [...window.CA.app.state.model.nodes.keys()].find((k: string) => k.endsWith(sfx)) as string, suffix);
-
-  // 1. indexing finishes; the top level only shows root children
-  await win.waitForFunction(() => window.CA && window.CA.app.state.model && window.CA.graph.cy.nodes().length > 0, undefined, { timeout: 180000 });
-  await win.waitForFunction(() => document.querySelector('#progress').hidden, undefined, { timeout: 180000 });
-  const top = await win.evaluate(() => window.CA.graph.cy.nodes().map((n: Any) => n.id()).sort() as string[]);
-  console.log('  top level:', top.join(', '));
-  assert.ok(top.length >= 1 && top.every((id) => !id.includes('/')), 'top level must only contain root children');
-  step('top level shows only root children');
-  await shot('01-top-level.png');
-
-  // 2. double-click drills in; the breadcrumb returns
-  const first = top.includes('web') ? 'web' : top[0];
-  await win.evaluate((id: string) => window.CA.graph.cy.getElementById(id).emit('dbltap'), first);
-  await win.waitForFunction((id: string) => window.CA.app.state.container === id, first);
-  const inner = await win.evaluate(() => window.CA.graph.cy.nodes().map((n: Any) => n.id()) as string[]);
-  assert.ok(inner.every((id) => id.startsWith(first + '/')), `drilled level shows children of ${first}`);
-  step(`double-click drills into ${first} (${inner.length} children)`);
-  await win.click('#crumbs a');
-  await win.waitForFunction(() => window.CA.app.state.container === '');
-  step('breadcrumb returns home');
-
-  // 3. a documented function: inspector shows docstring + calls in/out
-  await win.evaluate((id: string) => window.CA.app.reveal(id), await findId('::quote'));
-  await win.waitForSelector('#inspector .doc-summary');
-  const insp = (await win.textContent('#inspector')) || '';
-  assert.match(insp, /Full price breakdown/);
-  assert.ok(/Calls/.test(insp) && /applyDiscount/.test(insp), 'outgoing calls shown');
-  assert.ok(/Called by/.test(insp) && /CartSummary/.test(insp), 'incoming calls shown');
-  step('single click → inspector with docstring and calls');
-  await shot('02-inspector.png');
-
-  // 4. cross-service HTTP link shows in the inspector
-  await win.evaluate((id: string) => window.CA.app.reveal(id), await findId('api.ts::fetchStock'));
-  await win.waitForSelector('#inspector .doc-summary');
-  assert.match((await win.textContent('#inspector')) || '', /HTTP calls[\s\S]*get_stock/);
-  step('cross-service http_calls link to the Python handler');
-
-  // 5. impact analysis + run affected tests
-  await win.evaluate((id: string) => window.CA.app.reveal(id), await findId('money.ts::roundCents'));
-  await win.click('#inspector button.primary');
-  await win.waitForSelector('#impactBox .risk');
-  const impactText = (await win.textContent('#impactBox')) || '';
-  assert.match(impactText, /subtotal|applyDiscount|computeTax/);
-  assert.match(impactText, /pricing\.test\.ts|cart\.test\.ts/);
-  step('impact analysis lists dependents and tests');
-  await win.click('#impactBox button.primary');
-  await win.waitForFunction(() => /exit 0/.test((document.querySelector('#impactBox .test-output') || {}).textContent || ''), undefined, { timeout: 120000 });
-  await win.waitForFunction(() => document.querySelector('#impactBox button.primary').textContent === 'Run affected tests', undefined, { timeout: 120000 });
-  const out = (await win.textContent('#impactBox .test-output')) || '';
-  assert.ok(!/\[exit [1-9]/.test(out), 'affected tests pass:\n' + out);
-  step('affected tests ran and passed');
-  await shot('03-impact-tests.png');
-
-  // 6. file viewer: whole file with the symbol's lines highlighted, explorer lists the repo
-  await win.evaluate((id: string) => window.CA.app.reveal(id), await findId('pricing.ts::quote'));
-  await win.click('#inspector button[title="Open the whole file in the file viewer"]');
-  await win.waitForSelector('#viewerBody pre.code .cl.hl');
-  const viewer = await win.evaluate(() => ({
-    hl: [...document.querySelectorAll('#viewerBody .cl.hl')].map((e: Any) => Number(e.dataset.line)),
-    tokens: document.querySelectorAll('#viewerBody .hljs-keyword').length as number,
-    explorer: [...document.querySelectorAll('#explorer > .tree > li > .row-item')].map((e: Any) => e.textContent) as string[],
-  }));
-  assert.deepEqual(viewer.hl, [31, 32, 33, 34, 35, 36], 'quote() lines highlighted');
-  assert.ok(viewer.tokens > 5, 'syntax highlighted');
-  assert.ok(viewer.explorer.some((t) => /web/.test(t)) && viewer.explorer.some((t) => /services/.test(t)), 'explorer lists the codebase');
-  step('file viewer shows the file with the symbol highlighted');
-  await shot('07-file-viewer.png');
-
-  // 7. integrated terminal runs a shell in the repository
-  await win.click('#newTerm');
-  await win.waitForSelector('.term-pane:not([hidden]) .xterm');
-  await win.waitForFunction(() => /\$|#|%|>/.test(document.querySelector('.term-pane:not([hidden]) .xterm-rows').textContent), undefined, { timeout: 20000 });
-  await win.evaluate(() => {
-    const ta = document.querySelector('.term-pane:not([hidden]) textarea');
-    ta.focus();
-  });
-  await (win as Any).keyboard.type('echo CA_$((6*7)) && basename "$PWD"');
-  await (win as Any).keyboard.press('Enter');
-  await win.waitForFunction(() => /CA_42[\s\S]*sample-project/.test(document.querySelector('.term-pane:not([hidden]) .xterm-rows').textContent), undefined, { timeout: 20000 });
-  step('integrated terminal runs commands in the repository');
-  await shot('08-terminal.png');
-  await win.click('#dockClose');
-
-  // 7b. full file tree: non-source files are nodes, gitignored ones are not
-  const tree = await win.evaluate(() => {
-    const ids = [...window.CA.app.state.model.nodes.keys()] as string[];
-    return { md: ids.filter((k) => /\.md$/.test(k)), pyc: ids.filter((k) => /__pycache__|\.pyc$/.test(k)) };
-  });
-  assert.ok(tree.md.length >= 1, 'markdown files are shown');
-  assert.deepEqual(tree.pyc, [], 'gitignored files are hidden');
-  step(`file tree: ${tree.md.length} markdown files shown, ignored files hidden`);
-
-  // 7c. findings: chips, docs category, badges, inspector list with fix preview
-  await win.waitForSelector('#findingChips .chip');
-  const fchips = await win.evaluate(() => [...document.querySelectorAll('#findingChips .chip')].map((e: Any) => e.textContent) as string[]);
-  assert.ok(fchips.some((t) => /^Docs\d+/.test(t)), 'Docs category chip: ' + fchips.join(' | '));
-  assert.ok(fchips.some((t) => /float-money-formatting/.test(t)), 'project rule chip');
-  await win.evaluate((id: string) => window.CA.app.reveal(id), await findId('money.ts::formatMoney'));
-  await win.waitForSelector('#findingsBox li.finding');
-  const money = await win.evaluate(() => document.querySelector('#findingsBox').textContent as string);
-  assert.match(money, /float-money-formatting/);
-  await win.click('#findingsBox li.finding button.link:last-of-type');
-  await win.evaluate(() => { const b = [...document.querySelectorAll('#findingsBox button.link')].find((e: Any) => e.textContent === 'Fix preview') as Any; b.click(); });
-  await win.waitForSelector('#findingsBox pre.diff:not([hidden])');
-  const diff = await win.evaluate(() => document.querySelector('#findingsBox pre.diff').textContent as string);
-  assert.match(diff, /formatCents\(cents\)/, 'fix preview');
-  await win.evaluate(() => window.CA.app.openContainer(''));
-  const badged = await win.evaluate(() => window.CA.graph.cy.nodes().filter((n: Any) => /[⚑✎]\d/.test(n.data('label'))).length as number);
-  assert.ok(badged >= 1, 'finding badges on boxes');
-  step(`findings: chips, ${badged} badged boxes, inspector list with fix preview`);
-  await shot('09-findings.png');
-
-  // 7d. Patterns tab: structural search highlights the matching node
-  await win.click('#btnPatterns');
-  await win.waitForSelector('#patternsPane:not([hidden])');
-  await (win as Any).fill('#patInput', 'fetch($URL, $$$)');
-  await (win as Any).selectOption('#patLang', 'TypeScript').catch(() => undefined);
-  await win.click('#patRun');
-  await win.waitForSelector('#patResults .pat-match, #patResults li', { timeout: 30000 });
-  const hl = await win.evaluate(() => { const h = window.CA.app.state.highlight; return h ? [...h] as string[] : []; });
-  assert.ok(hl.some((id) => /api\.ts/.test(id)), 'match highlighted: ' + hl.join(','));
-  step('patterns tab: ast-grep search highlights matches on the graph');
-  await shot('10-patterns.png');
-  await win.click('#dockClose');
-
-  // 7e. AI provider settings + OpenWiki menu + an OpenWiki command in a terminal tab
-  await win.click('#btnSettings');
-  const providers = await win.evaluate(() => [...document.querySelectorAll('#settingsDialog select[name=aiProvider] option')].map((o: Any) => o.value) as string[]);
-  assert.ok(providers.includes('anthropic') && providers.includes('openai-compatible') && providers.includes(''), 'providers listed');
-  await win.evaluate(() => (document.querySelector('#settingsDialog') as Any).close('cancel'));
-  await win.click('#btnWiki');
-  await win.waitForSelector('#wikiMenu .menu-item');
-  const menu = await win.evaluate(() => document.querySelector('#wikiMenu').textContent as string);
-  assert.match(menu, /Generate wiki/);
-  assert.match(menu, /Link repositories/);
-  step('settings list AI providers; Wiki menu offers OpenWiki commands');
-  await shot('11-wiki-menu.png');
-  await win.click('#btnWiki');
-  if (/· unavailable/.test(menu)) {
-    console.log('  (OpenWiki unavailable here — skipping the CLI run)');
-  } else {
-    await win.evaluate(() => window.CA.wiki.run('integrations'));
-    await win.waitForFunction(() => /\[process exited with code 0\]/.test((document.querySelector('.term-pane:not([hidden]) .xterm-rows') || {}).textContent || ''), undefined, { timeout: 240000 });
-    const tabs = await win.evaluate(() => [...document.querySelectorAll('#dockTabs .dtab')].map((e: Any) => e.textContent) as string[]);
-    assert.ok(tabs.some((t) => /integrations/.test(t)), 'terminal tab titled after the command');
-    step('openwiki runs in a terminal tab');
-    await win.click('#dockClose');
-  }
-
-  // 7f. AI tab: pi (real CLI) + a scripted fake model. "Document missing" → proposal on the graph;
-  //     Auto mode → edit snapshotted, diff shown, reverted. Needs pi (CODEATLAS_PI or `pi` on PATH).
-  if (process.env.CODEATLAS_PI || process.env.CODEATLAS_E2E_PI) {
-    win.on('dialog', ((d: Any) => { void d.accept(); }) as Any);
-    const docProposal = {
-      id: 'ai-docs', title: 'Document pricing helpers', plan: { summary: 'Add docstrings', steps: [{ id: 's1', title: 'docs', changes: ['c1'] }] },
-      changes: [{ id: 'c1', op: 'modify_node', step: 's1', target: 'web/lib/money.ts::formatMoney', patch: { doc: 'Formats cents as money.' }, rationale: 'missing docs' }],
-    };
-    const llm = await startFakeLlm([
-      { tool: 'atlas_findings', args: { category: 'docs', path: 'web' } },
-      { tool: 'atlas_propose', args: { proposal: JSON.stringify(docProposal) } },
-      { text: 'Proposed docs for the pricing helpers.' },
-      { tool: 'write', args: { path: 'web/lib/AI_NOTES.md', content: '# AI notes\n' } },
-      { text: 'Wrote notes.' },
-    ]);
-    await win.evaluate((url: string) => (window as Any).atlas.setSettings({ aiProvider: 'openai-compatible', aiModel: 'fake-model', aiBaseUrl: url }), llm.url);
-    await win.evaluate(async () => { const s = await (window as Any).atlas.getState(); window.CA.app.state.settings = s.settings; });
-    await win.evaluate((id: string) => window.CA.app.reveal(id), 'web');
-    await win.waitForSelector('#findingsBox button[title^="Ask the AI to document everything"]');
-    await win.click('#findingsBox button[title^="Ask the AI to document everything"]');
-    await win.waitForSelector('#aiPane:not([hidden])');
-    await win.waitForFunction(() => window.CA.app.state.proposals.some((p: Any) => p.id === 'ai-docs'), undefined, { timeout: 120000 });
-    const aiState = await win.evaluate(() => ({
-      tools: [...document.querySelectorAll('#aiLog .ai-tool .tool-name')].map((e: Any) => e.textContent) as string[],
-      modified: window.CA.app.state.model.get('web/lib/money.ts::formatMoney').status as string,
-      text: document.querySelector('#aiLog').textContent as string,
-    }));
-    assert.deepEqual(aiState.tools, ['atlas_findings', 'atlas_propose']);
-    assert.equal(aiState.modified, 'modified', 'AI proposal drawn on the graph');
-    step('AI plan mode: "Document missing" → pi tools → proposal on the graph');
-    await shot('12-ai-plan.png');
-    await win.click('#aiModeAuto');
-    await win.evaluate(() => { (document.querySelector('#aiInput') as Any).value = 'Add a notes file'; });
-    await win.click('#aiSend');
-    await win.waitForSelector('#aiReview pre.diff', { timeout: 120000 });
-    assert.ok(fs.existsSync(path.join(SAMPLE, 'web/lib/AI_NOTES.md')), 'auto mode wrote the file');
-    await shot('13-ai-auto.png');
-    await win.evaluate(() => { const b = [...document.querySelectorAll('#aiReview button')].find((e: Any) => e.textContent === 'Revert all') as Any; b.click(); });
-    await win.waitForFunction(() => !document.querySelector('#aiReview pre.diff'), undefined, { timeout: 30000 });
-    assert.ok(!fs.existsSync(path.join(SAMPLE, 'web/lib/AI_NOTES.md')), 'revert removed the file');
-    step('AI auto mode: edit snapshotted, diff shown, reverted');
-    await win.evaluate(() => (window as Any).atlas.aiStop());
-    await llm.close();
-    await win.evaluate(() => { window.CA.app.state.activeId = ''; });
-    await win.evaluate(() => (window as Any).atlas.setSettings({ aiProvider: '', aiModel: '', aiBaseUrl: '' }));
-    await win.click('#dockClose');
-  } else console.log('  (pi not configured — skipping the AI steps; set CODEATLAS_PI)');
-
-  // 8. proposal overlay + plan document
-  const proposal = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'proposal.json'), 'utf8')) as { changes: unknown[] };
-  await win.evaluate((p: unknown) => window.CA.app.addProposal(p, 'examples/proposal.json'), proposal);
-  await win.evaluate(() => window.CA.app.openContainer('web/lib'));
-  const statuses = await win.evaluate(() => {
-    const s = window.CA.app.state, out: Record<string, number> = {};
-    for (const n of s.model.nodes.values()) if (n.status) out[n.status] = (out[n.status] || 0) + 1;
-    return { out, cards: document.querySelectorAll('#changeList .change').length as number, warnings: s.overlay.warnings as unknown[] };
-  });
-  console.log('  proposal statuses:', JSON.stringify(statuses.out), 'cards:', statuses.cards);
-  assert.ok(statuses.out.added >= 1 && statuses.out.modified >= 1, 'proposal adds and modifies nodes');
-  assert.equal(statuses.cards, proposal.changes.length, 'every change listed');
-  assert.deepEqual(statuses.warnings, [], 'proposal resolves cleanly');
-  step('proposal overlay applied');
-  await shot('04-proposal.png');
-  await win.click('#btnPlan');
-  await win.waitForSelector('#planPanel .step');
-  step('plan document renders');
-  await shot('05-plan.png');
-  await win.click('#btnPlan');
-
-  // 9. dark theme
-  await win.click('#btnTheme');
-  await win.evaluate(() => window.CA.app.openContainer(''));
-  await shot('06-dark.png');
-  await win.click('#btnTheme');
-
-  const real = errors.filter((e) => !/Autofill|Electron Security Warning|DevTools/.test(e));
-  assert.deepEqual(real, [], 'no console errors');
-  step('no console errors');
-  await app.close();
-  console.log(`screenshots in ${SHOTS}`);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+void runSuite(specs).then((ok) => { process.exit(ok ? 0 : 1); }, (e) => { console.error(e); process.exit(1); });

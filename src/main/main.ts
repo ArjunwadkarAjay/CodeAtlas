@@ -23,7 +23,8 @@ let win: BrowserWindow | null = null;
 function repoFromArgv(argv: string[]): string | null {
   const i = argv.indexOf('--repo');
   if (i >= 0 && argv[i + 1]) return path.resolve(argv[i + 1]);
-  const rest = argv.slice(app.isPackaged ? 1 : 2).filter((a) => !a.startsWith('-') && a !== '.');
+  // Positional folders, minus the app's own directory (dev: `electron <app>`; test runners add flags before it).
+  const rest = argv.slice(1).filter((a) => !a.startsWith('-') && a !== '.' && path.resolve(a) !== path.resolve(app.getAppPath()) && path.resolve(a) !== process.execPath);
   return rest.length ? path.resolve(rest[rest.length - 1]) : null;
 }
 

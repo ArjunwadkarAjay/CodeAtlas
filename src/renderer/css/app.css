@@ -568,3 +568,5 @@ dialog.shortcuts { width: min(760px, 94vw); }
 .warn-inline { color: var(--sev-warning); font-size: 10px; }
 body.resizing { cursor: ew-resize; user-select: none; }
 .show-absent { display: block; margin: 6px 0 2px; font-size: 11px; }
+.right .pat-editor .row { flex-wrap: wrap; }
+.right .patterns-pane { overflow: auto; }

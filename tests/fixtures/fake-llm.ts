@@ -5,7 +5,7 @@
  */
 import * as http from 'http';
 
-export type Turn = { tool: string; args: Record<string, unknown> } | { text: string };
+export type Turn = { tool: string; args: Record<string, unknown> } | { text: string } | { status: number; message: string };
 
 export interface FakeLlm { url: string; requests: { messages: { role: string; content?: unknown }[]; tools?: { function: { name: string } }[] }[]; close(): Promise<void> }
 
@@ -21,6 +21,7 @@ export function startFakeLlm(script: Turn[]): Promise<FakeLlm> {
       try { parsed = JSON.parse(body) as typeof parsed; } catch { /* keep empty */ }
       requests.push(parsed);
       const turn = queue.shift() || { text: 'Done.' };
+      if ('status' in turn) { res.writeHead(turn.status, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: { message: turn.message, type: 'server_error' } })); return; }
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
       const chunk = (delta: Record<string, unknown>, finish: string | null) => res.write(`data: ${JSON.stringify({
         id: 'chatcmpl-fake', object: 'chat.completion.chunk', created: 0, model: 'fake-model',
