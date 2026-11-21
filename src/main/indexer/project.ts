@@ -37,6 +37,8 @@ export interface IndexOptions {
   noScan?: boolean;
   /** missing-docs findings: all symbols, public ones only, or none */
   docs?: DocsMode;
+  /** include dotfiles / dot-folders (default: hidden) */
+  showHidden?: boolean;
 }
 
 export const MANIFESTS = ['package.json', 'pyproject.toml', 'setup.py', 'go.mod', 'Cargo.toml', 'pom.xml', 'build.gradle', 'build.gradle.kts',
@@ -49,8 +51,8 @@ function git(cwd: string, args: string[]): Promise<string | null> {
 }
 
 /** Every non-ignored file of a project, relative to `root` (posix separators). */
-export async function listFiles(root: string): Promise<string[]> {
-  return (await listTree(root)).files;
+export async function listFiles(root: string, opts?: { showHidden?: boolean }): Promise<string[]> {
+  return (await listTree(root, opts)).files;
 }
 
 // ------------------------------------------------------------ fact cache
@@ -99,7 +101,7 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
     } catch { /* no cache yet */ }
   }
 
-  const tree = await listTree(root);
+  const tree = await listTree(root, { showHidden: o.showHidden });
   const files = tree.files;
   if (tree.truncated) progress(`Large tree — listing capped at ${files.length + tree.dirs.length} entries`);
   progress(`Parsing ${files.length} files…`);

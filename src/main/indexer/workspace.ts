@@ -140,7 +140,7 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
       entries.push({ prefix: p.rel, error: (err as Error).message });
     }
   }
-  return mergeIndexes(entries, { root, name: path.basename(root), reason: plan.reason, progress, tree: await listTree(root) });
+  return mergeIndexes(entries, { root, name: path.basename(root), reason: plan.reason, progress, tree: await listTree(root, { showHidden: o.showHidden }) });
 }
 
 /**

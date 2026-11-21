@@ -39,12 +39,34 @@ test('listTree shows every non-ignored file and folder (git)', { skip: !hasGit }
   fs.writeFileSync(path.join(dir, '.git-info-excluded'), '');
   execFileSync('git', ['init', '-q'], { cwd: dir });
   fs.appendFileSync(path.join(dir, '.git', 'info', 'exclude'), '.git-info-excluded\n');
-  const t = await listTree(dir);
+  const t = await listTree(dir, { showHidden: true });
   for (const f of ['src/a.ts', 'src/nested/keep.md', 'build/notes.txt', 'node_modules/x/index.js', 'assets/logo.png', '.gitignore']) assert.ok(t.files.includes(f), `missing ${f}`);
   for (const f of ['dist/out.js', 'debug.log', 'src/nested/secret.txt', '.git-info-excluded']) assert.ok(!t.files.includes(f), `should be ignored: ${f}`);
   assert.ok(t.dirs.includes('empty-folder'), 'empty folders are listed');
   assert.ok(!t.dirs.includes('dist'));
   assert.ok(!t.files.some((f) => f.startsWith('.git/')));
+});
+
+test('dotfiles are hidden by default and shown with showHidden', async () => {
+  const dir = tmp({ '.gitignore': 'x\n', '.npmignore': 'y\n', '.github/workflows/ci.yml': 'on: push\n', 'src/.env.example': 'A=1\n', 'src/a.ts': 'export {};\n' });
+  const hidden = await listTree(dir);
+  assert.deepEqual(hidden.files, ['src/a.ts']);
+  assert.ok(!hidden.dirs.includes('.github'));
+  const shown = await listTree(dir, { showHidden: true });
+  for (const f of ['.gitignore', '.npmignore', '.github/workflows/ci.yml', 'src/.env.example']) assert.ok(shown.files.includes(f), f);
+});
+
+test('tracked files matched by .gitignore are hidden; symlinked roots still work', { skip: !hasGit }, async () => {
+  const dir = tmp({ 'src/a.ts': 'export {};\n', 'dist/bundle.js': '//\n', 'package-lock.json': '{}' });
+  const git = (...a: string[]) => execFileSync('git', a, { cwd: dir });
+  git('init', '-q'); git('add', '-A'); git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'x');
+  fs.writeFileSync(path.join(dir, '.gitignore'), 'dist/\npackage-lock.json\n');
+  const t = await listTree(dir);
+  assert.deepEqual(t.files, ['src/a.ts'], 'committed-then-ignored files are hidden');
+  const link = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-link-')), 'repo');
+  fs.symlinkSync(dir, link, 'dir');
+  assert.deepEqual((await listTree(link)).files, ['src/a.ts'], 'opening through a symlink');
+  assert.deepEqual((await listTree(path.join(link, 'src'))).files, ['a.ts'], 'sub-folder of a repo opened through a symlink');
 });
 
 test('listTree honours .gitignore without git', async () => {

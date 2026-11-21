@@ -11,6 +11,8 @@ export interface AppSettings {
   rulesDir: string;
   /** missing-docs rules: every symbol, public API only, or off */
   docsRules: 'on' | 'public' | 'off';
+  /** show dotfiles / dot-folders in the graph and explorer */
+  showHidden: boolean;
   /** override, e.g. "npm test -- {files}"; empty = auto-detect */
   testCommand: string;
   /** called as: <editor> -g file:line */

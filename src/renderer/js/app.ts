@@ -355,7 +355,7 @@ async function toggleTheme(): Promise<void> {
   state.settings = await window.atlas.setSettings({ theme: next });
 }
 
-type SettingField = 'rulesDir' | 'docsRules' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
+type SettingField = 'rulesDir' | 'docsRules' | 'showHidden' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
 async function openSettings(): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
@@ -368,6 +368,7 @@ async function openSettings(): Promise<void> {
   prov.appendChild(h('option', { value: '' }, 'OpenWiki\'s own configuration (~/.openwiki/.env)'));
   for (const p of st.providers) prov.appendChild(h('option', { value: p.id }, p.label));
   for (const k of ['rulesDir', 'docsRules', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  (field('showHidden') as HTMLInputElement).checked = !!s.showHidden;
   const tokenInput = form.elements.namedItem('aiToken') as HTMLInputElement;
   tokenInput.value = '';
   let clearToken = false;
@@ -392,6 +393,7 @@ async function openSettings(): Promise<void> {
       state.settings = await window.atlas.setSettings({
         rulesDir: field('rulesDir').value.trim(),
         docsRules: field('docsRules').value as AppSettings['docsRules'],
+        showHidden: (field('showHidden') as HTMLInputElement).checked,
         testCommand: field('testCommand').value.trim(),
         editorCommand: field('editorCommand').value.trim(),
         impactDepth: Math.max(1, Math.min(8, parseInt(field('impactDepth').value, 10) || 3)),

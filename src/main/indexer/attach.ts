@@ -65,6 +65,7 @@ export function attachScan(index: CodeAtlasIndex, scan: ScanResult, opts?: { doc
   const byId = new Map(index.nodes.map((n) => [n.id, n]));
   index.findings = [];
   for (const f of scan.findings) {
+    if (!byFile.has(f.file)) continue; // file not in the graph (ignored / hidden)
     const node = nodeAt(index, byFile, f.file, f.line, f.category === 'docs' ? /:\s*([\w$]+)\s*$/.exec(f.message)?.[1] : undefined);
     const n = node ? byId.get(node) : undefined;
     // Tests need no docs: drop docs findings on test code.

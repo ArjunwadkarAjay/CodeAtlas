@@ -104,11 +104,12 @@ export interface SyncOptions {
   /** extra scan-rule directories */
   rulesDirs?: string[];
   docs?: DocsMode;
+  showHidden?: boolean;
   onProgress?: Progress;
 }
 export interface SyncResult { changed: boolean; reason: 'clean' | 'incremental' | 'full'; index: CodeAtlasIndex | null }
 
-interface SyncState { root?: string; fingerprint?: string; rev?: string | null; vcs?: string; indexedAt?: string; generatorVersion?: string; workspaceMode?: string; docs?: string }
+interface SyncState { root?: string; fingerprint?: string; rev?: string | null; vcs?: string; indexedAt?: string; generatorVersion?: string; workspaceMode?: string; docs?: string; showHidden?: boolean }
 
 /** Bring a repository's stored index up to date. */
 export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult> {
@@ -121,17 +122,18 @@ export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult
   const hasIndex = fs.existsSync(p.index);
   const mode = o.workspaceMode || 'auto';
   const docs = o.docs || 'on';
+  const showHidden = !!o.showHidden;
 
-  if (!o.force && hasIndex && state.fingerprint === fp.value && state.generatorVersion === appVersion() && state.workspaceMode === mode && (state.docs || 'on') === docs) {
+  if (!o.force && hasIndex && state.fingerprint === fp.value && state.generatorVersion === appVersion() && state.workspaceMode === mode && (state.docs || 'on') === docs && !!state.showHidden === showHidden) {
     progress('Up to date — nothing to do.');
     return { changed: false, reason: 'clean', index: loadIndex(r) };
   }
 
-  const incremental = hasIndex && !o.force && state.workspaceMode === mode;
+  const incremental = hasIndex && !o.force && state.workspaceMode === mode && !!state.showHidden === showHidden;
   progress(incremental ? 'Changes detected — updating index…' : 'Building index…');
-  const index = await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, onProgress: progress });
+  const index = await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, showHidden, onProgress: progress });
   writeJSON(p.index, index);
-  writeJSON(p.state, { root: r, fingerprint: fp.value, rev: fp.rev, vcs: fp.vcs, indexedAt: new Date().toISOString(), generatorVersion: appVersion(), workspaceMode: mode, docs }, true);
+  writeJSON(p.state, { root: r, fingerprint: fp.value, rev: fp.rev, vcs: fp.vcs, indexedAt: new Date().toISOString(), generatorVersion: appVersion(), workspaceMode: mode, docs, showHidden }, true);
   const c = index.meta.counts;
   progress(`Synced${c ? `: ${c.files} files, ${c.symbols} symbols, ${c.edges} links` : ''}.`);
   return { changed: true, reason: incremental ? 'incremental' : 'full', index };

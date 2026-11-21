@@ -30,6 +30,7 @@ Index
       --force                Rebuild even if unchanged
       --mode <m>             auto (default) | single | multi  (separately built sub-projects)
       --docs <m>             on (default) | public | off   missing-docs findings
+      --hidden               Include dotfiles and dot-folders
   watch [dir]                Sync on every file change (debounced)
   index [dir] [--out f]      Write a portable index JSON (for "Load index…" in the app)
 
@@ -103,7 +104,7 @@ async function main(): Promise<number> {
       return 0;
 
     case 'sync': {
-      const res = await store.sync(dirArg(), { force: !!flags.force, workspaceMode: mode, docs: (str(flags.docs) || 'on') as DocsMode, onProgress: log });
+      const res = await store.sync(dirArg(), { force: !!flags.force, workspaceMode: mode, docs: (str(flags.docs) || 'on') as DocsMode, showHidden: !!flags.hidden, onProgress: log });
       const c = res.index && res.index.meta.counts;
       print({ changed: res.changed, reason: res.reason, index: store.paths(dirArg()).index, counts: c },
         `${res.changed ? `synced (${res.reason})` : 'up to date'}${c ? ` · ${c.files} files, ${c.symbols} symbols, ${c.edges} links, ${(res.index!.findings || []).length} findings` : ''}\n`);
@@ -112,8 +113,8 @@ async function main(): Promise<number> {
     case 'watch': {
       const dir = dirArg();
       log(`watching ${dir} (Ctrl+C to stop)`);
-      await store.sync(dir, { workspaceMode: mode, onProgress: log });
-      store.watch(dir, { workspaceMode: mode, onProgress: log }, (err, res) => {
+      await store.sync(dir, { workspaceMode: mode, showHidden: !!flags.hidden, onProgress: log });
+      store.watch(dir, { workspaceMode: mode, showHidden: !!flags.hidden, onProgress: log }, (err, res) => {
         if (err) log(`sync failed: ${err.message}`);
         else if (res && res.changed) log(`synced (${res.reason})`);
       });
@@ -123,7 +124,7 @@ async function main(): Promise<number> {
     case 'index': {
       const dir = dirArg();
       const out = path.resolve(cwd, str(flags.out) || path.join(dir, 'codeatlas.index.json'));
-      const index = await indexFolder(dir, { workspaceMode: mode, onProgress: log });
+      const index = await indexFolder(dir, { workspaceMode: mode, showHidden: !!flags.hidden, onProgress: log });
       // Portable: store the root relative to the output file.
       if (index.meta.root) index.meta.root = path.relative(path.dirname(out), index.meta.root) || '.';
       if (process.env.CODEATLAS_FIXED_TIME) index.meta.generatedAt = process.env.CODEATLAS_FIXED_TIME;

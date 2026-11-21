@@ -10,7 +10,7 @@ import * as crypto from 'crypto';
 import { execFile } from 'child_process';
 import { ipcMain, dialog, app, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { languageStatus } from './indexer/langs.js';
-import { ignoredPaths } from './indexer/tree.js';
+import { ignoredPaths, isHiddenName } from './indexer/tree.js';
 import { indexFolder } from './indexer/workspace.js';
 import { planTests, runJobs, type TestFile } from './tests/runner.js';
 import * as store from './store.js';
@@ -132,7 +132,7 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   let watcher: store.Watcher | null = null;
 
   /** Settings → extra rules directory: <dir>/*.yml scan rules, <dir>/languages/*.yml language packs. */
-  const ruleOpts = (): { packDirs?: string[]; rulesDirs?: string[]; docs?: DocsMode } => { const s = settings.get(); const d = s.rulesDir; return { docs: s.docsRules || 'on', ...(d ? { packDirs: [path.join(d, 'languages')], rulesDirs: [d] } : {}) }; };
+  const ruleOpts = (): { packDirs?: string[]; rulesDirs?: string[]; docs?: DocsMode; showHidden?: boolean } => { const s = settings.get(); const d = s.rulesDir; return { docs: s.docsRules || 'on', showHidden: !!s.showHidden, ...(d ? { packDirs: [path.join(d, 'languages')], rulesDirs: [d] } : {}) }; };
   const engineDescription = () => {
     const st = languageStatus();
     let v = '?';
@@ -421,7 +421,8 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   });
 
   handle(CHANNELS.listDir, async (root: unknown, rel: unknown) => {
-    const entries = roots.list(String(root), typeof rel === 'string' ? rel : '');
+    const all = roots.list(String(root), typeof rel === 'string' ? rel : '');
+    const entries = settings.get().showHidden ? all : all.filter((e) => !isHiddenName(e.name));
     // Hide what .gitignore hides (resolved against the repository that owns `rel`).
     try {
       const r = roots.resolve(String(root), (typeof rel === 'string' && rel) || '.');
