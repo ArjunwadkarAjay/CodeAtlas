@@ -2,14 +2,14 @@
  * Workspaces: a folder holding several repositories / services that are
  * built separately (microservices, polyrepo checkouts, a "projects" folder).
  *
- * Each project is indexed on its own with ast-index (in its own directory, so
- * it gets its own project root and language settings), the per-project
+ * Each project is indexed on its own with ast-grep (its own root, cache and
+ * project rules), the per-project
  * indexes are merged under "repository"/"package" nodes, and links.ts tries
  * to connect them (HTTP routes, message topics, package dependencies).
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import { indexRepository, type IndexOptions, type Progress } from './astindex.js';
+import { indexProject, type IndexOptions, type Progress } from './project.js';
 import { linkProjects } from './links.js';
 import * as M from '../../shared/model.js';
 import type { CodeAtlasIndex, IndexNode, WorkspaceProject } from '../../shared/types.js';
@@ -98,7 +98,7 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
   const plan = planWorkspace(root, o.workspaceMode || 'auto');
 
   if (plan.mode === 'single') {
-    const index = await indexRepository(root, o);
+    const index = await indexProject(root, o);
     progress('Linking packages…');
     const base = index.meta.root || root;
     index.meta.links = linkProjects(index, (rel) => readFileCapped(path.join(base, rel)));
@@ -112,8 +112,7 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
     const p = plan.projects[i];
     progress(`[${i + 1}/${plan.projects.length}] Indexing ${p.rel}…`);
     try {
-      const sub = await indexRepository(p.dir, { ...o, onProgress: (m) => progress(`[${p.rel}] ${m}`) });
-      // ast-index may pick a different project root (e.g. a marker higher up); keep paths relative to it.
+      const sub = await indexProject(p.dir, { ...o, onProgress: (m) => progress(`[${p.rel}] ${m}`) });
       const subRoot = path.resolve(sub.meta.root || p.dir);
       let prefix = path.relative(root, subRoot).split(path.sep).join('/');
       if (!prefix || prefix.startsWith('..')) prefix = p.rel;
@@ -161,7 +160,7 @@ export function mergeIndexes(entries: MergeEntry[], info: { root?: string; name:
     merged.edges.push(...pre.edges);
     projects.push({
       path: prefix, root: roots[prefix], rev: sub.meta.rev, branch: sub.meta.branch, dirty: sub.meta.dirty, label: sub.meta.projectLabel,
-      counts: sub.meta.counts, git: e.git, manifest: e.manifest, astIndexVersion: sub.meta.astIndexVersion,
+      counts: sub.meta.counts, git: e.git, manifest: e.manifest,
     });
   }
 
@@ -184,7 +183,6 @@ export function mergeIndexes(entries: MergeEntry[], info: { root?: string; name:
     projectLabel: `Workspace · ${ok.length} projects`,
     rev: ok.length === 1 ? ok[0].rev : undefined,
     dirty: ok.some((p) => p.dirty),
-    astIndexVersion: ok[0] && ok[0].astIndexVersion,
     workspace: { mode: 'multi', name: info.name, reason: info.reason, projects },
     links: stats,
     counts: {

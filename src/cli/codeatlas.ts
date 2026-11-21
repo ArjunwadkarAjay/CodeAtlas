@@ -14,7 +14,7 @@ import { appVersion } from '../main/paths.js';
 import { loadScope, search, describe, resolveId, impact, impactMarkdown, ScopeError } from './query.js';
 import { serve } from './mcp.js';
 
-const HELP = `codeatlas ${appVersion()} — code graph (ast-index) + generated wiki for humans and agents
+const HELP = `codeatlas ${appVersion()} — code graph (ast-grep) + generated wiki for humans and agents
 
 Usage: codeatlas <command> [options]
 

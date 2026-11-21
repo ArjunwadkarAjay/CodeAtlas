@@ -8,7 +8,7 @@ import * as path from 'path';
 import * as crypto from 'crypto';
 import { execFile } from 'child_process';
 import { ipcMain, dialog, app, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
-import { graphImpact, locateBinary } from './indexer/astindex.js';
+import { languageStatus } from './indexer/langs.js';
 import { indexFolder } from './indexer/workspace.js';
 import { planTests, runJobs, type TestFile } from './tests/runner.js';
 import * as store from './store.js';
@@ -116,6 +116,14 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
   let runSeq = 0;
   let watcher: store.Watcher | null = null;
 
+  const packDirs = () => { const d = settings.get().rulesDir; return d ? [path.join(d, 'lang')] : undefined; };
+  const engineDescription = () => {
+    const st = languageStatus();
+    let v = '?';
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    try { v = (require('@ast-grep/napi/package.json') as { version: string }).version; } catch { v = '?'; }
+    return `ast-grep ${v} · ${st.available.length} languages${Object.keys(st.failed).length ? ` (${Object.keys(st.failed).length} unavailable)` : ''}`;
+  };
   const send = (ch: string, payload: unknown) => {
     const w = getWin();
     if (w && !w.isDestroyed()) w.webContents.send(ch, payload);
@@ -137,7 +145,7 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     const s = settings.get();
     if (!repo || !s.autoSync) return;
     try {
-      watcher = store.watch(repo, { workspaceMode: s.workspaceMode, binary: s.astIndexPath || undefined, wiki: s.writeWiki, agents: s.writeWiki ? 'auto' : 'never', onProgress: (m) => send(EVENTS.progress, { repo, message: m }) },
+      watcher = store.watch(repo, { workspaceMode: s.workspaceMode, packDirs: packDirs(), wiki: s.writeWiki, agents: s.writeWiki ? 'auto' : 'never', onProgress: (m) => send(EVENTS.progress, { repo, message: m }) },
         (err, res) => {
           if (err) { send(EVENTS.progress, { repo, message: `Auto-sync failed: ${err.message}` }); return; }
           if (res && res.changed && res.index) {
@@ -158,7 +166,7 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     settings: settings.get(),
     startRepo,
     sampleRepo: !app.isPackaged && fs.existsSync(SAMPLE_REPO) ? SAMPLE_REPO : null,
-    astIndexBinary: locateBinary(settings.get().astIndexPath),
+    engine: engineDescription(),
     workspaces: registry.list(),
   }));
 
@@ -187,10 +195,10 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     const onProgress = (message: string) => send(EVENTS.progress, { repo, message });
     let index: CodeAtlasIndex;
     if (o.sync || s.writeWiki) {
-      const res = await store.sync(repo, { force: !o.incremental && !o.sync, workspaceMode: s.workspaceMode, binary: s.astIndexPath || undefined, agents: 'auto', onProgress });
-      index = res.index || await indexFolder(repo, { workspaceMode: s.workspaceMode, binary: s.astIndexPath || undefined, onProgress });
+      const res = await store.sync(repo, { force: !o.incremental && !o.sync, workspaceMode: s.workspaceMode, packDirs: packDirs(), agents: 'auto', onProgress });
+      index = res.index || await indexFolder(repo, { workspaceMode: s.workspaceMode, packDirs: packDirs(), onProgress });
     } else {
-      index = await indexFolder(repo, { incremental: !!o.incremental, workspaceMode: s.workspaceMode, binary: s.astIndexPath || undefined, onProgress });
+      index = await indexFolder(repo, { incremental: !!o.incremental, workspaceMode: s.workspaceMode, packDirs: packDirs(), onProgress });
     }
     index.meta.openedAs = path.resolve(repo);
     roots.remember(index);
@@ -252,18 +260,6 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     return { text: lines.slice(a - 1, b).join('\n'), from: a, to: b, total: lines.length };
   });
 
-  handle(CHANNELS.astImpact, async (root: unknown, name: unknown, opts: unknown) => {
-    const o = (opts || {}) as { depth?: number; inFile?: string; includeAmbiguous?: boolean };
-    let repoRoot: string;
-    let inFile = o.inFile;
-    try {
-      const r = inFile ? roots.resolve(String(root), inFile) : null;
-      repoRoot = r ? r.repoRoot : roots.repoFor(String(root));
-      if (r) inFile = r.rel;
-    } catch { return []; }
-    return graphImpact(locateBinary(settings.get().astIndexPath), repoRoot, String(name), { ...o, inFile });
-  });
-
   const planAll = (root: string, files: TestFile[]) => {
     const jobs: (PlannedJob & { _job: ReturnType<typeof planTests>[number]; _repo: string })[] = [];
     for (const [repoRoot, list] of roots.group(root, files)) {
@@ -321,7 +317,7 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     const o = (opts || {}) as { sync?: boolean };
     let index = o.sync ? null : registry.loadWorkspaceIndex(n);
     if (!index) {
-      const res = await registry.buildWorkspace(n, { sync: !!o.sync, binary: settings.get().astIndexPath || undefined, onProgress: (m) => send(EVENTS.progress, { repo: n, message: m }) });
+      const res = await registry.buildWorkspace(n, { sync: !!o.sync, packDirs: packDirs(), onProgress: (m) => send(EVENTS.progress, { repo: n, message: m }) });
       index = res.index;
     }
     const key = `workspace:${n}`;

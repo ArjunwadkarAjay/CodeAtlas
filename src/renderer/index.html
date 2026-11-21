@@ -26,7 +26,7 @@
       <option value="">No proposal</option>
     </select>
     <div class="spacer"></div>
-    <button id="btnOpenRepo" title="Open a repository — or a folder of services — and index it with ast-index (Ctrl/Cmd+O)">Open repo…</button>
+    <button id="btnOpenRepo" title="Open a repository — or a folder of services — and index it with ast-grep (Ctrl/Cmd+O)">Open repo…</button>
     <button id="btnReindex" title="Re-run ast-index on the current repository (Ctrl/Cmd+R)" disabled>Re-index</button>
     <button id="btnLoadProposal" title="Load one or more proposal JSON files (Ctrl/Cmd+P)">Load proposal…</button>
     <button id="btnLoadIndex" title="Load a saved Code Atlas index JSON">Load index…</button>
@@ -86,7 +86,7 @@
       <div id="empty" class="empty">
         <div class="empty-card">
           <h2>Code Atlas</h2>
-          <p>Open a repository to index it with <code>ast-index</code> and explore its code graph, or load a saved index.</p>
+          <p>Open a repository — or a folder of services — to index it with <code>ast-grep</code> and explore its code graph, or load a saved index.</p>
           <div class="row center">
             <button id="emptyOpen" class="primary">Open repository…</button>
             <button id="emptyLoad">Load index…</button>
@@ -136,8 +136,8 @@
   <dialog id="settingsDialog">
     <form method="dialog" class="settings">
       <h2>Settings</h2>
-      <label>ast-index binary <small>(empty = bundled @ast-index/cli, then PATH)</small>
-        <input name="astIndexPath" placeholder="/usr/local/bin/ast-index"></label>
+      <label>Extra rules directory <small>(language packs in <code>lang/</code>, link / finding / relation rules; added to the bundled rules and <code>codeatlas/rules/</code>)</small>
+        <input name="rulesDir" placeholder="~/my-rules"></label>
       <label>Test command override <small>(empty = auto-detect; <code>{files}</code> and <code>{tests}</code> are replaced)</small>
         <input name="testCommand" placeholder="npx vitest run {files}"></label>
       <label>Editor command <small>(called as <code>editor -g file:line</code>)</small>

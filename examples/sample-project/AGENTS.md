@@ -1,7 +1,7 @@
 <!-- CODEATLAS:START -->
 ## Code Atlas wiki (generated — do not edit inside this block)
 
-This repository has a generated code wiki in `codeatlas/`, rebuilt from the ast-index code graph by `codeatlas sync`.
+This repository has a generated code wiki in `codeatlas/`, rebuilt from the ast-grep code graph by `codeatlas sync`.
 
 - Start with `codeatlas/quickstart.md`, then `codeatlas/index.md`. Per-directory pages are in `codeatlas/code/`.
 - Each symbol section cites `repo://path#Lstart-Lend` and lists its callers, callees, tests and routes.

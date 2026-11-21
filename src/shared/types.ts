@@ -1,7 +1,7 @@
 /*
  * Code Atlas — shared data types.
  *
- * codeatlas.index/v1     the normalized code graph built from ast-index
+ * codeatlas.index/v1     the normalized code graph built with ast-grep
  * codeatlas.proposal/v1  a plan document + graph changes written by an agent
  */
 
@@ -99,7 +99,7 @@ export interface WorkspaceProject {
   counts?: IndexCounts;
   git?: boolean;
   manifest?: string | null;
-  astIndexVersion?: string;
+  engine?: string;
   error?: string;
 }
 
@@ -141,7 +141,8 @@ export interface IndexMeta {
   rev?: string;
   branch?: string;
   dirty?: boolean;
-  astIndexVersion?: string;
+  /** how the index was built (ast-grep engine stats) */
+  engine?: { name: string; parsed: number; reused: number; skipped: number; languages: string[]; ruleErrors: number };
   counts?: IndexCounts;
   graph?: {
     nodes: number;

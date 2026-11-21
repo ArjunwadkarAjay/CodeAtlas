@@ -17,7 +17,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as store from './store.js';
 import { detectProjects, projectInfo, mergeIndexes, type MergeEntry } from './indexer/workspace.js';
-import type { Progress } from './indexer/astindex.js';
+import type { Progress } from './indexer/project.js';
 import type { CodeAtlasIndex } from '../shared/types.js';
 
 export interface WorkspaceEntry { repos: string[]; created: string; updated?: string }
@@ -148,7 +148,7 @@ export function workspaceDir(name: string): string { return path.join(configDir(
  * Build (or refresh) a workspace's merged, cross-linked index and its wiki.
  * Repos without an index are synced first; with `sync: true` all are synced.
  */
-export async function buildWorkspace(name: string, opts?: { sync?: boolean; binary?: string; onProgress?: Progress }): Promise<{ index: CodeAtlasIndex; dir: string; wiki: store.WikiWriteResult }> {
+export async function buildWorkspace(name: string, opts?: { sync?: boolean; packDirs?: string[]; onProgress?: Progress }): Promise<{ index: CodeAtlasIndex; dir: string; wiki: store.WikiWriteResult }> {
   const o = opts || {};
   const progress: Progress = o.onProgress || (() => undefined);
   const ws = load().workspaces[name];
@@ -164,7 +164,7 @@ export async function buildWorkspace(name: string, opts?: { sync?: boolean; bina
     if (!index || o.sync) {
       progress(`[${prefix}] syncing…`);
       try {
-        const res = await store.sync(repo, { agents: 'existing', binary: o.binary, onProgress: (m) => progress(`[${prefix}] ${m}`) });
+        const res = await store.sync(repo, { agents: 'existing', packDirs: o.packDirs, onProgress: (m) => progress(`[${prefix}] ${m}`) });
         index = res.index || store.loadIndex(repo);
       } catch (e) {
         entries.push({ prefix, error: (e as Error).message });

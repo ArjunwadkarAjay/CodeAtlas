@@ -83,7 +83,7 @@ function renderIndexLine(): void {
   const lk = m.links;
   const amb = lk ? lk.httpAmbiguous + lk.messagesAmbiguous : 0;
   const links = lk && (lk.http || lk.messages || lk.packages) ? ` · cross-project ${lk.http} http / ${lk.messages} topic / ${lk.packages + lk.imports} pkg${amb ? ` (${amb} ambiguous)` : ''}` : '';
-  el.append(state.workspace ? `Workspace ${state.workspace} · ` : '', 'Index @ ', h('b', rev), ` · ${c ? c.nodes : 0} nodes · ${refs}${docs}${links} · ${m.astIndexVersion || 'ast-index'}`);
+  el.append(state.workspace ? `Workspace ${state.workspace} · ` : '', 'Index @ ', h('b', rev), ` · ${c ? c.nodes : 0} nodes · ${refs}${docs}${links} · ${m.engine ? `ast-grep · ${m.engine.reused} cached / ${m.engine.parsed} parsed` : 'ast-grep'}`);
   el.title = `${m.root || ''}\n${m.projectLabel || ''}\nGenerated ${m.generatedAt || ''}${ws && ws.reason ? '\n' + ws.reason : ''}`;
 }
 
@@ -344,25 +344,25 @@ async function toggleTheme(): Promise<void> {
   state.settings = await window.atlas.setSettings({ theme: next });
 }
 
-type SettingField = 'astIndexPath' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'writeWiki' | 'terminalShell';
+type SettingField = 'rulesDir' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'writeWiki' | 'terminalShell';
 
 async function openSettings(): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
   const field = (k: SettingField) => form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement;
   const s = state.settings as AppSettings;
-  for (const k of ['astIndexPath', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  for (const k of ['rulesDir', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
   (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
   (field('writeWiki') as HTMLInputElement).checked = !!s.writeWiki;
   const st = await window.atlas.getState();
-  $('#settingsBinary').textContent = `ast-index in use: ${st.astIndexBinary}`;
+  $('#settingsBinary').textContent = `Engine: ${st.engine}`;
   dlg.returnValue = '';
   dlg.showModal();
   dlg.onclose = () => {
     if (dlg.returnValue !== 'save') return;
     void (async () => {
       state.settings = await window.atlas.setSettings({
-        astIndexPath: field('astIndexPath').value.trim(),
+        rulesDir: field('rulesDir').value.trim(),
         testCommand: field('testCommand').value.trim(),
         editorCommand: field('editorCommand').value.trim(),
         impactDepth: Math.max(1, Math.min(8, parseInt(field('impactDepth').value, 10) || 3)),
@@ -480,7 +480,7 @@ async function boot(): Promise<void> {
   state.settings = s.settings;
   state.impactDepth = s.settings.impactDepth || 3;
   applyTheme(s.settings.theme);
-  $('#binaryInfo').textContent = `ast-index: ${s.astIndexBinary}`;
+  $('#binaryInfo').textContent = s.engine;
   renderEmptyState(s.settings.recentRepos || [], s.workspaces);
   if (s.sampleRepo) {
     const b = $('#emptySample');

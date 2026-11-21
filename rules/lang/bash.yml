@@ -1,0 +1,8 @@
+# Code Atlas language pack: Bash
+languages: [bash]
+rules:
+  - { id: sh-function, emit: symbol, kind: function, rule: { kind: function_definition, has: { field: name, pattern: $NAME } } }
+  - id: sh-source
+    emit: import
+    rule: { kind: command, all: [{ has: { field: name, regex: ^(source|\.)$ } }, { has: { field: argument, pattern: $SRC } }] }
+  - { id: sh-call, emit: reference, relation: calls, rule: { kind: command, has: { field: name, has: { kind: word, pattern: $NAME } } } }

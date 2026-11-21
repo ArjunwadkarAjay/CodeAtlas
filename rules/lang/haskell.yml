@@ -1,0 +1,7 @@
+# Code Atlas language pack: Haskell
+languages: [haskell]
+rules:
+  - { id: hs-function, emit: symbol, kind: function, rule: { kind: function, has: { field: name, pattern: $NAME } } }
+  - { id: hs-data, emit: symbol, kind: type, rule: { any: [{ kind: data_type }, { kind: newtype }, { kind: type_synomym }], has: { field: name, pattern: $NAME } } }
+  - { id: hs-class, emit: symbol, kind: interface, rule: { kind: class, has: { field: name, pattern: $NAME } } }
+  - { id: hs-import, emit: import, rule: { kind: import, has: { field: module, pattern: $SRC } } }

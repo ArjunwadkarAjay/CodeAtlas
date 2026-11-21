@@ -7,7 +7,7 @@ import type { AppStateRenderer } from './context.js';
 const LEVEL_LABELS: Record<string, string> = { folder: 'Folders & projects', module: 'Modules', file: 'Files', type: 'Types', callable: 'Callables', value: 'Values' };
 const GROUP_LABELS: Record<string, string> = { flow: 'Control flow', service: 'Cross-service', type: 'Types & inheritance', data: 'Data', meta: 'Metadata', structure: 'Structure', test: 'Tests' };
 const CONF_DESC: Record<string, string> = {
-  typed: 'Resolved by scope or import (ast-index: local / scoped / import)',
+  typed: 'Resolved by scope, package or import (local / scoped / import / typed receiver)',
   unique: 'Resolved because the name is unique in the project',
   ambiguous: 'Several candidates — drawn as dashed grey edges',
 };

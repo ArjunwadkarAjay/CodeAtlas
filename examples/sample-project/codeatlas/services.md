@@ -3,7 +3,7 @@ type: "services"
 title: "Services and cross-project links"
 generated:
   by: "code-atlas/0.1.0"
-  at: "2026-11-21T11:18:25.708Z"
+  at: "2026-11-21T11:59:29.465Z"
 status: "current"
 sources:
   - "repo://services/inventory"
@@ -14,9 +14,9 @@ sources:
 
 | Project | Kind | Language | Package | Revision |
 |---|---|---|---|---|
-| `services/inventory` | package | Python | inventory | 9c7c8f5+dirty |
-| `services/shipping` | package | Go | example.com/shipping | 9c7c8f5+dirty |
-| `web` | package | Web (TypeScript/JavaScript) | shopfront-web | 9c7c8f5+dirty |
+| `services/inventory` | package | Python | inventory | a6a488a+dirty |
+| `services/shipping` | package | Go | example.com/shipping | a6a488a+dirty |
+| `web` | package | TypeScript | shopfront-web | a6a488a+dirty |
 
 ## HTTP calls
 

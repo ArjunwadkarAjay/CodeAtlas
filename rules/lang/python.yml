@@ -1,0 +1,150 @@
+# Code Atlas language pack: Python
+languages: [python]
+rules:
+  # ---------------------------------------------------------------- symbols
+  - id: py-class
+    emit: symbol
+    kind: class
+    rule: { kind: class_definition, has: { field: name, pattern: $NAME } }
+  - id: py-function
+    emit: symbol
+    kind: function
+    rule: { kind: function_definition, has: { field: name, pattern: $NAME } }
+  - id: py-module-variable
+    emit: symbol
+    kind: variable
+    rule:
+      kind: assignment
+      has: { field: left, kind: identifier, pattern: $NAME }
+      inside: { kind: expression_statement, inside: { kind: module } }
+  - id: py-class-attribute
+    emit: symbol
+    kind: field
+    rule:
+      kind: assignment
+      has: { field: left, kind: identifier, pattern: $NAME }
+      inside: { kind: expression_statement, inside: { kind: block, inside: { kind: class_definition } } }
+
+  # ---------------------------------------------------------------- base types
+  - id: py-bases
+    emit: base
+    relation: extends
+    rule:
+      any: [{ kind: identifier }, { kind: attribute }]
+      pattern: $NAME
+      inside: { kind: argument_list, inside: { kind: class_definition, field: superclasses } }
+
+  # ---------------------------------------------------------------- imports
+  - id: py-from-import-alias
+    emit: import
+    rule:
+      kind: aliased_import
+      all: [{ has: { field: name, pattern: $NAME } }, { has: { field: alias, pattern: $ALIAS } }]
+      inside: { kind: import_from_statement, has: { field: module_name, pattern: $SRC } }
+  - id: py-from-import
+    emit: import
+    rule:
+      kind: dotted_name
+      pattern: $NAME
+      inside: { kind: import_from_statement, field: name, has: { field: module_name, pattern: $SRC } }
+  - id: py-import-alias
+    emit: import
+    rule:
+      kind: aliased_import
+      all: [{ has: { field: name, pattern: $SRC } }, { has: { field: alias, pattern: $ALIAS } }]
+      inside: { kind: import_statement }
+  - id: py-import
+    emit: import
+    rule:
+      kind: dotted_name
+      pattern: $SRC
+      inside: { kind: import_statement, field: name }
+
+  # ---------------------------------------------------------------- type hints
+  - id: py-hint-constructor
+    emit: typehint
+    rule:
+      kind: assignment
+      all:
+        - has: { field: left, kind: identifier, pattern: $VAR }
+        - has: { field: right, kind: call, has: { field: function, kind: identifier, pattern: $TYPE } }
+  - id: py-hint-annotation
+    emit: typehint
+    rule:
+      any: [{ kind: typed_parameter }, { kind: typed_default_parameter }]
+      all:
+        - has: { kind: identifier, pattern: $VAR }
+        - has: { field: type, has: { kind: identifier, pattern: $TYPE } }
+  - id: py-hint-assignment-annotation
+    emit: typehint
+    rule:
+      kind: assignment
+      all:
+        - has: { field: left, kind: identifier, pattern: $VAR }
+        - has: { field: type, has: { kind: identifier, pattern: $TYPE } }
+
+  # ---------------------------------------------------------------- references
+  - id: py-raise
+    emit: reference
+    relation: throws
+    rule:
+      kind: identifier
+      pattern: $NAME
+      any:
+        - inside: { kind: raise_statement }
+        - inside: { kind: call, field: function, inside: { kind: raise_statement } }
+  - id: py-decorator
+    emit: reference
+    relation: decorated_by
+    rule:
+      kind: identifier
+      pattern: $NAME
+      inside: { kind: decorator, stopBy: end }
+  - id: py-call
+    emit: reference
+    relation: calls
+    rule: { kind: call, has: { field: function, kind: identifier, pattern: $NAME } }
+  - id: py-method-call
+    emit: reference
+    relation: calls
+    rule:
+      kind: call
+      has:
+        field: function
+        kind: attribute
+        all: [{ has: { field: object, pattern: $RECV } }, { has: { field: attribute, pattern: $NAME } }]
+  - id: py-attribute-write
+    emit: reference
+    relation: writes
+    rule:
+      kind: attribute
+      all: [{ has: { field: object, pattern: $RECV } }, { has: { field: attribute, pattern: $NAME } }]
+      inside: { any: [{ kind: assignment }, { kind: augmented_assignment }], field: left }
+  - id: py-type-ref
+    emit: reference
+    relation: uses_type
+    rule:
+      kind: identifier
+      pattern: $NAME
+      inside: { kind: type, stopBy: end }
+  - id: py-attribute-read
+    emit: reference
+    relation: reads
+    rule:
+      kind: attribute
+      all: [{ has: { field: object, pattern: $RECV } }, { has: { field: attribute, pattern: $NAME } }]
+      not: { inside: { kind: call, field: function } }
+  - id: py-read
+    emit: reference
+    relation: reads
+    rule:
+      kind: identifier
+      pattern: $NAME
+      not:
+        any:
+          - inside: { any: [{ kind: function_definition }, { kind: class_definition }, { kind: keyword_argument }], field: name }
+          - inside: { kind: argument_list, inside: { kind: class_definition, field: superclasses } }
+          - inside: { kind: assignment, field: left }
+          - inside: { kind: parameters }
+          - inside: { kind: attribute, field: attribute }
+          - inside: { any: [{ kind: import_statement }, { kind: import_from_statement }], stopBy: end }

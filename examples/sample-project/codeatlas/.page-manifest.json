@@ -3,48 +3,48 @@
   "generator": "code-atlas/0.1.0",
   "pages": {
     "code/services/inventory/inventory.md": {
-      "hash": "be875575b64c377c",
-      "at": "2026-11-21T11:18:25.708Z",
+      "hash": "93598383bd3917fa",
+      "at": "2026-11-21T11:59:29.465Z",
       "sources": 6
     },
     "code/services/inventory/tests.md": {
       "hash": "b5042d665edbb7af",
-      "at": "2026-11-21T11:18:25.708Z",
+      "at": "2026-11-21T11:59:29.465Z",
       "sources": 2
     },
     "code/services/shipping.md": {
-      "hash": "cfdccef333cff8d6",
-      "at": "2026-11-21T11:18:25.708Z",
+      "hash": "d4dfff14238714a1",
+      "at": "2026-11-21T11:59:29.465Z",
       "sources": 4
     },
     "code/web/app/checkout.md": {
-      "hash": "2616eda91b10000b",
-      "at": "2026-11-21T11:18:25.708Z",
+      "hash": "6352adc52752da29",
+      "at": "2026-11-21T11:59:29.465Z",
       "sources": 1
     },
     "code/web/components.md": {
-      "hash": "193f088805cba3d9",
-      "at": "2026-11-21T11:18:25.708Z",
+      "hash": "41d188cde6ff860d",
+      "at": "2026-11-21T11:59:29.465Z",
       "sources": 2
     },
     "code/web/lib.md": {
-      "hash": "1c5fb217b6e1cfbe",
-      "at": "2026-11-21T11:18:25.708Z",
+      "hash": "cc32c18a6b1c3ad8",
+      "at": "2026-11-21T11:59:29.465Z",
       "sources": 6
     },
     "services.md": {
-      "hash": "0890b5f66c4966dc",
-      "at": "2026-11-21T11:18:25.708Z",
+      "hash": "909e803a2116a774",
+      "at": "2026-11-21T11:59:29.465Z",
       "sources": 3
     },
     "quickstart.md": {
-      "hash": "bcc4eff5d55d69a9",
-      "at": "2026-11-21T11:18:25.708Z",
+      "hash": "a8163385997de360",
+      "at": "2026-11-21T11:59:29.465Z",
       "sources": 0
     },
     "index.md": {
-      "hash": "a8ac3cf03aff27d8",
-      "at": "2026-11-21T11:18:25.708Z",
+      "hash": "82713af50f710465",
+      "at": "2026-11-21T11:59:29.465Z",
       "sources": 0
     }
   }

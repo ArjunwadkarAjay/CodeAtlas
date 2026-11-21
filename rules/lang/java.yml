@@ -1,0 +1,104 @@
+# Code Atlas language pack: Java
+languages: [java]
+rules:
+  - id: java-class
+    emit: symbol
+    kind: class
+    rule: { kind: class_declaration, has: { field: name, pattern: $NAME } }
+  - id: java-interface
+    emit: symbol
+    kind: interface
+    rule: { any: [{ kind: interface_declaration }, { kind: annotation_type_declaration }], has: { field: name, pattern: $NAME } }
+  - id: java-enum
+    emit: symbol
+    kind: enum
+    rule: { kind: enum_declaration, has: { field: name, pattern: $NAME } }
+  - id: java-record
+    emit: symbol
+    kind: record
+    rule: { kind: record_declaration, has: { field: name, pattern: $NAME } }
+  - id: java-method
+    emit: symbol
+    kind: method
+    rule: { kind: method_declaration, has: { field: name, pattern: $NAME } }
+  - id: java-constructor
+    emit: symbol
+    kind: constructor
+    rule: { kind: constructor_declaration, has: { field: name, pattern: $NAME } }
+  - id: java-field
+    emit: symbol
+    kind: field
+    rule: { kind: field_declaration, has: { field: declarator, has: { field: name, pattern: $NAME } } }
+  - id: java-enum-constant
+    emit: symbol
+    kind: enum_member
+    rule: { kind: enum_constant, has: { field: name, pattern: $NAME } }
+
+  - id: java-extends
+    emit: base
+    relation: extends
+    rule: { kind: type_identifier, pattern: $NAME, inside: { kind: superclass, stopBy: end } }
+  - id: java-implements
+    emit: base
+    relation: implements
+    rule: { kind: type_identifier, pattern: $NAME, inside: { kind: super_interfaces, stopBy: end } }
+  - id: java-interface-extends
+    emit: base
+    relation: extends
+    rule: { kind: type_identifier, pattern: $NAME, inside: { kind: extends_interfaces, stopBy: end } }
+
+  - id: java-import
+    emit: import
+    rule: { kind: import_declaration, has: { any: [{ kind: scoped_identifier }, { kind: identifier }], pattern: $SRC } }
+
+  - id: java-hint-local
+    emit: typehint
+    rule:
+      any: [{ kind: local_variable_declaration }, { kind: field_declaration }]
+      all:
+        - has: { field: type, kind: type_identifier, pattern: $TYPE }
+        - has: { field: declarator, has: { field: name, pattern: $VAR } }
+  - id: java-hint-param
+    emit: typehint
+    rule:
+      kind: formal_parameter
+      all: [{ has: { field: type, kind: type_identifier, pattern: $TYPE } }, { has: { field: name, pattern: $VAR } }]
+
+  - id: java-annotation
+    emit: reference
+    relation: decorated_by
+    rule: { any: [{ kind: marker_annotation }, { kind: annotation }], has: { field: name, pattern: $NAME } }
+  - id: java-throw
+    emit: reference
+    relation: throws
+    rule: { kind: object_creation_expression, has: { field: type, pattern: $NAME }, inside: { kind: throw_statement } }
+  - id: java-new
+    emit: reference
+    relation: instantiates
+    rule: { kind: object_creation_expression, has: { field: type, kind: type_identifier, pattern: $NAME } }
+  - id: java-member-call
+    emit: reference
+    relation: calls
+    rule: { kind: method_invocation, all: [{ has: { field: object, pattern: $RECV } }, { has: { field: name, pattern: $NAME } }] }
+  - id: java-call
+    emit: reference
+    relation: calls
+    rule: { kind: method_invocation, has: { field: name, pattern: $NAME }, not: { has: { field: object, kind: identifier } } }
+  - id: java-type-ref
+    emit: reference
+    relation: uses_type
+    rule:
+      kind: type_identifier
+      pattern: $NAME
+      not: { inside: { any: [{ kind: superclass }, { kind: super_interfaces }, { kind: extends_interfaces }], stopBy: end } }
+  - id: java-field-read
+    emit: reference
+    relation: reads
+    rule: { kind: field_access, all: [{ has: { field: object, pattern: $RECV } }, { has: { field: field, pattern: $NAME } }] }
+  - id: java-read
+    emit: reference
+    relation: reads
+    rule:
+      kind: identifier
+      pattern: $NAME
+      regex: ^[A-Z][A-Z0-9_]+$

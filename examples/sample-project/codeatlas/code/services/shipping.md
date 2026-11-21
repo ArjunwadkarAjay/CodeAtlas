@@ -3,7 +3,7 @@ type: "module"
 title: "services/shipping"
 generated:
   by: "code-atlas/0.1.0"
-  at: "2026-11-21T11:18:25.708Z"
+  at: "2026-11-21T11:59:29.465Z"
 status: "current"
 sources:
   - "repo://services/shipping/events.go"
@@ -20,7 +20,7 @@ Package shipping computes delivery quotes. This directory holds 3 source files a
 | File | Language | Symbols | Summary |
 |---|---|---|---|
 | [events.go](#eventsgo) | Go | 4 |  |
-| [rates.go](#ratesgo) | Go | 6 | Package shipping computes delivery quotes. |
+| [rates.go](#ratesgo) | Go | 11 | Package shipping computes delivery quotes. |
 | [rates_test.go](#rates_testgo) _(test)_ | Go | 2 |  |
 | [server.go](#servergo) | Go | 3 |  |
 
@@ -37,10 +37,12 @@ Source: `repo://services/shipping/events.go`
 `repo://services/shipping/events.go#L4`
 
 ```go
-var handlers = map[string]func(map[string]any){}
+handlers = map[string]func(map[string]any){}
 ```
 
 Handlers registered per topic (in-process stand-in for a message broker).
+
+- **Read by:** [Subscribe](#function-subscribe)
 
 ### function Subscribe
 
@@ -52,6 +54,7 @@ func Subscribe(topic string, fn func(map[string]any)) {
 
 Subscribe registers fn for messages published on topic.
 
+- **Reads:** [handlers](#variable-handlers)
 - **Called by:** [init](#function-init)
 
 ### function OnInventoryReserved
@@ -90,7 +93,7 @@ Package shipping computes delivery quotes.
 `repo://services/shipping/rates.go#L7`
 
 ```go
-var ErrNoRoute = errors.New("no route")
+ErrNoRoute = errors.New("no route")
 ```
 
 ErrNoRoute is returned when no carrier serves the destination.
@@ -102,43 +105,100 @@ ErrNoRoute is returned when no carrier serves the destination.
 `repo://services/shipping/rates.go#L10-L13`
 
 ```go
-type Parcel struct {
+Parcel struct {
 ```
 
 Parcel describes a package to ship.
 
 - **Tested by:** [TestFlatCarrierRoundsUp](#test-testflatcarrierroundsup), [TestCheapest](#test-testcheapest)
-- **Type used by:** [RatesHandler](#function-rateshandler), [Carrier](#interface-carrier), [FlatCarrier.Rate](#method-flatcarrierrate), [Cheapest](#function-cheapest)
+- **Type used by:** [Carrier.Rate](#method-carrierrate), [FlatCarrier.Rate](#method-flatcarrierrate), [Cheapest](#function-cheapest), [RatesHandler](#function-rateshandler)
+
+#### field Parcel.WeightGrams
+
+`repo://services/shipping/rates.go#L11`
+
+```go
+WeightGrams int
+```
+
+_No docstring._
+
+- **Read by:** [FlatCarrier.Rate](#method-flatcarrierrate)
+
+#### field Parcel.Country
+
+`repo://services/shipping/rates.go#L12`
+
+```go
+Country     string
+```
+
+_No docstring._
 
 ### interface Carrier
 
 `repo://services/shipping/rates.go#L16-L18`
 
 ```go
-type Carrier interface {
+Carrier interface {
 ```
 
 Carrier is anything that can price a parcel.
 
 - **Tested by:** [TestCheapest](#test-testcheapest)
+- **Type used by:** [Cheapest](#function-cheapest), [DefaultCarriers](#variable-defaultcarriers)
+
+#### method Carrier.Rate
+
+`repo://services/shipping/rates.go#L17`
+
+```go
+Rate(p Parcel) (int, error)
+```
+
+_No docstring._
+
 - **Uses types:** [Parcel](#struct-parcel)
-- **Calls:** [FlatCarrier.Rate](#method-flatcarrierrate)
-- **Instantiated by:** [DefaultCarriers](#variable-defaultcarriers)
-- **Type used by:** [Cheapest](#function-cheapest)
+- **Tested by:** [TestFlatCarrierRoundsUp](#test-testflatcarrierroundsup) _(ambiguous)_
+- **Called by:** [Cheapest](#function-cheapest) _(ambiguous)_
 
 ### struct FlatCarrier
 
 `repo://services/shipping/rates.go#L21-L24`
 
 ```go
-type FlatCarrier struct {
+FlatCarrier struct {
 ```
 
 FlatCarrier charges a fixed base plus a per-kilogram fee.
 
-- **Tested by:** [TestFlatCarrierRoundsUp](#test-testflatcarrierroundsup), [TestCheapest](#test-testcheapest)
-- **Instantiated by:** [DefaultCarriers](#variable-defaultcarriers)
+- **Tested by:** [TestCheapest](#test-testcheapest), [TestFlatCarrierRoundsUp](#test-testflatcarrierroundsup)
 - **Type used by:** [FlatCarrier.Rate](#method-flatcarrierrate)
+- **Instantiated by:** [DefaultCarriers](#variable-defaultcarriers)
+
+#### field FlatCarrier.Base
+
+`repo://services/shipping/rates.go#L22`
+
+```go
+Base  int
+```
+
+_No docstring._
+
+- **Read by:** [FlatCarrier.Rate](#method-flatcarrierrate)
+
+#### field FlatCarrier.PerKg
+
+`repo://services/shipping/rates.go#L23`
+
+```go
+PerKg int
+```
+
+_No docstring._
+
+- **Read by:** [FlatCarrier.Rate](#method-flatcarrierrate)
 
 #### method FlatCarrier.Rate
 
@@ -150,9 +210,10 @@ func (c FlatCarrier) Rate(p Parcel) (int, error) {
 
 Rate returns the price in cents for p.
 
+- **Uses types:** [FlatCarrier](#struct-flatcarrier), [Parcel](#struct-parcel)
+- **Reads:** [Parcel.WeightGrams](#field-parcelweightgrams), [FlatCarrier.Base](#field-flatcarrierbase), [FlatCarrier.PerKg](#field-flatcarrierperkg)
 - **Tested by:** [TestFlatCarrierRoundsUp](#test-testflatcarrierroundsup) _(ambiguous)_
-- **Uses types:** [Parcel](#struct-parcel), [FlatCarrier](#struct-flatcarrier)
-- **Called by:** [Carrier](#interface-carrier), [Cheapest](#function-cheapest) _(ambiguous)_
+- **Called by:** [Cheapest](#function-cheapest) _(ambiguous)_
 
 ### function Cheapest
 
@@ -164,10 +225,10 @@ func Cheapest(carriers []Carrier, p Parcel) (int, error) {
 
 Cheapest asks every carrier for a rate and returns the lowest one.
 
-- **Tested by:** [TestCheapest](#test-testcheapest)
+- **Calls:** [Carrier.Rate](#method-carrierrate) _(ambiguous)_, [FlatCarrier.Rate](#method-flatcarrierrate) _(ambiguous)_
+- **Uses types:** [Carrier](#interface-carrier), [Parcel](#struct-parcel)
 - **Reads:** [ErrNoRoute](#variable-errnoroute)
-- **Uses types:** [Parcel](#struct-parcel), [Carrier](#interface-carrier)
-- **Calls:** [FlatCarrier.Rate](#method-flatcarrierrate) _(ambiguous)_
+- **Tested by:** [TestCheapest](#test-testcheapest)
 - **Called by:** [RatesHandler](#function-rateshandler)
 
 ## rates_test.go
@@ -199,12 +260,13 @@ Source: `repo://services/shipping/server.go`
 `repo://services/shipping/server.go#L9`
 
 ```go
-var DefaultCarriers = []Carrier{FlatCarrier{Base: 499, PerKg: 150}, FlatCarrier{Base: 899, PerKg: 50}}
+DefaultCarriers = []Carrier{FlatCarrier{Base: 499, PerKg: 150}, FlatCarrier{Base: 899, PerKg: 50}}
 ```
 
 DefaultCarriers are the carriers quoted by the HTTP API.
 
-- **Instantiates:** [Carrier](#interface-carrier), [FlatCarrier](#struct-flatcarrier)
+- **Instantiates:** [FlatCarrier](#struct-flatcarrier)
+- **Uses types:** [Carrier](#interface-carrier)
 - **Read by:** [RatesHandler](#function-rateshandler)
 
 ### function RatesHandler
@@ -218,9 +280,9 @@ func RatesHandler(w http.ResponseWriter, r *http.Request) {
 RatesHandler serves POST /rates with the cheapest quote for a parcel.
 
 - **Routes:** `ANY /rates`
-- **Reads:** [DefaultCarriers](#variable-defaultcarriers)
-- **Uses types:** [Parcel](#struct-parcel)
 - **Calls:** [Cheapest](#function-cheapest)
+- **Uses types:** [Parcel](#struct-parcel)
+- **Reads:** [DefaultCarriers](#variable-defaultcarriers)
 - **Called by:** [Routes](#function-routes)
 - **HTTP callers:** [fetchShippingRate](../web/lib.md#function-fetchshippingrate) (POST /rates)
 

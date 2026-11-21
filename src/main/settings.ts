@@ -6,7 +6,7 @@ import type { AppSettings } from '../shared/ipc.js';
 export type { AppSettings };
 
 export const DEFAULTS: AppSettings = {
-  astIndexPath: '',
+  rulesDir: '',
   testCommand: '',
   editorCommand: 'code',
   impactDepth: 3,

@@ -1,0 +1,17 @@
+# Code Atlas language pack: Ruby
+languages: [ruby]
+rules:
+  - { id: rb-class, emit: symbol, kind: class, rule: { kind: class, has: { field: name, pattern: $NAME } } }
+  - { id: rb-module, emit: symbol, kind: module, rule: { kind: module, has: { field: name, pattern: $NAME } } }
+  - { id: rb-method, emit: symbol, kind: method, rule: { any: [{ kind: method }, { kind: singleton_method }], has: { field: name, pattern: $NAME } } }
+  - { id: rb-superclass, emit: base, relation: extends, rule: { kind: constant, pattern: $NAME, inside: { kind: superclass } } }
+  - id: rb-require
+    emit: import
+    rule:
+      kind: call
+      all:
+        - has: { field: method, regex: ^require(_relative)?$ }
+        - has: { field: arguments, has: { kind: string, pattern: $SRC } }
+  - { id: rb-new, emit: reference, relation: instantiates, rule: { kind: call, all: [{ has: { field: receiver, kind: constant, pattern: $NAME } }, { has: { field: method, regex: ^new$ } }] } }
+  - { id: rb-member-call, emit: reference, relation: calls, rule: { kind: call, all: [{ has: { field: receiver, pattern: $RECV } }, { has: { field: method, pattern: $NAME } }] } }
+  - { id: rb-call, emit: reference, relation: calls, rule: { kind: call, has: { field: method, pattern: $NAME }, not: { has: { field: receiver, regex: . } } } }

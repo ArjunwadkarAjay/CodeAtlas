@@ -3,7 +3,7 @@ type: "module"
 title: "web/components"
 generated:
   by: "code-atlas/0.1.0"
-  at: "2026-11-21T11:18:25.708Z"
+  at: "2026-11-21T11:59:29.465Z"
 status: "current"
 sources:
   - "repo://web/components/CartSummary.tsx"
@@ -17,12 +17,12 @@ This directory holds 2 source files.
 
 | File | Language | Symbols | Summary |
 |---|---|---|---|
-| [CartSummary.tsx](#cartsummarytsx) | TypeScript | 2 |  |
+| [CartSummary.tsx](#cartsummarytsx) | TypeScript | 4 |  |
 | [LineItem.tsx](#lineitemtsx) | TypeScript | 1 |  |
 
 ## Dependencies
 
-- **Uses:** [web/lib](./lib.md) (13)
+- **Uses:** [web/lib](./lib.md) (18)
 - **Used by:** [web/app/checkout](./app/checkout.md) (4)
 
 ## CartSummary.tsx
@@ -37,26 +37,49 @@ Source: `repo://web/components/CartSummary.tsx`
 `repo://web/components/CartSummary.tsx#L6-L9`
 
 ```typescript
-export interface CartSummaryProps {
+interface CartSummaryProps {
 ```
 
 Props for {@link CartSummary}.
 
-- **Uses types:** [Discount](./lib.md#interface-discount), [Cart](./lib.md#class-cart)
 - **Type used by:** [CartSummary](#component-cartsummary)
+
+#### field CartSummaryProps.cart
+
+`repo://web/components/CartSummary.tsx#L7`
+
+```typescript
+cart: Cart
+```
+
+_No docstring._
+
+- **Uses types:** [Cart](./lib.md#class-cart)
+
+#### field CartSummaryProps.discount
+
+`repo://web/components/CartSummary.tsx#L8`
+
+```typescript
+discount?: Discount
+```
+
+_No docstring._
+
+- **Uses types:** [Discount](./lib.md#interface-discount)
 
 ### component CartSummary
 
 `repo://web/components/CartSummary.tsx#L14-L23`
 
 ```typescript
-export function CartSummary({ cart, discount }: CartSummaryProps) {
+function CartSummary({ cart, discount }: CartSummaryProps) {
 ```
 
 Renders the price breakdown shown beside the checkout form.
 
+- **Calls:** [formatMoney](./lib.md#function-formatmoney), [quote](./lib.md#function-quote), [Cart.subtotal](./lib.md#method-cartsubtotal)
 - **Uses types:** [CartSummaryProps](#interface-cartsummaryprops)
-- **Calls:** [formatMoney](./lib.md#function-formatmoney), [quote](./lib.md#function-quote)
 - **Rendered by:** [CheckoutPage](./app/checkout.md#component-checkoutpage)
 
 ## LineItem.tsx
@@ -71,11 +94,12 @@ Source: `repo://web/components/LineItem.tsx`
 `repo://web/components/LineItem.tsx#L5-L13`
 
 ```typescript
-export function LineItem({ line }: { line: CartLine }) {
+function LineItem({ line }: { line: CartLine }) {
 ```
 
 A single row in the cart table.
 
-- **Uses types:** [CartLine](./lib.md#interface-cartline)
 - **Calls:** [formatMoney](./lib.md#function-formatmoney)
+- **Uses types:** [CartLine](./lib.md#interface-cartline)
+- **Reads:** [CartLine.quantity](./lib.md#field-cartlinequantity), [CartLine.sku](./lib.md#field-cartlinesku), [CartLine.unitPrice](./lib.md#field-cartlineunitprice)
 - **Rendered by:** [CheckoutPage](./app/checkout.md#component-checkoutpage)

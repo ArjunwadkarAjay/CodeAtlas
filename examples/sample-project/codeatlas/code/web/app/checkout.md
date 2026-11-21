@@ -3,7 +3,7 @@ type: "module"
 title: "web/app/checkout"
 generated:
   by: "code-atlas/0.1.0"
-  at: "2026-11-21T11:18:25.708Z"
+  at: "2026-11-21T11:59:29.465Z"
 status: "current"
 sources:
   - "repo://web/app/checkout/page.tsx"
@@ -20,7 +20,7 @@ This directory holds 1 source file.
 
 ## Dependencies
 
-- **Uses:** [web/components](../components.md) (4), [web/lib](../lib.md) (3)
+- **Uses:** [web/lib](../lib.md) (7), [web/components](../components.md) (4)
 
 ## page.tsx
 
@@ -33,13 +33,14 @@ Source: `repo://web/app/checkout/page.tsx`
 `repo://web/app/checkout/page.tsx#L8-L16`
 
 ```typescript
-export default function CheckoutPage() {
+function CheckoutPage() {
 ```
 
 Checkout page: lists the cart and the price summary.
 
-- **Renders:** [CartSummary](../components.md#component-cartsummary), [LineItem](../components.md#component-lineitem)
-- **Calls:** [loadCart](#function-loadcart)
+- **Renders:** [LineItem](../components.md#component-lineitem), [CartSummary](../components.md#component-cartsummary)
+- **Calls:** [loadCart](#function-loadcart), [Cart.items](../lib.md#method-cartitems)
+- **Reads:** [CartLine.sku](../lib.md#field-cartlinesku)
 
 ### function loadCart
 
@@ -51,5 +52,7 @@ function loadCart(): Cart {
 
 Build the demo cart shown on the page.
 
+- **Instantiates:** [Cart](../lib.md#class-cart)
+- **Calls:** [Cart.add](../lib.md#method-cartadd)
 - **Uses types:** [Cart](../lib.md#class-cart)
 - **Called by:** [CheckoutPage](#component-checkoutpage)

@@ -1,0 +1,197 @@
+/*
+ * Index one project with ast-grep (replaces the ast-index CLI).
+ *
+ *   files      git ls-files (or a walk honouring common ignores)
+ *   facts      per-file ast-grep extraction with the language packs,
+ *              cached by content hash so re-indexing only re-parses changes
+ *   resolve    cross-file resolution (resolve.ts)
+ *   build      normalized codeatlas.index/v1 (build.ts: nesting, kinds,
+ *              docstrings, imports, tests, overrides, packages)
+ */
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import * as crypto from 'crypto';
+import { execFile } from 'child_process';
+import { buildIndex } from './build.js';
+import { extract, loadPacks, packForLang, ruleErrors, type FileFacts, type Pack } from './astgrep.js';
+import { isSourceFile, langForPath, languageLabel, languageStatus } from './langs.js';
+import { resolveFacts, type FileInput } from './resolve.js';
+import { APP_ROOT } from '../paths.js';
+import type { CodeAtlasIndex } from '../../shared/types.js';
+
+export type Progress = (message: string) => void;
+
+export interface IndexOptions {
+  /** reuse cached facts for unchanged files (default true) */
+  incremental?: boolean;
+  onProgress?: Progress;
+  /** extra language-pack directories (in addition to bundled + <repo>/codeatlas/rules/lang) */
+  packDirs?: string[];
+}
+
+export const MANIFESTS = ['package.json', 'pyproject.toml', 'setup.py', 'go.mod', 'Cargo.toml', 'pom.xml', 'build.gradle', 'build.gradle.kts',
+  'Package.swift', 'Gemfile', 'mix.exs', 'composer.json', 'pubspec.yaml'];
+const SKIP_DIRS = new Set(['node_modules', '.git', 'vendor', 'dist', 'build', 'out', 'target', '.venv', 'venv', 'env', '__pycache__', '.next', '.nuxt',
+  'coverage', '.idea', '.vscode', 'Pods', 'DerivedData', '.gradle', '.terraform', 'bin', 'obj', 'tmp', '.cache', 'codeatlas']);
+const MAX_FILE = 2 * 1024 * 1024;
+const CACHE_VERSION = 3;
+
+function git(cwd: string, args: string[]): Promise<string | null> {
+  return new Promise((resolve) => execFile('git', args, { cwd, maxBuffer: 256 * 1024 * 1024, windowsHide: true }, (err, out) => resolve(err ? null : String(out))));
+}
+
+/** Source files of a project, relative to `root` (posix separators). */
+export async function listFiles(root: string): Promise<string[]> {
+  const fromGit = await git(root, ['ls-files', '-co', '--exclude-standard', '-z', '--', '.']);
+  let files: string[];
+  if (fromGit != null) {
+    files = fromGit.split('\0').filter(Boolean);
+  } else {
+    files = [];
+    const walk = (dir: string, rel: string) => {
+      let entries: fs.Dirent[] = [];
+      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const e of entries) {
+        if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !e.name.startsWith('.')) walk(path.join(dir, e.name), rel ? `${rel}/${e.name}` : e.name); }
+        else if (e.isFile()) files.push(rel ? `${rel}/${e.name}` : e.name);
+      }
+    };
+    walk(root, '');
+  }
+  return files
+    .map((f) => f.split(path.sep).join('/'))
+    .filter((f) => !f.split('/').some((seg) => SKIP_DIRS.has(seg)) && isSourceFile(f))
+    .sort();
+}
+
+// ------------------------------------------------------------ fact cache
+
+interface CacheEntry { hash: string; size: number; mtimeMs: number; facts: FileFacts }
+interface CacheFile { version: number; packHash: string; files: Record<string, CacheEntry> }
+
+function cacheDir(): string { return process.env.CODEATLAS_CACHE_DIR || path.join(os.homedir(), '.cache', 'codeatlas'); }
+function cachePath(root: string): string {
+  return path.join(cacheDir(), crypto.createHash('sha1').update(path.resolve(root)).digest('hex').slice(0, 16), 'facts.json');
+}
+function packsHash(packs: Map<string, Pack>): string {
+  const h = crypto.createHash('sha1');
+  for (const p of [...packs.values()].sort((a, b) => a.name.localeCompare(b.name))) h.update(p.name + JSON.stringify(p.rules));
+  return h.digest('hex').slice(0, 16);
+}
+
+export function packDirsFor(root: string, extra?: string[]): string[] {
+  return [path.join(APP_ROOT, 'rules', 'lang'), path.join(root, 'codeatlas', 'rules', 'lang'), ...(extra || [])];
+}
+
+function git3(root: string) {
+  return Promise.all([
+    git(root, ['rev-parse', '--short', 'HEAD']),
+    git(root, ['status', '--porcelain']),
+    git(root, ['rev-parse', '--abbrev-ref', 'HEAD']),
+  ]);
+}
+
+/** Index a project directory and return a normalized Code Atlas index. */
+export async function indexProject(repo: string, opts?: IndexOptions): Promise<CodeAtlasIndex> {
+  const o = opts || {};
+  const progress: Progress = o.onProgress || (() => undefined);
+  const root = path.resolve(repo);
+  const status = languageStatus();
+  progress(`ast-grep: ${status.available.length} languages`);
+
+  const packs = loadPacks(packDirsFor(root, o.packDirs));
+  const pHash = packsHash(packs);
+  const cfile = cachePath(root);
+  let cache: CacheFile = { version: CACHE_VERSION, packHash: pHash, files: {} };
+  if (o.incremental !== false) {
+    try {
+      const c = JSON.parse(fs.readFileSync(cfile, 'utf8')) as CacheFile;
+      if (c.version === CACHE_VERSION && c.packHash === pHash) cache = c;
+    } catch { /* no cache yet */ }
+  }
+
+  const files = await listFiles(root);
+  progress(`Parsing ${files.length} files…`);
+  const inputs: FileInput[] = [];
+  const nextCache: CacheFile = { version: CACHE_VERSION, packHash: pHash, files: {} };
+  const texts = new Map<string, string>();
+  let parsed = 0, reused = 0, skipped = 0;
+  for (const rel of files) {
+    const abs = path.join(root, rel);
+    let st: fs.Stats;
+    try { st = fs.statSync(abs); } catch { continue; }
+    if (!st.isFile()) continue;
+    const lang = langForPath(rel);
+    const prev = cache.files[rel];
+    if (prev && prev.size === st.size && prev.mtimeMs === st.mtimeMs) {
+      nextCache.files[rel] = prev;
+      inputs.push({ path: rel, facts: prev.facts });
+      reused++;
+      continue;
+    }
+    let text = '';
+    if (st.size <= MAX_FILE) { try { text = fs.readFileSync(abs, 'utf8'); } catch { text = ''; } }
+    const hash = crypto.createHash('sha1').update(text).digest('hex');
+    if (prev && prev.hash === hash) {
+      nextCache.files[rel] = { ...prev, size: st.size, mtimeMs: st.mtimeMs };
+      inputs.push({ path: rel, facts: prev.facts });
+      reused++;
+      continue;
+    }
+    const pack = lang ? packForLang(packs, lang) : null;
+    let facts: FileFacts = { lang: lang || 'text', symbols: [], refs: [], imports: [], bases: [], typeHints: [] };
+    if (lang && pack && text && !/\u0000/.test(text.slice(0, 4000))) {
+      facts = extract(lang, text, pack);
+      parsed++;
+    } else skipped++;
+    texts.set(rel, text);
+    nextCache.files[rel] = { hash, size: st.size, mtimeMs: st.mtimeMs, facts };
+    inputs.push({ path: rel, facts });
+    if ((parsed + reused) % 500 === 0) progress(`Parsed ${parsed + reused}/${files.length} files…`);
+  }
+  progress(`Parsed ${parsed} files (${reused} unchanged${skipped ? `, ${skipped} without a grammar` : ''})`);
+  try {
+    fs.mkdirSync(path.dirname(cfile), { recursive: true });
+    fs.writeFileSync(cfile, JSON.stringify(nextCache));
+  } catch { /* cache is best effort */ }
+
+  progress('Resolving references…');
+  const { raw, stats } = resolveFacts(inputs);
+
+  // Directories holding a package manifest become "package" nodes.
+  const manifests: Record<string, string> = {};
+  const dirs = new Set<string>();
+  for (const f of files) { let d = path.posix.dirname(f); while (d && d !== '.' && !dirs.has(d)) { dirs.add(d); d = path.posix.dirname(d); } }
+  for (const d of dirs) { const m = MANIFESTS.find((n) => fs.existsSync(path.join(root, d, n))); if (m) manifests[d] = m; }
+
+  const [rev, gitStatus, branch] = await git3(root);
+  const langs = new Map<string, number>();
+  for (const f of files) { const l = languageLabel(f); langs.set(l, (langs.get(l) || 0) + 1); }
+  const label = [...langs].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([l]) => l).join(' + ');
+  progress('Building graph…');
+  const readSource = (rel: string): string | null => {
+    if (texts.has(rel)) return texts.get(rel)!;
+    try { const abs = path.join(root, rel); return fs.statSync(abs).size > MAX_FILE ? null : fs.readFileSync(abs, 'utf8'); } catch { return null; }
+  };
+  const index = buildIndex({
+    ...raw,
+    packageDirs: Object.keys(manifests), manifests,
+    meta: {
+      root,
+      name: path.basename(root),
+      projectLabel: label || undefined,
+      rev: rev ? rev.trim() : undefined,
+      branch: branch ? branch.trim() : undefined,
+      dirty: gitStatus ? gitStatus.trim().length > 0 : false,
+      graph: {
+        nodes: raw.symbols.length, edges: raw.edges.length, resolvedEdges: raw.edges.length,
+        referencesSeen: stats.referencesSeen, referencesLinked: stats.referencesLinked, byConfidence: stats.byConfidence,
+      },
+    },
+  }, readSource);
+  index.meta.engine = { name: 'ast-grep', parsed, reused, skipped, languages: [...langs.keys()], ruleErrors: Object.keys(ruleErrors()).length };
+  const c = index.meta.counts!;
+  progress(`Indexed ${c.files} files, ${c.symbols} symbols, ${c.edges} links`);
+  return index;
+}

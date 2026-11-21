@@ -3,13 +3,12 @@
  * The preload script exposes exactly this object as `window.atlas`.
  */
 import type { CodeAtlasIndex } from './types.js';
-import type { AstImpactItem } from './impact.js';
 
 export type WorkspaceModeSetting = 'auto' | 'single' | 'multi';
 
 export interface AppSettings {
-  /** explicit ast-index binary; empty = bundled @ast-index/cli, then PATH */
-  astIndexPath: string;
+  /** extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules) */
+  rulesDir: string;
   /** override, e.g. "npm test -- {files}"; empty = auto-detect */
   testCommand: string;
   /** called as: <editor> -g file:line */
@@ -35,7 +34,8 @@ export interface AppState {
   settings: AppSettings;
   startRepo: string | null;
   sampleRepo: string | null;
-  astIndexBinary: string;
+  /** indexing engine description (ast-grep version, languages) */
+  engine: string;
   workspaces: WorkspaceSummary[];
 }
 
@@ -71,7 +71,6 @@ export interface AtlasApi {
   saveJSON(defaultName: string, data: unknown): Promise<string | null>;
   /** `root` is index.meta.root, or "workspace:<name>" for registry workspaces */
   readSource(root: string, rel: string, range?: { from: number; to: number }): Promise<SourceSlice>;
-  astImpact(root: string, name: string, opts?: { depth?: number; inFile?: string; includeAmbiguous?: boolean }): Promise<AstImpactItem[]>;
   planTests(root: string, files: TestFileRef[]): Promise<PlannedJob[]>;
   runTests(root: string, files: TestFileRef[]): Promise<{ runId: number; jobs: PlannedJob[] }>;
   cancelTests(runId: number): Promise<boolean>;
@@ -106,7 +105,6 @@ export const CHANNELS = {
   openProposalFiles: 'proposal:open',
   saveJSON: 'file:saveJSON',
   readSource: 'source:read',
-  astImpact: 'impact:astIndex',
   planTests: 'tests:plan',
   runTests: 'tests:run',
   cancelTests: 'tests:cancel',

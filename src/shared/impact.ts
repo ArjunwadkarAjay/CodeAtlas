@@ -25,8 +25,6 @@ export interface Reached {
   via: string | null;
   relation: string | null;
   confidence: Confidence;
-  astIndex?: boolean;
-  viaName?: string;
 }
 
 export interface ImpactFile { path: string; depth: number; symbols: number; test: boolean }
@@ -44,7 +42,6 @@ export interface ImpactResult {
   ambiguousHops: number;
   risk: { score: number; level: 'low' | 'medium' | 'high' };
   heat: Map<string, number>;
-  astIndexAdded?: number;
 }
 
 export function compute(model: Model, seedIds: string[], opts?: ImpactOptions): ImpactResult {
@@ -150,33 +147,3 @@ export function compute(model: Model, seedIds: string[], opts?: ImpactOptions): 
   };
 }
 
-/** Item shape of `ast-index graph impact --format json`. */
-export interface AstImpactItem {
-  depth?: number;
-  symbol?: { name?: string; kind?: string; path?: string; line?: number };
-  via?: string;
-  confidence?: string;
-}
-
-/** Merge `ast-index graph impact` items into a result. Returns how many were new. */
-export function mergeAstIndex(model: Model, result: ImpactResult, items: AstImpactItem[]): number {
-  let added = 0;
-  const byLoc = new Map<string, string>();
-  for (const n of model.nodes.values()) if (n.path && n.line) byLoc.set(n.path + ':' + n.line, n.id);
-  for (const it of items || []) {
-    const s = it.symbol || {};
-    const id = byLoc.get(s.path + ':' + s.line);
-    if (!id) continue;
-    const existing = result.impacted.find((r) => r.id === id);
-    if (existing) { existing.astIndex = true; continue; }
-    if (result.seeds.includes(id)) continue;
-    const r: Reached = { id, depth: it.depth || 1, via: null, relation: 'uses', confidence: it.confidence === 'ambiguous' ? 'ambiguous' : 'typed', astIndex: true, viaName: it.via };
-    result.impacted.push(r);
-    result.heat.set(id, r.depth);
-    let lvl = result.levels.find((l) => l.depth === r.depth);
-    if (!lvl) { lvl = { depth: r.depth, nodes: [] }; result.levels.push(lvl); result.levels.sort((a, b) => a.depth - b.depth); }
-    lvl.nodes.push(r);
-    added++;
-  }
-  return added;
-}

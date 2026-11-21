@@ -5,7 +5,7 @@ import { state, actions, type LoadedProposal } from './context.js';
 import { openFile } from './dock.js';
 import { CONF_RANK, type Model } from '../../shared/model.js';
 import { REL_PRIORITY, type LevelLink } from '../../shared/aggregate.js';
-import { compute as computeImpact, mergeAstIndex, type ImpactResult } from '../../shared/impact.js';
+import { compute as computeImpact, type ImpactResult } from '../../shared/impact.js';
 import { describe as describeChange } from '../../shared/proposal.js';
 import type { CodeSnippet, Confidence, DocInfo, IndexNode, ProposalChange } from '../../shared/types.js';
 import type { TestEvent } from '../../shared/ipc.js';
@@ -275,16 +275,6 @@ export async function runImpact(seedIds: string[], label: string, opts?: { targe
   const depth = state.impactDepth || 3;
   const result = computeImpact(model, seedIds, { depth, includeAmbiguous: state.impactAmbiguous });
   result.seedRoots = seedIds.slice();
-  // Ask ast-index for its own blast radius of single symbols and merge.
-  if (seedIds.length === 1 && state.root) {
-    const n = model.get(seedIds[0]);
-    if (n && !CONTAINERISH.has(n.kind) && n.status !== 'added' && n.path) {
-      try {
-        const items = await window.atlas.astImpact(state.root, n.name, { depth, inFile: n.path, includeAmbiguous: state.impactAmbiguous });
-        result.astIndexAdded = mergeAstIndex(model, result, items);
-      } catch { /* ast-index impact is optional */ }
-    }
-  }
   actions.showImpact(result);
   renderImpact(target, result, label);
 }
@@ -301,18 +291,17 @@ function renderImpact(target: HTMLElement, result: ImpactResult, label: string):
     h('button.tiny', { onclick: () => { actions.showImpact(null); target.textContent = ''; } }, 'Clear')));
   const prodFiles = result.files.filter((f) => f.depth > 0 && !f.test);
   head.appendChild(h('div.small', `${plural(result.impacted.length, 'symbol')} in ${plural(prodFiles.length, 'file')} depend on ${label || 'this'} (≤ ${result.depth} hops) · ${plural(result.tests.length, 'test file')}` +
-    (result.ambiguousHops ? ` · ${result.ambiguousHops} via ambiguous links` : '') + (result.astIndexAdded ? ` · +${result.astIndexAdded} from ast-index` : '')));
+    (result.ambiguousHops ? ` · ${result.ambiguousHops} via ambiguous links` : '')));
   target.appendChild(head);
 
   for (const lvl of result.levels) {
     const ul = h('ul.rel-list');
     for (const r of lvl.nodes.slice(0, 40)) {
       const n = model.get(r.id);
-      ul.appendChild(h('li', { onclick: () => actions.reveal(r.id), title: r.via ? `via ${r.via} (${r.relation})` : r.viaName ? `via ${r.viaName} (ast-index)` : '' },
+      ul.appendChild(h('li', { onclick: () => actions.reveal(r.id), title: r.via ? `via ${r.via} (${r.relation})` : '' },
         h('span.heat.heat-' + Math.min(3, lvl.depth)),
         h('span.nm', nodeLabel(model, r.id)),
         h('span.where', n && n.path && n.kind !== 'file' ? n.path : ''),
-        r.astIndex ? h('span.badge.n', 'ast-index') : null,
         r.relation ? h('span.badge.n', r.relation.replace('_', ' ')) : null,
         r.confidence === 'ambiguous' ? confBadge('ambiguous') : null));
     }

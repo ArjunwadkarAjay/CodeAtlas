@@ -1,0 +1,23 @@
+# Code Atlas language pack: C#
+languages: [csharp]
+rules:
+  - { id: cs-class, emit: symbol, kind: class, rule: { kind: class_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: cs-interface, emit: symbol, kind: interface, rule: { kind: interface_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: cs-struct, emit: symbol, kind: struct, rule: { kind: struct_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: cs-record, emit: symbol, kind: record, rule: { kind: record_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: cs-enum, emit: symbol, kind: enum, rule: { kind: enum_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: cs-method, emit: symbol, kind: method, rule: { kind: method_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: cs-constructor, emit: symbol, kind: constructor, rule: { kind: constructor_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: cs-property, emit: symbol, kind: field, rule: { kind: property_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: cs-field, emit: symbol, kind: field, rule: { kind: variable_declarator, has: { field: name, pattern: $NAME }, inside: { kind: variable_declaration, inside: { kind: field_declaration } } } }
+  - { id: cs-bases, emit: base, relation: extends, rule: { kind: identifier, pattern: $NAME, inside: { kind: base_list, stopBy: end } } }
+  - { id: cs-using, emit: import, rule: { kind: using_directive, has: { any: [{ kind: qualified_name }, { kind: identifier }], pattern: $SRC } } }
+  - { id: cs-attribute, emit: reference, relation: decorated_by, rule: { kind: attribute, has: { field: name, pattern: $NAME } } }
+  - { id: cs-new, emit: reference, relation: instantiates, rule: { kind: object_creation_expression, has: { field: type, kind: identifier, pattern: $NAME } } }
+  - id: cs-member-call
+    emit: reference
+    relation: calls
+    rule:
+      kind: invocation_expression
+      has: { field: function, kind: member_access_expression, all: [{ has: { field: expression, pattern: $RECV } }, { has: { field: name, pattern: $NAME } }] }
+  - { id: cs-call, emit: reference, relation: calls, rule: { kind: invocation_expression, has: { field: function, kind: identifier, pattern: $NAME } } }

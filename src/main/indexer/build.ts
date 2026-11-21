@@ -18,7 +18,11 @@ export interface RawSymbol {
   id: number; file_id: number; name: string; qualified_name?: string | null; kind: string;
   line: number; end_line?: number | null; parent_id?: number | null; signature?: string | null;
 }
-export interface RawEdge { source_id: number; target_id: number; confidence: number | string; candidates?: number; ref_count?: number; line?: number }
+export interface RawEdge {
+  source_id: number; target_id: number; confidence: number | string; candidates?: number; ref_count?: number; line?: number;
+  /** relation already known from the syntax tree (ast-grep); otherwise classified from the source line */
+  relation?: string;
+}
 export interface RawInheritance { child_id: number; parent_name: string; kind: string }
 export interface RawModule { id: number; name: string; path: string; kind?: string | null }
 export interface RawModuleDep { module_id: number; dep_module_id: number; dep_kind?: string | null }
@@ -352,7 +356,7 @@ export function buildIndex(raw: RawIndex, readSource?: ReadSource): CodeAtlasInd
     if (!fromNode || !toNode) continue;
     const srcLines = fromNode.path ? linesOf(fromNode.path) : null;
     const text = srcLines && e.line ? srcLines[e.line - 1] : '';
-    const relation = classifyReference(text, dst.name, toNode.kind);
+    const relation = e.relation || classifyReference(text, dst.name, toNode.kind);
     const extra: EdgeExtra = { confidence, resolution, count: e.ref_count || 1, line: e.line, candidates: e.candidates };
     if (M.isTestPath(fromNode.path) && !M.isTestPath(toNode.path)) {
       addEdge(to, from, 'tested_by', extra);

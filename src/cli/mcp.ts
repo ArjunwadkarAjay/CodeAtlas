@@ -113,7 +113,7 @@ export function serve(cwd: string): Promise<void> {
           protocolVersion: (req.params && typeof req.params.protocolVersion === 'string') ? req.params.protocolVersion : '2025-06-18',
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: 'code-atlas', version: appVersion() },
-          instructions: 'Code Atlas exposes the ast-index code graph of this repository or workspace. Use codeatlas_search to find symbols, codeatlas_read for details and relations, codeatlas_impact before changing code.',
+          instructions: 'Code Atlas exposes the ast-grep code graph of this repository or workspace. Use codeatlas_search to find symbols, codeatlas_read for details and relations, codeatlas_impact before changing code.',
         });
         break;
       case 'notifications/initialized':

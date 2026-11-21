@@ -1,0 +1,8 @@
+# Code Atlas language pack: SQL (tables, views, functions)
+languages: [sql]
+rules:
+  - { id: sql-table, emit: symbol, kind: table, rule: { kind: create_table, has: { kind: object_reference, pattern: $NAME } } }
+  - { id: sql-view, emit: symbol, kind: table, rule: { kind: create_view, has: { kind: object_reference, pattern: $NAME } } }
+  - { id: sql-function, emit: symbol, kind: function, rule: { kind: create_function, has: { kind: object_reference, pattern: $NAME } } }
+  - { id: sql-column, emit: symbol, kind: column, rule: { kind: column_definition, has: { field: name, pattern: $NAME } } }
+  - { id: sql-table-ref, emit: reference, relation: reads, rule: { kind: object_reference, pattern: $NAME, inside: { kind: relation, stopBy: end } } }

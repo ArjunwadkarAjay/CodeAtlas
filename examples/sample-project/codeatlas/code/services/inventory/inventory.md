@@ -3,7 +3,7 @@ type: "module"
 title: "services/inventory/inventory"
 generated:
   by: "code-atlas/0.1.0"
-  at: "2026-11-21T11:18:25.708Z"
+  at: "2026-11-21T11:59:29.465Z"
 status: "current"
 sources:
   - "repo://services/inventory/inventory/__init__.py"
@@ -22,9 +22,9 @@ Inventory service: stock levels and warehouse allocation. This directory holds 6
 | File | Language | Symbols | Summary |
 |---|---|---|---|
 | [__init__.py](#__init__py) | Python | 0 | Inventory service: stock levels and warehouse allocation. |
-| [api.py](#apipy) | Python | 3 | HTTP API of the inventory service. |
+| [api.py](#apipy) | Python | 4 | HTTP API of the inventory service. |
 | [events.py](#eventspy) | Python | 2 | In-process event bus used to notify other services. |
-| [router.py](#routerpy) | Python | 5 | A tiny decorator-based HTTP router (stand-in for FastAPI / Flask). |
+| [router.py](#routerpy) | Python | 6 | A tiny decorator-based HTTP router (stand-in for FastAPI / Flask). |
 | [stock.py](#stockpy) | Python | 6 | Stock level bookkeeping. |
 | [warehouse.py](#warehousepy) | Python | 5 | Warehouse allocation across several stock locations. |
 
@@ -44,6 +44,20 @@ Inventory service: stock levels and warehouse allocation.
 Source: `repo://services/inventory/inventory/api.py`
 
 HTTP API of the inventory service.
+
+- **Imports:** [events.py](#eventspy), [router.py](#routerpy), [warehouse.py](#warehousepy)
+
+### variable app
+
+`repo://services/inventory/inventory/api.py#L7`
+
+```python
+app = Router()
+```
+
+_No docstring._
+
+- **Instantiates:** [Router](#class-router)
 
 ### constant WAREHOUSES
 
@@ -69,7 +83,7 @@ def get_stock(sku: str) -> dict:
 Units of ``sku`` available across all warehouses.
 
 - **Routes:** `GET /stock/{}`
-- **Calls:** [Warehouse.level](#method-warehouselevel) _(ambiguous)_, [StockLevel.available](#method-stocklevelavailable) _(ambiguous)_
+- **Calls:** [StockLevel.available](#method-stocklevelavailable), [Warehouse.level](#method-warehouselevel)
 - **Reads:** [WAREHOUSES](#constant-warehouses)
 - **HTTP callers:** [fetchStock](../../web/lib.md#function-fetchstock) (GET /stock/{})
 
@@ -86,15 +100,15 @@ Reserve stock for an order and announce it to other services.
 - **Routes:** `POST /reservations`
 - **Calls:** [allocate](#function-allocate), [publish](#function-publish)
 - **Reads:** [WAREHOUSES](#constant-warehouses)
-- **Tested by:** [test_reserve_and_release](./tests.md#test-test_reserve_and_release) _(ambiguous)_, [test_reserve_too_many](./tests.md#test-test_reserve_too_many) _(ambiguous)_
 - **Publishes to:** [OnInventoryReserved](../shipping.md#function-oninventoryreserved) (inventory.reserved)
-- **Called by:** [allocate](#function-allocate) _(ambiguous)_
 
 ## events.py
 
 Source: `repo://services/inventory/inventory/events.py`
 
 In-process event bus used to notify other services.
+
+- **Imported by:** [api.py](#apipy)
 
 ### constant PUBLISHED
 
@@ -127,6 +141,8 @@ Source: `repo://services/inventory/inventory/router.py`
 
 A tiny decorator-based HTTP router (stand-in for FastAPI / Flask).
 
+- **Imported by:** [api.py](#apipy)
+
 ### class Router
 
 `repo://services/inventory/inventory/router.py#L4-L22`
@@ -136,6 +152,8 @@ class Router:
 ```
 
 Collects route handlers by method and path.
+
+- **Instantiated by:** [app](#variable-app)
 
 #### constructor Router.__init__
 
@@ -181,6 +199,7 @@ def _add(self, method: str, path: str):
 
 _No docstring._
 
+- **Members:** [Router._add.register](#function-router_addregister)
 - **Called by:** [Router.get](#method-routerget), [Router.post](#method-routerpost)
 
 ## stock.py
@@ -190,6 +209,7 @@ Source: `repo://services/inventory/inventory/stock.py`
 Stock level bookkeeping.
 
 - **Tested by:** [test_stock.py](./tests.md#test_stockpy)
+- **Imported by:** [warehouse.py](#warehousepy)
 
 ### class OutOfStock
 
@@ -203,7 +223,7 @@ Raised when a reservation exceeds the available quantity.
 
 - **Bases (external):** `Exception`
 - **Tested by:** [test_reserve_too_many](./tests.md#test-test_reserve_too_many)
-- **Thrown by:** [allocate](#function-allocate), [StockLevel.reserve](#method-stocklevelreserve)
+- **Thrown by:** [StockLevel.reserve](#method-stocklevelreserve), [allocate](#function-allocate)
 
 ### class StockLevel
 
@@ -219,8 +239,8 @@ Tracks on-hand and reserved units for one SKU.
 - `on_hand` — physical units in the warehouse.
 
 - **Tested by:** [test_reserve_and_release](./tests.md#test-test_reserve_and_release), [test_reserve_too_many](./tests.md#test-test_reserve_too_many)
-- **Type used by:** [Warehouse.__init__](#constructor-warehouse__init__)
 - **Instantiated by:** [Warehouse.receive](#method-warehousereceive), [Warehouse.level](#method-warehouselevel)
+- **Type used by:** [Warehouse.__init__](#constructor-warehouse__init__), [Warehouse.receive](#method-warehousereceive), [Warehouse.level](#method-warehouselevel)
 
 #### constructor StockLevel.__init__
 
@@ -243,7 +263,7 @@ def available(self) -> int:
 Units that can still be reserved.
 
 - **Tested by:** [test_reserve_and_release](./tests.md#test-test_reserve_and_release)
-- **Called by:** [allocate](#function-allocate) _(ambiguous)_, [get_stock](#function-get_stock) _(ambiguous)_, [StockLevel.reserve](#method-stocklevelreserve)
+- **Called by:** [get_stock](#function-get_stock), [StockLevel.reserve](#method-stocklevelreserve), [allocate](#function-allocate)
 
 #### method StockLevel.reserve
 
@@ -259,8 +279,8 @@ Reserve ``qty`` units for an order.
 
 - **Throws:** [OutOfStock](#class-outofstock)
 - **Calls:** [StockLevel.available](#method-stocklevelavailable)
-- **Tested by:** [test_reserve_and_release](./tests.md#test-test_reserve_and_release) _(ambiguous)_, [test_reserve_too_many](./tests.md#test-test_reserve_too_many) _(ambiguous)_
-- **Called by:** [allocate](#function-allocate) _(ambiguous)_
+- **Tested by:** [test_reserve_and_release](./tests.md#test-test_reserve_and_release), [test_reserve_too_many](./tests.md#test-test_reserve_too_many)
+- **Called by:** [allocate](#function-allocate)
 
 #### method StockLevel.release
 
@@ -280,7 +300,9 @@ Source: `repo://services/inventory/inventory/warehouse.py`
 
 Warehouse allocation across several stock locations.
 
+- **Imports:** [stock.py](#stockpy)
 - **Tested by:** [test_stock.py](./tests.md#test_stockpy)
+- **Imported by:** [api.py](#apipy)
 
 ### class Warehouse
 
@@ -293,8 +315,8 @@ class Warehouse:
 A named location holding stock for many SKUs.
 
 - **Tested by:** [test_allocate_picks_first_with_stock](./tests.md#test-test_allocate_picks_first_with_stock)
-- **Type used by:** [allocate](#function-allocate)
 - **Instantiated by:** [WAREHOUSES](#constant-warehouses)
+- **Type used by:** [allocate](#function-allocate)
 
 #### constructor Warehouse.__init__
 
@@ -319,6 +341,8 @@ def receive(self, sku: str, qty: int) -> StockLevel:
 Book incoming units for ``sku`` and return its stock level.
 
 - **Instantiates:** [StockLevel](#class-stocklevel)
+- **Uses types:** [StockLevel](#class-stocklevel)
+- **Calls:** [Warehouse.level](#method-warehouselevel)
 - **Tested by:** [test_allocate_picks_first_with_stock](./tests.md#test-test_allocate_picks_first_with_stock)
 
 #### method Warehouse.level
@@ -332,7 +356,8 @@ def level(self, sku: str) -> StockLevel:
 Stock level for ``sku`` (empty if never received).
 
 - **Instantiates:** [StockLevel](#class-stocklevel)
-- **Called by:** [allocate](#function-allocate) _(ambiguous)_, [get_stock](#function-get_stock) _(ambiguous)_
+- **Uses types:** [StockLevel](#class-stocklevel)
+- **Called by:** [Warehouse.receive](#method-warehousereceive), [get_stock](#function-get_stock), [allocate](#function-allocate)
 
 ### function allocate
 
@@ -346,8 +371,8 @@ Reserve ``qty`` units from the first warehouse that can cover it.
 
 - **returns** The warehouse the units were reserved in.
 
-- **Uses types:** [Warehouse](#class-warehouse)
-- **Calls:** [Warehouse.level](#method-warehouselevel) _(ambiguous)_, [reserve](#function-reserve) _(ambiguous)_, [StockLevel.available](#method-stocklevelavailable) _(ambiguous)_, [StockLevel.reserve](#method-stocklevelreserve) _(ambiguous)_
 - **Throws:** [OutOfStock](#class-outofstock)
+- **Calls:** [Warehouse.level](#method-warehouselevel), [StockLevel.available](#method-stocklevelavailable), [StockLevel.reserve](#method-stocklevelreserve)
+- **Uses types:** [Warehouse](#class-warehouse)
 - **Tested by:** [test_allocate_picks_first_with_stock](./tests.md#test-test_allocate_picks_first_with_stock)
 - **Called by:** [reserve](#function-reserve)

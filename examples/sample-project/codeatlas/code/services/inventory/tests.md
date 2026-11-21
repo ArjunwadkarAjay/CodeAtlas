@@ -3,7 +3,7 @@ type: "module"
 title: "services/inventory/tests"
 generated:
   by: "code-atlas/0.1.0"
-  at: "2026-11-21T11:18:25.708Z"
+  at: "2026-11-21T11:59:29.465Z"
 status: "current"
 sources:
   - "repo://services/inventory/tests/__init__.py"

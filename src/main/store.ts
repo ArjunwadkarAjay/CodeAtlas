@@ -16,7 +16,7 @@ import * as path from 'path';
 import * as crypto from 'crypto';
 import { execFile } from 'child_process';
 import { indexFolder, type WorkspaceMode } from './indexer/workspace.js';
-import type { Progress } from './indexer/astindex.js';
+import type { Progress } from './indexer/project.js';
 import { buildPages, renderPages, type PageManifest } from './wiki/generate.js';
 import { appVersion } from './paths.js';
 import type { CodeAtlasIndex } from '../shared/types.js';
@@ -111,7 +111,7 @@ export function agentsBlock(index: CodeAtlasIndex | null): string {
     START,
     '## Code Atlas wiki (generated — do not edit inside this block)',
     '',
-    `This repository has a generated code wiki in \`${DIR}/\`, rebuilt from the ast-index code graph by \`codeatlas sync\`.`,
+    `This repository has a generated code wiki in \`${DIR}/\`, rebuilt from the ast-grep code graph by \`codeatlas sync\`.`,
     '',
     `- Start with \`${DIR}/quickstart.md\`, then \`${DIR}/index.md\`. Per-directory pages are in \`${DIR}/code/\`.`,
     '- Each symbol section cites `repo://path#Lstart-Lend` and lists its callers, callees, tests and routes.',
@@ -198,7 +198,8 @@ export interface SyncOptions {
   wiki?: boolean;
   agents?: AgentsMode;
   workspaceMode?: WorkspaceMode;
-  binary?: string;
+  /** extra language-pack directories */
+  packDirs?: string[];
   onProgress?: Progress;
 }
 export interface SyncResult { changed: boolean; reason: 'clean' | 'incremental' | 'full'; index: CodeAtlasIndex | null; wiki: WikiWriteResult | null; agents: string[] }
@@ -225,7 +226,7 @@ export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult
 
   const incremental = hasIndex && !o.force && state.workspaceMode === mode;
   progress(incremental ? 'Changes detected — updating index…' : 'Building index…');
-  const index = await indexFolder(r, { incremental, workspaceMode: mode, binary: o.binary, onProgress: progress });
+  const index = await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, onProgress: progress });
   const stored: CodeAtlasIndex = JSON.parse(JSON.stringify(index)) as CodeAtlasIndex;
   stored.meta.root = '../..'; // relative to codeatlas/.cache/ — loadIndex re-anchors it
   writeJSON(p.index, stored);
