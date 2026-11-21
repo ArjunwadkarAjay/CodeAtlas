@@ -1,5 +1,5 @@
 /*
- * Index one project with ast-grep (replaces the ast-index CLI).
+ * Index one project with ast-grep.
  *
  *   files      git ls-files (or a walk honouring common ignores)
  *   facts      per-file ast-grep extraction with the language packs,

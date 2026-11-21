@@ -1,9 +1,9 @@
 /*
  * Code Atlas — generic docstring / doc-comment extractor.
  *
- * ast-index records symbols with line ranges but not their documentation, so
- * Code Atlas reads the source itself. The rules are deliberately generic so
- * they work for every language ast-index supports:
+ * The indexer records symbols with line ranges but not their documentation,
+ * so Code Atlas reads the source itself. The rules are deliberately generic
+ * so they work for every supported language:
  *
  *   1. a comment block directly above the symbol (decorators / annotations
  *      between the comment and the symbol are skipped);

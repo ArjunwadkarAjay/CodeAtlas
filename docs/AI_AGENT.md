@@ -1,0 +1,91 @@
+# AI agent (pi)
+
+The **AI** tab runs the [pi coding agent](https://github.com/earendil-works/pi)
+(`@earendil-works/pi-coding-agent`) in RPC mode, in the open repository, or for a
+workspace graph in its first repository. Code Atlas loads its own pi extension and
+skill, so the agent works through the same graph, ast-grep engine, findings and wiki
+as the UI.
+
+```
+pi --mode rpc --no-session -e dist/node/pi/extension.js --skill skills/codeatlas \
+   --tools <per mode> [--provider <p> --model <m>]
+```
+
+- **Runtime.** pi needs Node.js ≥ 22.19. Code Atlas runs the first of these that is
+  available:
+  1. the `CODEATLAS_PI=/path/to/cli.js` override;
+  2. `pi` on `PATH`;
+  3. a local package;
+  4. `npx -y @earendil-works/pi-coding-agent@1.6.0`.
+- **Model.** The provider, model and token come from **Settings → AI provider**, the
+  same settings OpenWiki uses.
+  - The token is passed only as the provider's API-key environment variable.
+  - With an *OpenAI-compatible* provider, Code Atlas writes its own pi agent dir
+    (`<userData>/ai/pi-agent/models.json`) with
+    `apiKey: "$OPENAI_COMPATIBLE_API_KEY"`, so the key never lands on disk.
+  - With no provider set, pi uses its own login and configuration.
+
+## Tools
+
+| Tool | Mode | What it does |
+| --- | --- | --- |
+| `atlas_search` / `atlas_read` / `atlas_impact` | both | Graph search, node details and relations, blast radius with tests to run |
+| `atlas_findings` | both | Rule findings, including missing docs (`category: "docs"`) |
+| `atlas_grep` / `atlas_rule_search` / `atlas_test_rule` | both | ast-grep pattern search, YAML rules, rule lab and syntax tree |
+| `atlas_wiki` | both | OpenWiki pages: search by words, read a page, or pages citing a file |
+| `atlas_propose` | both | Submit a `codeatlas.proposal/v1` proposal, validated and drawn on the graph |
+| `atlas_propose_links` | both | Submit cross-repo links for the open workspace |
+| `atlas_run_tests` | auto | Run test files with the detected runner |
+| `atlas_rewrite` | auto | Apply an ast-grep rewrite across files |
+| `read`, `grep`, `find`, `ls` | both | pi built-ins |
+| `edit`, `write` | auto | pi built-ins (snapshotted) |
+
+There is no `bash` tool in either mode.
+
+## Modes
+
+**Plan** is read-only. The agent investigates and finishes with `atlas_propose`.
+1. The proposal appears in the proposal list and on the graph: added, changed and
+   removed nodes and edges.
+2. Review it change by change (accept or reject) in the inspector and the plan document.
+3. **Apply accepted with AI** sends the accepted changes to an Auto run.
+
+**Auto** edits files.
+1. Before the first change to a file (`edit`, `write` or `atlas_rewrite`), the extension
+   snapshots it.
+2. When the run settles, the tab lists every changed file with its diff. You can
+   **Revert** one file or **Revert all**.
+3. The repository is re-indexed, and the files the agent touched stay highlighted on
+   the graph.
+
+## Documentation work
+
+Docs rules (see [RULES.md](RULES.md)) flag symbols without documentation.
+1. Select a node. The inspector's **Findings** list then offers **Document this** for
+   the node itself and **Document missing (N)** for everything below it.
+2. Either button sends those findings to the agent with the language's doc conventions,
+   in the current mode: a proposal in Plan, direct edits in Auto.
+
+## Cross-repo links
+
+With a workspace graph open (Wiki ▾ → a workspace), **Suggest cross-repo links** gives
+the agent:
+- every link site (routes, HTTP clients, topic producers and consumers);
+- the matches the rule linker refused as ambiguous;
+- unresolved imports;
+- the existing links.
+
+The agent verifies candidates and submits them with `atlas_propose_links`, with evidence
+on both sides.
+1. You tick the links to keep.
+2. They are saved to `~/.codeatlas/links/<workspace>.json`.
+3. They are added as edges (`resolution: "ai"`) whenever that workspace graph loads, for
+   both the app and the CLI and MCP. Rule-based links are never replaced.
+
+## Testing
+
+`tests/unit/pi.test.ts` and the e2e test drive the real pi CLI against a scripted fake
+OpenAI-compatible model (`tests/fixtures/fake-llm.ts`). They cover Plan mode producing a
+proposal and Auto mode producing an edit, a diff and a revert. Set
+`CODEATLAS_PI=…/pi-coding-agent/dist/bundle/cli.js` (or put `pi` on `PATH`) to run them;
+otherwise they are skipped.

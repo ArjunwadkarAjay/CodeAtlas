@@ -79,12 +79,12 @@ export const KIND_INFO: Record<string, KindInfo> = Object.assign(Object.create(n
 export const KINDS = Object.keys(KIND_INFO);
 export const CONTAINER_KINDS = new Set(KINDS.filter((k) => KIND_INFO[k].container));
 
-/** ast-index symbol_edges.confidence (int) → its name. */
+/** Raw symbol_edges.confidence (int) → its name. */
 export const RESOLUTION_NAMES = ['local', 'scoped', 'import', 'unique', 'ambiguous'];
 
 export const CONF_RANK: Record<Confidence, number> = { typed: 3, unique: 2, ambiguous: 1 };
 
-/** ast-index resolution → Code Atlas confidence bucket. */
+/** Raw resolution tier → Code Atlas confidence bucket. */
 export function confidenceOf(resolution: string): Confidence {
   if (resolution === 'unique') return 'unique';
   if (resolution === 'ambiguous') return 'ambiguous';

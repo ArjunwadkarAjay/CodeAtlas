@@ -170,12 +170,12 @@
   <dialog id="settingsDialog">
     <form method="dialog" class="settings">
       <h2>Settings</h2>
-      <label>Extra rules directory <small>(language packs in <code>lang/</code>, link / finding / relation rules; added to the bundled rules and <code>codeatlas/rules/</code>)</small>
+      <label>Extra rules directory <small>(language packs in <code>languages/</code>, link / finding / relation rules; added to the bundled rules and <code>codeatlas/rules/</code>)</small>
         <input name="rulesDir" placeholder="~/my-rules"></label>
       <label>Docs rules <small>(missing docstring / doc comment findings, shown under the <b>Docs</b> chip; the AI can fill them in)</small>
         <select name="docsRules">
           <option value="on">Every file, class, function and method</option>
-          <option value="public">Public API only (exported / not underscore-prefixed)</option>
+          <option value="public">Public API only (Go exported, Python non-_, Rust pub, no private/protected)</option>
           <option value="off">Off</option>
         </select></label>
       <label>Test command override <small>(empty = auto-detect; <code>{files}</code> and <code>{tests}</code> are replaced)</small>

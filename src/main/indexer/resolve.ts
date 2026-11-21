@@ -1,9 +1,8 @@
 /*
- * Cross-file reference resolution: Code Atlas' replacement for ast-index's
- * `symbol_edges`. ast-grep finds *what* is referenced on each line (a call,
+ * Cross-file reference resolution, producing the `symbol_edges` rows. ast-grep finds *what* is referenced on each line (a call,
  * a `new`, a type, a read…); this module decides *which symbol* it is.
  *
- * Lookup tiers, mirroring ast-index's confidence levels:
+ * Lookup tiers (confidence levels):
  *   0 local   — same file / same class (incl. `this.` / `self.` members)
  *   1 scoped  — same package directory (Go, Java, Kotlin, C#, Swift, Scala…)
  *   2 import  — bound by an import of a resolved file, or a typed receiver

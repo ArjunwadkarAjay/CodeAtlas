@@ -1,17 +1,18 @@
 /*
- * Turn raw ast-index rows into a normalized Code Atlas index.
+ * Turn raw index rows into a normalized Code Atlas index.
  *
  * Pure function (no I/O except the injected `readSource`), so it is unit
- * testable with fixture rows. Input rows come from `ast-index query` against
- * the tables `files`, `symbols`, `symbol_edges`, `inheritance`, `modules`
- * and `module_deps`.
+ * testable with fixture rows. The rows (`files`, `symbols`, `symbol_edges`,
+ * `inheritance`, `modules`, `module_deps`) are produced by the ast-grep
+ * extractor + resolver (resolve.ts); the table shapes are kept from the
+ * former ast-index backend so old fixtures still load.
  */
 import * as path from 'path';
 import * as docstrings from '../../shared/docstrings.js';
 import * as M from '../../shared/model.js';
 import type { CodeAtlasIndex, Confidence, IndexEdge, IndexMeta, IndexNode } from '../../shared/types.js';
 
-// ------------------------------------------------------------ raw ast-index rows
+// ------------------------------------------------------------ raw rows (resolve.ts)
 
 export interface RawFile { id: number; path: string; root_path?: string }
 export interface RawSymbol {
@@ -44,7 +45,7 @@ export interface RawIndex {
 
 export type ReadSource = (relPath: string) => string | null;
 
-/** ast-index kinds that are not graph nodes (imports become file→file edges). */
+/** Raw kinds that are not graph nodes (imports become file→file edges). */
 const SKIP_KINDS = new Set(['import', 'package', 'from', 'include', 'using', 'require', 'use']);
 const IMPORT_KINDS = new Set(['import', 'from', 'include', 'require', 'use', 'using']);
 
@@ -78,7 +79,7 @@ function extOf(p: string): string {
 
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Normalize an ast-index kind given its signature, name, container and file. */
+/** Normalize a raw kind given its signature, name, container and file. */
 export function normalizeKind(kind: string, signature: string | null | undefined, parentKind: string | null, name?: string, filePath?: string): string {
   const sig = signature || '';
   const nm = name || '';
@@ -207,7 +208,7 @@ export function resolveImport(spec: string, fromFile: string, filesSet: Set<stri
 type EdgeExtra = Partial<Omit<IndexEdge, 'from' | 'to' | 'relation'>>;
 interface WorkNode extends IndexNode { qual?: string }
 
-/** Build the normalized index from raw ast-index rows. */
+/** Build the normalized index from raw rows. */
 export function buildIndex(raw: RawIndex, readSource?: ReadSource): CodeAtlasIndex {
   const read: ReadSource = readSource || (() => null);
   const nodes = new Map<string, WorkNode>();
@@ -270,7 +271,7 @@ export function buildIndex(raw: RawIndex, readSource?: ReadSource): CodeAtlasInd
 
   // ---- symbols, grouped per file and nested by line range
   const symById = new Map<number, RawSymbol>();
-  const symNode = new Map<number, string>(); // ast-index symbol id → node id
+  const symNode = new Map<number, string>(); // raw symbol id → node id
   const byFile = new Map<string, RawSymbol[]>();
   for (const s of raw.symbols || []) {
     symById.set(s.id, s);
@@ -440,7 +441,7 @@ export function buildIndex(raw: RawIndex, readSource?: ReadSource): CodeAtlasInd
     }
   }
 
-  // ---- packages (dirs with a manifest) and module dependencies from ast-index
+  // ---- packages (dirs with a manifest) and module dependencies from the raw rows
   for (const d of raw.packageDirs || []) {
     const n = nodes.get(d);
     if (n && n.kind === 'dir') { n.kind = 'package'; n.manifest = (raw.manifests || {})[d]; }

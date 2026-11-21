@@ -1,52 +1,60 @@
 # Code Atlas
 
-A desktop code viewer (Electron + TypeScript) for **visualizing codebases** and
-**reviewing AI-generated change proposals** on the code graph. Parsing is done by
-the [`ast-index`](https://github.com/defendend/Claude-ast-index-search) CLI (30+
-languages); Code Atlas adds docstrings, a full relation model, drill-down
-navigation, impact analysis that runs the affected tests, cross-service linking,
-an integrated terminal and file viewer, and a generated wiki + MCP server for
-coding agents.
+A **visual-first coding IDE**. Code Atlas parses your codebase with
+[ast-grep](https://ast-grep.github.io/) (23 languages) into a drill-down graph:
+folders → files → classes → methods. You read, search, document and change the
+code from that graph, with an integrated terminal and file viewer.
+
+An AI agent ([pi](https://github.com/earendil-works/pi)) uses the same graph to
+plan or make changes. LangChain's [OpenWiki](https://github.com/langchain-ai/openwiki)
+CLI keeps a documentation wiki and links repositories into workspaces.
 
 ## Features
 
-- **Drill-down graph.** Folders → files → classes → methods. Each level shows only its
-  own children; edges between subtrees are rolled up and counted.
-  *Double-click* a box to open it, *single-click* to inspect it, use the breadcrumb to go back up.
-- **Kinds.**
-  - Folders and projects: repository, package, dir, module/namespace, file.
-  - Types: class, struct, interface, trait, protocol, enum, record, object, impl, type, union, table.
-  - Callables: function, method, constructor, accessor, component, hook, test, macro.
-  - Values: field, enum member, constant, variable, column.
-- **Relations.**
-  - Control flow and services: `calls`, `renders`, `instantiates`, `injects`, `throws`, `http_calls`, `messages`.
-  - Types: `extends`, `implements`, `overrides`, `uses_type`.
-  - Data: `reads`, `writes`, `uses`, `decorated_by`.
-  - Structure and tests: `imports`, `exports`, `depends_on`, `member`, `tested_by`.
+- **Graph of the whole tree.** Every file and folder not excluded by `.gitignore` is a
+  node, including empty folders and non-source files. Symbols come from ast-grep
+  language packs (`rules/lang/*.yml`). Relations come from the syntax tree, with
+  confidence tiers:
+  - relations: calls, imports, extends, implements, overrides, instantiates, renders,
+    uses_type, reads/writes, throws, decorated_by, tested_by, http_calls, messages,
+    depends_on, …
+  - confidence: typed, unique, ambiguous.
 
-  Every relation carries a confidence: **typed**, **unique** or **ambiguous** (drawn dashed).
-- **Docstrings for every language** (JSDoc/Javadoc/KDoc, Python and Elixir docstrings,
-  `///` and `//` comments, `#`, `--`, Perl POD, Ruby `=begin`…). Tags such as `@param`,
-  `Args:`, `:param:` and NumPy sections are parsed into structured fields.
-- **Inspector.** Signature, docs, members, and every incoming/outgoing relation (click to navigate).
-  It also shows the routes a symbol serves, the source, and *Open in editor*.
-- **Impact analysis.** The transitive blast radius by depth (merged with `ast-index graph impact`),
-  shown as a heat map on the graph, plus a risk level and the affected tests.
-  **Run affected tests** picks the right command (node:test, vitest, jest, mocha, pytest, go test,
-  cargo, gradle, maven, rspec, mix) and streams the output.
-- **Change proposals.** `codeatlas.proposal/v1` is a plan document plus graph changes.
-  Proposed adds, removes and modifications are drawn in green, red and amber. A plan view
-  renders the document, and you can accept or reject each change, run the proposal's impact,
-  save the reviewed proposal and export the merged view.
-- **Multi-repo workspaces.**
-  - A folder of separately built services is detected and each one is indexed on its own,
-    or you can link any repos (`codeatlas link`).
-  - Services are connected through HTTP routes, message topics and package dependencies.
-  - A link is only drawn when the match is unambiguous; ambiguous matches are listed instead.
-- **Integrated terminal** (xterm.js; node-pty when available, `script(1)` fallback).
-  There is also a **file explorer + viewer** with syntax highlighting that jumps to the selected symbol.
-- **Agent wiki** (OpenWiki-style): `codeatlas/` Markdown pages, incremental `sync`/`watch`,
-  an `AGENTS.md` pointer block, workspace-scoped search, and an MCP server.
+  Double-click drills in, and every edge between subtrees is rolled up with counts.
+  Kind, relation, confidence and findings chips filter the view.
+- **Inspector.** Single-click a node to see:
+  - its signature, parsed docstring, relations in and out, ambiguous candidates and source;
+  - rule findings with fix previews;
+  - the OpenWiki pages that cite its file;
+  - **impact analysis**, which follows dependents by depth and runs the affected tests.
+- **Rules and findings** (ast-grep YAML). Bundled rules:
+  - **docs rules** flag files, classes, functions and methods without docstrings
+    (TS/JS, Python, Go, Java, Kotlin, C#, Rust, plus a fallback for every other language);
+  - **link rules** find HTTP routes and clients and message producers and consumers
+    across services.
+
+  Add your own in `codeatlas/rules/`: findings with `fix`, custom graph relations, or link
+  sites. Findings show as ⚑ / ✎ counts on boxes, with severity, category and rule chips.
+- **Patterns tab.** Structural search with ast-grep patterns or full YAML rules, with
+  rewrite preview and apply. It includes a rule lab (test a rule on a snippet, show the
+  syntax tree). Matches light up on the graph.
+- **AI tab (pi agent).**
+  - **Plan** mode: the agent investigates read-only and returns a
+    [proposal](docs/PROPOSAL_FORMAT.md). The proposal is drawn on the graph so you can
+    review it change by change. *Apply accepted with AI* then implements it.
+  - **Auto** mode: the agent edits files. Every edit is snapshotted, shown as a diff and
+    can be reverted.
+  - **Document missing (N)** sends the docs findings of a subtree to the agent.
+  - In workspaces, **Suggest cross-repo links** proposes service links the rule linker
+    could not make. Accepted links are kept.
+- **Wiki and workspaces (OpenWiki CLI).** The Wiki ▾ menu runs `openwiki --init`,
+  `--update`, the chat, `visualize`, `link` and `integrations` in terminal tabs. A
+  workspace created with `openwiki link` opens as one merged, cross-linked graph.
+- **Folders of services.** A folder with several projects (git repos or manifests) is
+  indexed project by project and merged. HTTP calls, message topics and package
+  dependencies are linked across projects, but only on unique matches.
+- **Terminal and files.** A VS Code-like dock with terminals (node-pty, or `script(1)`
+  as a fallback), a file explorer and a syntax-highlighted viewer.
 
 ## Quick start
 
@@ -56,9 +64,18 @@ npm start              # builds (tsc) and launches the app
 npm start -- path/to/repo
 ```
 
-In the app: **Open repo…** a repository *or a folder of services*, then use **Load
-proposal…** with [`examples/proposal.json`](examples/proposal.json) against
-[`examples/sample-project`](examples/sample-project) (or click *Open sample project*).
+Open the sample project, [`examples/sample-project`](examples/sample-project) (a TS web
+app plus Python and Go services). Try **Load proposal…** with
+[`examples/proposal.json`](examples/proposal.json).
+
+**AI and wiki.** Set a provider, model and API token in **Settings → AI provider**:
+OpenAI, Anthropic, Gemini, OpenRouter, an OpenAI-compatible gateway or Ollama, and
+others.
+- The token is encrypted with the OS keychain.
+- It is passed to OpenWiki and pi only through their process environment.
+- OpenWiki and pi need **Node.js ≥ 22.22** on `PATH`. They are used from `PATH` when
+  installed (`npm i -g openwiki @earendil-works/pi-coding-agent`), otherwise run
+  through a pinned `npx`.
 
 | Shortcut | Action |
 |---|---|
@@ -66,52 +83,73 @@ proposal…** with [`examples/proposal.json`](examples/proposal.json) against
 | `/` or Ctrl/Cmd+K | search symbols, ids, docstrings and routes |
 | Ctrl/Cmd+\` | terminal |
 | Ctrl/Cmd+Shift+E | file explorer and viewer |
+| Ctrl/Cmd+Shift+F | patterns (ast-grep) |
 | Ctrl/Cmd+Shift+P | proposal plan document |
-| Ctrl/Cmd+Shift+S | sync index + wiki |
+| Ctrl/Cmd+Shift+S | sync the index |
 
 ## CLI
 
 ```bash
-npx codeatlas sync [dir]           # index + wiki + AGENTS.md (no-op when unchanged)
-npx codeatlas watch [dir]
-npx codeatlas link <dirs…> --name shop && npx codeatlas workspace build shop
-npx codeatlas search "reserve stock"
+npx codeatlas sync [dir]                 # index into ~/.cache/codeatlas (no-op when unchanged)
+npx codeatlas search "reserve stock"     # scope: repo, or its OpenWiki workspace
 npx codeatlas read web/lib/pricing.ts::quote
 npx codeatlas impact roundCents
-npx codeatlas mcp                  # MCP server: codeatlas_search / _read / _impact / _wiki
+npx codeatlas grep 'fetch($URL, $$$)' --lang ts
+npx codeatlas rewrite '($A / $B).toFixed($N)' --to 'formatCents($A)' --lang ts [--apply]
+npx codeatlas scan --category docs       # findings (missing docs, project rules)
+npx codeatlas init-rules                 # codeatlas/rules/example.yml
+npx codeatlas wiki --update              # → openwiki --update
+npx codeatlas link                       # → openwiki link
+npx codeatlas workspace build Payments   # merged graph of an OpenWiki workspace
+npx codeatlas mcp                        # MCP: search, read, impact, pattern/rule search, findings, wiki
 ```
 
-See [docs/WIKI_AND_AGENTS.md](docs/WIKI_AND_AGENTS.md) and
-[docs/PROPOSAL_FORMAT.md](docs/PROPOSAL_FORMAT.md).
+See also:
+- [docs/WIKI_AND_AGENTS.md](docs/WIKI_AND_AGENTS.md): OpenWiki, workspaces, the AI token and MCP;
+- [docs/AI_AGENT.md](docs/AI_AGENT.md): the pi agent;
+- [docs/RULES.md](docs/RULES.md): ast-grep rules;
+- [docs/PROPOSAL_FORMAT.md](docs/PROPOSAL_FORMAT.md): the proposal format.
 
 ## Project layout
 
 ```
-src/shared/     model, aggregation, proposals, impact, docstrings, types, IPC contract  (TS, used by all)
-src/main/       Electron main: ast-index wrapper, index builder, cross-project linker,
-                workspaces & registry, store/sync, wiki generator, test runner, terminal, IPC
+src/shared/     model, aggregation (levels, badges, findings), proposals, impact, docstrings, diff, IPC contract
+src/main/       Electron main
+  indexer/      ast-grep indexer: languages, packs, extraction, resolver, tree (.gitignore), workspaces, links
+  rules.ts      ast-grep scan rules → findings / relations / link sites;  patterns.ts: search, rewrite, rule lab
+  openwiki.ts   OpenWiki CLI runner, env, registry, page → source map;  workspaces.ts: merged graphs, AI links
+  pi.ts         pi agent RPC client, snapshots / revert;  secrets.ts: encrypted token;  store.ts: index cache
+src/pi/         pi extension: atlas_* tools for the agent
 src/preload/    the typed window.atlas bridge (contextIsolation + sandbox)
-src/renderer/   UI as ES modules: graph (Cytoscape + dagre), filters, inspector, plan view, dock
-src/cli/        codeatlas CLI, query layer, MCP server
-schema/         proposal JSON Schema
-examples/       polyglot sample project (TS + Python + Go services), proposal, CI workflow
-tests/          unit (node:test) and end-to-end (Playwright + Electron)
+src/renderer/   UI (ES modules): graph (Cytoscape + dagre), filters, inspector, dock (files, terminal,
+                patterns, AI), wiki menu, plan view
+src/cli/        codeatlas CLI, query layer, ast-grep tools, MCP server
+rules/          bundled rules: lang/ (language packs), docs/ (missing docs), links/ (HTTP, topics)
+skills/         agent skill for pi (codeatlas)
+examples/       polyglot sample project with project rules, proposal
+tests/          unit (node:test, incl. pi with a fake model) and end-to-end (Playwright + Electron)
 ```
 
-Build output goes to `dist/node` (CommonJS: main, preload, CLI) and `dist/web`
-(ES modules + assets for the renderer).
+Build output goes to `dist/node` (CommonJS: main, preload, CLI, pi extension) and
+`dist/web` (ES modules and assets for the renderer).
 
 ## Development
 
 ```bash
 npm run typecheck
-npm test                                  # unit tests
-xvfb-run -a npm run test:e2e -- --shots out/   # end-to-end on the sample project (needs a display)
-npm run dist                              # electron-builder: dmg / nsis / AppImage
+npm test                                        # unit tests (pi tests need CODEATLAS_PI or pi on PATH)
+xvfb-run -a npm run test:e2e -- --shots out/    # end-to-end on the sample project (needs a display)
+npm run dist                                    # electron-builder: dmg / nsis / AppImage
 ```
 
-**Security.** The renderer runs sandboxed with `contextIsolation` and a strict CSP. Every
-privileged action goes through an allow-listed IPC channel, and file access is restricted
-to the opened repositories. Test commands are planned in the main process from test file
-paths (or your configured template), never taken from proposal content. All processes are
-spawned without a shell.
+**Security.**
+- **Renderer:** runs sandboxed with `contextIsolation` and a strict CSP. Every privileged
+  action goes through an allow-listed IPC channel, and file access is restricted to the
+  opened repositories.
+- **AI token:** encrypted with `safeStorage`; storing it is refused when only obfuscation
+  is available. It never reaches the renderer, repositories, argv or logs, and child
+  output is redacted.
+- **Test commands:** come only from detection or your settings, never from proposal or AI
+  content.
+- **Processes:** spawned without a shell.
+- **The agent:** has no shell tool. Auto-mode edits are snapshotted and revertible.

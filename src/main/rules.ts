@@ -21,6 +21,7 @@ import * as crypto from 'crypto';
 import { spawn } from 'child_process';
 import YAML from 'yaml';
 import { APP_ROOT } from './paths.js';
+import { isTestPath } from '../shared/model.js';
 import { sanitizeRule } from './indexer/astgrep.js';
 import { ensureLanguages, LANGUAGES } from './indexer/langs.js';
 import type { Finding, LinkSite } from '../shared/types.js';
@@ -268,6 +269,7 @@ export async function scanProject(root: string, opts?: { extraDirs?: string[]; d
     } else {
       const category = typeof meta.category === 'string' ? meta.category : undefined;
       if (category === 'docs' && docs === 'public' && !isPublic(m)) continue;
+      if (category === 'docs' && isTestPath(m.file)) continue; // tests need no docs
       result.findings.push({
         category,
         rule: m.ruleId, severity: (['error', 'warning', 'info', 'hint'].includes(m.severity) ? m.severity : 'info') as Finding['severity'],
