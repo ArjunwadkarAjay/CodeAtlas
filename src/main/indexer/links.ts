@@ -319,8 +319,29 @@ export function linkProjects(index: CodeAtlasIndex, readSource: ReadSource): Lin
   const calls: (FoundCall & Site)[] = [];
   const produces: ({ topic: string } & Site)[] = [];
   const consumes: ({ topic: string } & Site)[] = [];
+  // Rule-based sites (rules/links/*.yml via ast-grep scan) for languages with link rules;
+  // the regex detectors below only run for other languages.
+  const RULE_COVERED = /\.(m?[jt]sx?|cjs|py|go|java)$/;
+  const haveSites = Array.isArray(index.sites);
+  for (const s of index.sites || []) {
+    const fileNode = nodes.get(s.file);
+    if (!fileNode || fileNode.test) continue;
+    const unit = unitOf(s.file);
+    if (!unit) continue;
+    const at = { unit, file: s.file, line: s.line };
+    if (s.role === 'route' || s.role === 'client') {
+      const p = normalizePath(s.path);
+      if (!p) continue;
+      if (s.role === 'route') routes.push({ method: s.method || null, path: p, raw: s.path || '', handler: s.handler || null, ...at, symbol: handlerSymbol(s.handler || null, s.file, unit) || enclosing(s.file, s.line, 4) });
+      else calls.push({ method: s.method || null, path: p, raw: s.path || '', ...at, symbol: enclosing(s.file, s.line, 0) });
+    } else if (s.topic) {
+      if (s.role === 'producer') produces.push({ topic: s.topic, ...at, symbol: enclosing(s.file, s.line, 0) });
+      else consumes.push({ topic: s.topic, ...at, symbol: handlerSymbol(s.handler || null, s.file, unit) || enclosing(s.file, s.line, 4) });
+    }
+  }
   for (const f of index.nodes) {
     if (f.kind !== 'file' || f.test || !f.path) continue;
+    if (haveSites && RULE_COVERED.test(f.path)) continue;
     const unit = unitOf(f.id);
     if (!unit) continue;
     let text: string | null = null;

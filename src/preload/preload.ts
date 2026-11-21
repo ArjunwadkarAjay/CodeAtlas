@@ -30,6 +30,10 @@ const C: typeof CHANNELS = {
   termWrite: 'term:write',
   termResize: 'term:resize',
   termKill: 'term:kill',
+  patternSearch: 'pattern:search',
+  patternTest: 'pattern:test',
+  syntaxTree: 'pattern:tree',
+  languages: 'pattern:languages',
 };
 const E: typeof EVENTS = { progress: 'index:progress', testEvent: 'tests:event', menu: 'menu:action', indexUpdated: 'index:updated', termData: 'term:data', termExit: 'term:exit' };
 
@@ -64,6 +68,10 @@ const api: AtlasApi = {
   termWrite: invoke(C.termWrite),
   termResize: invoke(C.termResize),
   termKill: invoke(C.termKill),
+  patternSearch: invoke(C.patternSearch),
+  patternTest: invoke(C.patternTest),
+  syntaxTree: invoke(C.syntaxTree),
+  languages: invoke(C.languages),
   onTermData: subscribe(E.termData),
   onTermExit: subscribe(E.termExit),
   onProgress: subscribe(E.progress),

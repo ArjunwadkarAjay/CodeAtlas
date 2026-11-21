@@ -11,7 +11,12 @@ import type { AppSettings } from '../../shared/ipc.js';
 
 export interface LoadedProposal extends Proposal { _validation?: Validation; _source?: string }
 
-export interface Filters { hiddenKinds: Set<string>; hiddenRelations: Set<string>; hiddenConfidences: Set<string>; showTests: boolean }
+export interface Filters {
+  hiddenKinds: Set<string>; hiddenRelations: Set<string>; hiddenConfidences: Set<string>; showTests: boolean;
+  hiddenSeverities: Set<string>; hiddenCategories: Set<string>; hiddenRules: Set<string>;
+  /** finding counts on graph boxes */
+  findingBadges: boolean;
+}
 
 export interface AppStateRenderer {
   base: CodeAtlasIndex | null;
@@ -31,6 +36,8 @@ export interface AppStateRenderer {
   repo: string | null;
   workspace: string | null;
   impact: ImpactResult | null;
+  /** nodes highlighted by a pattern search / the AI (heat) */
+  highlight: Set<string> | null;
   impactDepth: number;
   impactAmbiguous: boolean;
   settings: Partial<AppSettings>;
@@ -45,13 +52,15 @@ export const state: AppStateRenderer = {
   model: null,
   container: '',
   selected: null,
-  filters: { hiddenKinds: new Set(), hiddenRelations: new Set(), hiddenConfidences: new Set(), showTests: false },
+  filters: { hiddenKinds: new Set(), hiddenRelations: new Set(), hiddenConfidences: new Set(), showTests: false,
+    hiddenSeverities: new Set(), hiddenCategories: new Set(), hiddenRules: new Set(), findingBadges: true },
   linksMode: 'strongest',
   layout: 'auto',
   root: null,
   repo: null,
   workspace: null,
   impact: null,
+  highlight: null,
   impactDepth: 3,
   impactAmbiguous: true,
   settings: {},
@@ -66,6 +75,10 @@ export interface Actions {
   showImpact(result: ImpactResult | null): void;
   saveReviewedProposal(p: LoadedProposal): Promise<void>;
   renderLevel(keepViewport?: boolean): void;
+  /** highlight these nodes on the graph (null clears) */
+  highlight(ids: Set<string> | null): void;
+  /** re-index the open repository incrementally */
+  reindex(): Promise<void>;
 }
 
 const notReady = () => { throw new Error('app not initialised'); };
@@ -73,4 +86,5 @@ export const actions: Actions = {
   activeProposals: () => [],
   reveal: notReady, openContainer: notReady, focusChange: notReady, setReview: notReady,
   showImpact: notReady, saveReviewedProposal: async () => notReady(), renderLevel: notReady,
+  highlight: notReady, reindex: async () => notReady(),
 };

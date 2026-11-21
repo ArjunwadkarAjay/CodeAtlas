@@ -43,7 +43,7 @@ function validName(name: string): string {
  * Register repositories in a workspace. Each folder is either a project or a
  * folder of projects (its nested git repos / manifests are registered).
  */
-export function link(dirs: string[], opts?: { name?: string }): { name: string; repos: string[]; added: string[] } {
+export async function link(dirs: string[], opts?: { name?: string }): Promise<{ name: string; repos: string[]; added: string[] }> {
   const reg = load();
   const list = (dirs.length ? dirs : [process.cwd()]).map((d) => path.resolve(d));
   const name = validName((opts && opts.name) || path.basename(list[0]));
@@ -51,7 +51,7 @@ export function link(dirs: string[], opts?: { name?: string }): { name: string; 
   for (const d of list) {
     if (!fs.existsSync(d) || !fs.statSync(d).isDirectory()) throw new Error(`Not a folder: ${d}`);
     const info = projectInfo(d);
-    const nested = detectProjects(d);
+    const nested = await detectProjects(d);
     if ((info.git || info.manifest) && !nested.some((p) => p.git)) repos.push(d);
     else if (nested.length) repos.push(...nested.map((p) => p.dir));
     else repos.push(d);
@@ -148,7 +148,7 @@ export function workspaceDir(name: string): string { return path.join(configDir(
  * Build (or refresh) a workspace's merged, cross-linked index and its wiki.
  * Repos without an index are synced first; with `sync: true` all are synced.
  */
-export async function buildWorkspace(name: string, opts?: { sync?: boolean; packDirs?: string[]; onProgress?: Progress }): Promise<{ index: CodeAtlasIndex; dir: string; wiki: store.WikiWriteResult }> {
+export async function buildWorkspace(name: string, opts?: { sync?: boolean; packDirs?: string[]; rulesDirs?: string[]; onProgress?: Progress }): Promise<{ index: CodeAtlasIndex; dir: string; wiki: store.WikiWriteResult }> {
   const o = opts || {};
   const progress: Progress = o.onProgress || (() => undefined);
   const ws = load().workspaces[name];
@@ -164,7 +164,7 @@ export async function buildWorkspace(name: string, opts?: { sync?: boolean; pack
     if (!index || o.sync) {
       progress(`[${prefix}] syncing…`);
       try {
-        const res = await store.sync(repo, { agents: 'existing', packDirs: o.packDirs, onProgress: (m) => progress(`[${prefix}] ${m}`) });
+        const res = await store.sync(repo, { agents: 'existing', packDirs: o.packDirs, rulesDirs: o.rulesDirs, onProgress: (m) => progress(`[${prefix}] ${m}`) });
         index = res.index || store.loadIndex(repo);
       } catch (e) {
         entries.push({ prefix, error: (e as Error).message });

@@ -9,6 +9,8 @@ export type WorkspaceModeSetting = 'auto' | 'single' | 'multi';
 export interface AppSettings {
   /** extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules) */
   rulesDir: string;
+  /** missing-docs rules: every symbol, public API only, or off */
+  docsRules: 'on' | 'public' | 'off';
   /** override, e.g. "npm test -- {files}"; empty = auto-detect */
   testCommand: string;
   /** called as: <editor> -g file:line */
@@ -43,6 +45,10 @@ export interface IndexRequest { incremental?: boolean; sync?: boolean }
 export interface SourceSlice { text: string | null; from?: number; to?: number; total?: number; tooLarge?: boolean }
 export interface TestFileRef { path: string; tests?: string[] }
 export interface PlannedJob { cwd: string; framework: string; display: string; files: string[]; error?: string }
+
+export interface PatternQueryIpc { pattern?: string; rule?: string; lang?: string; rewrite?: string; paths?: string[]; limit?: number }
+export interface PatternMatchIpc { file: string; line: number; endLine: number; column: number; text: string; vars: Record<string, string>; replacement?: string }
+export interface PatternResultIpc { matches: PatternMatchIpc[]; files: number; scanned: number; truncated: boolean; errors: string[]; rewrites?: { file: string; diff: string; edits: number }[]; applied?: boolean }
 
 export interface DirEntry { name: string; path: string; dir: boolean; size?: number; indexed?: boolean }
 export interface TerminalInfo { id: number; backend: 'pty' | 'script' | 'pipe'; shell: string; cwd: string }
@@ -85,6 +91,11 @@ export interface AtlasApi {
   termWrite(id: number, data: string): Promise<void>;
   termResize(id: number, cols: number, rows: number): Promise<void>;
   termKill(id: number): Promise<void>;
+  /** ast-grep search / rewrite over the opened codebase (apply writes files). */
+  patternSearch(root: string, query: PatternQueryIpc, opts?: { apply?: boolean }): Promise<PatternResultIpc>;
+  patternTest(lang: string, snippet: string, query: PatternQueryIpc): Promise<{ matches: PatternMatchIpc[]; output?: string }>;
+  syntaxTree(lang: string, snippet: string): Promise<string>;
+  languages(): Promise<string[]>;
   onTermData(cb: (e: TerminalData) => void): () => void;
   onTermExit(cb: (e: TerminalExit) => void): () => void;
   onProgress(cb: (e: ProgressEvent) => void): () => void;
@@ -117,6 +128,10 @@ export const CHANNELS = {
   termWrite: 'term:write',
   termResize: 'term:resize',
   termKill: 'term:kill',
+  patternSearch: 'pattern:search',
+  patternTest: 'pattern:test',
+  syntaxTree: 'pattern:tree',
+  languages: 'pattern:languages',
 } as const;
 
 export const EVENTS = {

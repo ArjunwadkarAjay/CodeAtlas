@@ -4,3 +4,6 @@ out/
 *.log
 .DS_Store
 tests/e2e/screenshots/
+__pycache__/
+*.pyc
+.pytest_cache/

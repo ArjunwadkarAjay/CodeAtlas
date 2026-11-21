@@ -16,8 +16,11 @@ import { execFile } from 'child_process';
 import { buildIndex } from './build.js';
 import { extract, loadPacks, packForLang, ruleErrors, type FileFacts, type Pack } from './astgrep.js';
 import { isSourceFile, langForPath, languageLabel, languageStatus } from './langs.js';
+import { listTree } from './tree.js';
 import { resolveFacts, type FileInput } from './resolve.js';
 import { APP_ROOT } from '../paths.js';
+import { scanProject, type DocsMode } from '../rules.js';
+import { attachScan } from './attach.js';
 import type { CodeAtlasIndex } from '../../shared/types.js';
 
 export type Progress = (message: string) => void;
@@ -26,14 +29,18 @@ export interface IndexOptions {
   /** reuse cached facts for unchanged files (default true) */
   incremental?: boolean;
   onProgress?: Progress;
-  /** extra language-pack directories (in addition to bundled + <repo>/codeatlas/rules/lang) */
+  /** extra language-pack directories (in addition to bundled + <repo>/codeatlas/languages) */
   packDirs?: string[];
+  /** extra scan-rule directories (findings / relations / links) */
+  rulesDirs?: string[];
+  /** skip the ast-grep scan (rules) step */
+  noScan?: boolean;
+  /** missing-docs findings: all symbols, public ones only, or none */
+  docs?: DocsMode;
 }
 
 export const MANIFESTS = ['package.json', 'pyproject.toml', 'setup.py', 'go.mod', 'Cargo.toml', 'pom.xml', 'build.gradle', 'build.gradle.kts',
   'Package.swift', 'Gemfile', 'mix.exs', 'composer.json', 'pubspec.yaml'];
-const SKIP_DIRS = new Set(['node_modules', '.git', 'vendor', 'dist', 'build', 'out', 'target', '.venv', 'venv', 'env', '__pycache__', '.next', '.nuxt',
-  'coverage', '.idea', '.vscode', 'Pods', 'DerivedData', '.gradle', '.terraform', 'bin', 'obj', 'tmp', '.cache', 'codeatlas']);
 const MAX_FILE = 2 * 1024 * 1024;
 const CACHE_VERSION = 3;
 
@@ -41,28 +48,9 @@ function git(cwd: string, args: string[]): Promise<string | null> {
   return new Promise((resolve) => execFile('git', args, { cwd, maxBuffer: 256 * 1024 * 1024, windowsHide: true }, (err, out) => resolve(err ? null : String(out))));
 }
 
-/** Source files of a project, relative to `root` (posix separators). */
+/** Every non-ignored file of a project, relative to `root` (posix separators). */
 export async function listFiles(root: string): Promise<string[]> {
-  const fromGit = await git(root, ['ls-files', '-co', '--exclude-standard', '-z', '--', '.']);
-  let files: string[];
-  if (fromGit != null) {
-    files = fromGit.split('\0').filter(Boolean);
-  } else {
-    files = [];
-    const walk = (dir: string, rel: string) => {
-      let entries: fs.Dirent[] = [];
-      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
-      for (const e of entries) {
-        if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !e.name.startsWith('.')) walk(path.join(dir, e.name), rel ? `${rel}/${e.name}` : e.name); }
-        else if (e.isFile()) files.push(rel ? `${rel}/${e.name}` : e.name);
-      }
-    };
-    walk(root, '');
-  }
-  return files
-    .map((f) => f.split(path.sep).join('/'))
-    .filter((f) => !f.split('/').some((seg) => SKIP_DIRS.has(seg)) && isSourceFile(f))
-    .sort();
+  return (await listTree(root)).files;
 }
 
 // ------------------------------------------------------------ fact cache
@@ -81,7 +69,7 @@ function packsHash(packs: Map<string, Pack>): string {
 }
 
 export function packDirsFor(root: string, extra?: string[]): string[] {
-  return [path.join(APP_ROOT, 'rules', 'lang'), path.join(root, 'codeatlas', 'rules', 'lang'), ...(extra || [])];
+  return [path.join(APP_ROOT, 'rules', 'lang'), path.join(root, 'codeatlas', 'languages'), ...(extra || [])];
 }
 
 function git3(root: string) {
@@ -111,7 +99,9 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
     } catch { /* no cache yet */ }
   }
 
-  const files = await listFiles(root);
+  const tree = await listTree(root);
+  const files = tree.files;
+  if (tree.truncated) progress(`Large tree — listing capped at ${files.length + tree.dirs.length} entries`);
   progress(`Parsing ${files.length} files…`);
   const inputs: FileInput[] = [];
   const nextCache: CacheFile = { version: CACHE_VERSION, packHash: pHash, files: {} };
@@ -123,6 +113,12 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
     try { st = fs.statSync(abs); } catch { continue; }
     if (!st.isFile()) continue;
     const lang = langForPath(rel);
+    if (!lang) {
+      // Shown in the graph, not parsed (no grammar: docs, images, configs…).
+      inputs.push({ path: rel, facts: { lang: 'text', symbols: [], refs: [], imports: [], bases: [], typeHints: [] } });
+      skipped++;
+      continue;
+    }
     const prev = cache.files[rel];
     if (prev && prev.size === st.size && prev.mtimeMs === st.mtimeMs) {
       nextCache.files[rel] = prev;
@@ -162,7 +158,7 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
   // Directories holding a package manifest become "package" nodes.
   const manifests: Record<string, string> = {};
   const dirs = new Set<string>();
-  for (const f of files) { let d = path.posix.dirname(f); while (d && d !== '.' && !dirs.has(d)) { dirs.add(d); d = path.posix.dirname(d); } }
+  for (const d of tree.dirs) dirs.add(d);
   for (const d of dirs) { const m = MANIFESTS.find((n) => fs.existsSync(path.join(root, d, n))); if (m) manifests[d] = m; }
 
   const [rev, gitStatus, branch] = await git3(root);
@@ -172,10 +168,12 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
   progress('Building graph…');
   const readSource = (rel: string): string | null => {
     if (texts.has(rel)) return texts.get(rel)!;
+    if (!langForPath(rel) && !isSourceFile(rel)) return null; // only source files carry docstrings
     try { const abs = path.join(root, rel); return fs.statSync(abs).size > MAX_FILE ? null : fs.readFileSync(abs, 'utf8'); } catch { return null; }
   };
   const index = buildIndex({
     ...raw,
+    dirs: tree.dirs,
     packageDirs: Object.keys(manifests), manifests,
     meta: {
       root,
@@ -190,6 +188,11 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
       },
     },
   }, readSource);
+  if (!o.noScan) {
+    const scan = await scanProject(root, { extraDirs: o.rulesDirs, docs: o.docs, onProgress: progress });
+    attachScan(index, scan, { docs: o.docs });
+    if (scan.errors.length) progress(`Rule problems: ${scan.errors[0]}`);
+  }
   index.meta.engine = { name: 'ast-grep', parsed, reused, skipped, languages: [...langs.keys()], ruleErrors: Object.keys(ruleErrors()).length };
   const c = index.meta.counts!;
   progress(`Indexed ${c.files} files, ${c.symbols} symbols, ${c.edges} links`);

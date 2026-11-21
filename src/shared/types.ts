@@ -71,6 +71,37 @@ export interface IndexNode {
   moved?: boolean;
 }
 
+/** A rule finding (ast-grep scan), attached to the innermost enclosing node. */
+export interface Finding {
+  rule: string;
+  /** e.g. 'docs' for missing-documentation findings */
+  category?: string;
+  severity: 'error' | 'warning' | 'info' | 'hint';
+  message: string;
+  note?: string;
+  file: string;
+  line: number;
+  endLine: number;
+  text?: string;
+  /** suggested replacement text (rule `fix`) */
+  fix?: string;
+  node?: string;
+}
+
+/** A place in code that takes part in cross-project linking (from link rules). */
+export interface LinkSite {
+  role: 'route' | 'client' | 'producer' | 'consumer';
+  file: string;
+  line: number;
+  rule?: string;
+  method?: string;
+  path?: string;
+  topic?: string;
+  handler?: string;
+}
+
+export interface RuleSummary { id: string; kind: string; category?: string; severity: string; message: string; languages: string[]; source: string; matches: number }
+
 export interface IndexEdge {
   from: string;
   to: string;
@@ -154,6 +185,8 @@ export interface IndexMeta {
   };
   workspace?: { mode: 'single' | 'multi'; name?: string; reason?: string; projects?: WorkspaceProject[] };
   links?: LinkStats;
+  /** ast-grep scan problems (invalid rule files etc.) */
+  ruleErrors?: string[];
 }
 
 export interface CodeAtlasIndex {
@@ -162,6 +195,9 @@ export interface CodeAtlasIndex {
   nodes: IndexNode[];
   edges: IndexEdge[];
   proposals?: { id: string; title: string; status?: string; base?: ProposalBase }[];
+  findings?: Finding[];
+  sites?: LinkSite[];
+  rules?: RuleSummary[];
 }
 
 // ------------------------------------------------------------ proposals

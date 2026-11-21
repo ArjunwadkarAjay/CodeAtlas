@@ -1,0 +1,70 @@
+# Code Atlas link rules — HTTP routes and clients in TypeScript / JavaScript.
+# Standard ast-grep rules; `languages:` (a Code Atlas extension) expands one
+# document into one rule per language. metadata.codeatlas tells the linker
+# what a match means; values starting with $ are taken from metavariables.
+id: js-route
+languages: [TypeScript, Tsx, JavaScript]
+severity: hint
+message: "route $VERB $PATH"
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: member_expression
+        all:
+          - has: { field: object, regex: '^(app|router|server|api|routes?|fastify|r|e|g|v\d|group|mux|engine|srv|hono)$' }
+          - has: { field: property, pattern: $VERB, regex: '^(get|post|put|patch|delete|head|options|all|route|GET|POST|PUT|PATCH|DELETE)$' }
+    - has:
+        field: arguments
+        all:
+          - has: { nthChild: 1, any: [{ kind: string }, { kind: template_string }], pattern: $PATH }
+          - has: { nthChild: { position: 1, reverse: true }, pattern: $HANDLER }
+metadata:
+  codeatlas: { kind: link, role: route, method: $VERB, path: $PATH, handler: $HANDLER }
+---
+id: js-fetch-method
+languages: [TypeScript, Tsx, JavaScript]
+severity: hint
+message: "fetch $METHOD $URL"
+rule:
+  kind: call_expression
+  all:
+    - has: { field: function, regex: '^fetch$' }
+    - has:
+        field: arguments
+        all:
+          - has: { nthChild: 1, any: [{ kind: string }, { kind: template_string }], pattern: $URL }
+          - has: { stopBy: end, kind: pair, all: [{ has: { field: key, regex: '^"?method"?$' } }, { has: { field: value, pattern: $METHOD } }] }
+metadata:
+  codeatlas: { kind: link, role: client, method: $METHOD, path: $URL }
+---
+id: js-fetch
+languages: [TypeScript, Tsx, JavaScript]
+severity: hint
+message: "fetch GET $URL"
+rule:
+  kind: call_expression
+  all:
+    - has: { field: function, regex: '^fetch$' }
+    - has: { field: arguments, has: { nthChild: 1, any: [{ kind: string }, { kind: template_string }], pattern: $URL } }
+    - not: { has: { field: arguments, has: { stopBy: end, kind: pair, has: { field: key, regex: '^"?method"?$' } } } }
+metadata:
+  codeatlas: { kind: link, role: client, method: GET, path: $URL }
+---
+id: js-http-client
+languages: [TypeScript, Tsx, JavaScript]
+severity: hint
+message: "$VERB $URL"
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: member_expression
+        all:
+          - has: { field: object, regex: '^(axios|http|this\.http|httpClient|client|api|ky|got|request|superagent|apiClient|instance|\$http)$' }
+          - has: { field: property, pattern: $VERB, regex: '^(get|post|put|patch|delete|head)$' }
+    - has: { field: arguments, has: { nthChild: 1, any: [{ kind: string }, { kind: template_string }], pattern: $URL } }
+metadata:
+  codeatlas: { kind: link, role: client, method: $VERB, path: $URL }

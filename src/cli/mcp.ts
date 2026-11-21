@@ -7,6 +7,11 @@
  *   codeatlas_impact           blast radius + tests to run
  *   codeatlas_list_workspaces  registered workspaces
  *   codeatlas_wiki             read a generated wiki page
+ *   codeatlas_pattern_search   ast-grep pattern search (+ rewrite preview)
+ *   codeatlas_rule_search      search with a full ast-grep YAML rule
+ *   codeatlas_test_rule        run a rule / pattern against a snippet
+ *   codeatlas_syntax_tree      syntax tree of a snippet (for writing rules)
+ *   codeatlas_findings         rule findings (incl. missing docs)
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -14,6 +19,7 @@ import * as readline from 'readline';
 import * as registry from '../main/registry.js';
 import { appVersion } from '../main/paths.js';
 import { loadScope, search, describe, resolveId, impact, impactMarkdown, ScopeError } from './query.js';
+import * as ast from './ast.js';
 
 interface RpcRequest { jsonrpc: '2.0'; id?: number | string | null; method: string; params?: Record<string, unknown> }
 
@@ -53,6 +59,39 @@ const TOOLS = [
     description: 'Read a page of the generated Code Atlas wiki (default: quickstart.md). Pages: index.md, quickstart.md, services.md, code/<dir>.md.',
     inputSchema: { type: 'object', properties: { page: { type: 'string' }, workspace: { type: 'string' } } },
   },
+  {
+    name: 'codeatlas_pattern_search',
+    description: 'Structural code search with an ast-grep pattern (code with $VAR / $$$ARGS metavariables), e.g. "fetch($URL, $$$)". Optionally previews a rewrite (never writes files). Returns file:line, matched text and captured variables.',
+    inputSchema: { type: 'object', properties: {
+      pattern: { type: 'string' }, lang: { type: 'string', description: 'TypeScript, Tsx, JavaScript, python, go, java, rust, …' },
+      rewrite: { type: 'string', description: 'Optional rewrite template using the same metavariables; returns diffs' },
+      paths: { type: 'array', items: { type: 'string' }, description: 'Limit to repo-relative paths / folders' }, limit: { type: 'number' },
+    }, required: ['pattern'] },
+  },
+  {
+    name: 'codeatlas_rule_search',
+    description: 'Search with a full ast-grep rule in YAML (id, language, rule: kind/pattern/has/inside/follows/not/all/any, constraints, fix). Use for matches a single pattern cannot express.',
+    inputSchema: { type: 'object', properties: { rule: { type: 'string', description: 'YAML rule text' }, paths: { type: 'array', items: { type: 'string' } }, limit: { type: 'number' } }, required: ['rule'] },
+  },
+  {
+    name: 'codeatlas_test_rule',
+    description: 'Run an ast-grep pattern or YAML rule against a code snippet and return the matches (and rewrite output). Use to iterate on a rule before searching the repo.',
+    inputSchema: { type: 'object', properties: { lang: { type: 'string' }, snippet: { type: 'string' }, pattern: { type: 'string' }, rule: { type: 'string' }, rewrite: { type: 'string' } }, required: ['lang', 'snippet'] },
+  },
+  {
+    name: 'codeatlas_syntax_tree',
+    description: 'Print the tree-sitter syntax tree (node kinds and fields) of a snippet, to find the kinds/fields to use in an ast-grep rule.',
+    inputSchema: { type: 'object', properties: { lang: { type: 'string' }, snippet: { type: 'string' } }, required: ['lang', 'snippet'] },
+  },
+  {
+    name: 'codeatlas_findings',
+    description: 'Rule findings for this repository: missing documentation (category "docs"), project rules in codeatlas/rules/, with file:line, enclosing node id and suggested fix.',
+    inputSchema: { type: 'object', properties: {
+      category: { type: 'string', description: 'e.g. "docs"' }, rule: { type: 'string' }, severity: { type: 'string' },
+      path: { type: 'string', description: 'repo-relative file or folder' }, node: { type: 'string', description: 'node id; includes its members' }, limit: { type: 'number' },
+      fresh: { type: 'boolean', description: 'scan now instead of reading the stored index' },
+    } },
+  },
 ];
 
 const text = (t: string, isError?: boolean) => ({ content: [{ type: 'text', text: t }], isError: !!isError });
@@ -87,6 +126,25 @@ async function callTool(cwd: string, name: string, args: Record<string, unknown>
         const f = path.resolve(wikiDir, page);
         if (!f.startsWith(path.resolve(wikiDir) + path.sep) || !fs.existsSync(f)) return text(`No wiki page "${page}". Run \`codeatlas sync\` to generate the wiki.`, true);
         return text(fs.readFileSync(f, 'utf8'));
+      }
+      case 'codeatlas_pattern_search': case 'codeatlas_rule_search': {
+        const root = registry.findRepoRoot(cwd);
+        const paths = Array.isArray(args.paths) ? (args.paths as unknown[]).map(String) : undefined;
+        const res = await ast.grep(root, { pattern: name === 'codeatlas_pattern_search' ? String(args.pattern || '') : undefined, rule: name === 'codeatlas_rule_search' ? String(args.rule || '') : undefined,
+          lang: args.lang ? String(args.lang) : undefined, rewrite: args.rewrite ? String(args.rewrite) : undefined, paths, limit: Number(args.limit) || 100 }, false);
+        return text(ast.matchesMarkdown(res, root, !!args.rewrite));
+      }
+      case 'codeatlas_test_rule': {
+        const r = ast.testRule(String(args.lang || ''), String(args.snippet || ''), { pattern: args.pattern ? String(args.pattern) : undefined, rule: args.rule ? String(args.rule) : undefined, rewrite: args.rewrite ? String(args.rewrite) : undefined });
+        return text(JSON.stringify(r, null, 2));
+      }
+      case 'codeatlas_syntax_tree':
+        return text(ast.syntaxTree(String(args.lang || ''), String(args.snippet || '')));
+      case 'codeatlas_findings': {
+        const r = await ast.findings(registry.findRepoRoot(cwd), { category: args.category ? String(args.category) : undefined, rule: args.rule ? String(args.rule) : undefined,
+          severity: args.severity ? String(args.severity) : undefined, path: args.path ? String(args.path) : undefined, node: args.node ? String(args.node) : undefined,
+          limit: Number(args.limit) || 100, fresh: !!args.fresh });
+        return text(ast.findingsMarkdown(r));
       }
       default:
         return text(`Unknown tool ${name}`, true);

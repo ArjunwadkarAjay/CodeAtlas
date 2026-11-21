@@ -9,6 +9,7 @@ import * as crypto from 'crypto';
 import { execFile } from 'child_process';
 import { ipcMain, dialog, app, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { languageStatus } from './indexer/langs.js';
+import { ignoredPaths } from './indexer/tree.js';
 import { indexFolder } from './indexer/workspace.js';
 import { planTests, runJobs, type TestFile } from './tests/runner.js';
 import * as store from './store.js';
@@ -16,6 +17,8 @@ import * as registry from './registry.js';
 import type { Settings } from './settings.js';
 import { SAMPLE_REPO } from './paths.js';
 import { createSession, type TerminalSession } from './terminal.js';
+import { searchProject, testRule, syntaxTree, type PatternResult } from './patterns.js';
+import type { DocsMode } from './rules.js';
 import { CHANNELS, EVENTS, type AppState, type DirEntry, type IndexRequest, type PlannedJob, type TestEvent } from '../shared/ipc.js';
 import type { CodeAtlasIndex } from '../shared/types.js';
 
@@ -87,13 +90,20 @@ class Roots {
     const { abs } = this.resolve(key, rel || '.');
     const base = rel ? rel.replace(/\/+$/, '') + '/' : '';
     return fs.readdirSync(abs, { withFileTypes: true })
-      .filter((e) => e.name !== '.git' && e.name !== '.DS_Store')
+      .filter((e) => e.name !== '.git')
       .map((e) => {
         let size: number | undefined;
         if (e.isFile()) { try { size = fs.statSync(path.join(abs, e.name)).size; } catch { size = undefined; } }
         return { name: e.name, path: base + e.name, dir: e.isDirectory(), size };
       })
       .sort((a, b) => (a.dir === b.dir ? a.name.localeCompare(b.name) : a.dir ? -1 : 1));
+  }
+
+  /** Every repository behind a key, with the path prefix its files have in the graph. */
+  repos(key: string): { root: string; prefix: string }[] {
+    const roots = this.multi.get(key);
+    if (roots) return Object.entries(roots).map(([prefix, root]) => ({ root, prefix }));
+    return [{ root: this.resolve(key, '.').repoRoot, prefix: '' }];
   }
 
   repoFor(key: string): string {
@@ -116,7 +126,8 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
   let runSeq = 0;
   let watcher: store.Watcher | null = null;
 
-  const packDirs = () => { const d = settings.get().rulesDir; return d ? [path.join(d, 'lang')] : undefined; };
+  /** Settings → extra rules directory: <dir>/*.yml scan rules, <dir>/languages/*.yml language packs. */
+  const ruleOpts = (): { packDirs?: string[]; rulesDirs?: string[]; docs?: DocsMode } => { const s = settings.get(); const d = s.rulesDir; return { docs: s.docsRules || 'on', ...(d ? { packDirs: [path.join(d, 'languages')], rulesDirs: [d] } : {}) }; };
   const engineDescription = () => {
     const st = languageStatus();
     let v = '?';
@@ -145,7 +156,7 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     const s = settings.get();
     if (!repo || !s.autoSync) return;
     try {
-      watcher = store.watch(repo, { workspaceMode: s.workspaceMode, packDirs: packDirs(), wiki: s.writeWiki, agents: s.writeWiki ? 'auto' : 'never', onProgress: (m) => send(EVENTS.progress, { repo, message: m }) },
+      watcher = store.watch(repo, { workspaceMode: s.workspaceMode, ...ruleOpts(), wiki: s.writeWiki, agents: s.writeWiki ? 'auto' : 'never', onProgress: (m) => send(EVENTS.progress, { repo, message: m }) },
         (err, res) => {
           if (err) { send(EVENTS.progress, { repo, message: `Auto-sync failed: ${err.message}` }); return; }
           if (res && res.changed && res.index) {
@@ -195,10 +206,10 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     const onProgress = (message: string) => send(EVENTS.progress, { repo, message });
     let index: CodeAtlasIndex;
     if (o.sync || s.writeWiki) {
-      const res = await store.sync(repo, { force: !o.incremental && !o.sync, workspaceMode: s.workspaceMode, packDirs: packDirs(), agents: 'auto', onProgress });
-      index = res.index || await indexFolder(repo, { workspaceMode: s.workspaceMode, packDirs: packDirs(), onProgress });
+      const res = await store.sync(repo, { force: !o.incremental && !o.sync, workspaceMode: s.workspaceMode, ...ruleOpts(), agents: 'auto', onProgress });
+      index = res.index || await indexFolder(repo, { workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress });
     } else {
-      index = await indexFolder(repo, { incremental: !!o.incremental, workspaceMode: s.workspaceMode, packDirs: packDirs(), onProgress });
+      index = await indexFolder(repo, { incremental: !!o.incremental, workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress });
     }
     index.meta.openedAs = path.resolve(repo);
     roots.remember(index);
@@ -317,7 +328,7 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     const o = (opts || {}) as { sync?: boolean };
     let index = o.sync ? null : registry.loadWorkspaceIndex(n);
     if (!index) {
-      const res = await registry.buildWorkspace(n, { sync: !!o.sync, packDirs: packDirs(), onProgress: (m) => send(EVENTS.progress, { repo: n, message: m }) });
+      const res = await registry.buildWorkspace(n, { sync: !!o.sync, ...ruleOpts(), onProgress: (m) => send(EVENTS.progress, { repo: n, message: m }) });
       index = res.index;
     }
     const key = `workspace:${n}`;
@@ -327,14 +338,55 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     return index;
   });
 
-  handle(CHANNELS.linkWorkspace, (dirs: unknown, name: unknown) => {
+  handle(CHANNELS.linkWorkspace, async (dirs: unknown, name: unknown) => {
     const list = Array.isArray(dirs) ? dirs.map(String) : [];
-    const res = registry.link(list, { name: typeof name === 'string' && name ? name : undefined });
+    const res = await registry.link(list, { name: typeof name === 'string' && name ? name : undefined });
     refreshMenu();
     return { name: res.name, repos: res.repos };
   });
 
-  handle(CHANNELS.listDir, (root: unknown, rel: unknown) => roots.list(String(root), typeof rel === 'string' ? rel : ''));
+  handle(CHANNELS.listDir, async (root: unknown, rel: unknown) => {
+    const entries = roots.list(String(root), typeof rel === 'string' ? rel : '');
+    // Hide what .gitignore hides (resolved against the repository that owns `rel`).
+    try {
+      const r = roots.resolve(String(root), (typeof rel === 'string' && rel) || '.');
+      const inner = (e: DirEntry) => (r.rel && r.rel !== '.' ? `${r.rel.replace(/\/+$/, '')}/${e.name}` : e.name);
+      const ignored = await ignoredPaths(r.repoRoot, entries.map((e) => ({ rel: inner(e), dir: e.dir })));
+      return entries.filter((e) => !ignored.has(inner(e)));
+    } catch { return entries; }
+  });
+
+  // ---- ast-grep patterns
+  handle(CHANNELS.patternSearch, async (root: unknown, query: unknown, opts: unknown) => {
+    const q = (query || {}) as Record<string, unknown>;
+    const apply = !!(opts && (opts as { apply?: boolean }).apply);
+    const merged: PatternResult = { matches: [], files: 0, scanned: 0, truncated: false, errors: [], rewrites: undefined };
+    for (const { root: repoRoot, prefix } of roots.repos(String(root))) {
+      const paths = Array.isArray(q.paths) ? (q.paths as string[]).filter((p) => !prefix || p.startsWith(prefix + '/')).map((p) => (prefix ? p.slice(prefix.length + 1) : p)) : undefined;
+      if (prefix && Array.isArray(q.paths) && q.paths.length && !(paths || []).length) continue;
+      const r = await searchProject(repoRoot, {
+        pattern: typeof q.pattern === 'string' ? q.pattern : undefined, rule: typeof q.rule === 'string' ? q.rule : undefined,
+        lang: typeof q.lang === 'string' && q.lang ? q.lang : undefined, rewrite: typeof q.rewrite === 'string' ? q.rewrite : undefined,
+        paths, limit: Number(q.limit) || 500,
+      }, { apply });
+      const P = (f: string) => (prefix ? `${prefix}/${f}` : f);
+      merged.matches.push(...r.matches.map((m) => ({ ...m, file: P(m.file) })));
+      merged.files += r.files; merged.scanned += r.scanned; merged.truncated = merged.truncated || r.truncated;
+      merged.errors.push(...r.errors);
+      if (r.rewrites) merged.rewrites = (merged.rewrites || []).concat(r.rewrites.map((w) => ({ ...w, file: P(w.file) })));
+    }
+    return {
+      ...merged,
+      rewrites: merged.rewrites && merged.rewrites.map((w) => ({ file: w.file, diff: w.diff, edits: w.edits })),
+      applied: apply,
+    };
+  });
+  handle(CHANNELS.patternTest, (lang: unknown, snippet: unknown, query: unknown) => {
+    const q = (query || {}) as { pattern?: string; rule?: string; rewrite?: string };
+    return testRule(String(lang), String(snippet || ''), q);
+  });
+  handle(CHANNELS.syntaxTree, (lang: unknown, snippet: unknown) => syntaxTree(String(lang), String(snippet || '')));
+  handle(CHANNELS.languages, () => languageStatus().available);
 
   // ---- integrated terminal
   const terms = new Map<number, TerminalSession>();

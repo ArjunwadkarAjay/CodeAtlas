@@ -3,7 +3,7 @@ import type { Core, ElementDefinition, LayoutOptions, StylesheetStyle, NodeSingu
 import { css } from './util.js';
 import { kindColor, kindTint, relColor } from './palette.js';
 import type { Model } from '../../shared/model.js';
-import type { Badge, Level, LevelLink } from '../../shared/aggregate.js';
+import type { Badge, FindingBadge, Level, LevelLink } from '../../shared/aggregate.js';
 import type { IndexNode } from '../../shared/types.js';
 
 export interface GraphHandlers {
@@ -54,6 +54,8 @@ function style(): StylesheetStyle[] {
     } },
     { selector: 'node[?test]', style: { 'border-style': 'dashed' } },
     { selector: 'node[?drill]', style: { 'border-width': 1.5 } },
+    { selector: 'node[finding = "error"]', style: { 'border-color': v('--sev-error'), 'border-width': 2 } },
+    { selector: 'node[finding = "warning"]', style: { 'border-color': v('--sev-warning'), 'border-width': 2 } },
     { selector: 'node[status = "added"]', style: { 'border-color': v('--added'), 'border-width': 2.5, 'background-gradient-stop-colors': 'data(gradAdded)' } },
     { selector: 'node[status = "removed"]', style: { 'border-color': v('--removed'), 'border-width': 2.5, 'border-style': 'dashed', 'background-gradient-stop-colors': 'data(gradRemoved)' } },
     { selector: 'node[status = "modified"]', style: { 'border-color': v('--modified'), 'border-width': 2.5, 'background-gradient-stop-colors': 'data(gradModified)' } },
@@ -106,7 +108,7 @@ export function init(container: HTMLElement, h: GraphHandlers): Core {
   return cy;
 }
 
-function nodeData(n: IndexNode, model: Model, badge: Badge | undefined): Record<string, unknown> {
+function nodeData(n: IndexNode, model: Model, badge: Badge | undefined, fb?: FindingBadge): Record<string, unknown> {
   const kids = model.childrenOf(n.id).length;
   const name = n.name || n.id;
   const line1 = kids ? `${name} (${kids})` : name;
@@ -120,7 +122,12 @@ function nodeData(n: IndexNode, model: Model, badge: Badge | undefined): Record<
     if (badge.modified) bits.push('~' + badge.modified);
     changes = '  ' + bits.join(' ');
   }
-  const line2 = tag + changes;
+  let found = '';
+  if (fb && fb.total) {
+    const rules = fb.total - fb.docs;
+    found = (rules ? `  ⚑${rules}` : '') + (fb.docs ? `  ✎${fb.docs}` : '');
+  }
+  const line2 = tag + changes + found;
   const w = Math.max(64, Math.min(320, Math.max(textWidth(line1, true), textWidth(line2)) + 30));
   const tint = kindTint(n.kind, isDark());
   const kc = kindColor(n.kind);
@@ -128,6 +135,7 @@ function nodeData(n: IndexNode, model: Model, badge: Badge | undefined): Record<
   return {
     id: n.id, label: `${line1}\n${line2}`, kind: n.kind, status: n.status || null,
     changed: !n.status && badge && badge.total > 0 ? true : undefined,
+    finding: fb ? (fb.error ? 'error' : fb.warning ? 'warning' : undefined) : undefined,
     test: n.test ? true : undefined, drill: kids > 0 ? true : undefined,
     tint, grad: g(tint), gradAdded: g(css('--added-bg')), gradRemoved: g(css('--removed-bg')), gradModified: g(css('--modified-bg')),
     w: Math.round(w), h: 38,
@@ -157,12 +165,12 @@ function layoutOptions(name: string, nodes: number, links: number): LayoutOption
   return { ...base, name: 'dagre', rankDir: name === 'layered' ? 'TB' : 'LR', nodeSep: 18, rankSep: 90, edgeSep: 8, ranker: 'network-simplex' } as unknown as LayoutOptions;
 }
 
-export function render(level: Level, model: Model, opts: { badges?: Map<string, Badge>; layout?: string; keepViewport?: boolean }): void {
+export function render(level: Level, model: Model, opts: { badges?: Map<string, Badge>; findings?: Map<string, FindingBadge>; layout?: string; keepViewport?: boolean }): void {
   if (!cy) return;
   const c = cy;
   const badges = opts.badges || new Map<string, Badge>();
   const els: ElementDefinition[] = [];
-  for (const n of level.nodes) els.push({ group: 'nodes', data: nodeData(n, model, badges.get(n.id)) as ElementDefinition['data'] });
+  for (const n of level.nodes) els.push({ group: 'nodes', data: nodeData(n, model, badges.get(n.id), opts.findings && opts.findings.get(n.id)) as ElementDefinition['data'] });
   for (const l of level.links) els.push({ group: 'edges', data: edgeData(l) as ElementDefinition['data'] });
   const key = level.container + '|' + level.nodes.map((n) => n.id).join(',');
   const same = key === lastLevelKey && opts.keepViewport;

@@ -1,0 +1,9 @@
+# Project rule (finding): money must stay in integer cents.
+id: float-money-formatting
+languages: [TypeScript, Tsx]
+severity: warning
+message: "Cents are divided as floats before formatting ($A / $B)"
+note: Keep money in integer cents; format with a helper that splits whole and fractional cents.
+rule:
+  pattern: ($A / $B).toFixed($N)
+fix: formatCents($A)

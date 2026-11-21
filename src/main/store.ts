@@ -200,6 +200,9 @@ export interface SyncOptions {
   workspaceMode?: WorkspaceMode;
   /** extra language-pack directories */
   packDirs?: string[];
+  docs?: import('./rules.js').DocsMode;
+  /** extra scan-rule directories */
+  rulesDirs?: string[];
   onProgress?: Progress;
 }
 export interface SyncResult { changed: boolean; reason: 'clean' | 'incremental' | 'full'; index: CodeAtlasIndex | null; wiki: WikiWriteResult | null; agents: string[] }
@@ -226,7 +229,7 @@ export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult
 
   const incremental = hasIndex && !o.force && state.workspaceMode === mode;
   progress(incremental ? 'Changes detected — updating index…' : 'Building index…');
-  const index = await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, onProgress: progress });
+  const index = await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs: o.docs, onProgress: progress });
   const stored: CodeAtlasIndex = JSON.parse(JSON.stringify(index)) as CodeAtlasIndex;
   stored.meta.root = '../..'; // relative to codeatlas/.cache/ — loadIndex re-anchors it
   writeJSON(p.index, stored);

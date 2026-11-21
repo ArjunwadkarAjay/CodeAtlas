@@ -4,10 +4,11 @@ import { kindColor, relColor } from './palette.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { openFile } from './dock.js';
 import { CONF_RANK, type Model } from '../../shared/model.js';
-import { REL_PRIORITY, type LevelLink } from '../../shared/aggregate.js';
+import { REL_PRIORITY, filterFindings, findingsUnder, findingCategory, type LevelLink } from '../../shared/aggregate.js';
+import { unifiedDiff } from '../../shared/diff.js';
 import { compute as computeImpact, type ImpactResult } from '../../shared/impact.js';
 import { describe as describeChange } from '../../shared/proposal.js';
-import type { CodeSnippet, Confidence, DocInfo, IndexNode, ProposalChange } from '../../shared/types.js';
+import type { CodeSnippet, Confidence, DocInfo, Finding, IndexNode, ProposalChange } from '../../shared/types.js';
 import type { TestEvent } from '../../shared/ipc.js';
 
 const CONTAINERISH = new Set(['repository', 'package', 'dir', 'module', 'namespace', 'file']);
@@ -214,6 +215,8 @@ export function showNode(id: string): void {
     canSource ? h('button', { onclick: () => { void showSource(n); } }, 'Show source') : null,
     canSource ? h('button', { title: 'Open the whole file in the file viewer', onclick: () => { void openFile(n.path!, n.kind === 'file' ? undefined : n.line, n.kind === 'file' ? undefined : n.endLine); } }, 'View file') : null,
     canSource ? h('button', { onclick: () => window.atlas.openInEditor(state.root!, n.path!, n.line || 1).catch((e: Error) => toast(e.message, 'error')) }, 'Open in editor') : null));
+  box.appendChild(h('div#findingsBox'));
+  refreshFindings(id);
   box.appendChild(h('div#sourceBox'));
   box.appendChild(h('div#impactBox'));
 
@@ -224,6 +227,55 @@ export function showNode(id: string): void {
   if (o) box.appendChild(o);
   if (i) box.appendChild(i);
   if (!o && !i) box.appendChild(section('Relations', h('div.muted.small', 'No resolved relations.')));
+}
+
+/** Hook for the AI side panel ("Document this" / "Document missing"); set by the AI module. */
+export const findingActions: { document?: (nodeId: string, findings: Finding[]) => void } = {};
+
+const MAX_FINDINGS = 60;
+
+/** Findings in the selected node's subtree (filtered like the graph badges). */
+export function refreshFindings(id: string): void {
+  const box = document.getElementById('findingsBox');
+  const model = state.model;
+  if (!box || !model || !state.base) return;
+  box.textContent = '';
+  const list = findingsUnder(model, id, filterFindings(state.base.findings, state.filters));
+  if (!list.length) return;
+  list.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+  const docs = list.filter((f) => findingCategory(f) === 'docs');
+  const head = h('h4', `Findings · ${list.length}`, docs.length ? h('span.muted.small', ` (${docs.length} docs)`) : null);
+  const sec = h('div.sec.findings', head);
+  if (docs.length && findingActions.document) {
+    const self = docs.filter((f) => f.node === id);
+    sec.appendChild(h('div.actions',
+      self.length ? h('button', { title: 'Ask the AI to write the missing documentation for this symbol', onclick: () => findingActions.document!(id, self) }, 'Document this') : null,
+      docs.length > self.length ? h('button', { title: 'Ask the AI to document everything missing below this node', onclick: () => findingActions.document!(id, docs) }, `Document missing (${docs.length})`) : null));
+  }
+  const ul = h('ul.findings');
+  for (const f of list.slice(0, MAX_FINDINGS)) ul.appendChild(findingItem(f));
+  sec.appendChild(ul);
+  if (list.length > MAX_FINDINGS) sec.appendChild(h('div.muted.small', `… ${list.length - MAX_FINDINGS} more — drill in to narrow down.`));
+  box.appendChild(sec);
+}
+
+function findingItem(f: Finding): HTMLElement {
+  const model = state.model!;
+  const where = `${f.file}:${f.line}`;
+  const li = h('li.finding.sev-' + f.severity,
+    h('div', h('span.sev', f.severity), ' ', h('span.rule', f.rule), ' ', f.message),
+    h('div.small',
+      h('button.link', { title: 'Open in the file viewer', onclick: () => { void openFile(f.file, f.line, f.endLine); } }, where),
+      f.node && f.node !== state.selected && model.get(f.node) ? [' · ', h('button.link', { onclick: () => actions.reveal(f.node!) }, nodeLabel(model, f.node))] : null),
+    f.note ? h('div.muted.small', f.note) : null);
+  if (f.fix != null && f.text != null) {
+    const pre = h('pre.diff');
+    pre.innerHTML = diffHtml(unifiedDiff(f.text, f.fix, f.file, 2).split('\n').filter((l) => !/^(---|\+\+\+)/.test(l)).join('\n'));
+    pre.hidden = true;
+    li.appendChild(h('div.small', h('button.link', { onclick: () => { pre.hidden = !pre.hidden; } }, 'Fix preview')));
+    li.appendChild(pre);
+  }
+  return li;
 }
 
 async function showSource(n: IndexNode): Promise<void> {

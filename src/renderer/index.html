@@ -33,6 +33,8 @@
     <button id="btnPlan" title="Show the plan document of the active proposal">Proposal ▸</button>
     <button id="btnFiles" class="icon" title="File explorer &amp; viewer (Ctrl/Cmd+Shift+E)">Files</button>
     <button id="btnTerminal" class="icon" title="Integrated terminal (Ctrl/Cmd+`)">Terminal</button>
+    <button id="btnPatterns" class="icon" title="ast-grep pattern search &amp; rewrite (Ctrl/Cmd+Shift+F)">Patterns</button>
+    <button id="btnAI" class="icon" title="AI agent (pi) — plan or apply changes using the graph">AI</button>
     <button id="btnSettings" class="icon" title="Settings" aria-label="Settings">⚙</button>
     <button id="btnTheme" class="icon" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
   </header>
@@ -56,6 +58,10 @@
       <section>
         <h3>Confidence</h3>
         <div class="chips" id="confidenceChips"></div>
+      </section>
+      <section>
+        <h3>Findings <span class="count" id="findingCount">0</span></h3>
+        <div class="chips" id="findingChips"></div>
       </section>
       <section>
         <h3>Links per level</h3>
@@ -103,12 +109,39 @@
         <div id="dockResize" class="dock-resize" title="Drag to resize"></div>
         <div id="dockTabs" class="dock-tabs">
           <div id="filesTab" class="dtab active" data-tab="files"><span>Files</span></div>
+          <div id="patternsTab" class="dtab" data-tab="patterns"><span>Patterns</span></div>
+          <div id="aiTab" class="dtab" data-tab="ai"><span>AI</span></div>
           <button id="newTerm" class="tiny" title="New terminal">+ Terminal</button>
           <div class="spacer"></div>
           <button id="dockMax" class="tiny" title="Maximize / restore">▭</button>
           <button id="dockClose" class="tiny" title="Close panel">×</button>
         </div>
         <div id="dockBody" class="dock-body">
+          <div id="patternsPane" class="patterns-pane" hidden>
+            <div class="pat-editor">
+              <div class="row">
+                <button id="patModePattern" class="tiny on">Pattern</button>
+                <button id="patModeRule" class="tiny">YAML rule</button>
+                <select id="patLang" title="Language"></select>
+                <input id="patScope" placeholder="paths (optional): web/lib services" title="Limit to paths or folders">
+              </div>
+              <textarea id="patInput" rows="2" spellcheck="false" placeholder="fetch($URL, $$$ARGS)"></textarea>
+              <div class="row">
+                <input id="patRewrite" placeholder="rewrite (optional): logger.debug($X)" spellcheck="false">
+                <button id="patRun" class="primary" title="Ctrl/Cmd+Enter">Search</button>
+                <button id="patPreview" title="Preview the rewrite as diffs">Preview rewrite</button>
+                <button id="patClear" class="tiny">Clear</button>
+              </div>
+              <details class="pat-lab">
+                <summary>Rule lab — test on a snippet · syntax tree</summary>
+                <textarea id="patSnippet" rows="5" spellcheck="false" placeholder="paste a code snippet"></textarea>
+                <div class="row"><button id="patTest" class="tiny">Test</button><button id="patTree" class="tiny">Syntax tree</button></div>
+                <pre id="patTestOut" class="test-output"></pre>
+              </details>
+            </div>
+            <div id="patResults" class="pat-results"></div>
+          </div>
+          <div id="aiPane" class="ai-pane" hidden></div>
           <div id="filesPane" class="files-pane">
             <div class="explorer-wrap">
               <div class="explorer-head"><span>Explorer</span><button id="explorerRefresh" class="tiny" title="Refresh">⟳</button></div>
@@ -138,6 +171,12 @@
       <h2>Settings</h2>
       <label>Extra rules directory <small>(language packs in <code>lang/</code>, link / finding / relation rules; added to the bundled rules and <code>codeatlas/rules/</code>)</small>
         <input name="rulesDir" placeholder="~/my-rules"></label>
+      <label>Docs rules <small>(missing docstring / doc comment findings, shown under the <b>Docs</b> chip; the AI can fill them in)</small>
+        <select name="docsRules">
+          <option value="on">Every file, class, function and method</option>
+          <option value="public">Public API only (exported / not underscore-prefixed)</option>
+          <option value="off">Off</option>
+        </select></label>
       <label>Test command override <small>(empty = auto-detect; <code>{files}</code> and <code>{tests}</code> are replaced)</small>
         <input name="testCommand" placeholder="npx vitest run {files}"></label>
       <label>Editor command <small>(called as <code>editor -g file:line</code>)</small>
@@ -150,7 +189,7 @@
           <option value="multi">Always index sub-projects separately</option>
           <option value="single">Always index the folder as one project</option>
         </select></label>
-      <label class="check"><input type="checkbox" name="autoSync"> Keep the open repository in sync while files change (watch + incremental ast-index update)</label>
+      <label class="check"><input type="checkbox" name="autoSync"> Keep the open repository in sync while files change (watch + incremental update)</label>
       <label>Terminal shell <small>(empty = $SHELL, or PowerShell on Windows)</small>
         <input name="terminalShell" placeholder="/bin/zsh"></label>
       <label class="check"><input type="checkbox" name="writeWiki"> Write the agent wiki (<code>codeatlas/</code>) and the AGENTS.md pointer when indexing</label>

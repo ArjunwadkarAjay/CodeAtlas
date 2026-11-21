@@ -1,0 +1,24 @@
+# Code Atlas link rules — Spring routes and clients in Java.
+id: java-spring-route
+language: Java
+severity: hint
+message: "route $VERB $PATH"
+rule:
+  kind: annotation
+  all:
+    - has: { field: name, pattern: $VERB, regex: '^(Get|Post|Put|Patch|Delete|Request)Mapping$' }
+    - has: { field: arguments, has: { stopBy: end, kind: string_literal, pattern: $PATH } }
+metadata:
+  codeatlas: { kind: link, role: route, method: $VERB, path: $PATH, handler: next-definition }
+---
+id: java-rest-client
+language: Java
+severity: hint
+message: "$VERB $URL"
+rule:
+  kind: method_invocation
+  all:
+    - has: { field: name, pattern: $VERB, regex: '^(getForObject|getForEntity|postForObject|postForEntity|put|delete|exchange)$' }
+    - has: { field: arguments, has: { nthChild: 1, kind: string_literal, pattern: $URL } }
+metadata:
+  codeatlas: { kind: link, role: client, method: $VERB, path: $URL }

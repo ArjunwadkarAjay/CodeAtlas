@@ -7,6 +7,7 @@ export type { AppSettings };
 
 export const DEFAULTS: AppSettings = {
   rulesDir: '',
+  docsRules: 'on',
   testCommand: '',
   editorCommand: 'code',
   impactDepth: 3,

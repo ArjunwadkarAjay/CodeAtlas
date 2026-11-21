@@ -12,7 +12,10 @@ import type { ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 interface TermTab { kind: 'terminal'; info: TerminalInfo; term: XTerm; fit: { fit(): void } & ITerminalAddon; pane: HTMLElement; tab: HTMLElement; exited: boolean }
 
 const terms = new Map<number, TermTab>();
-let active: 'files' | number = 'files';
+/** 'files' | 'patterns' | 'ai' or a terminal id */
+type Tab = 'files' | 'patterns' | 'ai' | number;
+const PANES: Record<string, string> = { files: '#filesPane', patterns: '#patternsPane', ai: '#aiPane' };
+let active: Tab = 'files';
 let height = 300;
 let termCount = 0;
 let currentFile: { path: string; from?: number; to?: number } | null = null;
@@ -54,21 +57,36 @@ function applyHeight(): void {
 export function toggle(force?: boolean): void {
   const show = force == null ? !isOpen() : force;
   dock().hidden = !show;
-  $('#btnFiles').classList.toggle('on', show && active === 'files');
-  $('#btnTerminal').classList.toggle('on', show && active !== 'files');
+  syncButtons();
   applyHeight();
   if (show && active === 'files') void ensureExplorer();
+  if (!show) syncButtons();
 }
 
-function select(tab: 'files' | number): void {
+function syncButtons(): void {
+  const open = isOpen();
+  $('#btnFiles').classList.toggle('on', open && active === 'files');
+  $('#btnTerminal').classList.toggle('on', open && typeof active === 'number');
+  $('#btnPatterns').classList.toggle('on', open && active === 'patterns');
+  $('#btnAI').classList.toggle('on', open && active === 'ai');
+}
+
+/** Show a dock tab ('files', 'patterns', 'ai' or a terminal id). */
+export function select(tab: Tab): void {
   active = tab;
   for (const el of document.querySelectorAll<HTMLElement>('#dockTabs .dtab')) el.classList.toggle('active', el.dataset.tab === String(tab));
-  $('#filesPane').hidden = tab !== 'files';
+  for (const [name, sel] of Object.entries(PANES)) { const el = document.querySelector<HTMLElement>(sel); if (el) el.hidden = tab !== name; }
   for (const t of terms.values()) t.pane.hidden = t.info.id !== tab;
-  $('#btnFiles').classList.toggle('on', isOpen() && tab === 'files');
-  $('#btnTerminal').classList.toggle('on', isOpen() && tab !== 'files');
+  syncButtons();
   if (typeof tab === 'number') { fitTerm(tab); const t = terms.get(tab); if (t) t.term.focus(); }
-  else void ensureExplorer();
+  else if (tab === 'files') void ensureExplorer();
+}
+
+/** Open the dock on a tab, or close it when that tab is already showing. */
+export function toggleTab(tab: 'files' | 'patterns' | 'ai'): void {
+  if (isOpen() && active === tab) { toggle(false); return; }
+  toggle(true);
+  select(tab);
 }
 
 function setupResize(): void {
@@ -273,6 +291,8 @@ function closeTerminal(id: number): void {
 export function init(): void {
   setupResize();
   $('#filesTab').onclick = () => select('files');
+  $('#patternsTab').onclick = () => select('patterns');
+  $('#aiTab').onclick = () => select('ai');
   $('#newTerm').onclick = () => { void openTerminal(); };
   $('#dockClose').onclick = () => toggle(false);
   $('#dockMax').onclick = () => {
@@ -281,7 +301,9 @@ export function init(): void {
     applyHeight();
   };
   $('#explorerRefresh').onclick = () => { rootLoadedFor = null; void ensureExplorer(); };
-  $('#btnFiles').onclick = () => { if (isOpen() && active === 'files') toggle(false); else { toggle(true); select('files'); } };
+  $('#btnFiles').onclick = () => toggleTab('files');
+  $('#btnPatterns').onclick = () => toggleTab('patterns');
+  $('#btnAI').onclick = () => toggleTab('ai');
   $('#btnTerminal').onclick = () => {
     if (isOpen() && typeof active === 'number') { toggle(false); return; }
     if (terms.size) { toggle(true); select([...terms.keys()].pop()!); } else void openTerminal();
@@ -295,6 +317,7 @@ export function init(): void {
     t.tab.classList.add('exited');
   });
   document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'F' || e.key === 'f')) { e.preventDefault(); toggleTab('patterns'); }
     if ((e.ctrlKey || e.metaKey) && e.key === '`') { e.preventDefault(); $('#btnTerminal').click(); }
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'E' || e.key === 'e')) { e.preventDefault(); $('#btnFiles').click(); }
   });

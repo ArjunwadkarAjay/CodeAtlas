@@ -5,7 +5,7 @@
  * edge between two different visible subtrees is rolled up onto the visible
  * boxes and counted.
  */
-import type { ChangeAnchor, ChangeStatus, Confidence, IndexNode } from './types.js';
+import type { ChangeAnchor, ChangeStatus, Confidence, Finding, IndexNode } from './types.js';
 import { CONF_RANK, type Model } from './model.js';
 
 export const REL_PRIORITY = ['http_calls', 'messages', 'calls', 'renders', 'extends', 'implements', 'overrides', 'instantiates', 'injects', 'throws',
@@ -150,4 +150,42 @@ export function changeBadges(model: Model, visibleIds: string[], anchors?: Pick<
     }
   }
   return res;
+}
+
+// ------------------------------------------------------------ findings
+
+export interface FindingFilters { hiddenSeverities?: Set<string>; hiddenCategories?: Set<string>; hiddenRules?: Set<string> }
+export interface FindingBadge { total: number; docs: number; error: number; warning: number; info: number; hint: number }
+
+/** 'docs' for missing-docs rules, otherwise the rule's category or 'rules'. */
+export const findingCategory = (f: Finding): string => f.category || 'rules';
+
+export function filterFindings(findings: Finding[] | undefined, f?: FindingFilters): Finding[] {
+  const ff = f || {};
+  return (findings || []).filter((x) => !(ff.hiddenSeverities && ff.hiddenSeverities.has(x.severity))
+    && !(ff.hiddenCategories && ff.hiddenCategories.has(findingCategory(x)))
+    && !(ff.hiddenRules && ff.hiddenRules.has(x.rule)));
+}
+
+/** Finding counts per visible node, rolled up from everything in its subtree. */
+export function findingBadges(model: Model, visibleIds: string[], findings: Finding[]): Map<string, FindingBadge> {
+  const res = new Map<string, FindingBadge>();
+  const set = new Set(visibleIds);
+  for (const f of findings) {
+    if (!f.node || !model.get(f.node)) continue;
+    for (const c of model.ancestors(f.node).concat([f.node])) {
+      if (!set.has(c)) continue;
+      let b = res.get(c);
+      if (!b) res.set(c, (b = { total: 0, docs: 0, error: 0, warning: 0, info: 0, hint: 0 }));
+      b.total++;
+      if (findingCategory(f) === 'docs') b.docs++;
+      b[f.severity] = (b[f.severity] || 0) + 1;
+    }
+  }
+  return res;
+}
+
+/** Findings attached to `id` or anything below it. */
+export function findingsUnder(model: Model, id: string, findings: Finding[]): Finding[] {
+  return findings.filter((f) => f.node && (f.node === id || model.ancestors(f.node).includes(id)));
 }

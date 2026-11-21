@@ -100,9 +100,9 @@ async function main(): Promise<void> {
   assert.match(impactText, /pricing\.test\.ts|cart\.test\.ts/);
   step('impact analysis lists dependents and tests');
   await win.click('#impactBox button.primary');
-  await win.waitForFunction(() => /exit 0/.test((document.querySelector('.test-output') || {}).textContent || ''), undefined, { timeout: 120000 });
+  await win.waitForFunction(() => /exit 0/.test((document.querySelector('#impactBox .test-output') || {}).textContent || ''), undefined, { timeout: 120000 });
   await win.waitForFunction(() => document.querySelector('#impactBox button.primary').textContent === 'Run affected tests', undefined, { timeout: 120000 });
-  const out = (await win.textContent('.test-output')) || '';
+  const out = (await win.textContent('#impactBox .test-output')) || '';
   assert.ok(!/\[exit [1-9]/.test(out), 'affected tests pass:\n' + out);
   step('affected tests ran and passed');
   await shot('03-impact-tests.png');
@@ -135,6 +135,48 @@ async function main(): Promise<void> {
   await win.waitForFunction(() => /CA_42[\s\S]*sample-project/.test(document.querySelector('.term-pane:not([hidden]) .xterm-rows').textContent), undefined, { timeout: 20000 });
   step('integrated terminal runs commands in the repository');
   await shot('08-terminal.png');
+  await win.click('#dockClose');
+
+  // 7b. full file tree: non-source files are nodes, gitignored ones are not
+  const tree = await win.evaluate(() => {
+    const ids = [...window.CA.app.state.model.nodes.keys()] as string[];
+    return { md: ids.filter((k) => /\.md$/.test(k)), pyc: ids.filter((k) => /__pycache__|\.pyc$/.test(k)) };
+  });
+  assert.ok(tree.md.length >= 1, 'markdown files are shown');
+  assert.deepEqual(tree.pyc, [], 'gitignored files are hidden');
+  step(`file tree: ${tree.md.length} markdown files shown, ignored files hidden`);
+
+  // 7c. findings: chips, docs category, badges, inspector list with fix preview
+  await win.waitForSelector('#findingChips .chip');
+  const fchips = await win.evaluate(() => [...document.querySelectorAll('#findingChips .chip')].map((e: Any) => e.textContent) as string[]);
+  assert.ok(fchips.some((t) => /^Docs\d+/.test(t)), 'Docs category chip: ' + fchips.join(' | '));
+  assert.ok(fchips.some((t) => /float-money-formatting/.test(t)), 'project rule chip');
+  await win.evaluate((id: string) => window.CA.app.reveal(id), await findId('money.ts::formatMoney'));
+  await win.waitForSelector('#findingsBox li.finding');
+  const money = await win.evaluate(() => document.querySelector('#findingsBox').textContent as string);
+  assert.match(money, /float-money-formatting/);
+  await win.click('#findingsBox li.finding button.link:last-of-type');
+  await win.evaluate(() => { const b = [...document.querySelectorAll('#findingsBox button.link')].find((e: Any) => e.textContent === 'Fix preview') as Any; b.click(); });
+  await win.waitForSelector('#findingsBox pre.diff:not([hidden])');
+  const diff = await win.evaluate(() => document.querySelector('#findingsBox pre.diff').textContent as string);
+  assert.match(diff, /formatCents\(cents\)/, 'fix preview');
+  await win.evaluate(() => window.CA.app.openContainer(''));
+  const badged = await win.evaluate(() => window.CA.graph.cy.nodes().filter((n: Any) => /[⚑✎]\d/.test(n.data('label'))).length as number);
+  assert.ok(badged >= 1, 'finding badges on boxes');
+  step(`findings: chips, ${badged} badged boxes, inspector list with fix preview`);
+  await shot('09-findings.png');
+
+  // 7d. Patterns tab: structural search highlights the matching node
+  await win.click('#btnPatterns');
+  await win.waitForSelector('#patternsPane:not([hidden])');
+  await (win as Any).fill('#patInput', 'fetch($URL, $$$)');
+  await (win as Any).selectOption('#patLang', 'TypeScript').catch(() => undefined);
+  await win.click('#patRun');
+  await win.waitForSelector('#patResults .pat-match, #patResults li', { timeout: 30000 });
+  const hl = await win.evaluate(() => { const h = window.CA.app.state.highlight; return h ? [...h] as string[] : []; });
+  assert.ok(hl.some((id) => /api\.ts/.test(id)), 'match highlighted: ' + hl.join(','));
+  step('patterns tab: ast-grep search highlights matches on the graph');
+  await shot('10-patterns.png');
   await win.click('#dockClose');
 
   // 8. proposal overlay + plan document

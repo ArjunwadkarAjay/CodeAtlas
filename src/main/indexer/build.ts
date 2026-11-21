@@ -36,6 +36,8 @@ export interface RawIndex {
   moduleDeps?: RawModuleDep[];
   /** directories that hold a package manifest → "package" nodes */
   packageDirs?: string[];
+  /** every directory of the project (so empty / non-source folders appear) */
+  dirs?: string[];
   manifests?: Record<string, string>;
   meta?: Partial<IndexMeta>;
 }
@@ -263,6 +265,8 @@ export function buildIndex(raw: RawIndex, readSource?: ReadSource): CodeAtlasInd
       doc: doc || undefined,
     });
   }
+
+  for (const d of raw.dirs || []) ensureDir(d.replace(/\\/g, '/'));
 
   // ---- symbols, grouped per file and nested by line range
   const symById = new Map<number, RawSymbol>();

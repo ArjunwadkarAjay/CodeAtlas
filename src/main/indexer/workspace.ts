@@ -11,13 +11,15 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { indexProject, type IndexOptions, type Progress } from './project.js';
 import { linkProjects } from './links.js';
+import { ignoredPaths, listTree } from './tree.js';
+import { languageLabel } from './langs.js';
 import * as M from '../../shared/model.js';
 import type { CodeAtlasIndex, IndexNode, WorkspaceProject } from '../../shared/types.js';
 
 const MANIFESTS = ['package.json', 'go.mod', 'pyproject.toml', 'setup.py', 'Cargo.toml', 'pom.xml', 'build.gradle', 'build.gradle.kts',
   'Package.swift', 'Gemfile', 'mix.exs', 'composer.json', 'pubspec.yaml', 'requirements.txt'];
-const SKIP_DIRS = new Set(['node_modules', '.git', 'vendor', 'dist', 'build', 'out', 'target', '.venv', 'venv', 'env', '__pycache__',
-  '.next', '.nuxt', 'coverage', '.idea', '.vscode', 'Pods', 'DerivedData', '.gradle', '.terraform', 'bin', 'obj', 'tmp', '.cache', 'codeatlas']);
+/** Dependency / vendored folders contain manifests but are never projects of their own. */
+const NEVER_PROJECTS = new Set(['node_modules', 'vendor', 'Pods', 'site-packages', '__pycache__']);
 
 export type WorkspaceMode = 'auto' | 'single' | 'multi';
 
@@ -35,31 +37,44 @@ export function projectInfo(dir: string): ProjectInfo {
   return { git, manifest };
 }
 
-/** Find independently buildable projects below `root` (depth ≤ maxDepth); a project is not searched further. */
-export function detectProjects(root: string, maxDepth = 3): DetectedProject[] {
+/**
+ * Find independently buildable projects below `root` (depth ≤ maxDepth); a
+ * project is not searched further. Git-ignored folders, dot-folders and
+ * dependency folders are never projects.
+ */
+export async function detectProjects(root: string, maxDepth = 3): Promise<DetectedProject[]> {
   const res: DetectedProject[] = [];
-  const walk = (dir: string, depth: number) => {
-    if (depth > maxDepth) return;
-    let entries: fs.Dirent[] = [];
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
-    for (const e of entries) {
-      if (!e.isDirectory() || SKIP_DIRS.has(e.name) || e.name.startsWith('.')) continue;
-      const p = path.join(dir, e.name);
-      const info = projectInfo(p);
-      if (info.git || info.manifest) res.push({ dir: p, rel: path.relative(root, p).split(path.sep).join('/'), ...info });
-      else walk(p, depth + 1);
+  let frontier: string[] = [''];
+  for (let depth = 1; depth <= maxDepth && frontier.length; depth++) {
+    const cands: string[] = [];
+    for (const rel of frontier) {
+      let entries: fs.Dirent[] = [];
+      try { entries = fs.readdirSync(path.join(root, rel), { withFileTypes: true }); } catch { continue; }
+      for (const e of entries) {
+        if (!e.isDirectory() || e.name.startsWith('.') || NEVER_PROJECTS.has(e.name)) continue;
+        cands.push(rel ? `${rel}/${e.name}` : e.name);
+      }
     }
-  };
-  walk(root, 1);
+    const ignored = await ignoredPaths(root, cands.map((c) => ({ rel: c, dir: true })));
+    const next: string[] = [];
+    for (const c of cands) {
+      if (ignored.has(c)) continue;
+      const dir = path.join(root, c);
+      const info = projectInfo(dir);
+      if (info.git || info.manifest) res.push({ dir, rel: c, ...info });
+      else next.push(c);
+    }
+    frontier = next;
+  }
   return res;
 }
 
 export interface WorkspacePlan { mode: 'single' | 'multi'; reason: string; projects: DetectedProject[]; rootInfo: ProjectInfo }
 
 /** Decide between indexing `root` as one project or as a workspace. */
-export function planWorkspace(root: string, pref: WorkspaceMode = 'auto'): WorkspacePlan {
+export async function planWorkspace(root: string, pref: WorkspaceMode = 'auto'): Promise<WorkspacePlan> {
   const rootInfo = projectInfo(root);
-  const projects = detectProjects(root);
+  const projects = await detectProjects(root);
   const nestedGit = projects.filter((p) => p.git).length;
   let mode: 'single' | 'multi' = 'single';
   let reason = 'Single project';
@@ -71,7 +86,7 @@ export function planWorkspace(root: string, pref: WorkspaceMode = 'auto'): Works
 }
 
 /** Prefix every id/path/parent of a sub-index with `prefix/`. */
-export function prefixIndex(index: CodeAtlasIndex, prefix: string): Pick<CodeAtlasIndex, 'nodes' | 'edges'> {
+export function prefixIndex(index: CodeAtlasIndex, prefix: string): Pick<CodeAtlasIndex, 'nodes' | 'edges' | 'findings' | 'sites'> {
   const P = (s: string) => `${prefix}/${s}`;
   const nodes = index.nodes.map((n): IndexNode => {
     const c: IndexNode = { ...n, id: P(n.id), path: n.path ? P(n.path) : n.path, parent: n.parent ? P(n.parent) : prefix };
@@ -79,7 +94,9 @@ export function prefixIndex(index: CodeAtlasIndex, prefix: string): Pick<CodeAtl
     return c;
   });
   const edges = index.edges.map((e) => ({ ...e, from: P(e.from), to: P(e.to) }));
-  return { nodes, edges };
+  const findings = (index.findings || []).map((f) => ({ ...f, file: P(f.file), node: f.node ? P(f.node) : f.node }));
+  const sites = (index.sites || []).map((s) => ({ ...s, file: P(s.file) }));
+  return { nodes, edges, findings, sites };
 }
 
 export interface FolderIndexOptions extends IndexOptions { workspaceMode?: WorkspaceMode }
@@ -95,7 +112,7 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
   const o = opts || {};
   const root = path.resolve(folder);
   const progress: Progress = o.onProgress || (() => undefined);
-  const plan = planWorkspace(root, o.workspaceMode || 'auto');
+  const plan = await planWorkspace(root, o.workspaceMode || 'auto');
 
   if (plan.mode === 'single') {
     const index = await indexProject(root, o);
@@ -112,7 +129,8 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
     const p = plan.projects[i];
     progress(`[${i + 1}/${plan.projects.length}] Indexing ${p.rel}…`);
     try {
-      const sub = await indexProject(p.dir, { ...o, onProgress: (m) => progress(`[${p.rel}] ${m}`) });
+      // The workspace folder's own codeatlas/rules apply to every project in it.
+      const sub = await indexProject(p.dir, { ...o, rulesDirs: [path.join(root, 'codeatlas', 'rules'), ...(o.rulesDirs || [])], onProgress: (m) => progress(`[${p.rel}] ${m}`) });
       const subRoot = path.resolve(sub.meta.root || p.dir);
       let prefix = path.relative(root, subRoot).split(path.sep).join('/');
       if (!prefix || prefix.startsWith('..')) prefix = p.rel;
@@ -122,7 +140,7 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
       entries.push({ prefix: p.rel, error: (err as Error).message });
     }
   }
-  return mergeIndexes(entries, { root, name: path.basename(root), reason: plan.reason, progress });
+  return mergeIndexes(entries, { root, name: path.basename(root), reason: plan.reason, progress, tree: await listTree(root) });
 }
 
 /**
@@ -130,7 +148,7 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
  * With `root`, sources are read from root/prefix/...; otherwise each entry's
  * own root is used and recorded in meta.roots (registry workspaces).
  */
-export function mergeIndexes(entries: MergeEntry[], info: { root?: string; name: string; reason?: string; progress?: Progress }): CodeAtlasIndex {
+export function mergeIndexes(entries: MergeEntry[], info: { root?: string; name: string; reason?: string; progress?: Progress; tree?: { files: string[]; dirs: string[] } }): CodeAtlasIndex {
   const progress: Progress = info.progress || (() => undefined);
   const merged: CodeAtlasIndex = { format: M.INDEX_FORMAT, meta: {}, nodes: [], edges: [] };
   const dirs = new Set<string>();
@@ -158,6 +176,12 @@ export function mergeIndexes(entries: MergeEntry[], info: { root?: string; name:
     const pre = prefixIndex(sub, prefix);
     merged.nodes.push(...pre.nodes);
     merged.edges.push(...pre.edges);
+    (merged.findings = merged.findings || []).push(...(pre.findings || []));
+    (merged.sites = merged.sites || []).push(...(pre.sites || []));
+    for (const r of sub.rules || []) {
+      const ex = (merged.rules = merged.rules || []).find((x) => x.id === r.id);
+      if (ex) ex.matches += r.matches; else merged.rules.push({ ...r });
+    }
     projects.push({
       path: prefix, root: roots[prefix], rev: sub.meta.rev, branch: sub.meta.branch, dirty: sub.meta.dirty, label: sub.meta.projectLabel,
       counts: sub.meta.counts, git: e.git, manifest: e.manifest,
@@ -165,6 +189,17 @@ export function mergeIndexes(entries: MergeEntry[], info: { root?: string; name:
   }
 
   const prefixes = Object.keys(roots).sort((a, b) => b.length - a.length);
+  // The workspace folder's own files and folders (outside every project) are shown too.
+  if (info.tree) {
+    const inProject = (p: string) => prefixes.some((pre) => p === pre || p.startsWith(pre + '/'));
+    for (const d of info.tree.dirs) if (!inProject(d)) ensureDir(d);
+    for (const f of info.tree.files) {
+      if (inProject(f)) continue;
+      const dir = path.posix.dirname(f);
+      if (dir !== '.') ensureDir(dir);
+      merged.nodes.push({ id: f, kind: 'file', name: path.posix.basename(f), parent: dir === '.' ? null : dir, path: f, language: languageLabel(f) });
+    }
+  }
   const readSource = (rel: string): string | null => {
     if (info.root) return readFileCapped(path.join(info.root, rel));
     const pre = prefixes.find((p) => rel === p || rel.startsWith(p + '/'));

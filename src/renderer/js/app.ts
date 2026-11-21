@@ -6,9 +6,10 @@ import * as search from './search.js';
 import * as sidebar from './sidebar.js';
 import * as plan from './planview.js';
 import * as dock from './dock.js';
+import * as patterns from './patterns.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { createModel, INDEX_FORMAT } from '../../shared/model.js';
-import { computeLevel, changeBadges } from '../../shared/aggregate.js';
+import { computeLevel, changeBadges, findingBadges, filterFindings } from '../../shared/aggregate.js';
 import { apply as applyProposals, normalize, validate } from '../../shared/proposal.js';
 import type { ImpactResult } from '../../shared/impact.js';
 import type { CodeAtlasIndex, ProposalChange, ReviewDecision } from '../../shared/types.js';
@@ -46,7 +47,10 @@ function renderLevel(keepViewport?: boolean): void {
   const level = computeLevel(model, state.container, { ...state.filters, strongestOnly: state.linksMode === 'strongest' });
   for (const l of level.links) if (CROSS.has(l.relation)) l.cross = true;
   const badges = changeBadges(model, level.nodes.map((n) => n.id), state.overlay.anchors);
-  graph.render(level, model, { badges, layout: state.layout, keepViewport });
+  const fb = state.filters.findingBadges && state.base && state.base.findings
+    ? findingBadges(model, level.nodes.map((n) => n.id), filterFindings(state.base.findings, state.filters)) : undefined;
+  graph.render(level, model, { badges, findings: fb, layout: state.layout, keepViewport });
+  if (state.selected) sidebar.refreshFindings(state.selected);
   applyHeat();
   if (state.selected && graph.has(state.selected)) graph.select(state.selected);
   const where = state.container ? `in ${model.get(state.container)!.name}` : 'top level';
@@ -139,13 +143,26 @@ function showImpact(result: ImpactResult | null): void {
 
 function applyHeat(): void {
   const r = state.impact;
-  if (!r || !state.model) { graph.setHeat(null); return; }
+  const hl = state.highlight;
+  if ((!r && !hl) || !state.model) { graph.setHeat(null); return; }
   const vis = new Map<string, number>();
-  for (const [id, d] of r.heat) {
-    const a = state.model.ancestorUnder(id, state.container);
+  const put = (id: string, d: number) => {
+    const a = state.model!.ancestorUnder(id, state.container);
     if (a) vis.set(a, Math.min(vis.has(a) ? vis.get(a)! : 99, d));
-  }
+  };
+  if (r) for (const [id, d] of r.heat) put(id, d);
+  if (hl) for (const id of hl) put(id, 2);
   graph.setHeat(vis);
+}
+
+function highlight(ids: Set<string> | null): void {
+  state.highlight = ids && ids.size ? ids : null;
+  applyHeat();
+}
+
+async function reindex(): Promise<void> {
+  if (state.repo) await openRepo(state.repo, { incremental: true });
+  else if (state.workspace) await openWorkspace(state.workspace, true);
 }
 
 // ------------------------------------------------------------ loading
@@ -344,14 +361,14 @@ async function toggleTheme(): Promise<void> {
   state.settings = await window.atlas.setSettings({ theme: next });
 }
 
-type SettingField = 'rulesDir' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'writeWiki' | 'terminalShell';
+type SettingField = 'rulesDir' | 'docsRules' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'writeWiki' | 'terminalShell';
 
 async function openSettings(): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
   const field = (k: SettingField) => form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement;
   const s = state.settings as AppSettings;
-  for (const k of ['rulesDir', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  for (const k of ['rulesDir', 'docsRules', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
   (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
   (field('writeWiki') as HTMLInputElement).checked = !!s.writeWiki;
   const st = await window.atlas.getState();
@@ -363,6 +380,7 @@ async function openSettings(): Promise<void> {
     void (async () => {
       state.settings = await window.atlas.setSettings({
         rulesDir: field('rulesDir').value.trim(),
+        docsRules: field('docsRules').value as AppSettings['docsRules'],
         testCommand: field('testCommand').value.trim(),
         editorCommand: field('editorCommand').value.trim(),
         impactDepth: Math.max(1, Math.min(8, parseInt(field('impactDepth').value, 10) || 3)),
@@ -405,7 +423,7 @@ function renderEmptyState(recent: string[], workspaces: { name: string; repos: s
 // ------------------------------------------------------------ boot
 
 async function boot(): Promise<void> {
-  Object.assign(actions, { activeProposals, reveal, openContainer, focusChange, setReview, showImpact, saveReviewedProposal, renderLevel });
+  Object.assign(actions, { activeProposals, reveal, openContainer, focusChange, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex });
 
   graph.init($('#cy'), {
     onSelect: (id) => select(id),
@@ -414,6 +432,7 @@ async function boot(): Promise<void> {
   });
   search.init(() => state.model, (id) => reveal(id));
   dock.init();
+  void patterns.init();
 
   const on = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
   on('#btnOpenRepo', chooseAndOpenRepo);

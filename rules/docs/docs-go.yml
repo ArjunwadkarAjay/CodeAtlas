@@ -1,0 +1,24 @@
+id: docs-go-declaration
+language: Go
+severity: info
+message: "Missing doc comment: $NAME"
+note: Go doc comments start with the name, e.g. "// Cheapest returns …".
+rule:
+  any:
+    - { kind: function_declaration, has: { field: name, pattern: $NAME } }
+    - { kind: method_declaration, has: { field: name, pattern: $NAME } }
+    - { kind: type_declaration, has: { kind: type_spec, has: { field: name, pattern: $NAME } } }
+  not: { follows: { kind: comment } }
+metadata:
+  codeatlas: { kind: finding, category: docs }
+---
+id: docs-go-package
+language: Go
+severity: hint
+message: "Missing package doc comment"
+rule:
+  kind: source_file
+  not: { has: { nthChild: 1, kind: comment } }
+  has: { stopBy: neighbor, kind: package_clause }
+metadata:
+  codeatlas: { kind: finding, category: docs, scope: file }
