@@ -5,8 +5,9 @@
  *   codeatlas_search           ranked symbols (name, id, docs, signature, routes)
  *   codeatlas_read             full description of a symbol / file / folder
  *   codeatlas_impact           blast radius + tests to run
- *   codeatlas_list_workspaces  registered workspaces
- *   codeatlas_wiki             read a generated wiki page
+ *   codeatlas_list_workspaces  OpenWiki workspaces (from `openwiki link`)
+ *   codeatlas_wiki             OpenWiki pages documenting a node / file, or one page
+                                (wiki search itself is OpenWiki's MCP: openwiki_search / openwiki_read)
  *   codeatlas_pattern_search   ast-grep pattern search (+ rewrite preview)
  *   codeatlas_rule_search      search with a full ast-grep YAML rule
  *   codeatlas_test_rule        run a rule / pattern against a snippet
@@ -16,7 +17,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as readline from 'readline';
-import * as registry from '../main/registry.js';
+import * as workspaces from '../main/workspaces.js';
+import * as ow from '../main/openwiki.js';
 import { appVersion } from '../main/paths.js';
 import { loadScope, search, describe, resolveId, impact, impactMarkdown, ScopeError } from './query.js';
 import * as ast from './ast.js';
@@ -51,13 +53,13 @@ const TOOLS = [
   },
   {
     name: 'codeatlas_list_workspaces',
-    description: 'List registered workspaces (groups of linked repositories) and which one is active.',
+    description: 'List OpenWiki workspaces (groups of linked repositories, created with `openwiki link`) and whether their merged code graph is built.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
     name: 'codeatlas_wiki',
-    description: 'Read a page of the generated Code Atlas wiki (default: quickstart.md). Pages: index.md, quickstart.md, services.md, code/<dir>.md.',
-    inputSchema: { type: 'object', properties: { page: { type: 'string' }, workspace: { type: 'string' } } },
+    description: 'Bridge from the code graph to the OpenWiki docs: given a node id or file, list the OpenWiki pages whose sources cite it; given page, return that page. For free-text wiki search use OpenWiki\'s own openwiki_search.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'node id, file or folder (repo-relative or workspace-prefixed)' }, page: { type: 'string', description: 'e.g. openwiki/architecture.md' }, workspace: { type: 'string' } } },
   },
   {
     name: 'codeatlas_pattern_search',
@@ -118,17 +120,35 @@ async function callTool(cwd: string, name: string, args: Record<string, unknown>
         return text(impactMarkdown(impact(model, r.id, Number(args.depth) || 3)));
       }
       case 'codeatlas_list_workspaces':
-        return text(JSON.stringify(registry.list(), null, 2));
+        return text(JSON.stringify(workspaces.list(), null, 2));
       case 'codeatlas_wiki': {
-        const { wikiDir } = await loadScope(cwd, ws);
-        const page = String(args.page || 'quickstart.md').replace(/^\/+/, '');
-        if (!wikiDir) return text('No wiki for this scope.', true);
-        const f = path.resolve(wikiDir, page);
-        if (!f.startsWith(path.resolve(wikiDir) + path.sep) || !fs.existsSync(f)) return text(`No wiki page "${page}". Run \`codeatlas sync\` to generate the wiki.`, true);
-        return text(fs.readFileSync(f, 'utf8'));
+        const { model, repos, index } = await loadScope(cwd, ws);
+        const roots = index.meta.roots || {};
+        // repo prefix → root (workspace graphs prefix paths with the repo folder name)
+        const where = (p: string): { root: string; rel: string } => {
+          for (const [prefix, root] of Object.entries(roots)) if (p === prefix || p.startsWith(prefix + '/')) return { root, rel: p.slice(prefix.length + 1) };
+          return { root: repos[0], rel: p };
+        };
+        if (args.page) {
+          const { root, rel } = where(String(args.page).replace(/^\/+/, ''));
+          const base = path.resolve(root, ow.WIKI_DIR);
+          const f = path.resolve(root, rel);
+          if (!f.startsWith(base + path.sep) || !fs.existsSync(f)) return text(`No OpenWiki page "${String(args.page)}". Generate the wiki with \`openwiki --init\`.`, true);
+          return text(fs.readFileSync(f, 'utf8'));
+        }
+        const key = String(args.id || '');
+        const r = key ? resolveId(model, key) : { id: undefined as string | undefined };
+        const node = r.id ? model.get(r.id) : undefined;
+        const file = node && node.path ? node.path : key;
+        if (!file) return text('Give id (node, file or folder) or page.', true);
+        const { root, rel } = where(file);
+        if (!ow.hasWiki(root)) return text(`${root} has no OpenWiki yet (run \`openwiki --init\` there).`, true);
+        const pages = ow.pagesFor(ow.wikiPages(root), rel);
+        const prefix = Object.entries(roots).find(([, v]) => v === root)?.[0];
+        return text(JSON.stringify({ file: rel, pages: pages.map((p) => ({ page: prefix ? `${prefix}/${p.page}` : p.page, title: p.title, summary: p.summary })) }, null, 2));
       }
       case 'codeatlas_pattern_search': case 'codeatlas_rule_search': {
-        const root = registry.findRepoRoot(cwd);
+        const root = workspaces.findRepoRoot(cwd);
         const paths = Array.isArray(args.paths) ? (args.paths as unknown[]).map(String) : undefined;
         const res = await ast.grep(root, { pattern: name === 'codeatlas_pattern_search' ? String(args.pattern || '') : undefined, rule: name === 'codeatlas_rule_search' ? String(args.rule || '') : undefined,
           lang: args.lang ? String(args.lang) : undefined, rewrite: args.rewrite ? String(args.rewrite) : undefined, paths, limit: Number(args.limit) || 100 }, false);
@@ -141,7 +161,7 @@ async function callTool(cwd: string, name: string, args: Record<string, unknown>
       case 'codeatlas_syntax_tree':
         return text(ast.syntaxTree(String(args.lang || ''), String(args.snippet || '')));
       case 'codeatlas_findings': {
-        const r = await ast.findings(registry.findRepoRoot(cwd), { category: args.category ? String(args.category) : undefined, rule: args.rule ? String(args.rule) : undefined,
+        const r = await ast.findings(workspaces.findRepoRoot(cwd), { category: args.category ? String(args.category) : undefined, rule: args.rule ? String(args.rule) : undefined,
           severity: args.severity ? String(args.severity) : undefined, path: args.path ? String(args.path) : undefined, node: args.node ? String(args.node) : undefined,
           limit: Number(args.limit) || 100, fresh: !!args.fresh });
         return text(ast.findingsMarkdown(r));
@@ -171,7 +191,7 @@ export function serve(cwd: string): Promise<void> {
           protocolVersion: (req.params && typeof req.params.protocolVersion === 'string') ? req.params.protocolVersion : '2025-06-18',
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: 'code-atlas', version: appVersion() },
-          instructions: 'Code Atlas exposes the ast-grep code graph of this repository or workspace. Use codeatlas_search to find symbols, codeatlas_read for details and relations, codeatlas_impact before changing code.',
+          instructions: 'Code Atlas exposes the ast-grep code graph of this repository or its OpenWiki workspace. Use codeatlas_search to find symbols, codeatlas_read for details and relations, codeatlas_impact before changing code, codeatlas_pattern_search / codeatlas_rule_search for structural code search, codeatlas_findings for rule and missing-docs findings, and codeatlas_wiki to find the OpenWiki pages that document a node.',
         });
         break;
       case 'notifications/initialized':

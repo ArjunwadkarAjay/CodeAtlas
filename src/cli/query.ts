@@ -3,38 +3,41 @@
  * the `codeatlas` CLI and the MCP server: search, read (describe a symbol),
  * relations and impact.
  */
-import * as path from 'path';
 import * as store from '../main/store.js';
-import * as registry from '../main/registry.js';
+import * as ow from '../main/openwiki.js';
+import * as workspaces from '../main/workspaces.js';
 import { createModel, type Model } from '../shared/model.js';
 import { compute as computeImpact } from '../shared/impact.js';
 import type { CodeAtlasIndex, IndexNode } from '../shared/types.js';
 
-export interface Loaded { index: CodeAtlasIndex; model: Model; scope: string; wikiDir: string | null }
+export interface Loaded { index: CodeAtlasIndex; model: Model; scope: string; repos: string[] }
 
 export class ScopeError extends Error {
   constructor(message: string, readonly code: string, readonly details?: unknown) { super(message); }
 }
 
 /**
- * Load the graph that a search from `cwd` should cover (OpenWiki scope rules):
- * the repo itself, its workspace, or the active one among several.
+ * Load the graph that a search from `cwd` should cover, with OpenWiki's
+ * workspace rules (`openwiki link`): the repo itself, its only workspace,
+ * or the active one among several.
  */
 export async function loadScope(cwd: string, workspace?: string, opts?: { build?: boolean }): Promise<Loaded> {
-  const scope = registry.scopeFor(cwd, workspace);
+  const repo = workspaces.findRepoRoot(cwd);
+  const scope = ow.scopeFor(ow.readRegistry(), cwd, repo, workspace);
   if (scope.type === 'error') {
-    throw new ScopeError(`This repository belongs to several workspaces (${scope.workspaces.join(', ')}). Choose one with \`codeatlas workspace use <name>\` or --workspace.`, scope.error, scope.workspaces);
+    throw new ScopeError(`This repository belongs to several OpenWiki workspaces (${scope.workspaces.join(', ')}). Choose one with \`openwiki workspace use <name>\` or --workspace.`, scope.error, scope.workspaces);
   }
   if (scope.type === 'workspace') {
-    let index = registry.loadWorkspaceIndex(scope.name);
-    if (!index && opts && opts.build) index = (await registry.buildWorkspace(scope.name)).index;
-    if (!index) throw new ScopeError(`Workspace "${scope.name}" has no index yet. Run \`codeatlas workspace build ${scope.name}\`.`, 'workspace_not_built');
-    return { index, model: createModel(index), scope: `workspace:${scope.name}`, wikiDir: path.join(registry.workspaceDir(scope.name), 'wiki') };
+    const ws = scope.workspace;
+    let index = workspaces.loadWorkspaceIndex(ws.id);
+    if (!index && opts && opts.build) index = (await workspaces.buildWorkspace(ws.id)).index;
+    if (!index) throw new ScopeError(`Workspace "${ws.name}" has no code graph yet. Run \`codeatlas workspace build "${ws.name}"\`.`, 'workspace_not_built');
+    return { index, model: createModel(index), scope: `workspace:${ws.name}`, repos: ws.wikis.map((w) => w.root) };
   }
   let index = store.loadIndex(scope.repo);
-  if (!index && opts && opts.build) index = (await store.sync(scope.repo, { agents: 'existing' })).index;
-  if (!index) throw new ScopeError(`No Code Atlas index in ${scope.repo}. Run \`codeatlas sync\` there first.`, 'not_indexed');
-  return { index, model: createModel(index), scope: `repo:${scope.repo}`, wikiDir: path.join(scope.repo, store.DIR) };
+  if (!index && opts && opts.build) index = (await store.sync(scope.repo)).index;
+  if (!index) throw new ScopeError(`No Code Atlas index for ${scope.repo}. Run \`codeatlas sync\` there first.`, 'not_indexed');
+  return { index, model: createModel(index), scope: `repo:${scope.repo}`, repos: [scope.repo] };
 }
 
 const loc = (n: IndexNode) => (n.path ? `${n.path}${n.line && n.kind !== 'file' ? `:${n.line}${n.endLine && n.endLine !== n.line ? '-' + n.endLine : ''}` : ''}` : '');

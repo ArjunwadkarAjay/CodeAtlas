@@ -4,6 +4,7 @@
  * test file paths) rather than accepted from the renderer.
  */
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import * as crypto from 'crypto';
 import { execFile } from 'child_process';
@@ -13,7 +14,9 @@ import { ignoredPaths } from './indexer/tree.js';
 import { indexFolder } from './indexer/workspace.js';
 import { planTests, runJobs, type TestFile } from './tests/runner.js';
 import * as store from './store.js';
-import * as registry from './registry.js';
+import * as workspaces from './workspaces.js';
+import * as ow from './openwiki.js';
+import type { Secrets } from './secrets.js';
 import type { Settings } from './settings.js';
 import { SAMPLE_REPO } from './paths.js';
 import { createSession, type TerminalSession } from './terminal.js';
@@ -36,7 +39,7 @@ function within(root: string, rel: string): string | null {
 
 /**
  * Maps the renderer's `root` key to real folders. A plain index has one
- * root; a registry workspace ("workspace:<name>") has one root per repo
+ * root; an OpenWiki workspace ("workspace:<name>") has one root per repo
  * prefix (meta.roots).
  */
 class Roots {
@@ -52,7 +55,7 @@ class Roots {
   add(root: string): void { this.single.add(path.resolve(root)); }
 
   /** Resolve to { repoRoot, rel within that repo, abs }. Throws if unknown / outside. */
-  resolve(key: string, rel: string): { repoRoot: string; rel: string; abs: string } {
+  resolve(key: string, rel: string): { repoRoot: string; rel: string; abs: string; prefix?: string } {
     const roots = this.multi.get(key);
     if (roots) {
       const pre = Object.keys(roots).sort((a, b) => b.length - a.length).find((p) => rel === p || rel.startsWith(p + '/'));
@@ -60,7 +63,7 @@ class Roots {
       const inner = rel.slice(pre.length + 1);
       const abs = within(roots[pre], inner);
       if (!abs) throw new Error('Path outside repository');
-      return { repoRoot: roots[pre], rel: inner, abs };
+      return { repoRoot: roots[pre], rel: inner, abs, prefix: pre };
     }
     const r = key && path.resolve(key);
     if (!r || !this.single.has(r)) throw new Error('Unknown repository root — open or index the repository first.');
@@ -115,12 +118,13 @@ class Roots {
 
 export interface IpcContext {
   settings: Settings;
+  secrets: Secrets;
   getWin: () => BrowserWindow | null;
   startRepo: string | null;
   refreshMenu: () => void;
 }
 
-export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcContext): void {
+export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
   let runSeq = 0;
@@ -156,7 +160,7 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     const s = settings.get();
     if (!repo || !s.autoSync) return;
     try {
-      watcher = store.watch(repo, { workspaceMode: s.workspaceMode, ...ruleOpts(), wiki: s.writeWiki, agents: s.writeWiki ? 'auto' : 'never', onProgress: (m) => send(EVENTS.progress, { repo, message: m }) },
+      watcher = store.watch(repo, { workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress: (m) => send(EVENTS.progress, { repo, message: m }) },
         (err, res) => {
           if (err) { send(EVENTS.progress, { repo, message: `Auto-sync failed: ${err.message}` }); return; }
           if (res && res.changed && res.index) {
@@ -178,7 +182,10 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     startRepo,
     sampleRepo: !app.isPackaged && fs.existsSync(SAMPLE_REPO) ? SAMPLE_REPO : null,
     engine: engineDescription(),
-    workspaces: registry.list(),
+    workspaces: workspaces.list(),
+    providers: ow.PROVIDERS,
+    aiTokenSet: secrets.has('aiToken'),
+    secureStorage: secrets.available(),
   }));
 
   handle(CHANNELS.setSettings, (patch: unknown) => {
@@ -205,8 +212,8 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     const s = settings.get();
     const onProgress = (message: string) => send(EVENTS.progress, { repo, message });
     let index: CodeAtlasIndex;
-    if (o.sync || s.writeWiki) {
-      const res = await store.sync(repo, { force: !o.incremental && !o.sync, workspaceMode: s.workspaceMode, ...ruleOpts(), agents: 'auto', onProgress });
+    if (o.sync) {
+      const res = await store.sync(repo, { workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress });
       index = res.index || await indexFolder(repo, { workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress });
     } else {
       index = await indexFolder(repo, { incremental: !!o.incremental, workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress });
@@ -321,14 +328,14 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     return 'system';
   });
 
-  handle(CHANNELS.listWorkspaces, () => registry.list());
+  handle(CHANNELS.listWorkspaces, () => workspaces.list());
 
   handle(CHANNELS.openWorkspace, async (name: unknown, opts: unknown) => {
     const n = String(name);
     const o = (opts || {}) as { sync?: boolean };
-    let index = o.sync ? null : registry.loadWorkspaceIndex(n);
+    let index = o.sync ? null : workspaces.loadWorkspaceIndex(n);
     if (!index) {
-      const res = await registry.buildWorkspace(n, { sync: !!o.sync, ...ruleOpts(), onProgress: (m) => send(EVENTS.progress, { repo: n, message: m }) });
+      const res = await workspaces.buildWorkspace(n, { sync: !!o.sync, ...ruleOpts(), onProgress: (m) => send(EVENTS.progress, { repo: n, message: m }) });
       index = res.index;
     }
     const key = `workspace:${n}`;
@@ -338,11 +345,78 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
     return index;
   });
 
-  handle(CHANNELS.linkWorkspace, async (dirs: unknown, name: unknown) => {
-    const list = Array.isArray(dirs) ? dirs.map(String) : [];
-    const res = await registry.link(list, { name: typeof name === 'string' && name ? name : undefined });
-    refreshMenu();
-    return { name: res.name, repos: res.repos };
+  const terms = new Map<number, TerminalSession>();
+
+  // ---- AI provider token + OpenWiki CLI
+  const aiEnv = () => { const s = settings.get(); return ow.aiEnv({ provider: s.aiProvider, model: s.aiModel, baseUrl: s.aiBaseUrl }, secrets.get('aiToken')); };
+  const redact = (t: string) => ow.redact(t, [secrets.get('aiToken')]);
+
+  handle(CHANNELS.setAiToken, (token: unknown) => {
+    secrets.set('aiToken', typeof token === 'string' ? token.trim() : '');
+    return secrets.has('aiToken');
+  });
+
+  handle(CHANNELS.openwikiStatus, async (refresh: unknown) => {
+    const c = await ow.resolveCommand(!!refresh);
+    return c ? { available: true, via: c.via, node: c.node, configDir: ow.configDir() } : { available: false, error: ow.MISSING, configDir: ow.configDir() };
+  });
+
+  /** Directory an OpenWiki command runs in: the repository owning `root` (workspace → first repo). */
+  const repoDir = (root: unknown): string => {
+    if (typeof root === 'string' && root) { try { return roots.repoFor(root); } catch { /* fall through */ } }
+    return os.homedir();
+  };
+
+  const WIKI_ARGS: Record<string, (arg?: string) => string[]> = {
+    init: () => ['--init'],
+    update: () => ['--update'],
+    chat: () => [],
+    link: () => ['link'],
+    visualize: () => ['visualize'],
+    integrations: (host) => (host ? ['integrations', 'install', host] : ['integrations', 'list']),
+  };
+  const WIKI_TITLES: Record<string, string> = { init: 'wiki init', update: 'wiki update', chat: 'openwiki', link: 'openwiki link', visualize: 'wiki visualize', integrations: 'integrations' };
+
+  handle(CHANNELS.wikiRun, async (root: unknown, action: unknown, arg: unknown) => {
+    const act = String(action);
+    const mk = WIKI_ARGS[act];
+    if (!mk) throw new Error(`Unknown wiki action ${act}`);
+    const host = typeof arg === 'string' && /^[a-z0-9-]{1,32}$/.test(arg) ? arg : undefined;
+    // `link` starts from the folder that holds the repositories (the finder scans below it).
+    const cwd = act === 'link' ? (typeof root === 'string' && root && !root.startsWith('workspace:') ? path.dirname(repoDir(root)) : os.homedir()) : repoDir(root);
+    const cmd = await ow.command(mk(host));
+    const t = createSession({
+      cwd, cols: 110, rows: 28, command: cmd, env: aiEnv(), title: WIKI_TITLES[act],
+      onData: (data) => send(EVENTS.termData, { id: t.id, data: redact(data) }),
+      onExit: (code) => {
+        terms.delete(t.id);
+        send(EVENTS.termExit, { id: t.id, code });
+        if (act === 'link') refreshMenu();
+      },
+    });
+    terms.set(t.id, t);
+    return { id: t.id, backend: t.backend, shell: path.basename(cmd.file), cwd: t.cwd, title: t.title };
+  });
+
+  handle(CHANNELS.wikiWorkspace, async (root: unknown, sub: unknown, name: unknown) => {
+    const sc = String(sub);
+    if (!['use', 'current', 'clear'].includes(sc)) throw new Error(`Unknown workspace command ${sc}`);
+    const args = ['workspace', sc, ...(sc === 'use' && typeof name === 'string' && name ? [name] : [])];
+    const r = await ow.runHeadless(args, { cwd: repoDir(root), env: aiEnv() });
+    return { code: r.code, output: redact((r.stdout + r.stderr).trim()) };
+  });
+
+  handle(CHANNELS.wikiPages, (root: unknown, rel: unknown) => {
+    const r = roots.resolve(String(root), typeof rel === 'string' && rel ? rel : '.');
+    // Nearest folder with an openwiki/ (sub-projects of a folder workspace have their own).
+    let base = r.abs;
+    try { if (!fs.statSync(base).isDirectory()) base = path.dirname(base); } catch { base = path.dirname(base); }
+    while (!ow.hasWiki(base) && base !== r.repoRoot && base.startsWith(r.repoRoot)) base = path.dirname(base);
+    if (!ow.hasWiki(base)) return [];
+    const inner = path.relative(base, r.abs).split(path.sep).join('/');
+    const pages = ow.wikiPages(base);
+    const prefix = [r.prefix, path.relative(r.repoRoot, base).split(path.sep).join('/')].filter(Boolean).join('/');
+    return (inner ? ow.pagesFor(pages, inner) : pages).slice(0, 50).map((p) => ({ page: (prefix ? prefix + '/' : '') + p.page, title: p.title, summary: p.summary }));
   });
 
   handle(CHANNELS.listDir, async (root: unknown, rel: unknown) => {
@@ -389,7 +463,6 @@ export function registerIpc({ settings, getWin, startRepo, refreshMenu }: IpcCon
   handle(CHANNELS.languages, () => languageStatus().available);
 
   // ---- integrated terminal
-  const terms = new Map<number, TerminalSession>();
   handle(CHANNELS.termCreate, (root: unknown, opts: unknown) => {
     const o = (opts || {}) as { cols?: number; rows?: number; rel?: string };
     let cwd: string | undefined;

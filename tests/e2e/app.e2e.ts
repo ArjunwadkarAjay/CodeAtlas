@@ -45,7 +45,7 @@ async function main(): Promise<void> {
   const app = await electron.launch({
     executablePath,
     args: [ROOT, '--no-sandbox', '--repo', SAMPLE],
-    env: { ...process.env, CODEATLAS_USER_DATA: userData, CODEATLAS_CONFIG_DIR: path.join(userData, 'cfg'), ELECTRON_DISABLE_SECURITY_WARNINGS: '1' },
+    env: { ...process.env, CODEATLAS_USER_DATA: userData, OPENWIKI_CONFIG_DIR: path.join(userData, 'openwiki'), CODEATLAS_CACHE_DIR: path.join(userData, 'cache'), ELECTRON_DISABLE_SECURITY_WARNINGS: '1' },
   });
   const errors: string[] = [];
   const win = await app.firstWindow();
@@ -178,6 +178,30 @@ async function main(): Promise<void> {
   step('patterns tab: ast-grep search highlights matches on the graph');
   await shot('10-patterns.png');
   await win.click('#dockClose');
+
+  // 7e. AI provider settings + OpenWiki menu + an OpenWiki command in a terminal tab
+  await win.click('#btnSettings');
+  const providers = await win.evaluate(() => [...document.querySelectorAll('#settingsDialog select[name=aiProvider] option')].map((o: Any) => o.value) as string[]);
+  assert.ok(providers.includes('anthropic') && providers.includes('openai-compatible') && providers.includes(''), 'providers listed');
+  await win.evaluate(() => (document.querySelector('#settingsDialog') as Any).close('cancel'));
+  await win.click('#btnWiki');
+  await win.waitForSelector('#wikiMenu .menu-item');
+  const menu = await win.evaluate(() => document.querySelector('#wikiMenu').textContent as string);
+  assert.match(menu, /Generate wiki/);
+  assert.match(menu, /Link repositories/);
+  step('settings list AI providers; Wiki menu offers OpenWiki commands');
+  await shot('11-wiki-menu.png');
+  await win.click('#btnWiki');
+  if (/· unavailable/.test(menu)) {
+    console.log('  (OpenWiki unavailable here — skipping the CLI run)');
+  } else {
+    await win.evaluate(() => window.CA.wiki.run('integrations'));
+    await win.waitForFunction(() => /\[process exited with code 0\]/.test((document.querySelector('.term-pane:not([hidden]) .xterm-rows') || {}).textContent || ''), undefined, { timeout: 240000 });
+    const tabs = await win.evaluate(() => [...document.querySelectorAll('#dockTabs .dtab')].map((e: Any) => e.textContent) as string[]);
+    assert.ok(tabs.some((t) => /integrations/.test(t)), 'terminal tab titled after the command');
+    step('openwiki runs in a terminal tab');
+    await win.click('#dockClose');
+  }
 
   // 8. proposal overlay + plan document
   const proposal = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'proposal.json'), 'utf8')) as { changes: unknown[] };

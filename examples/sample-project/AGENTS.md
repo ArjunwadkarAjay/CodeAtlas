@@ -1,13 +1,12 @@
-<!-- CODEATLAS:START -->
-## Code Atlas wiki (generated — do not edit inside this block)
+# Agent notes
 
-This repository has a generated code wiki in `codeatlas/`, rebuilt from the ast-grep code graph by `codeatlas sync`.
+Shopfront sample: a Next.js-style web app (`web/`), a Python inventory
+service and a Go shipping service (`services/`).
 
-- Start with `codeatlas/quickstart.md`, then `codeatlas/index.md`. Per-directory pages are in `codeatlas/code/`.
-- Each symbol section cites `repo://path#Lstart-Lend` and lists its callers, callees, tests and routes.
-- Cross-service links (HTTP routes, message topics, package dependencies): `codeatlas/services.md` (this folder is indexed as a workspace of separately built projects).
-- Search code and docs, across the linked workspace if any: `codeatlas search "<query>"`. Read a symbol: `codeatlas read <id>`.
-- Before changing a symbol, check its blast radius: `codeatlas impact <symbol>` (lists affected tests).
-- MCP: `codeatlas mcp` exposes `codeatlas_search`, `codeatlas_read`, `codeatlas_impact`, `codeatlas_list_workspaces`.
+- Code graph and structural search: `codeatlas search "<words>"`, `codeatlas read <id>`,
+  `codeatlas impact <id>`, `codeatlas grep '<ast-grep pattern>' --lang ts`, or the
+  `codeatlas mcp` tools.
+- Project rules live in `codeatlas/rules/` (ast-grep YAML); `codeatlas scan` lists findings,
+  including missing docstrings (`--category docs`).
+- Repository wiki: generate it with OpenWiki (`openwiki --init`, then `openwiki --update`).
 - Propose larger changes as a `codeatlas.proposal/v1` JSON file so they can be reviewed on the graph.
-<!-- CODEATLAS:END -->

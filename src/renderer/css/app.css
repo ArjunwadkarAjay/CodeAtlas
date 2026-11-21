@@ -443,3 +443,18 @@ li.finding.sev-hint { border-left-color: var(--sev-hint); }
 li.finding .sev { text-transform: uppercase; font-size: 9px; font-weight: 600; color: var(--muted); }
 li.finding .rule { font-family: var(--mono, monospace); font-size: 10px; color: var(--muted); }
 li.finding pre.diff { margin: 4px 0 0; font-size: 10px; max-height: 220px; overflow: auto; }
+
+/* popup menus (Wiki ▾) */
+.popup-menu { position: fixed; z-index: 50; min-width: 300px; max-width: 420px; max-height: 70vh; overflow: auto; padding: 6px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px rgba(0, 0, 0, .18); font-size: 12px; }
+.popup-menu .menu-head { padding: 6px 8px 4px; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.popup-menu .menu-head .small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.popup-menu .menu-item { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 6px 8px; border-radius: 5px; cursor: pointer; color: var(--text); }
+.popup-menu .menu-item:hover:not([disabled]) { background: var(--hover, rgba(127, 127, 127, .12)); }
+.popup-menu .menu-item[disabled] { opacity: .45; cursor: default; }
+.popup-menu .menu-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 0 4px; }
+.popup-menu .menu-row .menu-item { flex: 1; width: auto; }
+.popup-menu .menu-sep { height: 1px; background: var(--line); margin: 6px 4px; }
+.popup-menu .menu-note { padding: 2px 8px 6px; }
+.settings h3 { margin: 14px 0 4px; font-size: 13px; }
+.settings .row .grow, .row .grow { flex: 1; }

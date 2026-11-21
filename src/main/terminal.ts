@@ -19,6 +19,7 @@ export interface TerminalSession {
   backend: TerminalBackend;
   shell: string;
   cwd: string;
+  title?: string;
   write(data: string): void;
   resize(cols: number, rows: number): void;
   kill(): void;
@@ -59,25 +60,35 @@ export function defaultShell(setting?: string): string {
 
 let seq = 0;
 
-/** Start a shell in `cwd`. Output and exit are reported through the callbacks. */
+/** POSIX single-quote an argument for `script -c` (no secrets ever go into argv). */
+export function shQuote(a: string): string { return /^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`; }
+
+/**
+ * Start a shell (or, with `command`, one program such as the OpenWiki CLI) in
+ * `cwd`. `env` is added to the child's environment only. Output and exit are
+ * reported through the callbacks.
+ */
 export function createSession(opts: {
   cwd?: string; cols?: number; rows?: number; shell?: string;
+  command?: { file: string; args: string[] }; env?: Record<string, string>; title?: string;
   onData: (data: string) => void; onExit: (code: number | null) => void;
 }): TerminalSession {
   const id = ++seq;
   const cwd = opts.cwd || os.homedir();
   const shell = defaultShell(opts.shell);
   const cols = Math.max(20, opts.cols || 100), rows = Math.max(5, opts.rows || 24);
-  const env: Record<string, string> = { ...(process.env as Record<string, string>), TERM: 'xterm-256color', COLORTERM: 'truecolor', TERM_PROGRAM: 'CodeAtlas' };
+  const env: Record<string, string> = { ...(process.env as Record<string, string>), ...(opts.env || {}), TERM: 'xterm-256color', COLORTERM: 'truecolor', TERM_PROGRAM: 'CodeAtlas' };
   delete env.ELECTRON_RUN_AS_NODE;
+  const cmd = opts.command;
+  const title = opts.title;
 
   const pty = loadPty();
   if (pty) {
-    const p = pty.spawn(shell, [], { name: 'xterm-256color', cols, rows, cwd, env });
+    const p = pty.spawn(cmd ? cmd.file : shell, cmd ? cmd.args : [], { name: 'xterm-256color', cols, rows, cwd, env });
     p.onData(opts.onData);
     p.onExit((e) => opts.onExit(e.exitCode));
     return {
-      id, backend: 'pty', shell, cwd,
+      id, backend: 'pty', shell: cmd ? cmd.file : shell, cwd, title,
       write: (d) => p.write(d),
       resize: (c, r) => { try { p.resize(Math.max(20, c), Math.max(5, r)); } catch { /* exited */ } },
       kill: () => { try { p.kill(); } catch { /* exited */ } },
@@ -87,13 +98,17 @@ export function createSession(opts: {
   let child: ChildProcessWithoutNullStreams;
   let backend: TerminalBackend;
   const sizedEnv = { ...env, COLUMNS: String(cols), LINES: String(rows) };
+  const target = cmd ? [cmd.file, ...cmd.args].map(shQuote).join(' ') : `${shell} -i`;
   if (process.platform === 'linux') {
     // util-linux script: -q quiet, -f flush, -e return child's exit code, -c command
-    child = spawn('script', ['-qfec', `stty cols ${cols} rows ${rows} 2>/dev/null; exec ${shell} -i`, '/dev/null'], { cwd, env: sizedEnv });
+    child = spawn('script', ['-qfec', `stty cols ${cols} rows ${rows} 2>/dev/null; exec ${target}`, '/dev/null'], { cwd, env: sizedEnv });
     backend = 'script';
   } else if (process.platform === 'darwin') {
-    child = spawn('script', ['-q', '/dev/null', shell, '-i'], { cwd, env: sizedEnv });
+    child = spawn('script', ['-q', '/dev/null', ...(cmd ? [cmd.file, ...cmd.args] : [shell, '-i'])], { cwd, env: sizedEnv });
     backend = 'script';
+  } else if (cmd) {
+    child = spawn(cmd.file, cmd.args, { cwd, env: sizedEnv });
+    backend = 'pipe';
   } else {
     child = spawn(shell, shell.toLowerCase().includes('powershell') || shell.toLowerCase().includes('pwsh') ? ['-NoLogo'] : [], { cwd, env: sizedEnv });
     backend = 'pipe';
@@ -103,7 +118,7 @@ export function createSession(opts: {
   child.on('error', (e) => { opts.onData(`\r\n[terminal error: ${e.message}]\r\n`); opts.onExit(null); });
   child.on('close', (code) => opts.onExit(code));
   return {
-    id, backend, shell, cwd,
+    id, backend, shell: cmd ? cmd.file : shell, cwd, title,
     // Pipes deliver typed text verbatim; the pty inside `script` handles echo / line editing.
     write: (d) => { if (!child.stdin.destroyed) child.stdin.write(backend === 'pipe' ? d.replace(/\r/g, '\r\n') : d); },
     resize: () => { /* not supported without node-pty */ },

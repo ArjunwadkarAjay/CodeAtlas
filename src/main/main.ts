@@ -2,11 +2,12 @@
  * Code Atlas — Electron main process.
  */
 import * as path from 'path';
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, safeStorage, shell } from 'electron';
 import { Settings } from './settings.js';
 import { registerIpc } from './ipc.js';
 import { buildMenu, type MenuAction } from './menu.js';
-import * as registry from './registry.js';
+import * as workspaces from './workspaces.js';
+import { Secrets } from './secrets.js';
 import { PRELOAD, RENDERER_HTML } from './paths.js';
 import { EVENTS } from '../shared/ipc.js';
 
@@ -56,8 +57,15 @@ void app.whenReady().then(() => {
   const settings = new Settings(app.getPath('userData'));
   const startRepo = repoFromArgv(process.argv);
   const send = (action: MenuAction, arg?: string) => { if (win) win.webContents.send(EVENTS.menu, { action, arg }); };
-  const refreshMenu = () => buildMenu(send, settings.get().recentRepos, registry.list().map((w) => w.name));
-  registerIpc({ settings, getWin: () => win, startRepo, refreshMenu });
+  // Linux without a keyring falls back to 'basic_text' (obfuscation, not encryption): treat as unavailable.
+  const strong = () => safeStorage.isEncryptionAvailable() && !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend && safeStorage.getSelectedStorageBackend() === 'basic_text');
+  const secrets = new Secrets(app.getPath('userData'), {
+    isEncryptionAvailable: strong,
+    encryptString: (v) => safeStorage.encryptString(v),
+    decryptString: (b) => safeStorage.decryptString(b),
+  });
+  const refreshMenu = () => buildMenu(send, settings.get().recentRepos, workspaces.list().map((w) => w.name));
+  registerIpc({ settings, secrets, getWin: () => win, startRepo, refreshMenu });
   refreshMenu();
   createWindow(settings);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(settings); });

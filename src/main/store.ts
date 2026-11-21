@@ -1,44 +1,40 @@
 /*
- * Per-repository Code Atlas store and sync.
+ * Per-repository index store and incremental sync.
  *
- *   <repo>/codeatlas/                 committed: the generated wiki
- *     index.md quickstart.md services.md log.md code/**.md
- *     .page-manifest.json .last-update.json .gitignore
- *     .cache/index.json               ignored: the code graph (codeatlas.index/v1)
- *     .state.json                     ignored: fingerprint of the last indexed tree
+ * Nothing is written into the repository. The code graph and the sync state
+ * live in the user cache, next to the ast-grep fact cache:
  *
- * `sync` is incremental: when the git HEAD + working tree status (or, without
- * git, file mtimes/sizes) are unchanged since the last run, it does no work
- * except refreshing .last-update.json — like OpenWiki's no-op update.
+ *   ~/.cache/codeatlas/<hash of repo path>/index.json   codeatlas.index/v1
+ *   ~/.cache/codeatlas/<hash of repo path>/state.json   fingerprint of the last indexed tree
+ *
+ * (CODEATLAS_CACHE_DIR overrides the base.) `sync` is a no-op when the git
+ * HEAD + working tree status (or, without git, file mtimes/sizes) are
+ * unchanged. Documentation wikis come from the OpenWiki CLI (openwiki.ts).
  */
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import * as crypto from 'crypto';
 import { execFile } from 'child_process';
 import { indexFolder, type WorkspaceMode } from './indexer/workspace.js';
 import type { Progress } from './indexer/project.js';
-import { buildPages, renderPages, type PageManifest } from './wiki/generate.js';
+import type { DocsMode } from './rules.js';
 import { appVersion } from './paths.js';
 import type { CodeAtlasIndex } from '../shared/types.js';
 
-export const DIR = 'codeatlas';
 export const GENERATOR = `code-atlas/${appVersion()}`;
-const SKIP = new Set(['node_modules', '.git', DIR, 'dist', 'build', 'out', 'target', '.venv', 'venv', '__pycache__', '.next', 'coverage', 'vendor', '.gradle', 'DerivedData', 'Pods']);
+const SKIP = new Set(['node_modules', '.git', 'dist', 'build', 'out', 'target', '.venv', 'venv', '__pycache__', '.next', 'coverage', 'vendor', '.gradle', 'DerivedData', 'Pods']);
 
-export interface StorePaths { dir: string; cacheDir: string; index: string; state: string; manifest: string; lastUpdate: string; log: string; gitignore: string }
+export function cacheBase(): string { return process.env.CODEATLAS_CACHE_DIR || path.join(os.homedir(), '.cache', 'codeatlas'); }
+export function repoCacheDir(root: string): string {
+  return path.join(cacheBase(), crypto.createHash('sha1').update(path.resolve(root)).digest('hex').slice(0, 16));
+}
+
+export interface StorePaths { dir: string; index: string; state: string }
 
 export function paths(root: string): StorePaths {
-  const dir = path.join(root, DIR);
-  return {
-    dir,
-    cacheDir: path.join(dir, '.cache'),
-    index: path.join(dir, '.cache', 'index.json'),
-    state: path.join(dir, '.state.json'),
-    manifest: path.join(dir, '.page-manifest.json'),
-    lastUpdate: path.join(dir, '.last-update.json'),
-    log: path.join(dir, 'log.md'),
-    gitignore: path.join(dir, '.gitignore'),
-  };
+  const dir = repoCacheDir(root);
+  return { dir, index: path.join(dir, 'index.json'), state: path.join(dir, 'state.json') };
 }
 
 export function readJSON<T>(f: string, fallback: T): T {
@@ -55,15 +51,13 @@ function git(cwd: string, args: string[]): Promise<string | null> {
 
 export interface Fingerprint { value: string; rev: string | null; vcs: 'git' | 'files' }
 
-/** Content fingerprint of the working tree (excluding the codeatlas/ folder). */
+/** Content fingerprint of the working tree. */
 export async function fingerprint(root: string): Promise<Fingerprint> {
   const head = await git(root, ['rev-parse', 'HEAD']);
   const h = crypto.createHash('sha1');
   if (head) {
     h.update(head);
-    // Our own outputs (wiki folder, agent pointer files) must not count as changes.
-    const status = (await git(root, ['status', '--porcelain', '--untracked-files=all', '--', '.',
-      `:(exclude)${DIR}`, ':(exclude)AGENTS.md', ':(exclude)CLAUDE.md'])) || '';
+    const status = (await git(root, ['status', '--porcelain', '--untracked-files=all', '--', '.'])) || '';
     h.update(status);
     // Porcelain paths are relative to the repository top level, which may be above `root`.
     const top = ((await git(root, ['rev-parse', '--show-toplevel'])) || root).trim();
@@ -100,116 +94,23 @@ export function loadIndex(root: string): CodeAtlasIndex | null {
   return idx;
 }
 
-// ------------------------------------------------------------ agents pointer
-
-const START = '<!-- CODEATLAS:START -->';
-const END = '<!-- CODEATLAS:END -->';
-
-export function agentsBlock(index: CodeAtlasIndex | null): string {
-  const multi = !!(index && index.meta.workspace && index.meta.workspace.mode === 'multi');
-  return [
-    START,
-    '## Code Atlas wiki (generated — do not edit inside this block)',
-    '',
-    `This repository has a generated code wiki in \`${DIR}/\`, rebuilt from the ast-grep code graph by \`codeatlas sync\`.`,
-    '',
-    `- Start with \`${DIR}/quickstart.md\`, then \`${DIR}/index.md\`. Per-directory pages are in \`${DIR}/code/\`.`,
-    '- Each symbol section cites `repo://path#Lstart-Lend` and lists its callers, callees, tests and routes.',
-    `- Cross-service links (HTTP routes, message topics, package dependencies): \`${DIR}/services.md\`${multi ? ' (this folder is indexed as a workspace of separately built projects)' : ''}.`,
-    '- Search code and docs, across the linked workspace if any: `codeatlas search "<query>"`. Read a symbol: `codeatlas read <id>`.',
-    '- Before changing a symbol, check its blast radius: `codeatlas impact <symbol>` (lists affected tests).',
-    '- MCP: `codeatlas mcp` exposes `codeatlas_search`, `codeatlas_read`, `codeatlas_impact`, `codeatlas_list_workspaces`.',
-    '- Propose larger changes as a `codeatlas.proposal/v1` JSON file so they can be reviewed on the graph.',
-    END,
-  ].join('\n');
-}
-
-export type AgentsMode = 'auto' | 'always' | 'existing' | 'never';
-
-/**
- * Insert / refresh the pointer block. AGENTS.md is created when missing
- * (modes "auto" / "always"); CLAUDE.md is only refreshed when it exists.
- */
-export function updateAgentFiles(root: string, index: CodeAtlasIndex | null, mode: AgentsMode = 'auto'): string[] {
-  if (mode === 'never') return [];
-  const changed: string[] = [];
-  const block = agentsBlock(index);
-  for (const name of ['AGENTS.md', 'CLAUDE.md']) {
-    const f = path.join(root, name);
-    let text: string | null = null;
-    try { text = fs.readFileSync(f, 'utf8'); } catch { text = null; }
-    if (text == null) {
-      if (name === 'CLAUDE.md' || mode === 'existing') continue;
-      text = '';
-    }
-    const a = text.indexOf(START), b = text.indexOf(END);
-    const next = a >= 0 && b > a
-      ? text.slice(0, a) + block + text.slice(b + END.length)
-      : (text.trimEnd() ? text.trimEnd() + '\n\n' : '') + block + '\n';
-    if (next !== text) { fs.writeFileSync(f, next); changed.push(name); }
-  }
-  return changed;
-}
-
-// ------------------------------------------------------------ wiki
-
-export interface WikiWriteResult { written: string[]; removed: string[]; total: number }
-
-/** Write wiki pages for an index into `dir`; only changed pages are rewritten. */
-export function writeWiki(dir: string, index: CodeAtlasIndex, now?: string): WikiWriteResult {
-  fs.mkdirSync(dir, { recursive: true });
-  const manifestFile = path.join(dir, '.page-manifest.json');
-  const prev = readJSON<Partial<PageManifest>>(manifestFile, { pages: {} });
-  const { files, manifest } = renderPages(buildPages(index), prev, { now: now || new Date().toISOString(), generator: GENERATOR });
-  const written: string[] = [], removed: string[] = [];
-  for (const [rel, text] of files) {
-    const f = path.join(dir, rel);
-    let cur: string | null = null;
-    try { cur = fs.readFileSync(f, 'utf8'); } catch { cur = null; }
-    if (cur !== text) {
-      fs.mkdirSync(path.dirname(f), { recursive: true });
-      fs.writeFileSync(f, text);
-      written.push(rel);
-    }
-  }
-  for (const rel of Object.keys(prev.pages || {})) {
-    if (files.has(rel)) continue;
-    try { fs.unlinkSync(path.join(dir, rel)); removed.push(rel); } catch { /* already gone */ }
-  }
-  writeJSON(manifestFile, manifest, true);
-  return { written, removed, total: files.size };
-}
-
-function appendLog(file: string, entry: string): void {
-  let text: string;
-  try { text = fs.readFileSync(file, 'utf8'); } catch {
-    text = '---\ntype: "log"\ntitle: "Sync log"\n---\n# Sync log\n\nNewest first. Written by `codeatlas sync`.\n';
-  }
-  const i = text.indexOf('\n## ');
-  const head = i >= 0 ? text.slice(0, i) : text.trimEnd() + '\n';
-  const entries = (i >= 0 ? text.slice(i) : '').split(/\n(?=## )/).map((s) => s.trim()).filter(Boolean).slice(0, 199);
-  fs.writeFileSync(file, head.trimEnd() + '\n\n' + entry.trim() + '\n' + (entries.length ? '\n' + entries.join('\n\n') + '\n' : ''));
-}
-
 // ------------------------------------------------------------ sync
 
 export interface SyncOptions {
   force?: boolean;
-  wiki?: boolean;
-  agents?: AgentsMode;
   workspaceMode?: WorkspaceMode;
   /** extra language-pack directories */
   packDirs?: string[];
-  docs?: import('./rules.js').DocsMode;
   /** extra scan-rule directories */
   rulesDirs?: string[];
+  docs?: DocsMode;
   onProgress?: Progress;
 }
-export interface SyncResult { changed: boolean; reason: 'clean' | 'incremental' | 'full'; index: CodeAtlasIndex | null; wiki: WikiWriteResult | null; agents: string[] }
+export interface SyncResult { changed: boolean; reason: 'clean' | 'incremental' | 'full'; index: CodeAtlasIndex | null }
 
-interface SyncState { fingerprint?: string; rev?: string | null; vcs?: string; indexedAt?: string; generatorVersion?: string; workspaceMode?: string }
+interface SyncState { root?: string; fingerprint?: string; rev?: string | null; vcs?: string; indexedAt?: string; generatorVersion?: string; workspaceMode?: string; docs?: string }
 
-/** Bring a repository's index + wiki up to date. */
+/** Bring a repository's stored index up to date. */
 export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult> {
   const o = opts || {};
   const r = path.resolve(root);
@@ -217,38 +118,23 @@ export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult
   const progress: Progress = o.onProgress || (() => undefined);
   const fp = await fingerprint(r);
   const state = readJSON<SyncState>(p.state, {});
-  const now = new Date().toISOString();
   const hasIndex = fs.existsSync(p.index);
   const mode = o.workspaceMode || 'auto';
+  const docs = o.docs || 'on';
 
-  if (!o.force && hasIndex && state.fingerprint === fp.value && state.generatorVersion === appVersion() && state.workspaceMode === mode) {
-    writeJSON(p.lastUpdate, { checkedAt: now, result: 'clean', rev: fp.rev, indexedAt: state.indexedAt, generator: GENERATOR }, true);
+  if (!o.force && hasIndex && state.fingerprint === fp.value && state.generatorVersion === appVersion() && state.workspaceMode === mode && (state.docs || 'on') === docs) {
     progress('Up to date — nothing to do.');
-    return { changed: false, reason: 'clean', index: loadIndex(r), wiki: null, agents: [] };
+    return { changed: false, reason: 'clean', index: loadIndex(r) };
   }
 
   const incremental = hasIndex && !o.force && state.workspaceMode === mode;
   progress(incremental ? 'Changes detected — updating index…' : 'Building index…');
-  const index = await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs: o.docs, onProgress: progress });
-  const stored: CodeAtlasIndex = JSON.parse(JSON.stringify(index)) as CodeAtlasIndex;
-  stored.meta.root = '../..'; // relative to codeatlas/.cache/ — loadIndex re-anchors it
-  writeJSON(p.index, stored);
-  fs.writeFileSync(p.gitignore, '# Code Atlas: machine-local cache and state\n.cache/\n.state.json\n');
-
-  let wiki: WikiWriteResult | null = null;
-  if (o.wiki !== false) {
-    progress('Writing wiki…');
-    wiki = writeWiki(p.dir, index, now);
-    const c = index.meta.counts;
-    appendLog(p.log, `## ${now} · ${fp.rev ? fp.rev + (index.meta.dirty ? '+dirty' : '') : 'no-git'}\n\n` +
-      `- ${incremental ? 'incremental' : 'full'} index: ${c ? `${c.files} files, ${c.symbols} symbols, ${c.edges} links` : ''}\n` +
-      `- pages: ${wiki.written.length} updated${wiki.written.length ? ' (' + wiki.written.slice(0, 12).join(', ') + (wiki.written.length > 12 ? ', …' : '') + ')' : ''}, ${wiki.removed.length} removed, ${wiki.total} total`);
-  }
-  const agents = updateAgentFiles(r, index, o.agents || 'auto');
-  writeJSON(p.state, { fingerprint: fp.value, rev: fp.rev, vcs: fp.vcs, indexedAt: now, generatorVersion: appVersion(), workspaceMode: mode }, true);
-  writeJSON(p.lastUpdate, { checkedAt: now, result: 'updated', rev: fp.rev, indexedAt: now, generator: GENERATOR, pagesUpdated: wiki ? wiki.written.length : 0 }, true);
-  progress(`Synced: ${wiki ? wiki.written.length + ' wiki pages updated' : 'index only'}${agents.length ? ', ' + agents.join(' & ') + ' updated' : ''}.`);
-  return { changed: true, reason: incremental ? 'incremental' : 'full', index, wiki, agents };
+  const index = await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, onProgress: progress });
+  writeJSON(p.index, index);
+  writeJSON(p.state, { root: r, fingerprint: fp.value, rev: fp.rev, vcs: fp.vcs, indexedAt: new Date().toISOString(), generatorVersion: appVersion(), workspaceMode: mode, docs }, true);
+  const c = index.meta.counts;
+  progress(`Synced${c ? `: ${c.files} files, ${c.symbols} symbols, ${c.edges} links` : ''}.`);
+  return { changed: true, reason: incremental ? 'incremental' : 'full', index };
 }
 
 export interface Watcher { close(): void; trigger(): void }
@@ -268,7 +154,7 @@ export function watch(root: string, opts: SyncOptions & { debounceMs?: number },
   };
   const watcher = fs.watch(r, { recursive: true }, (_ev, file) => {
     const f = String(file || '').split(path.sep).join('/');
-    if (!f || f === DIR || f.startsWith(DIR + '/') || /^(AGENTS|CLAUDE)\.md$/.test(f)) return;
+    if (!f) return;
     if (/(^|\/)(\.git|node_modules|__pycache__|\.venv|dist|build|target|\.next)(\/|$)/.test(f)) return;
     schedule();
   });

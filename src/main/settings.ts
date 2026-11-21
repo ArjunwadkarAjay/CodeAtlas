@@ -14,7 +14,9 @@ export const DEFAULTS: AppSettings = {
   theme: 'light',
   workspaceMode: 'auto',
   autoSync: false,
-  writeWiki: false,
+  aiProvider: '',
+  aiModel: '',
+  aiBaseUrl: '',
   terminalShell: '',
   recentRepos: [],
 };
@@ -26,7 +28,10 @@ export class Settings {
   constructor(dir: string) {
     this.file = path.join(dir, 'settings.json');
     this.data = { ...DEFAULTS };
-    try { Object.assign(this.data, JSON.parse(fs.readFileSync(this.file, 'utf8'))); } catch { /* first run */ }
+    try {
+      const saved = JSON.parse(fs.readFileSync(this.file, 'utf8')) as Record<string, unknown>;
+      for (const k of Object.keys(DEFAULTS)) if (k in saved && typeof saved[k] === typeof (DEFAULTS as unknown as Record<string, unknown>)[k]) (this.data as unknown as Record<string, unknown>)[k] = saved[k];
+    } catch { /* first run */ }
   }
 
   get(): AppSettings { return { ...this.data, recentRepos: [...this.data.recentRepos] }; }

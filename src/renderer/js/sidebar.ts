@@ -3,6 +3,7 @@ import { $, h, diffHtml, plural, toast, type Child } from './util.js';
 import { kindColor, relColor } from './palette.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { openFile } from './dock.js';
+import { section as wikiSection } from './wiki.js';
 import { CONF_RANK, type Model } from '../../shared/model.js';
 import { REL_PRIORITY, filterFindings, findingsUnder, findingCategory, type LevelLink } from '../../shared/aggregate.js';
 import { unifiedDiff } from '../../shared/diff.js';
@@ -217,6 +218,8 @@ export function showNode(id: string): void {
     canSource ? h('button', { onclick: () => window.atlas.openInEditor(state.root!, n.path!, n.line || 1).catch((e: Error) => toast(e.message, 'error')) }, 'Open in editor') : null));
   box.appendChild(h('div#findingsBox'));
   refreshFindings(id);
+  box.appendChild(h('div#wikiBox'));
+  void wikiSection(id);
   box.appendChild(h('div#sourceBox'));
   box.appendChild(h('div#impactBox'));
 

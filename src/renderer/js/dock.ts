@@ -9,7 +9,7 @@ import { state, actions } from './context.js';
 import type { DirEntry, TerminalInfo } from '../../shared/ipc.js';
 import type { ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 
-interface TermTab { kind: 'terminal'; info: TerminalInfo; term: XTerm; fit: { fit(): void } & ITerminalAddon; pane: HTMLElement; tab: HTMLElement; exited: boolean }
+interface TermTab { kind: 'terminal'; info: TerminalInfo; term: XTerm; fit: { fit(): void } & ITerminalAddon; pane: HTMLElement; tab: HTMLElement; exited: boolean; onExit?: (code: number | null) => void }
 
 const terms = new Map<number, TermTab>();
 /** 'files' | 'patterns' | 'ai' or a terminal id */
@@ -233,7 +233,15 @@ export function retheme(): void {
 }
 
 /** Open a new terminal tab in the repository root (or the folder of `rel`). */
-export async function openTerminal(rel?: string): Promise<void> {
+export function openTerminal(rel?: string): Promise<TerminalInfo | null> {
+  return runInTerminal((size) => window.atlas.termCreate(state.root, { ...size, rel }));
+}
+
+/**
+ * Open a terminal tab for a session the main process starts (a shell, or a
+ * command such as `openwiki --update`). `onExit` runs when it ends.
+ */
+export async function runInTerminal(start: (size: { cols: number; rows: number }) => Promise<TerminalInfo>, onExit?: (code: number | null) => void): Promise<TerminalInfo | null> {
   if (!isOpen()) toggle(true);
   const pane = h('div.term-pane');
   $('#dockBody').appendChild(pane);
@@ -247,22 +255,22 @@ export async function openTerminal(rel?: string): Promise<void> {
   try { fit.fit(); } catch { /* sized below */ }
   let info: TerminalInfo;
   try {
-    info = await window.atlas.termCreate(state.root, { cols: term.cols || 100, rows: term.rows || 24, rel });
+    info = await start({ cols: term.cols || 100, rows: term.rows || 24 });
   } catch (e) {
     pane.remove();
     term.dispose();
     toast((e as Error).message, 'error');
-    return;
+    return null;
   }
   termCount++;
-  const label = `${info.shell.split(/[\\/]/).pop()} ${termCount}`;
+  const label = info.title || `${info.shell.split(/[\\/]/).pop()} ${termCount}`;
   const tab = h('div.dtab', { title: `${info.shell} in ${info.cwd}\nbackend: ${info.backend}` },
     h('span', '▸ ' + label),
     h('button.x', { title: 'Kill terminal', onclick: (e: Event) => { e.stopPropagation(); closeTerminal(info.id); } }, '×'));
   tab.dataset.tab = String(info.id);
   tab.onclick = () => select(info.id);
   $('#dockTabs').insertBefore(tab, $('#newTerm'));
-  const entry: TermTab = { kind: 'terminal', info, term, fit, pane, tab, exited: false };
+  const entry: TermTab = { kind: 'terminal', info, term, fit, pane, tab, exited: false, onExit };
   terms.set(info.id, entry);
   term.onData((d) => {
     if (entry.exited) return;
@@ -273,6 +281,7 @@ export async function openTerminal(rel?: string): Promise<void> {
   if (info.backend !== 'pty') term.write(`\x1b[2m[${info.backend === 'script' ? 'pseudo-terminal via script(1)' : 'pipe mode'} — install node-pty for full resize support]\x1b[0m\r\n`);
   new ResizeObserver(() => fitTerm(info.id)).observe(pane);
   select(info.id);
+  return info;
 }
 
 function closeTerminal(id: number): void {
@@ -315,6 +324,7 @@ export function init(): void {
     t.exited = true;
     t.term.write(`\r\n\x1b[2m[process exited${e.code != null ? ` with code ${e.code}` : ''}]\x1b[0m\r\n`);
     t.tab.classList.add('exited');
+    if (t.onExit) t.onExit(e.code);
   });
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'F' || e.key === 'f')) { e.preventDefault(); toggleTab('patterns'); }

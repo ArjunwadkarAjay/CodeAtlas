@@ -19,16 +19,28 @@ export interface AppSettings {
   theme: 'light' | 'dark';
   /** auto | single | multi (index sub-projects separately and link them) */
   workspaceMode: WorkspaceModeSetting;
-  /** keep the opened repository's index + wiki in sync while files change */
+  /** keep the opened repository's index in sync while files change */
   autoSync: boolean;
-  /** write the codeatlas/ wiki + AGENTS.md pointer when indexing from the app */
-  writeWiki: boolean;
+  /** AI provider for OpenWiki and the pi agent (OpenWiki provider id; '' = OpenWiki's own config) */
+  aiProvider: string;
+  aiModel: string;
+  /** optional base URL (required for openai-compatible) */
+  aiBaseUrl: string;
   /** shell for the integrated terminal; empty = $SHELL / PowerShell */
   terminalShell: string;
   recentRepos: string[];
 }
 
-export interface WorkspaceSummary { name: string; active: boolean; repos: string[]; created: string; updated?: string; indexed: boolean }
+/** An OpenWiki workspace (`openwiki link`) and whether its merged code graph is built. */
+export interface WorkspaceSummary { id: string; name: string; repos: string[]; missing: number; indexed: boolean; hasWiki: boolean[] }
+
+export interface ProviderInfo { id: string; label: string; keyEnv?: string; baseUrlEnv?: string; needsBaseUrl?: boolean; note?: string }
+
+export interface OpenWikiStatus { available: boolean; via?: 'bundled' | 'path' | 'npx'; node?: string; error?: string; configDir: string }
+
+export type WikiAction = 'init' | 'update' | 'link' | 'visualize' | 'integrations' | 'chat';
+
+export interface WikiPageRef { page: string; title: string; summary?: string }
 
 export interface AppState {
   version: string;
@@ -39,6 +51,10 @@ export interface AppState {
   /** indexing engine description (ast-grep version, languages) */
   engine: string;
   workspaces: WorkspaceSummary[];
+  providers: ProviderInfo[];
+  /** an AI token is stored (its value never leaves the main process) */
+  aiTokenSet: boolean;
+  secureStorage: boolean;
 }
 
 export interface IndexRequest { incremental?: boolean; sync?: boolean }
@@ -51,7 +67,7 @@ export interface PatternMatchIpc { file: string; line: number; endLine: number; 
 export interface PatternResultIpc { matches: PatternMatchIpc[]; files: number; scanned: number; truncated: boolean; errors: string[]; rewrites?: { file: string; diff: string; edits: number }[]; applied?: boolean }
 
 export interface DirEntry { name: string; path: string; dir: boolean; size?: number; indexed?: boolean }
-export interface TerminalInfo { id: number; backend: 'pty' | 'script' | 'pipe'; shell: string; cwd: string }
+export interface TerminalInfo { id: number; backend: 'pty' | 'script' | 'pipe'; shell: string; cwd: string; title?: string }
 export interface TerminalData { id: number; data: string }
 export interface TerminalExit { id: number; code: number | null }
 
@@ -75,7 +91,7 @@ export interface AtlasApi {
   openIndexFile(): Promise<{ path: string; index: CodeAtlasIndex } | null>;
   openProposalFiles(): Promise<{ path: string; data?: unknown; error?: string }[]>;
   saveJSON(defaultName: string, data: unknown): Promise<string | null>;
-  /** `root` is index.meta.root, or "workspace:<name>" for registry workspaces */
+  /** `root` is index.meta.root, or "workspace:<id>" for OpenWiki workspaces */
   readSource(root: string, rel: string, range?: { from: number; to: number }): Promise<SourceSlice>;
   planTests(root: string, files: TestFileRef[]): Promise<PlannedJob[]>;
   runTests(root: string, files: TestFileRef[]): Promise<{ runId: number; jobs: PlannedJob[] }>;
@@ -83,7 +99,15 @@ export interface AtlasApi {
   openInEditor(root: string, rel: string, line: number): Promise<string>;
   listWorkspaces(): Promise<WorkspaceSummary[]>;
   openWorkspace(name: string, opts?: { sync?: boolean }): Promise<CodeAtlasIndex>;
-  linkWorkspace(dirs: string[], name?: string): Promise<{ name: string; repos: string[] }>;
+  /** Store the AI token encrypted (empty string removes it). */
+  setAiToken(token: string): Promise<boolean>;
+  openwikiStatus(refresh?: boolean): Promise<OpenWikiStatus>;
+  /** Run an OpenWiki command in a terminal tab (interactive), with the AI env. */
+  wikiRun(root: string | null, action: WikiAction, arg?: string): Promise<TerminalInfo>;
+  /** `openwiki workspace use|current|clear` in the repository (headless). */
+  wikiWorkspace(root: string, sub: 'use' | 'current' | 'clear', name?: string): Promise<{ code: number; output: string }>;
+  /** OpenWiki pages whose sources cite `rel` (file or folder). */
+  wikiPages(root: string, rel: string): Promise<WikiPageRef[]>;
   /** List a directory of the opened codebase (`rel` '' = root). */
   listDir(root: string, rel: string): Promise<DirEntry[]>;
   /** Start a shell in the repository (or `rel` inside it); null root = home folder. */
@@ -122,7 +146,11 @@ export const CHANNELS = {
   openInEditor: 'editor:open',
   listWorkspaces: 'workspace:list',
   openWorkspace: 'workspace:open',
-  linkWorkspace: 'workspace:link',
+  setAiToken: 'secrets:aiToken',
+  openwikiStatus: 'openwiki:status',
+  wikiRun: 'openwiki:run',
+  wikiWorkspace: 'openwiki:workspace',
+  wikiPages: 'openwiki:pages',
   listDir: 'fs:list',
   termCreate: 'term:create',
   termWrite: 'term:write',

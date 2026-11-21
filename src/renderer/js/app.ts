@@ -4,6 +4,7 @@ import * as graph from './graphview.js';
 import * as filters from './filters.js';
 import * as search from './search.js';
 import * as sidebar from './sidebar.js';
+import * as wiki from './wiki.js';
 import * as plan from './planview.js';
 import * as dock from './dock.js';
 import * as patterns from './patterns.js';
@@ -240,17 +241,7 @@ async function openWorkspace(name: string, sync?: boolean): Promise<void> {
   }
 }
 
-async function linkWorkspace(): Promise<void> {
-  const dirs = await window.atlas.chooseFolders();
-  if (!dirs.length) return;
-  const name = window.prompt('Workspace name', dirs.length === 1 ? (dirs[0].split(/[\\/]/).pop() || 'workspace') : 'workspace');
-  if (!name) return;
-  try {
-    const res = await window.atlas.linkWorkspace(dirs, name);
-    toast(`Linked ${plural(res.repos.length, 'repository')} into "${res.name}" — building…`);
-    await openWorkspace(res.name, true);
-  } catch (e) { toast((e as Error).message, 'error'); }
-}
+const linkWorkspace = () => wiki.run('link');
 
 async function chooseAndOpenRepo(): Promise<void> {
   const repo = await window.atlas.chooseRepo();
@@ -361,17 +352,34 @@ async function toggleTheme(): Promise<void> {
   state.settings = await window.atlas.setSettings({ theme: next });
 }
 
-type SettingField = 'rulesDir' | 'docsRules' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'writeWiki' | 'terminalShell';
+type SettingField = 'rulesDir' | 'docsRules' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
 async function openSettings(): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
   const field = (k: SettingField) => form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement;
   const s = state.settings as AppSettings;
-  for (const k of ['rulesDir', 'docsRules', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
-  (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
-  (field('writeWiki') as HTMLInputElement).checked = !!s.writeWiki;
   const st = await window.atlas.getState();
+  const prov = field('aiProvider') as HTMLSelectElement;
+  prov.textContent = '';
+  prov.appendChild(h('option', { value: '' }, 'OpenWiki\'s own configuration (~/.openwiki/.env)'));
+  for (const p of st.providers) prov.appendChild(h('option', { value: p.id }, p.label));
+  for (const k of ['rulesDir', 'docsRules', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  const tokenInput = form.elements.namedItem('aiToken') as HTMLInputElement;
+  tokenInput.value = '';
+  let clearToken = false;
+  const tokenState = () => {
+    const p = st.providers.find((x) => x.id === prov.value);
+    $('#aiTokenState').textContent = !st.secureStorage ? 'Secure storage unavailable — the token cannot be saved on this system.'
+      : clearToken ? 'Token will be removed on save.'
+        : st.aiTokenSet ? `A token is saved (encrypted). Leave empty to keep it.${p && p.keyEnv ? ` Passed to OpenWiki / pi as ${p.keyEnv}.` : ''}`
+          : p && p.keyEnv ? `Passed to OpenWiki / pi as ${p.keyEnv}, only in the child process environment.` : p && p.note ? `No token: ${p.note}.` : '';
+    ($('#aiTokenClear') as HTMLButtonElement).hidden = !st.aiTokenSet || clearToken;
+  };
+  prov.onchange = tokenState;
+  ($('#aiTokenClear') as HTMLButtonElement).onclick = (e) => { e.preventDefault(); clearToken = true; tokenState(); };
+  tokenState();
+  (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
   $('#settingsBinary').textContent = `Engine: ${st.engine}`;
   dlg.returnValue = '';
   dlg.showModal();
@@ -386,10 +394,17 @@ async function openSettings(): Promise<void> {
         impactDepth: Math.max(1, Math.min(8, parseInt(field('impactDepth').value, 10) || 3)),
         workspaceMode: field('workspaceMode').value as AppSettings['workspaceMode'],
         autoSync: (field('autoSync') as HTMLInputElement).checked,
-        writeWiki: (field('writeWiki') as HTMLInputElement).checked,
+        aiProvider: field('aiProvider').value,
+        aiModel: field('aiModel').value.trim(),
+        aiBaseUrl: field('aiBaseUrl').value.trim(),
         terminalShell: field('terminalShell').value.trim(),
       });
       state.impactDepth = state.settings.impactDepth || 3;
+      try {
+        if (tokenInput.value.trim()) await window.atlas.setAiToken(tokenInput.value.trim());
+        else if (clearToken) await window.atlas.setAiToken('');
+      } catch (err) { toast((err as Error).message, 'error'); }
+      tokenInput.value = '';
       toast('Settings saved — re-index to apply indexing options');
     })();
   };
@@ -433,6 +448,7 @@ async function boot(): Promise<void> {
   search.init(() => state.model, (id) => reveal(id));
   dock.init();
   void patterns.init();
+  wiki.init({ openWorkspace, onWorkspacesChanged: (list) => { if (!state.base) renderEmptyState(state.settings.recentRepos || [], list); } });
 
   const on = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
   on('#btnOpenRepo', chooseAndOpenRepo);
@@ -481,6 +497,12 @@ async function boot(): Promise<void> {
       help: showHelp,
       toggleTerminal: () => $('#btnTerminal').click(),
       toggleFiles: () => $('#btnFiles').click(),
+      togglePatterns: () => $('#btnPatterns').click(),
+      wikiInit: () => wiki.run('init'),
+      wikiUpdate: () => wiki.run('update'),
+      wikiChat: () => wiki.run('chat'),
+      wikiVisualize: () => wiki.run('visualize'),
+      wikiIntegrations: () => $('#btnWiki').click(),
     };
     const fn = map[action];
     if (fn) void fn();
@@ -517,6 +539,7 @@ window.CA = {
   },
   graph: { get cy() { return graph.instance(); } },
   dock: { openFile: dock.openFile, openTerminal: dock.openTerminal },
+  wiki: { run: wiki.run },
 };
 
 if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', () => { void boot(); });

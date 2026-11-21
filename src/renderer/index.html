@@ -27,13 +27,14 @@
     </select>
     <div class="spacer"></div>
     <button id="btnOpenRepo" title="Open a repository — or a folder of services — and index it with ast-grep (Ctrl/Cmd+O)">Open repo…</button>
-    <button id="btnReindex" title="Re-run ast-index on the current repository (Ctrl/Cmd+R)" disabled>Re-index</button>
+    <button id="btnReindex" title="Re-index the current repository with ast-grep (Ctrl/Cmd+R)" disabled>Re-index</button>
     <button id="btnLoadProposal" title="Load one or more proposal JSON files (Ctrl/Cmd+P)">Load proposal…</button>
     <button id="btnLoadIndex" title="Load a saved Code Atlas index JSON">Load index…</button>
     <button id="btnPlan" title="Show the plan document of the active proposal">Proposal ▸</button>
     <button id="btnFiles" class="icon" title="File explorer &amp; viewer (Ctrl/Cmd+Shift+E)">Files</button>
     <button id="btnTerminal" class="icon" title="Integrated terminal (Ctrl/Cmd+`)">Terminal</button>
     <button id="btnPatterns" class="icon" title="ast-grep pattern search &amp; rewrite (Ctrl/Cmd+Shift+F)">Patterns</button>
+    <button id="btnWiki" class="icon" title="OpenWiki: generate / update the repository wiki, link repositories into workspaces">Wiki ▾</button>
     <button id="btnAI" class="icon" title="AI agent (pi) — plan or apply changes using the graph">AI</button>
     <button id="btnSettings" class="icon" title="Settings" aria-label="Settings">⚙</button>
     <button id="btnTheme" class="icon" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
@@ -192,7 +193,18 @@
       <label class="check"><input type="checkbox" name="autoSync"> Keep the open repository in sync while files change (watch + incremental update)</label>
       <label>Terminal shell <small>(empty = $SHELL, or PowerShell on Windows)</small>
         <input name="terminalShell" placeholder="/bin/zsh"></label>
-      <label class="check"><input type="checkbox" name="writeWiki"> Write the agent wiki (<code>codeatlas/</code>) and the AGENTS.md pointer when indexing</label>
+      <h3>AI provider <small>(OpenWiki and the pi agent)</small></h3>
+      <label>Provider
+        <select name="aiProvider"></select></label>
+      <div class="row">
+        <label class="grow">Model id <small>(empty = provider default)</small>
+          <input name="aiModel" placeholder="e.g. gpt-5.6-terra, claude-sonnet-5" spellcheck="false"></label>
+        <label class="grow">Base URL <small>(optional; required for OpenAI-compatible)</small>
+          <input name="aiBaseUrl" placeholder="https://…/v1" spellcheck="false"></label>
+      </div>
+      <label>API token <small>(stored encrypted with the OS keychain, never written to repositories)</small>
+        <input name="aiToken" type="password" autocomplete="off" spellcheck="false" placeholder="paste to set or replace"></label>
+      <div class="row"><span class="muted small grow" id="aiTokenState"></span><button id="aiTokenClear" class="tiny" hidden>Remove saved token</button></div>
       <p class="muted small" id="settingsBinary"></p>
       <div class="row end">
         <button value="cancel">Cancel</button>
