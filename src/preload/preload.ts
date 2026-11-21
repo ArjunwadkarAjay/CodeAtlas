@@ -29,6 +29,14 @@ const C: typeof CHANNELS = {
   wikiRun: 'openwiki:run',
   wikiWorkspace: 'openwiki:workspace',
   wikiPages: 'openwiki:pages',
+  aiStart: 'ai:start',
+  aiPrompt: 'ai:prompt',
+  aiAbort: 'ai:abort',
+  aiStop: 'ai:stop',
+  aiChanges: 'ai:changes',
+  aiRevert: 'ai:revert',
+  aiLinksSave: 'ai:linksSave',
+  aiLinksGet: 'ai:linksGet',
   listDir: 'fs:list',
   termCreate: 'term:create',
   termWrite: 'term:write',
@@ -39,7 +47,7 @@ const C: typeof CHANNELS = {
   syntaxTree: 'pattern:tree',
   languages: 'pattern:languages',
 };
-const E: typeof EVENTS = { progress: 'index:progress', testEvent: 'tests:event', menu: 'menu:action', indexUpdated: 'index:updated', termData: 'term:data', termExit: 'term:exit' };
+const E: typeof EVENTS = { progress: 'index:progress', testEvent: 'tests:event', menu: 'menu:action', indexUpdated: 'index:updated', termData: 'term:data', termExit: 'term:exit', aiEvent: 'ai:event' };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (ch: string) => (...args: unknown[]): Promise<any> => ipcRenderer.invoke(ch, ...args);
@@ -71,6 +79,14 @@ const api: AtlasApi = {
   wikiRun: invoke(C.wikiRun),
   wikiWorkspace: invoke(C.wikiWorkspace),
   wikiPages: invoke(C.wikiPages),
+  aiStart: invoke(C.aiStart),
+  aiPrompt: invoke(C.aiPrompt),
+  aiAbort: invoke(C.aiAbort),
+  aiStop: invoke(C.aiStop),
+  aiChanges: invoke(C.aiChanges),
+  aiRevert: invoke(C.aiRevert),
+  aiLinksSave: invoke(C.aiLinksSave),
+  aiLinksGet: invoke(C.aiLinksGet),
   listDir: invoke(C.listDir),
   termCreate: invoke(C.termCreate),
   termWrite: invoke(C.termWrite),
@@ -82,6 +98,7 @@ const api: AtlasApi = {
   languages: invoke(C.languages),
   onTermData: subscribe(E.termData),
   onTermExit: subscribe(E.termExit),
+  onAiEvent: subscribe(E.aiEvent),
   onProgress: subscribe(E.progress),
   onTestEvent: subscribe(E.testEvent),
   onMenu: subscribe(E.menu),

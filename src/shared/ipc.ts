@@ -42,6 +42,25 @@ export type WikiAction = 'init' | 'update' | 'link' | 'visualize' | 'integration
 
 export interface WikiPageRef { page: string; title: string; summary?: string }
 
+export type AiMode = 'plan' | 'auto';
+export interface AiLink { from: string; to: string; relation: string; evidence: string[]; rationale: string }
+export interface AiFileChange { file: string; diff: string; created: boolean; deleted: boolean }
+/** Agent events streamed to the renderer (from main/pi.ts plus app-level results). */
+export type AiEventIpc =
+  | { type: 'status'; state: 'starting' | 'running' | 'idle' | 'exited'; detail?: string }
+  | { type: 'text'; delta: string }
+  | { type: 'thinking'; delta: string }
+  | { type: 'tool_start'; id: string; name: string; args: unknown }
+  | { type: 'tool_end'; id: string; name: string; isError: boolean; text: string; details?: Record<string, unknown> }
+  | { type: 'message_end'; text: string }
+  | { type: 'settled'; aborted: boolean }
+  | { type: 'error'; message: string }
+  | { type: 'stderr'; text: string }
+  | { type: 'proposal'; data: unknown; file: string }
+  | { type: 'links'; links: AiLink[] }
+  | { type: 'changes'; changes: AiFileChange[] };
+export interface AiSessionInfo { id: number; mode: AiMode; cwd: string; workspace?: string }
+
 export interface AppState {
   version: string;
   platform: string;
@@ -108,6 +127,17 @@ export interface AtlasApi {
   wikiWorkspace(root: string, sub: 'use' | 'current' | 'clear', name?: string): Promise<{ code: number; output: string }>;
   /** OpenWiki pages whose sources cite `rel` (file or folder). */
   wikiPages(root: string, rel: string): Promise<WikiPageRef[]>;
+  /** Start the pi agent (replacing a running one) in the repository / workspace behind `root`. */
+  aiStart(root: string, mode: AiMode): Promise<AiSessionInfo>;
+  aiPrompt(text: string): Promise<void>;
+  aiAbort(): Promise<void>;
+  aiStop(): Promise<void>;
+  aiChanges(): Promise<AiFileChange[]>;
+  aiRevert(file?: string): Promise<string[]>;
+  /** Accepted AI cross-repo links of a workspace (persisted, applied when it opens). */
+  aiLinksSave(workspace: string, links: AiLink[]): Promise<number>;
+  aiLinksGet(workspace: string): Promise<AiLink[]>;
+  onAiEvent(cb: (e: { session: number; event: AiEventIpc }) => void): () => void;
   /** List a directory of the opened codebase (`rel` '' = root). */
   listDir(root: string, rel: string): Promise<DirEntry[]>;
   /** Start a shell in the repository (or `rel` inside it); null root = home folder. */
@@ -151,6 +181,14 @@ export const CHANNELS = {
   wikiRun: 'openwiki:run',
   wikiWorkspace: 'openwiki:workspace',
   wikiPages: 'openwiki:pages',
+  aiStart: 'ai:start',
+  aiPrompt: 'ai:prompt',
+  aiAbort: 'ai:abort',
+  aiStop: 'ai:stop',
+  aiChanges: 'ai:changes',
+  aiRevert: 'ai:revert',
+  aiLinksSave: 'ai:linksSave',
+  aiLinksGet: 'ai:linksGet',
   listDir: 'fs:list',
   termCreate: 'term:create',
   termWrite: 'term:write',
@@ -169,4 +207,5 @@ export const EVENTS = {
   indexUpdated: 'index:updated',
   termData: 'term:data',
   termExit: 'term:exit',
+  aiEvent: 'ai:event',
 } as const;

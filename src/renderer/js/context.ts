@@ -79,6 +79,8 @@ export interface Actions {
   highlight(ids: Set<string> | null): void;
   /** re-index the open repository incrementally */
   reindex(): Promise<void>;
+  /** add a proposal (e.g. from the AI) and make it active */
+  addProposal(data: unknown, source: string): LoadedProposal | null;
 }
 
 const notReady = () => { throw new Error('app not initialised'); };
@@ -86,5 +88,5 @@ export const actions: Actions = {
   activeProposals: () => [],
   reveal: notReady, openContainer: notReady, focusChange: notReady, setReview: notReady,
   showImpact: notReady, saveReviewedProposal: async () => notReady(), renderLevel: notReady,
-  highlight: notReady, reindex: async () => notReady(),
+  highlight: notReady, reindex: async () => notReady(), addProposal: () => notReady(),
 };

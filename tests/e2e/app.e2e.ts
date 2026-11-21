@@ -7,6 +7,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
 import assert from 'assert';
+import { startFakeLlm } from '../fixtures/fake-llm.js';
 
 /* Playwright is resolved at runtime (preinstalled globally or as a dev dependency). */
 interface Page {
@@ -202,6 +203,54 @@ async function main(): Promise<void> {
     step('openwiki runs in a terminal tab');
     await win.click('#dockClose');
   }
+
+  // 7f. AI tab: pi (real CLI) + a scripted fake model. "Document missing" → proposal on the graph;
+  //     Auto mode → edit snapshotted, diff shown, reverted. Needs pi (CODEATLAS_PI or `pi` on PATH).
+  if (process.env.CODEATLAS_PI || process.env.CODEATLAS_E2E_PI) {
+    win.on('dialog', ((d: Any) => { void d.accept(); }) as Any);
+    const docProposal = {
+      id: 'ai-docs', title: 'Document pricing helpers', plan: { summary: 'Add docstrings', steps: [{ id: 's1', title: 'docs', changes: ['c1'] }] },
+      changes: [{ id: 'c1', op: 'modify_node', step: 's1', target: 'web/lib/money.ts::formatMoney', patch: { doc: 'Formats cents as money.' }, rationale: 'missing docs' }],
+    };
+    const llm = await startFakeLlm([
+      { tool: 'atlas_findings', args: { category: 'docs', path: 'web' } },
+      { tool: 'atlas_propose', args: { proposal: JSON.stringify(docProposal) } },
+      { text: 'Proposed docs for the pricing helpers.' },
+      { tool: 'write', args: { path: 'web/lib/AI_NOTES.md', content: '# AI notes\n' } },
+      { text: 'Wrote notes.' },
+    ]);
+    await win.evaluate((url: string) => (window as Any).atlas.setSettings({ aiProvider: 'openai-compatible', aiModel: 'fake-model', aiBaseUrl: url }), llm.url);
+    await win.evaluate(async () => { const s = await (window as Any).atlas.getState(); window.CA.app.state.settings = s.settings; });
+    await win.evaluate((id: string) => window.CA.app.reveal(id), 'web');
+    await win.waitForSelector('#findingsBox button[title^="Ask the AI to document everything"]');
+    await win.click('#findingsBox button[title^="Ask the AI to document everything"]');
+    await win.waitForSelector('#aiPane:not([hidden])');
+    await win.waitForFunction(() => window.CA.app.state.proposals.some((p: Any) => p.id === 'ai-docs'), undefined, { timeout: 120000 });
+    const aiState = await win.evaluate(() => ({
+      tools: [...document.querySelectorAll('#aiLog .ai-tool .tool-name')].map((e: Any) => e.textContent) as string[],
+      modified: window.CA.app.state.model.get('web/lib/money.ts::formatMoney').status as string,
+      text: document.querySelector('#aiLog').textContent as string,
+    }));
+    assert.deepEqual(aiState.tools, ['atlas_findings', 'atlas_propose']);
+    assert.equal(aiState.modified, 'modified', 'AI proposal drawn on the graph');
+    step('AI plan mode: "Document missing" → pi tools → proposal on the graph');
+    await shot('12-ai-plan.png');
+    await win.click('#aiModeAuto');
+    await win.evaluate(() => { (document.querySelector('#aiInput') as Any).value = 'Add a notes file'; });
+    await win.click('#aiSend');
+    await win.waitForSelector('#aiReview pre.diff', { timeout: 120000 });
+    assert.ok(fs.existsSync(path.join(SAMPLE, 'web/lib/AI_NOTES.md')), 'auto mode wrote the file');
+    await shot('13-ai-auto.png');
+    await win.evaluate(() => { const b = [...document.querySelectorAll('#aiReview button')].find((e: Any) => e.textContent === 'Revert all') as Any; b.click(); });
+    await win.waitForFunction(() => !document.querySelector('#aiReview pre.diff'), undefined, { timeout: 30000 });
+    assert.ok(!fs.existsSync(path.join(SAMPLE, 'web/lib/AI_NOTES.md')), 'revert removed the file');
+    step('AI auto mode: edit snapshotted, diff shown, reverted');
+    await win.evaluate(() => (window as Any).atlas.aiStop());
+    await llm.close();
+    await win.evaluate(() => { window.CA.app.state.activeId = ''; });
+    await win.evaluate(() => (window as Any).atlas.setSettings({ aiProvider: '', aiModel: '', aiBaseUrl: '' }));
+    await win.click('#dockClose');
+  } else console.log('  (pi not configured — skipping the AI steps; set CODEATLAS_PI)');
 
   // 8. proposal overlay + plan document
   const proposal = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'proposal.json'), 'utf8')) as { changes: unknown[] };

@@ -5,6 +5,7 @@ import * as filters from './filters.js';
 import * as search from './search.js';
 import * as sidebar from './sidebar.js';
 import * as wiki from './wiki.js';
+import * as ai from './ai.js';
 import * as plan from './planview.js';
 import * as dock from './dock.js';
 import * as patterns from './patterns.js';
@@ -189,6 +190,7 @@ function setIndex(index: CodeAtlasIndex, opts?: { keepView?: boolean }): void {
   document.title = `Code Atlas — ${index.meta && index.meta.name ? index.meta.name : 'index'}`;
   recompute();
   dock.onIndexChanged();
+  ai.onIndexChanged();
   if (keep && state.model) {
     if (keep.container && state.model.get(keep.container)) state.container = keep.container;
     if (keep.selected && state.model.get(keep.selected)) state.selected = keep.selected;
@@ -231,6 +233,7 @@ async function openWorkspace(name: string, sync?: boolean): Promise<void> {
     state.repo = null;
     setIndex(index);
     state.workspace = name;
+    ai.onIndexChanged();
     renderIndexLine();
     toast(`Workspace ${name}: ${plural((index.meta.workspace && index.meta.workspace.projects || []).length, 'repo')}`);
   } catch (e) {
@@ -438,7 +441,10 @@ function renderEmptyState(recent: string[], workspaces: { name: string; repos: s
 // ------------------------------------------------------------ boot
 
 async function boot(): Promise<void> {
-  Object.assign(actions, { activeProposals, reveal, openContainer, focusChange, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex });
+  Object.assign(actions, {
+    activeProposals, reveal, openContainer, focusChange, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex,
+    addProposal: (data: unknown, src: string) => { const p = addProposal(data, src); if (p) activate(p); return p; },
+  });
 
   graph.init($('#cy'), {
     onSelect: (id) => select(id),
@@ -448,6 +454,7 @@ async function boot(): Promise<void> {
   search.init(() => state.model, (id) => reveal(id));
   dock.init();
   void patterns.init();
+  ai.init({ reopenWorkspace: (name) => openWorkspace(name) });
   wiki.init({ openWorkspace, onWorkspacesChanged: (list) => { if (!state.base) renderEmptyState(state.settings.recentRepos || [], list); } });
 
   const on = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };

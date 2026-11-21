@@ -8,7 +8,13 @@
  *   ~/.cache/codeatlas/workspaces/<workspace id>/index.json
  *
  * Repos without a stored index are synced first; with `sync: true` all are.
+ *
+ * Cross-repo links suggested by the AI and accepted by the user are durable
+ * (not cache): ~/.codeatlas/links/<workspace id>.json ($CODEATLAS_HOME). They
+ * are added as edges (resolution "ai") whenever the workspace graph loads;
+ * rule-based links are never overridden.
  */
+import * as os from 'os';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as store from './store.js';
@@ -16,7 +22,48 @@ import * as ow from './openwiki.js';
 import { projectInfo, mergeIndexes, type MergeEntry } from './indexer/workspace.js';
 import type { Progress } from './indexer/project.js';
 import type { DocsMode } from './rules.js';
-import type { CodeAtlasIndex } from '../shared/types.js';
+import type { CodeAtlasIndex, IndexEdge } from '../shared/types.js';
+
+export interface AiLink { from: string; to: string; relation: string; evidence: string[]; rationale: string }
+
+const LINK_RELATIONS = new Set(['http_calls', 'messages', 'depends_on', 'calls', 'imports', 'uses']);
+function linksFile(id: string): string {
+  return path.join(process.env.CODEATLAS_HOME || path.join(os.homedir(), '.codeatlas'), 'links', `${safe(id)}.json`);
+}
+
+export function readAiLinks(key: string): AiLink[] {
+  const ws = ow.findWorkspace(ow.readRegistry(), key);
+  return ws ? store.readJSON<AiLink[]>(linksFile(ws.id), []) : [];
+}
+
+/** Persist accepted links (merged with earlier ones, deduplicated). */
+export function saveAiLinks(key: string, links: AiLink[], replace = false): AiLink[] {
+  const ws = resolve(key);
+  const clean = links.filter((l) => l && l.from && l.to && l.from !== l.to)
+    .map((l) => ({ from: String(l.from), to: String(l.to), relation: LINK_RELATIONS.has(l.relation) ? l.relation : 'depends_on', evidence: (l.evidence || []).map(String).slice(0, 6), rationale: String(l.rationale || '').slice(0, 500) }));
+  const all = (replace ? [] : readAiLinks(ws.id)).concat(clean);
+  const seen = new Set<string>();
+  const out = all.filter((l) => { const k = `${l.from}\u0000${l.to}\u0000${l.relation}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  store.writeJSON(linksFile(ws.id), out, true);
+  return out;
+}
+
+/** Add accepted AI links as edges where both ends exist and no edge of that relation does. */
+export function applyAiLinks(index: CodeAtlasIndex, links: AiLink[]): number {
+  const ids = new Set(index.nodes.map((n) => n.id));
+  const have = new Set(index.edges.map((e) => `${e.from}\u0000${e.to}\u0000${e.relation}`));
+  let added = 0;
+  for (const l of links) {
+    const k = `${l.from}\u0000${l.to}\u0000${l.relation}`;
+    if (!ids.has(l.from) || !ids.has(l.to) || have.has(k)) continue;
+    const edge: IndexEdge = { from: l.from, to: l.to, relation: l.relation, confidence: 'unique', count: 1, resolution: 'ai', crossProject: true,
+      detail: [l.rationale, ...l.evidence].filter(Boolean).join(' · ').slice(0, 300) };
+    index.edges.push(edge);
+    have.add(k);
+    added++;
+  }
+  return added;
+}
 
 export interface WorkspaceSummary { id: string; name: string; repos: string[]; missing: number; indexed: boolean; hasWiki: boolean[] }
 
@@ -89,11 +136,14 @@ export async function buildWorkspace(key: string, opts?: BuildOptions): Promise<
   merged.meta.workspace = { ...(merged.meta.workspace || { mode: 'multi' }), name: ws.name };
   const dir = workspaceDir(ws.id);
   store.writeJSON(indexFile(ws.id), merged);
-  progress(`Workspace "${ws.name}": ${entries.length} repos merged`);
+  const ai = applyAiLinks(merged, readAiLinks(ws.id));
+  progress(`Workspace "${ws.name}": ${entries.length} repos merged${ai ? `, ${ai} accepted AI links` : ''}`);
   return { index: merged, dir, workspace: ws };
 }
 
 export function loadWorkspaceIndex(key: string): CodeAtlasIndex | null {
   const ws = ow.findWorkspace(ow.readRegistry(), key);
-  return ws ? store.readJSON<CodeAtlasIndex | null>(indexFile(ws.id), null) : null;
+  const index = ws ? store.readJSON<CodeAtlasIndex | null>(indexFile(ws.id), null) : null;
+  if (index && ws) applyAiLinks(index, readAiLinks(ws.id));
+  return index;
 }

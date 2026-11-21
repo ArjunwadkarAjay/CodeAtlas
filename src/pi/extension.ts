@@ -1,0 +1,260 @@
+/*
+ * pi coding-agent extension: Code Atlas tools for the agent.
+ *
+ * Loaded by `pi --mode rpc -e dist/node/pi/extension.js` (see main/pi.ts).
+ * The tools run in pi's process with Code Atlas' own modules, so the agent
+ * gets the same graph, ast-grep engine and findings the app shows.
+ *
+ * Environment (set by the app, never by prompts):
+ *   CODEATLAS_ROOT        repository (or folder of projects) the agent works in
+ *   CODEATLAS_WORKSPACE   OpenWiki workspace scope, if a workspace graph is open
+ *   CODEATLAS_MODE        plan | auto   (plan: read-only tools + atlas_propose)
+ *   CODEATLAS_OUT         folder for proposals, link suggestions and edit snapshots
+ *
+ * In auto mode every file is snapshotted before its first edit (edit / write /
+ * atlas_rewrite) so the app can show a diff and revert.
+ */
+import * as fs from 'fs';
+import * as path from 'path';
+import * as crypto from 'crypto';
+import { loadScope, search, describe, resolveId, impact, impactMarkdown } from '../cli/query.js';
+import * as ast from '../cli/ast.js';
+import { validate } from '../shared/proposal.js';
+import * as ow from '../main/openwiki.js';
+import { planTests, runJobs } from '../main/tests/runner.js';
+
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports */
+// pi maps `typebox` to its own copy for extensions.
+const { Type } = require('typebox') as { Type: any };
+
+interface ToolResult { content: { type: 'text'; text: string }[]; details: Record<string, unknown>; isError?: boolean }
+interface ExtensionAPI {
+  registerTool(def: { name: string; label: string; description: string; promptSnippet?: string; promptGuidelines?: string[]; parameters: unknown;
+    execute(id: string, params: any, signal?: AbortSignal): Promise<ToolResult> }): void;
+  on(event: string, fn: (event: any, ctx: any) => unknown): void;
+}
+
+const ROOT = path.resolve(process.env.CODEATLAS_ROOT || process.cwd());
+const WORKSPACE = process.env.CODEATLAS_WORKSPACE || undefined;
+const MODE = process.env.CODEATLAS_MODE === 'auto' ? 'auto' : 'plan';
+const OUT = process.env.CODEATLAS_OUT || path.join(ROOT, '.codeatlas-ai');
+
+const ok = (text: string, details: Record<string, unknown> = {}): ToolResult => ({ content: [{ type: 'text', text }], details });
+const fail = (text: string): ToolResult => ({ content: [{ type: 'text', text }], details: {}, isError: true });
+const MAX = 24000;
+const cap = (t: string) => (t.length > MAX ? t.slice(0, MAX) + `\n… (${t.length - MAX} more characters)` : t);
+
+/** Copy a file's original content once, before the agent first changes it. */
+export function snapshot(file: string): void {
+  const abs = path.resolve(ROOT, file);
+  if (!abs.startsWith(ROOT + path.sep)) return;
+  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+  const dir = path.join(OUT, 'snapshots');
+  const key = crypto.createHash('sha1').update(rel).digest('hex').slice(0, 16);
+  const meta = path.join(dir, key + '.json');
+  if (fs.existsSync(meta)) return;
+  fs.mkdirSync(dir, { recursive: true });
+  const existed = fs.existsSync(abs);
+  fs.writeFileSync(meta, JSON.stringify({ file: rel, existed, content: existed ? fs.readFileSync(abs, 'utf8') : null }));
+}
+
+const guard = async (fn: () => Promise<ToolResult> | ToolResult): Promise<ToolResult> => {
+  try { return await fn(); } catch (e) { return fail((e as Error).message); }
+};
+
+export default function codeAtlas(pi: ExtensionAPI): void {
+  const S = Type.String, O = Type.Optional, N = Type.Number;
+
+  pi.registerTool({
+    name: 'atlas_search',
+    label: 'Atlas search',
+    description: 'Search the Code Atlas code graph (symbols, files, folders) by name, id, docstring, signature or HTTP route. Returns node ids for atlas_read / atlas_impact.',
+    promptSnippet: 'Find symbols and files in the code graph',
+    promptGuidelines: ['Use atlas_search before reading files to locate the right symbols; then atlas_read for relations and source location.'],
+    parameters: Type.Object({ query: S(), kind: O(S({ description: 'function, method, class, interface, file, …' })), limit: O(N()) }),
+    execute: (_id, p) => guard(async () => {
+      const { model, scope } = await loadScope(ROOT, WORKSPACE, { build: true });
+      const hits = search(model, String(p.query), { limit: Number(p.limit) || 15, kind: p.kind });
+      return ok(cap(JSON.stringify({ scope, results: hits }, null, 2)), { ids: hits.map((h) => h.id) });
+    }),
+  });
+
+  pi.registerTool({
+    name: 'atlas_read',
+    label: 'Atlas read',
+    description: 'Describe one graph node: file and line range, signature, docstring, members, and every relation in and out (calls, imports, extends, http_calls, tested_by, …).',
+    parameters: Type.Object({ id: S({ description: 'node id (e.g. web/lib/pricing.ts::quote) or unique name' }) }),
+    execute: (_id, p) => guard(async () => {
+      const { model } = await loadScope(ROOT, WORKSPACE, { build: true });
+      const r = resolveId(model, String(p.id));
+      if (!r.id) return fail(`No unique match. Candidates:\n${(r.candidates || []).join('\n')}`);
+      return ok(cap(describe(model, r.id)), { ids: [r.id] });
+    }),
+  });
+
+  pi.registerTool({
+    name: 'atlas_impact',
+    label: 'Atlas impact',
+    description: 'Blast radius of changing a symbol: transitive dependents by depth, affected files, risk and the tests to run.',
+    parameters: Type.Object({ id: S(), depth: O(N()) }),
+    execute: (_id, p) => guard(async () => {
+      const { model } = await loadScope(ROOT, WORKSPACE, { build: true });
+      const r = resolveId(model, String(p.id));
+      if (!r.id) return fail(`No unique match. Candidates:\n${(r.candidates || []).join('\n')}`);
+      const s = impact(model, r.id, Number(p.depth) || 3);
+      return ok(cap(impactMarkdown(s)), { ids: [r.id] });
+    }),
+  });
+
+  pi.registerTool({
+    name: 'atlas_findings',
+    label: 'Atlas findings',
+    description: 'Rule findings from ast-grep scans: missing documentation (category "docs") and project rules, with file:line, enclosing node id and suggested fix.',
+    parameters: Type.Object({ category: O(S()), rule: O(S()), path: O(S()), node: O(S()), limit: O(N()) }),
+    execute: (_id, p) => guard(async () => {
+      const r = await ast.findings(ROOT, { category: p.category, rule: p.rule, path: p.path, node: p.node, limit: Number(p.limit) || 100 });
+      return ok(cap(ast.findingsMarkdown(r)), { ids: [...new Set(r.findings.map((f) => f.node).filter(Boolean))] });
+    }),
+  });
+
+  pi.registerTool({
+    name: 'atlas_grep',
+    label: 'ast-grep search',
+    description: 'Structural code search with an ast-grep pattern (code with $VAR / $$$ARGS metavariables), e.g. "fetch($URL, $$$)". With rewrite, returns a diff preview (does not write).',
+    promptGuidelines: ['Prefer atlas_grep over text grep for code structure (calls, definitions, argument shapes).'],
+    parameters: Type.Object({ pattern: S(), lang: O(S()), rewrite: O(S()), paths: O(Type.Array(S())), limit: O(N()) }),
+    execute: (_id, p) => guard(async () => {
+      const res = await ast.grep(ROOT, { pattern: p.pattern, lang: p.lang, rewrite: p.rewrite, paths: p.paths, limit: Number(p.limit) || 100 }, false);
+      return ok(cap(ast.matchesMarkdown(res, ROOT, !!p.rewrite)), { files: [...new Set(res.matches.map((m) => m.file))] });
+    }),
+  });
+
+  pi.registerTool({
+    name: 'atlas_rule_search',
+    label: 'ast-grep rule',
+    description: 'Search with a full ast-grep YAML rule (id, language, rule with kind/pattern/has/inside/not/all/any, constraints, fix). Use atlas_test_rule to iterate on a snippet first.',
+    parameters: Type.Object({ rule: S({ description: 'YAML' }), paths: O(Type.Array(S())), limit: O(N()) }),
+    execute: (_id, p) => guard(async () => {
+      const res = await ast.grep(ROOT, { rule: p.rule, paths: p.paths, limit: Number(p.limit) || 100 }, false);
+      return ok(cap(ast.matchesMarkdown(res, ROOT, false)), { files: [...new Set(res.matches.map((m) => m.file))] });
+    }),
+  });
+
+  pi.registerTool({
+    name: 'atlas_test_rule',
+    label: 'ast-grep test',
+    description: 'Run an ast-grep pattern or YAML rule against a code snippet; or with tree=true print the snippet\'s syntax tree (node kinds, fields).',
+    parameters: Type.Object({ lang: S(), snippet: S(), pattern: O(S()), rule: O(S()), rewrite: O(S()), tree: O(Type.Boolean()) }),
+    execute: (_id, p) => guard(() => (p.tree ? ok(cap(ast.syntaxTree(p.lang, p.snippet))) : ok(cap(JSON.stringify(ast.testRule(p.lang, p.snippet, { pattern: p.pattern, rule: p.rule, rewrite: p.rewrite }), null, 2))))),
+  });
+
+  pi.registerTool({
+    name: 'atlas_wiki',
+    label: 'OpenWiki',
+    description: 'The repository\'s OpenWiki docs (openwiki/): with query, find pages by title, headings and text; with page, read it; with file, list pages whose sources cite that file or folder.',
+    parameters: Type.Object({ query: O(S()), page: O(S()), file: O(S()) }),
+    execute: (_id, p) => guard(() => {
+      if (!ow.hasWiki(ROOT)) return fail('No OpenWiki in this repository (generate it with `openwiki --init`).');
+      if (p.page) {
+        const f = path.resolve(ROOT, String(p.page));
+        if (!f.startsWith(path.join(ROOT, ow.WIKI_DIR) + path.sep) || !fs.existsSync(f)) return fail(`No page ${p.page}`);
+        return ok(cap(fs.readFileSync(f, 'utf8')));
+      }
+      const pages = ow.wikiPages(ROOT);
+      if (p.file) return ok(JSON.stringify(ow.pagesFor(pages, String(p.file)).map((x) => ({ page: x.page, title: x.title })), null, 2));
+      const words = String(p.query || '').toLowerCase().split(/\W+/).filter((w) => w.length > 2);
+      const scored = pages.map((x) => {
+        const text = fs.readFileSync(path.join(ROOT, x.page), 'utf8').toLowerCase();
+        const score = words.reduce((s, w) => s + (x.title.toLowerCase().includes(w) ? 5 : 0) + Math.min(5, text.split(w).length - 1), 0);
+        return { page: x.page, title: x.title, score };
+      }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 10);
+      return ok(JSON.stringify(scored, null, 2));
+    }),
+  });
+
+  pi.registerTool({
+    name: 'atlas_propose',
+    label: 'Propose change',
+    description: 'Submit a change proposal (codeatlas.proposal/v1 JSON: format, id, title, plan {summary, motivation, approach, steps[{id,title,detail,changes}], risks, testing}, changes [{id, op: add_node|modify_node|remove_node|move_node|add_edge|remove_edge, step, rationale, node|target|patch|new_parent|edge, code {language, before, after}}]). The app draws it on the graph for review. Node ids follow the graph: <file>::<Symbol>[.<member>].',
+    promptGuidelines: ['In plan mode, finish by calling atlas_propose exactly once with the full proposal; do not edit files.'],
+    parameters: Type.Object({ proposal: S({ description: 'the proposal as a JSON string' }) }),
+    execute: (_id, p) => guard(() => {
+      let data: any;
+      try { data = JSON.parse(String(p.proposal)); } catch (e) { return fail(`Invalid JSON: ${(e as Error).message}`); }
+      data.format = 'codeatlas.proposal/v1';
+      data.author = data.author || 'pi';
+      data.created = data.created || new Date().toISOString();
+      const v = validate(data);
+      if (v.errors.length) return fail(`Proposal rejected:\n- ${v.errors.join('\n- ')}`);
+      const id = String(data.id || 'proposal').replace(/[^\w.-]/g, '_');
+      fs.mkdirSync(path.join(OUT, 'proposals'), { recursive: true });
+      const file = path.join(OUT, 'proposals', `${id}.json`);
+      fs.writeFileSync(file, JSON.stringify(data, null, 2));
+      return ok(`Proposal "${data.title}" saved with ${(data.changes || []).length} changes${v.warnings.length ? `\nWarnings:\n- ${v.warnings.join('\n- ')}` : ''}`, { proposalFile: file });
+    }),
+  });
+
+  pi.registerTool({
+    name: 'atlas_propose_links',
+    label: 'Propose cross-repo links',
+    description: 'Submit cross-repository links for the open workspace graph: [{from, to, relation: http_calls|messages|depends_on|calls, evidence: ["repo/file:line", …], rationale}]. from/to are node ids of the workspace graph. Only links supported by evidence on both sides.',
+    parameters: Type.Object({ links: S({ description: 'JSON array' }) }),
+    execute: (_id, p) => guard(async () => {
+      let links: any[];
+      try { links = JSON.parse(String(p.links)); } catch (e) { return fail(`Invalid JSON: ${(e as Error).message}`); }
+      if (!Array.isArray(links)) return fail('links must be a JSON array');
+      const { model } = await loadScope(ROOT, WORKSPACE, { build: true });
+      const good: any[] = [];
+      const bad: string[] = [];
+      for (const l of links) {
+        if (!l || !model.get(String(l.from)) || !model.get(String(l.to))) { bad.push(`${l && l.from} → ${l && l.to}: unknown node id`); continue; }
+        good.push({ from: String(l.from), to: String(l.to), relation: String(l.relation || 'depends_on'), evidence: Array.isArray(l.evidence) ? l.evidence.map(String).slice(0, 6) : [], rationale: String(l.rationale || '') });
+      }
+      fs.mkdirSync(OUT, { recursive: true });
+      const file = path.join(OUT, 'links.json');
+      fs.writeFileSync(file, JSON.stringify(good, null, 2));
+      return ok(`${good.length} links submitted for review${bad.length ? `; rejected:\n- ${bad.join('\n- ')}` : ''}`, { linksFile: file });
+    }),
+  });
+
+  pi.registerTool({
+    name: 'atlas_run_tests',
+    label: 'Run tests',
+    description: 'Run test files with the project\'s detected test runner (node:test, vitest, jest, pytest, go test, cargo, …). Pass repo-relative test files, e.g. from atlas_impact.',
+    parameters: Type.Object({ files: Type.Array(S()) }),
+    execute: (_id, p, signal) => guard(async () => {
+      const jobs = planTests(ROOT, (p.files as string[]).map((f) => ({ path: f })));
+      let out = '';
+      const run = runJobs(jobs, { onOutput: (_i, _s, c) => { out += c; } });
+      if (signal) signal.addEventListener('abort', () => run.cancel());
+      const res = await run.done;
+      const failed = res.filter((r) => r.exitCode !== 0);
+      return ok(cap(`${out}\n${res.length} job(s), ${failed.length} failed`), {});
+    }),
+  });
+
+  if (MODE === 'auto') {
+    pi.registerTool({
+      name: 'atlas_rewrite',
+      label: 'ast-grep rewrite',
+      description: 'Apply a structural rewrite across files: ast-grep pattern (or YAML rule with fix) + rewrite template with the same $VARS. Writes the files and returns the diff.',
+      parameters: Type.Object({ pattern: O(S()), rule: O(S()), lang: O(S()), rewrite: O(S()), paths: O(Type.Array(S())) }),
+      execute: (_id, p) => guard(async () => {
+        const preview = await ast.grep(ROOT, { pattern: p.pattern, rule: p.rule, lang: p.lang, rewrite: p.rewrite, paths: p.paths }, false);
+        for (const w of preview.rewrites || []) snapshot(w.file);
+        const res = await ast.grep(ROOT, { pattern: p.pattern, rule: p.rule, lang: p.lang, rewrite: p.rewrite, paths: p.paths }, true);
+        return ok(cap(ast.matchesMarkdown(res, ROOT, true)), { files: (res.rewrites || []).map((w) => w.file) });
+      }),
+    });
+  }
+
+  // Snapshot before the built-in edit / write tools change a file.
+  pi.on('tool_call', (event: { toolName?: string; input?: { path?: string; file_path?: string } }) => {
+    if (MODE !== 'auto') return undefined;
+    if ((event.toolName === 'edit' || event.toolName === 'write') && event.input) {
+      const f = event.input.path || event.input.file_path;
+      if (f) { try { snapshot(f); } catch { /* best effort */ } }
+    }
+    return undefined;
+  });
+}

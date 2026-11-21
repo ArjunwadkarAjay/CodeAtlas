@@ -8,5 +8,5 @@
     "rootDir": "src",
     "outDir": "dist/node"
   },
-  "include": ["src/main/**/*.ts", "src/preload/**/*.ts", "src/shared/**/*.ts", "src/cli/**/*.ts"]
+  "include": ["src/main/**/*.ts", "src/preload/**/*.ts", "src/shared/**/*.ts", "src/cli/**/*.ts", "src/pi/**/*.ts"]
 }

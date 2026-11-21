@@ -1,0 +1,52 @@
+---
+name: codeatlas
+description: Navigate, document and change this codebase with the Code Atlas graph (ast-grep), its findings and the OpenWiki docs. Use for any code question or change in a repository opened in Code Atlas.
+---
+
+# Code Atlas
+
+The repository is indexed as a graph: folders → files → classes → methods, with
+relations (calls, imports, extends, implements, renders, http_calls, messages,
+tested_by …). Node ids look like `web/lib/pricing.ts::quote` or
+`web/lib/cart.ts::Cart.subtotal`.
+
+## Find and understand
+1. `atlas_search` to locate symbols (by name, docstring, route); `atlas_read` for a node's
+   location, signature, docs and relations.
+2. `atlas_wiki` to find the OpenWiki pages about a topic or a file (architecture, why).
+3. `read` the exact line range from `atlas_read` instead of whole files.
+4. Structural questions ("every call to fetch with a POST body", "classes extending X"):
+   `atlas_grep` with an ast-grep pattern; `atlas_rule_search` for YAML rules
+   (`has`, `inside`, `not`, `follows`); iterate with `atlas_test_rule` (use `tree: true` to
+   see node kinds).
+
+## Before changing code
+- `atlas_impact` on every symbol you will change: callers by depth and the tests to run.
+- Keep public signatures stable unless the task requires otherwise; update every caller.
+
+## Plan mode (read-only)
+Do not edit files. Investigate, then call `atlas_propose` once with a
+`codeatlas.proposal/v1` JSON: a plan (summary, motivation, approach, steps, risks,
+testing) and graph changes (`add_node`, `modify_node`, `remove_node`, `move_node`,
+`add_edge`, `remove_edge`) with `code.before` / `code.after` snippets and a rationale each.
+New node ids follow the graph's scheme (`<file>::<Symbol>[.<member>]`).
+
+## Auto mode
+Edit with `edit` / `write`, or `atlas_rewrite` for mechanical, many-file changes
+(pattern + rewrite template). Then run the affected tests with `atlas_run_tests` and fix
+failures. Finish with a short summary of what changed and why.
+
+## Documentation tasks
+`atlas_findings` with `category: "docs"` lists symbols missing docs. Write docs in the
+language's convention, describing behaviour, parameters, return value and errors — not
+restating the name:
+- TS/JS: `/** … @param … @returns … */` above the declaration (or the `export`).
+- Python: a triple-quoted docstring as the first statement (Google style sections).
+- Go: `// Name …` line comments starting with the identifier; `// Package x …` for packages.
+- Java/Kotlin: Javadoc/KDoc; C#: `/// <summary>`; Rust: `///` (and `//!` for modules).
+Only add documentation; do not change behaviour.
+
+## Cross-repository links (workspaces)
+Given link sites (routes, clients, topics) of several repos, match callers to handlers
+by method + normalized path, topic names, package names and config/env URLs. Submit only
+links with evidence on both sides via `atlas_propose_links`.

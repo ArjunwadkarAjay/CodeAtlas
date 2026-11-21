@@ -17,6 +17,7 @@ import * as store from './store.js';
 import * as workspaces from './workspaces.js';
 import * as ow from './openwiki.js';
 import type { Secrets } from './secrets.js';
+import { PiSession, type AiEvent } from './pi.js';
 import type { Settings } from './settings.js';
 import { SAMPLE_REPO } from './paths.js';
 import { createSession, type TerminalSession } from './terminal.js';
@@ -429,6 +430,50 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
       return entries.filter((e) => !ignored.has(inner(e)));
     } catch { return entries; }
   });
+
+  // ---- pi agent (one session at a time)
+  let ai: PiSession | null = null;
+  let aiSeq = 0;
+  handle(CHANNELS.aiStart, async (root: unknown, mode: unknown) => {
+    if (ai) { ai.stop(); ai = null; }
+    const key = String(root || '');
+    const m = mode === 'auto' ? 'auto' : 'plan';
+    const workspace = key.startsWith('workspace:') ? key.slice('workspace:'.length) : undefined;
+    const cwd = repoDir(key);
+    const id = ++aiSeq;
+    const s = settings.get();
+    const base = path.join(app.getPath('userData'), 'ai');
+    fs.mkdirSync(base, { recursive: true });
+    const outDir = fs.mkdtempSync(path.join(base, `session-${id}-`));
+    const emit = (event: unknown) => send(EVENTS.aiEvent, { session: id, event });
+    const session: PiSession = new PiSession({
+      cwd, mode: m, workspace, outDir, agentDir: path.join(base, 'pi-agent'),
+      ai: { provider: s.aiProvider, model: s.aiModel, baseUrl: s.aiBaseUrl }, token: secrets.get('aiToken'), redact,
+      onEvent: (e: AiEvent) => {
+        emit(e);
+        if (e.type === 'tool_end' && !e.isError && e.name === 'atlas_propose') {
+          const file = e.details && typeof e.details.proposalFile === 'string' ? e.details.proposalFile : null;
+          const hit = session.proposals().find((p) => p.file === file) || session.proposals().pop();
+          if (hit && hit.data) emit({ type: 'proposal', data: hit.data, file: hit.file });
+        }
+        if (e.type === 'tool_end' && !e.isError && e.name === 'atlas_propose_links') emit({ type: 'links', links: session.links() });
+        if (e.type === 'settled' && session.mode === 'auto') emit({ type: 'changes', changes: session.changes() });
+        if (e.type === 'status' && e.state === 'exited' && ai === session) ai = null;
+      },
+    });
+    ai = session;
+    await session.start();
+    return { id, mode: m, cwd, workspace };
+  });
+  const needAi = (): PiSession => { if (!ai || !ai.running) throw new Error('Start the agent first.'); return ai; };
+  handle(CHANNELS.aiPrompt, (text: unknown) => { needAi().prompt(String(text || '')); });
+  handle(CHANNELS.aiAbort, () => { if (ai) ai.abort(); });
+  handle(CHANNELS.aiStop, () => { if (ai) { ai.stop(); ai = null; } });
+  handle(CHANNELS.aiChanges, () => (ai ? ai.changes() : []));
+  handle(CHANNELS.aiRevert, (file: unknown) => (ai ? ai.revert(typeof file === 'string' && file ? file : undefined) : []));
+  handle(CHANNELS.aiLinksSave, (ws: unknown, links: unknown) => workspaces.saveAiLinks(String(ws), Array.isArray(links) ? links as workspaces.AiLink[] : []).length);
+  handle(CHANNELS.aiLinksGet, (ws: unknown) => workspaces.readAiLinks(String(ws)));
+  app.on('before-quit', () => { if (ai) ai.stop(); });
 
   // ---- ast-grep patterns
   handle(CHANNELS.patternSearch, async (root: unknown, query: unknown, opts: unknown) => {

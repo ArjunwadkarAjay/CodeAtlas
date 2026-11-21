@@ -138,3 +138,28 @@ test('the index store writes nothing into the repository', async () => {
     if (prev === undefined) delete process.env.CODEATLAS_CACHE_DIR; else process.env.CODEATLAS_CACHE_DIR = prev;
   }
 });
+
+test('AI cross-repo links: saved per workspace, deduplicated, applied as ai edges', async () => {
+  const { dir, a } = registryFixture();
+  const home = tmp('ow-cahome-');
+  const prev = { c: process.env.OPENWIKI_CONFIG_DIR, h: process.env.CODEATLAS_HOME };
+  process.env.OPENWIKI_CONFIG_DIR = dir;
+  process.env.CODEATLAS_HOME = home;
+  try {
+    const ws = await import('../../src/main/workspaces.js');
+    const link = { from: 'api/client.ts::get', to: 'web/routes.py::list', relation: 'http_calls', evidence: ['api/client.ts:3', 'web/routes.py:9'], rationale: 'GET /items' };
+    assert.equal(ws.saveAiLinks('Payments', [link, link, { ...link, relation: 'bogus' }]).length, 2, 'duplicates dropped, unknown relation → depends_on');
+    assert.equal(ws.readAiLinks('ws-pay').length, 2);
+    assert.ok(fs.existsSync(path.join(home, 'links', 'ws-pay.json')), 'durable, outside the cache');
+    const index = { format: 'codeatlas.index/v1', meta: {}, nodes: [{ id: 'api/client.ts::get', kind: 'function', name: 'get', parent: null }, { id: 'web/routes.py::list', kind: 'function', name: 'list', parent: null }],
+      edges: [{ from: 'api/client.ts::get', to: 'web/routes.py::list', relation: 'depends_on', confidence: 'unique', count: 1 }] } as unknown as import('../../src/shared/types.js').CodeAtlasIndex;
+    assert.equal(ws.applyAiLinks(index, ws.readAiLinks('Payments')), 1, 'existing rule edge is not duplicated');
+    const e = index.edges.find((x) => x.relation === 'http_calls')!;
+    assert.equal(e.resolution, 'ai');
+    assert.ok(e.crossProject && /GET \/items/.test(e.detail || ''));
+    assert.ok(a);
+  } finally {
+    if (prev.c === undefined) delete process.env.OPENWIKI_CONFIG_DIR; else process.env.OPENWIKI_CONFIG_DIR = prev.c;
+    if (prev.h === undefined) delete process.env.CODEATLAS_HOME; else process.env.CODEATLAS_HOME = prev.h;
+  }
+});
