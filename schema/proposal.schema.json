@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://code-atlas.dev/schema/proposal.schema.json",
+  "title": "Code Atlas change proposal (codeatlas.proposal/v1)",
+  "description": "A plan document plus the graph changes an agent intends to make. Node ids use the Code Atlas id scheme: directories and files are repo-relative paths, symbols are '<file>::<Qualified.Name>' (e.g. 'web/lib/pricing.ts::quote', 'src/cart.ts::Cart.add').",
+  "type": "object",
+  "required": ["format", "title", "changes"],
+  "properties": {
+    "format": { "const": "codeatlas.proposal/v1" },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][\\w.-]*$", "description": "Stable id; derived from the title when missing." },
+    "title": { "type": "string", "minLength": 1 },
+    "author": { "type": "string" },
+    "created": { "type": "string", "format": "date-time" },
+    "status": { "enum": ["draft", "ready", "approved", "rejected", "applied"], "default": "draft" },
+    "base": {
+      "type": "object",
+      "description": "The index the proposal was written against (warns when the opened index is at another revision).",
+      "properties": { "index_rev": { "type": "string" }, "branch": { "type": "string" } }
+    },
+    "plan": { "$ref": "#/$defs/plan" },
+    "changes": { "type": "array", "items": { "$ref": "#/$defs/change" } }
+  },
+  "$defs": {
+    "markdown": { "type": "string", "description": "Markdown (headings, lists, **bold**, `code`, fenced code blocks)." },
+    "plan": {
+      "type": "object",
+      "properties": {
+        "summary": { "$ref": "#/$defs/markdown", "description": "What changes, in two or three sentences." },
+        "motivation": { "$ref": "#/$defs/markdown", "description": "Why — the problem, evidence, constraints." },
+        "approach": { "$ref": "#/$defs/markdown", "description": "How — the design, explained end to end." },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "detail": { "$ref": "#/$defs/markdown" },
+              "changes": { "type": "array", "items": { "type": "string" }, "description": "Ids of the changes this step consists of." }
+            }
+          }
+        },
+        "risks": { "type": "array", "items": { "type": "string" } },
+        "testing": { "type": "array", "items": { "type": "string" } },
+        "rollout": { "$ref": "#/$defs/markdown" },
+        "open_questions": { "type": "array", "items": { "type": "string" } },
+        "out_of_scope": { "type": "array", "items": { "type": "string" } },
+        "alternatives": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "code": {
+      "type": "object",
+      "properties": {
+        "language": { "type": "string" },
+        "before": { "type": "string" },
+        "after": { "type": "string" },
+        "diff": { "type": "string", "description": "Unified diff; shown instead of before/after when present." }
+      }
+    },
+    "kind": {
+      "type": "string",
+      "description": "repository, package, dir, module, namespace, file, class, struct, interface, trait, protocol, enum, record, object, impl, extension, type, union, table, function, method, constructor, accessor, component, hook, test, macro, field, enum_member, constant, variable, column (others are accepted)."
+    },
+    "relation": {
+      "type": "string",
+      "description": "http_calls, messages, calls, renders, instantiates, injects, throws, extends, implements, overrides, uses_type, reads, writes, uses, decorated_by, imports, exports, depends_on, member, tested_by (others are accepted)."
+    },
+    "change": {
+      "type": "object",
+      "required": ["op"],
+      "properties": {
+        "id": { "type": "string" },
+        "op": { "enum": ["add_node", "modify_node", "remove_node", "move_node", "add_edge", "remove_edge"] },
+        "step": { "type": "string", "description": "Plan step id." },
+        "rationale": { "type": "string" },
+        "review": { "enum": ["accepted", "rejected"], "description": "Written by Code Atlas when a reviewer saves the proposal." },
+        "code": { "$ref": "#/$defs/code" },
+        "node": {
+          "type": "object",
+          "required": ["id"],
+          "properties": {
+            "id": { "type": "string" },
+            "kind": { "$ref": "#/$defs/kind" },
+            "name": { "type": "string" },
+            "parent": { "type": "string", "description": "Defaults to the id's container; missing files / dirs are created as proposed adds." },
+            "signature": { "type": "string" },
+            "doc": { "type": "string" },
+            "line": { "type": "integer" },
+            "endLine": { "type": "integer" },
+            "test": { "type": "boolean" }
+          }
+        },
+        "target": { "type": "string", "description": "Existing node id (modify_node, remove_node, move_node)." },
+        "patch": { "type": "object", "description": "Fields to change on the target: signature, doc, kind, name, line, endLine." },
+        "new_parent": { "type": "string", "description": "move_node destination container id." },
+        "edge": {
+          "type": "object",
+          "required": ["from", "to"],
+          "properties": {
+            "from": { "type": "string" },
+            "to": { "type": "string" },
+            "relation": { "$ref": "#/$defs/relation", "default": "calls" },
+            "confidence": { "enum": ["typed", "unique", "ambiguous"] }
+          }
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "op": { "const": "add_node" } } }, "then": { "required": ["node"] } },
+        { "if": { "properties": { "op": { "enum": ["modify_node", "remove_node"] } } }, "then": { "required": ["target"] } },
+        { "if": { "properties": { "op": { "const": "move_node" } } }, "then": { "required": ["target", "new_parent"] } },
+        { "if": { "properties": { "op": { "enum": ["add_edge", "remove_edge"] } } }, "then": { "required": ["edge"] } }
+      ]
+    }
+  }
+}

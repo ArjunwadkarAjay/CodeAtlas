@@ -1,0 +1,174 @@
+/*
+ * End-to-end test: launches the real Electron app on the sample project and
+ * drives it with Playwright. Needs a display (use xvfb-run on Linux CI):
+ *   npm run test:e2e -- --shots <dir>
+ */
+import * as path from 'path';
+import * as fs from 'fs';
+import * as os from 'os';
+import assert from 'assert';
+
+/* Playwright is resolved at runtime (preinstalled globally or as a dev dependency). */
+interface Page {
+  on(ev: string, cb: (x: { type(): string; text(): string } & Error) => void): void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  waitForFunction<A = any>(fn: (arg: A) => unknown, arg?: A, opts?: { timeout?: number }): Promise<unknown>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  evaluate<T, A = any>(fn: (arg: A) => T, arg?: A): Promise<T>;
+  screenshot(o: { path: string }): Promise<unknown>;
+  click(sel: string): Promise<void>;
+  waitForSelector(sel: string, o?: { timeout?: number }): Promise<unknown>;
+  textContent(sel: string): Promise<string | null>;
+}
+interface ElectronApp { firstWindow(): Promise<Page>; close(): Promise<void> }
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { _electron: electron } = require('playwright') as { _electron: { launch(o: object): Promise<ElectronApp> } };
+
+const ROOT = path.resolve(__dirname, '..', '..', '..', '..');
+const SAMPLE = path.join(ROOT, 'examples', 'sample-project');
+const shotsArg = process.argv.indexOf('--shots');
+const SHOTS = shotsArg > 0 ? path.resolve(process.argv[shotsArg + 1]) : path.join(ROOT, 'tests', 'e2e', 'screenshots');
+
+// Page-side code: window.CA is exposed by the renderer for tests. The page's
+// CSP forbids eval, so every predicate is a function (injected via CDP).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+declare const window: { CA: Any };
+declare const document: Any;
+
+async function main(): Promise<void> {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'codeatlas-e2e-'));
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const executablePath = require(path.join(ROOT, 'node_modules', 'electron')) as string;
+  const app = await electron.launch({
+    executablePath,
+    args: [ROOT, '--no-sandbox', '--repo', SAMPLE],
+    env: { ...process.env, CODEATLAS_USER_DATA: userData, CODEATLAS_CONFIG_DIR: path.join(userData, 'cfg'), ELECTRON_DISABLE_SECURITY_WARNINGS: '1' },
+  });
+  const errors: string[] = [];
+  const win = await app.firstWindow();
+  win.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  win.on('pageerror', (e) => errors.push(String(e)));
+  const step = (name: string) => console.log('✓', name);
+  const shot = (name: string) => win.screenshot({ path: path.join(SHOTS, name) });
+  const findId = (suffix: string) => win.evaluate((sfx: string) => [...window.CA.app.state.model.nodes.keys()].find((k: string) => k.endsWith(sfx)) as string, suffix);
+
+  // 1. indexing finishes; the top level only shows root children
+  await win.waitForFunction(() => window.CA && window.CA.app.state.model && window.CA.graph.cy.nodes().length > 0, undefined, { timeout: 180000 });
+  await win.waitForFunction(() => document.querySelector('#progress').hidden, undefined, { timeout: 180000 });
+  const top = await win.evaluate(() => window.CA.graph.cy.nodes().map((n: Any) => n.id()).sort() as string[]);
+  console.log('  top level:', top.join(', '));
+  assert.ok(top.length >= 1 && top.every((id) => !id.includes('/')), 'top level must only contain root children');
+  step('top level shows only root children');
+  await shot('01-top-level.png');
+
+  // 2. double-click drills in; the breadcrumb returns
+  const first = top.includes('web') ? 'web' : top[0];
+  await win.evaluate((id: string) => window.CA.graph.cy.getElementById(id).emit('dbltap'), first);
+  await win.waitForFunction((id: string) => window.CA.app.state.container === id, first);
+  const inner = await win.evaluate(() => window.CA.graph.cy.nodes().map((n: Any) => n.id()) as string[]);
+  assert.ok(inner.every((id) => id.startsWith(first + '/')), `drilled level shows children of ${first}`);
+  step(`double-click drills into ${first} (${inner.length} children)`);
+  await win.click('#crumbs a');
+  await win.waitForFunction(() => window.CA.app.state.container === '');
+  step('breadcrumb returns home');
+
+  // 3. a documented function: inspector shows docstring + calls in/out
+  await win.evaluate((id: string) => window.CA.app.reveal(id), await findId('::quote'));
+  await win.waitForSelector('#inspector .doc-summary');
+  const insp = (await win.textContent('#inspector')) || '';
+  assert.match(insp, /Full price breakdown/);
+  assert.ok(/Calls/.test(insp) && /applyDiscount/.test(insp), 'outgoing calls shown');
+  assert.ok(/Called by/.test(insp) && /CartSummary/.test(insp), 'incoming calls shown');
+  step('single click → inspector with docstring and calls');
+  await shot('02-inspector.png');
+
+  // 4. cross-service HTTP link shows in the inspector
+  await win.evaluate((id: string) => window.CA.app.reveal(id), await findId('api.ts::fetchStock'));
+  await win.waitForSelector('#inspector .doc-summary');
+  assert.match((await win.textContent('#inspector')) || '', /HTTP calls[\s\S]*get_stock/);
+  step('cross-service http_calls link to the Python handler');
+
+  // 5. impact analysis + run affected tests
+  await win.evaluate((id: string) => window.CA.app.reveal(id), await findId('money.ts::roundCents'));
+  await win.click('#inspector button.primary');
+  await win.waitForSelector('#impactBox .risk');
+  const impactText = (await win.textContent('#impactBox')) || '';
+  assert.match(impactText, /subtotal|applyDiscount|computeTax/);
+  assert.match(impactText, /pricing\.test\.ts|cart\.test\.ts/);
+  step('impact analysis lists dependents and tests');
+  await win.click('#impactBox button.primary');
+  await win.waitForFunction(() => /exit 0/.test((document.querySelector('.test-output') || {}).textContent || ''), undefined, { timeout: 120000 });
+  await win.waitForFunction(() => document.querySelector('#impactBox button.primary').textContent === 'Run affected tests', undefined, { timeout: 120000 });
+  const out = (await win.textContent('.test-output')) || '';
+  assert.ok(!/\[exit [1-9]/.test(out), 'affected tests pass:\n' + out);
+  step('affected tests ran and passed');
+  await shot('03-impact-tests.png');
+
+  // 6. file viewer: whole file with the symbol's lines highlighted, explorer lists the repo
+  await win.evaluate((id: string) => window.CA.app.reveal(id), await findId('pricing.ts::quote'));
+  await win.click('#inspector button[title="Open the whole file in the file viewer"]');
+  await win.waitForSelector('#viewerBody pre.code .cl.hl');
+  const viewer = await win.evaluate(() => ({
+    hl: [...document.querySelectorAll('#viewerBody .cl.hl')].map((e: Any) => Number(e.dataset.line)),
+    tokens: document.querySelectorAll('#viewerBody .hljs-keyword').length as number,
+    explorer: [...document.querySelectorAll('#explorer > .tree > li > .row-item')].map((e: Any) => e.textContent) as string[],
+  }));
+  assert.deepEqual(viewer.hl, [31, 32, 33, 34, 35, 36], 'quote() lines highlighted');
+  assert.ok(viewer.tokens > 5, 'syntax highlighted');
+  assert.ok(viewer.explorer.some((t) => /web/.test(t)) && viewer.explorer.some((t) => /services/.test(t)), 'explorer lists the codebase');
+  step('file viewer shows the file with the symbol highlighted');
+  await shot('07-file-viewer.png');
+
+  // 7. integrated terminal runs a shell in the repository
+  await win.click('#newTerm');
+  await win.waitForSelector('.term-pane:not([hidden]) .xterm');
+  await win.waitForFunction(() => /\$|#|%|>/.test(document.querySelector('.term-pane:not([hidden]) .xterm-rows').textContent), undefined, { timeout: 20000 });
+  await win.evaluate(() => {
+    const ta = document.querySelector('.term-pane:not([hidden]) textarea');
+    ta.focus();
+  });
+  await (win as Any).keyboard.type('echo CA_$((6*7)) && basename "$PWD"');
+  await (win as Any).keyboard.press('Enter');
+  await win.waitForFunction(() => /CA_42[\s\S]*sample-project/.test(document.querySelector('.term-pane:not([hidden]) .xterm-rows').textContent), undefined, { timeout: 20000 });
+  step('integrated terminal runs commands in the repository');
+  await shot('08-terminal.png');
+  await win.click('#dockClose');
+
+  // 8. proposal overlay + plan document
+  const proposal = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'proposal.json'), 'utf8')) as { changes: unknown[] };
+  await win.evaluate((p: unknown) => window.CA.app.addProposal(p, 'examples/proposal.json'), proposal);
+  await win.evaluate(() => window.CA.app.openContainer('web/lib'));
+  const statuses = await win.evaluate(() => {
+    const s = window.CA.app.state, out: Record<string, number> = {};
+    for (const n of s.model.nodes.values()) if (n.status) out[n.status] = (out[n.status] || 0) + 1;
+    return { out, cards: document.querySelectorAll('#changeList .change').length as number, warnings: s.overlay.warnings as unknown[] };
+  });
+  console.log('  proposal statuses:', JSON.stringify(statuses.out), 'cards:', statuses.cards);
+  assert.ok(statuses.out.added >= 1 && statuses.out.modified >= 1, 'proposal adds and modifies nodes');
+  assert.equal(statuses.cards, proposal.changes.length, 'every change listed');
+  assert.deepEqual(statuses.warnings, [], 'proposal resolves cleanly');
+  step('proposal overlay applied');
+  await shot('04-proposal.png');
+  await win.click('#btnPlan');
+  await win.waitForSelector('#planPanel .step');
+  step('plan document renders');
+  await shot('05-plan.png');
+  await win.click('#btnPlan');
+
+  // 9. dark theme
+  await win.click('#btnTheme');
+  await win.evaluate(() => window.CA.app.openContainer(''));
+  await shot('06-dark.png');
+  await win.click('#btnTheme');
+
+  const real = errors.filter((e) => !/Autofill|Electron Security Warning|DevTools/.test(e));
+  assert.deepEqual(real, [], 'no console errors');
+  step('no console errors');
+  await app.close();
+  console.log(`screenshots in ${SHOTS}`);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

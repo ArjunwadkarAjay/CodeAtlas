@@ -1,0 +1,215 @@
+/* Code Atlas renderer — Cytoscape graph for one drill-down level. */
+import type { Core, ElementDefinition, LayoutOptions, StylesheetStyle, NodeSingular } from 'cytoscape';
+import { css } from './util.js';
+import { kindColor, kindTint, relColor } from './palette.js';
+import type { Model } from '../../shared/model.js';
+import type { Badge, Level, LevelLink } from '../../shared/aggregate.js';
+import type { IndexNode } from '../../shared/types.js';
+
+export interface GraphHandlers {
+  onSelect(id: string | null): void;
+  onOpen(id: string): void;
+  onEdge(link: LevelLink): void;
+}
+
+let cy: Core | null = null;
+let handlers: GraphHandlers | null = null;
+let measureCtx: CanvasRenderingContext2D | null = null;
+let lastLevelKey: string | null = null;
+
+function textWidth(s: string, bold?: boolean): number {
+  if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+  if (!measureCtx) return s.length * 7;
+  measureCtx.font = `${bold ? '600 ' : ''}11px ${css('--font') || 'sans-serif'}`;
+  return measureCtx.measureText(s).width;
+}
+
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+
+function style(): StylesheetStyle[] {
+  const v = css;
+  const heat = (cls: string, color: string, pad: number, op: number) =>
+    ({ selector: `node.${cls}`, style: { 'underlay-color': v(color), 'underlay-padding': pad, 'underlay-opacity': op, 'underlay-shape': 'round-rectangle' } });
+  return [
+    { selector: 'node', style: {
+      shape: 'round-rectangle',
+      'background-color': 'data(tint)',
+      'background-fill': 'linear-gradient',
+      'background-gradient-direction': 'to-right',
+      'background-gradient-stop-colors': 'data(grad)',
+      'background-gradient-stop-positions': '0% 5px 5px 100%',
+      'border-width': 1,
+      'border-color': v('--box-border'),
+      label: 'data(label)',
+      'text-wrap': 'wrap',
+      'text-valign': 'center',
+      'text-halign': 'center',
+      'font-size': 11,
+      'line-height': 1.35,
+      color: v('--box-text'),
+      width: 'data(w)',
+      height: 'data(h)',
+      'text-max-width': 'data(w)',
+      'corner-radius': 6,
+    } },
+    { selector: 'node[?test]', style: { 'border-style': 'dashed' } },
+    { selector: 'node[?drill]', style: { 'border-width': 1.5 } },
+    { selector: 'node[status = "added"]', style: { 'border-color': v('--added'), 'border-width': 2.5, 'background-gradient-stop-colors': 'data(gradAdded)' } },
+    { selector: 'node[status = "removed"]', style: { 'border-color': v('--removed'), 'border-width': 2.5, 'border-style': 'dashed', 'background-gradient-stop-colors': 'data(gradRemoved)' } },
+    { selector: 'node[status = "modified"]', style: { 'border-color': v('--modified'), 'border-width': 2.5, 'background-gradient-stop-colors': 'data(gradModified)' } },
+    { selector: 'node[?changed]', style: { 'border-color': v('--modified'), 'border-width': 2 } },
+    { selector: 'node:selected', style: { 'border-color': v('--accent'), 'border-width': 3 } },
+    heat('heat-0', '--impact-seed', 7, 0.55),
+    heat('heat-1', '--impact-1', 6, 0.55),
+    heat('heat-2', '--impact-2', 5, 0.5),
+    heat('heat-3', '--impact-3', 4, 0.5),
+    { selector: 'edge', style: {
+      width: 'data(width)',
+      'line-color': 'data(color)',
+      'target-arrow-color': 'data(color)',
+      'target-arrow-shape': 'triangle',
+      'arrow-scale': 0.75,
+      'curve-style': 'bezier',
+      'control-point-step-size': 22,
+      label: 'data(label)',
+      'font-size': 9,
+      color: v('--muted'),
+      'text-background-color': v('--canvas'),
+      'text-background-opacity': 0.9,
+      'text-background-padding': '1',
+      'text-rotation': 'autorotate',
+      opacity: 0.9,
+    } },
+    { selector: 'edge[confidence = "ambiguous"]', style: { 'line-style': 'dashed', 'line-color': v('--conf-ambiguous'), 'target-arrow-color': v('--conf-ambiguous') } },
+    { selector: 'edge[?cross]', style: { 'line-style': 'dotted', width: 'data(widthCross)' } },
+    { selector: 'edge[status = "added"]', style: { 'line-color': v('--added'), 'target-arrow-color': v('--added'), width: 3, 'line-style': 'solid' } },
+    { selector: 'edge[status = "removed"]', style: { 'line-color': v('--removed'), 'target-arrow-color': v('--removed'), width: 3, 'line-style': 'dashed' } },
+    { selector: 'edge[status = "modified"]', style: { 'line-color': v('--modified'), 'target-arrow-color': v('--modified') } },
+    { selector: 'edge.hover', style: { label: 'data(fullLabel)', 'z-index': 10, opacity: 1, color: v('--text') } },
+    { selector: 'edge:selected', style: { width: 4, opacity: 1 } },
+    { selector: '.faded', style: { opacity: 0.13, 'text-opacity': 0.25 } },
+    { selector: 'edge.faded', style: { opacity: 0.06 } },
+  ] as unknown as StylesheetStyle[];
+}
+
+export function init(container: HTMLElement, h: GraphHandlers): Core {
+  handlers = h;
+  cy = cytoscape({ container, style: style(), wheelSensitivity: 0.25, minZoom: 0.08, maxZoom: 3, boxSelectionEnabled: false, selectionType: 'single' });
+  cy.on('tap', 'node', (e) => handlers && handlers.onSelect(e.target.id()));
+  cy.on('dbltap', 'node', (e) => handlers && handlers.onOpen(e.target.id()));
+  cy.on('tap', 'edge', (e) => handlers && handlers.onEdge(e.target.data('link') as LevelLink));
+  cy.on('tap', (e) => { if (e.target === cy && handlers) handlers.onSelect(null); });
+  cy.on('mouseover', 'edge', (e) => e.target.addClass('hover'));
+  cy.on('mouseout', 'edge', (e) => e.target.removeClass('hover'));
+  cy.on('mouseover', 'node', () => { container.style.cursor = 'pointer'; });
+  cy.on('mouseout', 'node', () => { container.style.cursor = ''; });
+  return cy;
+}
+
+function nodeData(n: IndexNode, model: Model, badge: Badge | undefined): Record<string, unknown> {
+  const kids = model.childrenOf(n.id).length;
+  const name = n.name || n.id;
+  const line1 = kids ? `${name} (${kids})` : name;
+  let tag = (n.kind === 'repository' || n.kind === 'package') && n.language ? `${n.kind} · ${n.language}` : n.kind;
+  if (n.routes && n.routes.length) tag += ` · ${n.routes[0].method || 'ANY'} ${n.routes[0].path}${n.routes.length > 1 ? ' +' + (n.routes.length - 1) : ''}`;
+  let changes = '';
+  if (badge && badge.total) {
+    const bits: string[] = [];
+    if (badge.added) bits.push('+' + badge.added);
+    if (badge.removed) bits.push('−' + badge.removed);
+    if (badge.modified) bits.push('~' + badge.modified);
+    changes = '  ' + bits.join(' ');
+  }
+  const line2 = tag + changes;
+  const w = Math.max(64, Math.min(320, Math.max(textWidth(line1, true), textWidth(line2)) + 30));
+  const tint = kindTint(n.kind, isDark());
+  const kc = kindColor(n.kind);
+  const g = (c: string) => `${kc} ${kc} ${c} ${c}`;
+  return {
+    id: n.id, label: `${line1}\n${line2}`, kind: n.kind, status: n.status || null,
+    changed: !n.status && badge && badge.total > 0 ? true : undefined,
+    test: n.test ? true : undefined, drill: kids > 0 ? true : undefined,
+    tint, grad: g(tint), gradAdded: g(css('--added-bg')), gradRemoved: g(css('--removed-bg')), gradModified: g(css('--modified-bg')),
+    w: Math.round(w), h: 38,
+  };
+}
+
+function edgeData(l: LevelLink): Record<string, unknown> {
+  const w = 1.2 + Math.min(4, Math.log2(1 + l.count) * 0.9);
+  return {
+    id: l.id, source: l.from, target: l.to, relation: l.relation, confidence: l.confidence, status: l.status || null,
+    color: relColor(l.relation), width: w, widthCross: w + 0.5, cross: l.cross ? true : undefined,
+    label: l.count > 1 ? String(l.count) : '',
+    fullLabel: `${l.relation.replace('_', ' ')}${l.count > 1 ? ' ×' + l.count : ''}${l.edges > 1 ? ` (${l.edges} links)` : ''}`,
+    link: l,
+  };
+}
+
+function layoutOptions(name: string, nodes: number, links: number): LayoutOptions {
+  const base = { animate: false, fit: true, padding: 40 };
+  const sortKey = (n: NodeSingular) => ({ repository: 0, package: 1, dir: 1, module: 2, namespace: 2, file: 3 } as Record<string, number>)[n.data('kind') as string] ?? 5;
+  if (name === 'grid' || (name === 'auto' && (links === 0 || links < nodes * 0.15))) {
+    return { ...base, name: 'grid', avoidOverlap: true, avoidOverlapPadding: 26, condense: false, spacingFactor: 1.05,
+      sort: (a: NodeSingular, b: NodeSingular) => sortKey(a) - sortKey(b) || String(a.data('label')).localeCompare(String(b.data('label'))) } as LayoutOptions;
+  }
+  if (name === 'concentric') return { ...base, name: 'concentric', minNodeSpacing: 30, concentric: (n: NodeSingular) => n.degree(false), levelWidth: () => 2 } as LayoutOptions;
+  if (name === 'circle') return { ...base, name: 'circle', avoidOverlap: true, spacingFactor: 1.1 } as LayoutOptions;
+  return { ...base, name: 'dagre', rankDir: name === 'layered' ? 'TB' : 'LR', nodeSep: 18, rankSep: 90, edgeSep: 8, ranker: 'network-simplex' } as unknown as LayoutOptions;
+}
+
+export function render(level: Level, model: Model, opts: { badges?: Map<string, Badge>; layout?: string; keepViewport?: boolean }): void {
+  if (!cy) return;
+  const c = cy;
+  const badges = opts.badges || new Map<string, Badge>();
+  const els: ElementDefinition[] = [];
+  for (const n of level.nodes) els.push({ group: 'nodes', data: nodeData(n, model, badges.get(n.id)) as ElementDefinition['data'] });
+  for (const l of level.links) els.push({ group: 'edges', data: edgeData(l) as ElementDefinition['data'] });
+  const key = level.container + '|' + level.nodes.map((n) => n.id).join(',');
+  const same = key === lastLevelKey && opts.keepViewport;
+  const positions = same ? new Map(c.nodes().map((n) => [n.id(), { ...n.position() }])) : null;
+  const zoom = c.zoom(), pan = { ...c.pan() };
+  c.batch(() => {
+    c.elements().remove();
+    c.add(els);
+  });
+  if (positions && positions.size) {
+    c.nodes().forEach((n) => { const p = positions.get(n.id()); if (p) n.position(p); });
+    c.zoom(zoom); c.pan(pan);
+  } else {
+    c.layout(layoutOptions(opts.layout || 'auto', level.nodes.length, level.links.length)).run();
+    if (c.zoom() > 1.25) { c.zoom(1.25); c.center(); }
+  }
+  lastLevelKey = key;
+}
+
+export function select(id: string | null): void {
+  if (!cy) return;
+  cy.elements().removeClass('faded');
+  cy.$(':selected').unselect();
+  if (!id) return;
+  const n = cy.getElementById(id);
+  if (n.empty()) return;
+  n.select();
+  cy.elements().not(n.closedNeighborhood()).addClass('faded');
+}
+
+/** heat: visible node id → depth (0 = seed). */
+export function setHeat(heat: Map<string, number> | null): void {
+  if (!cy) return;
+  cy.nodes().removeClass('heat-0 heat-1 heat-2 heat-3');
+  if (!heat) return;
+  for (const [id, d] of heat) {
+    const n = cy.getElementById(id);
+    if (!n.empty()) n.addClass('heat-' + Math.min(3, d));
+  }
+}
+
+export function restyle(): void { if (cy) cy.style(style()); }
+export function fit(): void { if (cy) cy.fit(undefined, 40); }
+export function has(id: string): boolean { return !!cy && !cy.getElementById(id).empty(); }
+export function center(id: string): void {
+  if (!cy) return;
+  const n = cy.getElementById(id);
+  if (!n.empty()) cy.animate({ center: { eles: n }, duration: 200 });
+}
+export function instance(): Core | null { return cy; }

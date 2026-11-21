@@ -1,0 +1,70 @@
+# Proposal format — `codeatlas.proposal/v1`
+
+A **proposal** is how an AI agent (or a person) describes a change *before* it is
+made, so a reviewer can see it on the code graph. It has two parts:
+
+1. **`plan`** — a short design document: what, why, how, steps, risks, testing, rollout.
+2. **`changes`** — the graph delta: nodes and edges to add, modify, remove or move.
+
+JSON Schema: [`schema/proposal.schema.json`](../schema/proposal.schema.json) ·
+Example: [`examples/proposal.json`](../examples/proposal.json)
+
+## Node ids
+
+| Thing | Id | Example |
+|---|---|---|
+| folder | repo-relative path | `web/lib` |
+| file | repo-relative path | `web/lib/pricing.ts` |
+| top-level symbol | `<file>::<name>` | `web/lib/pricing.ts::quote` |
+| member | `<file>::<Type>.<member>` | `web/lib/cart.ts::Cart.add` |
+| workspace repo | prefixed with the repo name | `storefront/lib/api.ts::fetchStock` |
+
+Get exact ids from the app's inspector, from `codeatlas search <words>`, or from the MCP tool `codeatlas_search`.
+
+## Plan document
+
+```jsonc
+"plan": {
+  "summary": "Waive shipping when the discounted total reaches **$50**…",   // Markdown
+  "motivation": "Why this is needed…",
+  "approach": "How it works, end to end…",
+  "steps": [ { "id": "s1", "title": "Pricing rule", "detail": "…", "changes": ["c1", "c2"] } ],
+  "risks": ["…"], "testing": ["…"], "rollout": "…",
+  "open_questions": ["…"], "out_of_scope": ["…"], "alternatives": ["…"]
+}
+```
+
+The app renders it in the **Proposal ▸** panel; each step links to its changes.
+
+## Changes
+
+| op | required | effect on the graph |
+|---|---|---|
+| `add_node` | `node.id` (+ `kind`, `signature`, `doc`) | green box; missing parent files / folders are created |
+| `modify_node` | `target`, `patch` | amber box; the inspector shows before / after signature |
+| `remove_node` | `target` | red dashed box (and everything inside it); its edges turn red |
+| `move_node` | `target`, `new_parent` | amber box under the new parent |
+| `add_edge` | `edge.from`, `edge.to`, `edge.relation` | green edge |
+| `remove_edge` | `edge.from`, `edge.to` (+ `relation`) | red dashed edge |
+
+Every change should carry a `rationale`, the `step` it belongs to, and, where useful,
+`code` — `before` / `after` snippets or a unified `diff`.
+
+Relations: `calls`, `renders`, `instantiates`, `injects`, `throws`, `extends`,
+`implements`, `overrides`, `uses_type`, `reads`, `writes`, `uses`, `decorated_by`,
+`imports`, `exports`, `depends_on`, `http_calls`, `messages`, `tested_by`.
+
+## Review
+
+Reviewers mark each change ✓ (accept) or ✕ (reject — it disappears from the merged
+view), run **Impact of this proposal** (blast radius + affected tests) and
+**Save reviewed proposal…**, which writes `review` on every change and sets
+`status: "approved"` when all were accepted. **Export merged view (JSON)** writes
+the index with the proposal applied.
+
+## Checklist for agents
+
+- Write against a fresh index (`codeatlas sync`) and put its revision in `base.index_rev`.
+- Use existing ids for `target` / `edge.from` / `edge.to`; new ids for `add_node`.
+- Add `add_edge` changes for every new call / render / import, so the impact analysis is right.
+- Include tests as `add_node` with `"kind": "test", "test": true`.

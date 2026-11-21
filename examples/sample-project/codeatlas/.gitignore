@@ -1,0 +1,3 @@
+# Code Atlas: machine-local cache and state
+.cache/
+.state.json

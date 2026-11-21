@@ -1,0 +1,98 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createModel, isTestPath } from '../../src/shared/model.js';
+import { computeLevel, changeBadges } from '../../src/shared/aggregate.js';
+import { compute as impact } from '../../src/shared/impact.js';
+import { apply, normalize, validate, impactSeeds } from '../../src/shared/proposal.js';
+import type { CodeAtlasIndex, IndexEdge, IndexNode } from '../../src/shared/types.js';
+
+const N = (id: string, kind: string, parent: string | null, extra: Partial<IndexNode> = {}): IndexNode =>
+  ({ id, kind, name: id.split(/::|\/|\./).pop()!, parent, path: id.split('::')[0], ...extra });
+const E = (from: string, to: string, relation: string, extra: Partial<IndexEdge> = {}): IndexEdge =>
+  ({ from, to, relation, confidence: 'typed', count: 1, ...extra });
+
+const index: CodeAtlasIndex = {
+  format: 'codeatlas.index/v1', meta: { rev: 'abc1234' },
+  nodes: [
+    N('app', 'dir', null), N('lib', 'dir', null),
+    N('app/page.ts', 'file', 'app'), N('app/page.ts::Page', 'component', 'app/page.ts'),
+    N('lib/math.ts', 'file', 'lib'), N('lib/math.ts::add', 'function', 'lib/math.ts'), N('lib/math.ts::mul', 'function', 'lib/math.ts'),
+    N('lib/math.test.ts', 'file', 'lib', { test: true }), N('lib/math.test.ts::testAdd', 'test', 'lib/math.test.ts', { test: true }),
+  ],
+  edges: [
+    E('app/page.ts::Page', 'lib/math.ts::add', 'calls', { count: 2 }),
+    E('app/page.ts::Page', 'lib/math.ts::mul', 'calls', { confidence: 'ambiguous' }),
+    E('app/page.ts', 'lib/math.ts', 'imports'),
+    E('lib/math.ts::mul', 'lib/math.ts::add', 'calls'),
+    E('lib/math.ts::add', 'lib/math.test.ts::testAdd', 'tested_by'),
+  ],
+};
+
+test('isTestPath', () => {
+  for (const p of ['a/__tests__/x.ts', 'x.test.ts', 'pkg/rates_test.go', 'tests/test_a.py', 'src/FooTest.java', 'spec/x_spec.rb']) assert.ok(isTestPath(p), p);
+  for (const p of ['src/testing_utils_not.ts', 'contest.py', 'latest.go']) assert.ok(!isTestPath(p), p);
+});
+
+test('computeLevel shows one level and rolls edges up with counts', () => {
+  const m = createModel(index);
+  const top = computeLevel(m, '', {});
+  assert.deepEqual(top.nodes.map((n) => n.id), ['app', 'lib']);
+  const calls = top.links.find((l) => l.relation === 'calls')!;
+  assert.equal(calls.count, 3);
+  assert.equal(calls.edges, 2);
+  assert.equal(calls.confidence, 'typed');
+  assert.equal(computeLevel(m, '', { strongestOnly: true }).links.length, 1);
+  assert.equal(computeLevel(m, '', { hiddenRelations: new Set(['calls']) }).links[0].relation, 'imports');
+  assert.deepEqual(computeLevel(m, 'lib', {}).nodes.map((n) => n.id), ['lib/math.ts'], 'tests hidden by default');
+  assert.equal(computeLevel(m, 'lib', { showTests: true }).nodes.length, 2);
+});
+
+test('impact walks callers and finds tests', () => {
+  const r = impact(createModel(index), ['lib/math.ts::add'], { depth: 3 });
+  assert.deepEqual(r.impacted.map((x) => x.id).sort(), ['app/page.ts::Page', 'lib/math.ts::mul']);
+  assert.deepEqual(r.tests.map((t) => t.path), ['lib/math.test.ts']);
+  const noAmb = impact(createModel(index), ['lib/math.ts::mul'], { includeAmbiguous: false });
+  assert.equal(noAmb.impacted.length, 0);
+});
+
+test('proposals: validate, apply every op, review, badges', () => {
+  const p = normalize({
+    format: 'codeatlas.proposal/v1', title: 'T', plan: { summary: 's' },
+    changes: [
+      { op: 'add_node', node: { id: 'lib/stats/mean.ts::mean', kind: 'function' }, rationale: 'r' },
+      { op: 'modify_node', target: 'lib/math.ts::add', patch: { signature: 'add(a, b, c)' }, rationale: 'r' },
+      { op: 'remove_node', target: 'lib/math.ts::mul', rationale: 'r' },
+      { op: 'move_node', target: 'app/page.ts::Page', new_parent: 'app/new.ts', rationale: 'r' },
+      { op: 'add_edge', edge: { from: 'app/page.ts::Page', to: 'lib/stats/mean.ts::mean', relation: 'calls' }, rationale: 'r' },
+      { op: 'remove_edge', edge: { from: 'app/page.ts', to: 'lib/math.ts', relation: 'imports' }, rationale: 'r' },
+      { op: 'modify_node', target: 'nope::x', rationale: 'r' },
+    ],
+  });
+  assert.deepEqual(validate(p).errors, []);
+  const o = apply(index, [p]);
+  const m = createModel(o.index);
+  assert.equal(m.get('lib/stats/mean.ts::mean')!.status, 'added');
+  assert.equal(m.get('lib/stats')!.kind, 'dir', 'missing parents are created');
+  assert.equal(m.get('lib/stats/mean.ts')!.kind, 'file');
+  assert.equal(m.get('lib/math.ts::add')!.status, 'modified');
+  assert.equal(m.get('lib/math.ts::add')!.before!.signature, undefined);
+  assert.equal(m.get('lib/math.ts::mul')!.status, 'removed');
+  assert.equal(m.get('app/page.ts::Page')!.parent, 'app/new.ts');
+  assert.ok(o.index.edges.some((e) => e.status === 'added' && e.to === 'lib/stats/mean.ts::mean'));
+  assert.ok(o.index.edges.some((e) => e.status === 'removed' && e.relation === 'imports'));
+  assert.equal(o.warnings.length, 1);
+  assert.match(o.warnings[0].message, /not found/);
+  const badges = changeBadges(m, ['app', 'lib'], o.anchors);
+  assert.equal(badges.get('lib')!.added, 1);
+  // rejecting a change removes it from the overlay
+  const o2 = apply(index, [p], { review: { [`${p.id}/c1`]: 'rejected' } });
+  assert.ok(!o2.index.nodes.some((n) => n.id === 'lib/stats/mean.ts::mean'));
+  assert.deepEqual(impactSeeds(p, index).sort(), ['app/page.ts', 'app/page.ts::Page', 'lib/math.ts::add', 'lib/math.ts::mul']);
+});
+
+test('validate reports structural errors', () => {
+  const v = validate({ format: 'x', changes: [{ op: 'nope' }, { op: 'add_edge', edge: { from: 'a' } }] });
+  assert.ok(v.errors.some((e) => /Unsupported format/.test(e)));
+  assert.ok(v.errors.some((e) => /unknown op/.test(e)));
+  assert.ok(v.errors.some((e) => /edge.from and edge.to/.test(e)));
+});

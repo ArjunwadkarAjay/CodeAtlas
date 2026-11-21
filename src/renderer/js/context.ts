@@ -1,0 +1,76 @@
+/*
+ * Code Atlas renderer — shared application state and the actions other
+ * modules may call (filled in by app.ts at boot, avoiding import cycles).
+ */
+import type { Model } from '../../shared/model.js';
+import type { Overlay } from '../../shared/proposal.js';
+import type { ImpactResult } from '../../shared/impact.js';
+import type { Validation } from '../../shared/proposal.js';
+import type { CodeAtlasIndex, Proposal, ProposalChange, ReviewDecision } from '../../shared/types.js';
+import type { AppSettings } from '../../shared/ipc.js';
+
+export interface LoadedProposal extends Proposal { _validation?: Validation; _source?: string }
+
+export interface Filters { hiddenKinds: Set<string>; hiddenRelations: Set<string>; hiddenConfidences: Set<string>; showTests: boolean }
+
+export interface AppStateRenderer {
+  base: CodeAtlasIndex | null;
+  proposals: LoadedProposal[];
+  /** '' none, '__all__' all, else a proposal id */
+  activeId: string;
+  review: Record<string, ReviewDecision>;
+  overlay: Overlay | null;
+  model: Model | null;
+  container: string;
+  selected: string | null;
+  filters: Filters;
+  linksMode: 'strongest' | 'all';
+  layout: string;
+  /** index.meta.root, or "workspace:<name>" — key for source / tests / editor calls */
+  root: string | null;
+  repo: string | null;
+  workspace: string | null;
+  impact: ImpactResult | null;
+  impactDepth: number;
+  impactAmbiguous: boolean;
+  settings: Partial<AppSettings>;
+}
+
+export const state: AppStateRenderer = {
+  base: null,
+  proposals: [],
+  activeId: '',
+  review: {},
+  overlay: null,
+  model: null,
+  container: '',
+  selected: null,
+  filters: { hiddenKinds: new Set(), hiddenRelations: new Set(), hiddenConfidences: new Set(), showTests: false },
+  linksMode: 'strongest',
+  layout: 'auto',
+  root: null,
+  repo: null,
+  workspace: null,
+  impact: null,
+  impactDepth: 3,
+  impactAmbiguous: true,
+  settings: {},
+};
+
+export interface Actions {
+  activeProposals(): LoadedProposal[];
+  reveal(id: string): void;
+  openContainer(id: string): void;
+  focusChange(p: LoadedProposal, c: ProposalChange): void;
+  setReview(key: string, value: ReviewDecision | null): void;
+  showImpact(result: ImpactResult | null): void;
+  saveReviewedProposal(p: LoadedProposal): Promise<void>;
+  renderLevel(keepViewport?: boolean): void;
+}
+
+const notReady = () => { throw new Error('app not initialised'); };
+export const actions: Actions = {
+  activeProposals: () => [],
+  reveal: notReady, openContainer: notReady, focusChange: notReady, setReview: notReady,
+  showImpact: notReady, saveReviewedProposal: async () => notReady(), renderLevel: notReady,
+};

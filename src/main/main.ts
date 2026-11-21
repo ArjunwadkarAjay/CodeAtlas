@@ -1,0 +1,68 @@
+/*
+ * Code Atlas — Electron main process.
+ */
+import * as path from 'path';
+import { app, BrowserWindow, shell } from 'electron';
+import { Settings } from './settings.js';
+import { registerIpc } from './ipc.js';
+import { buildMenu, type MenuAction } from './menu.js';
+import * as registry from './registry.js';
+import { PRELOAD, RENDERER_HTML } from './paths.js';
+import { EVENTS } from '../shared/ipc.js';
+
+// Allow tests to isolate the profile directory.
+if (process.env.CODEATLAS_USER_DATA) app.setPath('userData', process.env.CODEATLAS_USER_DATA);
+
+let win: BrowserWindow | null = null;
+
+/** `electron . [repo]` or `--repo <path>` opens a repository on start. */
+function repoFromArgv(argv: string[]): string | null {
+  const i = argv.indexOf('--repo');
+  if (i >= 0 && argv[i + 1]) return path.resolve(argv[i + 1]);
+  const rest = argv.slice(app.isPackaged ? 1 : 2).filter((a) => !a.startsWith('-') && a !== '.');
+  return rest.length ? path.resolve(rest[rest.length - 1]) : null;
+}
+
+function createWindow(settings: Settings): BrowserWindow {
+  win = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 960,
+    minHeight: 600,
+    title: 'Code Atlas',
+    backgroundColor: settings.get().theme === 'dark' ? '#15171c' : '#eef0f3',
+    show: false,
+    webPreferences: {
+      preload: PRELOAD,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+    },
+  });
+  win.once('ready-to-show', () => win && win.show());
+  // Never navigate away from the app or open new windows inside it.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/.test(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  void win.loadFile(RENDERER_HTML);
+  win.on('closed', () => { win = null; });
+  return win;
+}
+
+void app.whenReady().then(() => {
+  const settings = new Settings(app.getPath('userData'));
+  const startRepo = repoFromArgv(process.argv);
+  const send = (action: MenuAction, arg?: string) => { if (win) win.webContents.send(EVENTS.menu, { action, arg }); };
+  const refreshMenu = () => buildMenu(send, settings.get().recentRepos, registry.list().map((w) => w.name));
+  registerIpc({ settings, getWin: () => win, startRepo, refreshMenu });
+  refreshMenu();
+  createWindow(settings);
+  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(settings); });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

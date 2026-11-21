@@ -1,0 +1,153 @@
+/*
+ * Code Atlas — compute what is visible at one drill-down level.
+ *
+ * Only the children of the current container are shown. Every underlying
+ * edge between two different visible subtrees is rolled up onto the visible
+ * boxes and counted.
+ */
+import type { ChangeAnchor, ChangeStatus, Confidence, IndexNode } from './types.js';
+import { CONF_RANK, type Model } from './model.js';
+
+export const REL_PRIORITY = ['http_calls', 'messages', 'calls', 'renders', 'extends', 'implements', 'overrides', 'instantiates', 'injects', 'throws',
+  'uses_type', 'writes', 'reads', 'decorated_by', 'uses', 'imports', 'exports', 'depends_on', 'tested_by', 'member'];
+
+export interface LevelFilters {
+  hiddenKinds?: Set<string>;
+  hiddenRelations?: Set<string>;
+  hiddenConfidences?: Set<string>;
+  showTests?: boolean;
+  strongestOnly?: boolean;
+  showRemoved?: boolean;
+}
+
+export interface LevelLink {
+  id: string;
+  from: string;
+  to: string;
+  relation: string;
+  count: number;
+  edges: number;
+  confidence: Confidence;
+  byConfidence: Partial<Record<Confidence, number>>;
+  status: ChangeStatus | null;
+  statusCounts: Partial<Record<ChangeStatus, number>>;
+  cross?: boolean;
+}
+
+export interface Level {
+  container: string;
+  nodes: IndexNode[];
+  links: LevelLink[];
+  totalLinks: number;
+  totalUnderlying: number;
+}
+
+export function computeLevel(model: Model, container: string | null, f?: LevelFilters): Level {
+  const filters = f || {};
+  const hiddenKinds = filters.hiddenKinds || new Set<string>();
+  const hiddenRel = filters.hiddenRelations || new Set<string>();
+  const hiddenConf = filters.hiddenConfidences || new Set<string>();
+  const showTests = !!filters.showTests;
+  const key = container || '';
+
+  const visible: IndexNode[] = [];
+  const visibleSet = new Set<string>();
+  for (const id of model.childrenOf(key)) {
+    const n = model.get(id);
+    if (!n) continue;
+    if (hiddenKinds.has(n.kind)) continue;
+    if (!showTests && n.test) continue;
+    if (filters.showRemoved === false && n.status === 'removed') continue;
+    visible.push(n);
+    visibleSet.add(id);
+  }
+
+  const memo = new Map<string, string | null>();
+  const visAncestor = (id: string): string | null => {
+    const m = memo.get(id);
+    if (m !== undefined) return m;
+    const a = model.ancestorUnder(id, key);
+    const r = a && visibleSet.has(a) ? a : null;
+    memo.set(id, r);
+    return r;
+  };
+
+  const groups = new Map<string, LevelLink>();
+  let totalUnderlying = 0;
+  for (const e of model.edges) {
+    if (e.relation === 'member') continue;
+    if (hiddenRel.has(e.relation) || hiddenConf.has(e.confidence)) continue;
+    if (!showTests) {
+      const fn = model.get(e.from), tn = model.get(e.to);
+      if ((fn && fn.test) || (tn && tn.test)) continue;
+    }
+    const a = visAncestor(e.from);
+    if (!a) continue;
+    const b = visAncestor(e.to);
+    if (!b || a === b) continue;
+    totalUnderlying++;
+    const k = a + '\u0000' + b + '\u0000' + e.relation;
+    let g = groups.get(k);
+    if (!g) {
+      g = { id: 'e:' + k, from: a, to: b, relation: e.relation, count: 0, edges: 0, confidence: 'ambiguous', byConfidence: {}, status: null, statusCounts: {} };
+      groups.set(k, g);
+    }
+    g.count += e.count || 1;
+    g.edges++;
+    g.byConfidence[e.confidence] = (g.byConfidence[e.confidence] || 0) + 1;
+    if (CONF_RANK[e.confidence] > CONF_RANK[g.confidence]) g.confidence = e.confidence;
+    if (e.status) g.statusCounts[e.status] = (g.statusCounts[e.status] || 0) + 1;
+  }
+
+  let links = [...groups.values()];
+  for (const g of links) {
+    // An aggregated link is "added"/"removed" only if all its underlying edges are.
+    const sc = g.statusCounts;
+    if (sc.added === g.edges) g.status = 'added';
+    else if (sc.removed === g.edges) g.status = 'removed';
+    else if (sc.added || sc.removed) g.status = 'modified';
+  }
+  const totalLinks = links.length;
+  if (filters.strongestOnly) {
+    const best = new Map<string, LevelLink>();
+    for (const g of links) {
+      const pk = g.from + '\u0000' + g.to;
+      const cur = best.get(pk);
+      if (!cur || better(g, cur)) best.set(pk, g);
+    }
+    links = [...best.values()];
+  }
+  return { container: key, nodes: visible, links, totalLinks, totalUnderlying };
+}
+
+function better(a: LevelLink, b: LevelLink): boolean {
+  // Proposal changes always win so they stay visible.
+  const sa = a.status ? 1 : 0, sb = b.status ? 1 : 0;
+  if (sa !== sb) return sa > sb;
+  if (a.count !== b.count) return a.count > b.count;
+  return REL_PRIORITY.indexOf(a.relation) < REL_PRIORITY.indexOf(b.relation);
+}
+
+export interface Badge { added: number; removed: number; modified: number; total: number }
+
+/** Proposal badge counts per visible node: changes anchored in its subtree. */
+export function changeBadges(model: Model, visibleIds: string[], anchors?: Pick<ChangeAnchor, 'id' | 'kind'>[]): Map<string, Badge> {
+  const res = new Map<string, Badge>();
+  const set = new Set(visibleIds);
+  let list = anchors;
+  if (!list) {
+    list = [];
+    for (const n of model.nodes.values()) if (n.status) list.push({ id: n.id, kind: n.status });
+  }
+  for (const a of list) {
+    if (!model.get(a.id)) continue;
+    for (const c of model.ancestors(a.id).concat([a.id])) {
+      if (!set.has(c)) continue;
+      let b = res.get(c);
+      if (!b) res.set(c, (b = { added: 0, removed: 0, modified: 0, total: 0 }));
+      b[a.kind]++;
+      b.total++;
+    }
+  }
+  return res;
+}

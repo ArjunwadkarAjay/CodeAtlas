@@ -1,0 +1,292 @@
+/*
+ * Code Atlas — change proposals (format "codeatlas.proposal/v1").
+ *
+ * A proposal is a plan document (what / why / how / risks / testing) plus a
+ * list of graph changes: add/modify/remove/move nodes and add/remove edges.
+ * See schema/proposal.schema.json and docs/PROPOSAL_FORMAT.md.
+ */
+import type {
+  ChangeAnchor, ChangeOp, ChangeStatus, CodeAtlasIndex, DocInfo, IndexEdge, IndexNode, OverlayWarning,
+  Proposal, ProposalChange, ReviewDecision,
+} from './types.js';
+
+export const FORMAT = 'codeatlas.proposal/v1' as const;
+export const OPS: ChangeOp[] = ['add_node', 'modify_node', 'remove_node', 'move_node', 'add_edge', 'remove_edge'];
+const STATUSES = ['draft', 'ready', 'approved', 'rejected', 'applied'];
+export const OP_KIND: Record<ChangeOp, ChangeStatus> = {
+  add_node: 'added', remove_node: 'removed', modify_node: 'modified', move_node: 'modified', add_edge: 'added', remove_edge: 'removed',
+};
+
+export interface Validation { errors: string[]; warnings: string[] }
+
+/** Validate a proposal object (untrusted JSON). */
+export function validate(input: unknown): Validation {
+  const errors: string[] = [], warnings: string[] = [];
+  if (!input || typeof input !== 'object') return { errors: ['Proposal is not a JSON object'], warnings };
+  const p = input as Partial<Proposal> & Record<string, unknown>;
+  if (p.format !== FORMAT) {
+    if (!p.format) warnings.push(`Missing "format" (expected "${FORMAT}")`);
+    else errors.push(`Unsupported format "${String(p.format)}" (expected "${FORMAT}")`);
+  }
+  if (!p.title) errors.push('Missing "title"');
+  if (!p.id) warnings.push('Missing "id" (one will be derived from the title)');
+  if (p.status && !STATUSES.includes(p.status)) warnings.push(`Unknown status "${p.status}"`);
+  if (!p.plan || typeof p.plan !== 'object') warnings.push('Missing "plan" document');
+  else if (!p.plan.summary) warnings.push('Plan has no "summary"');
+  if (!Array.isArray(p.changes)) { errors.push('"changes" must be an array'); return { errors, warnings }; }
+  const ids = new Set<string>();
+  p.changes.forEach((c: ProposalChange, i: number) => {
+    const where = `changes[${i}]${c && c.id ? ` (${c.id})` : ''}`;
+    if (!c || typeof c !== 'object') { errors.push(`${where}: not an object`); return; }
+    if (!OPS.includes(c.op)) { errors.push(`${where}: unknown op "${String(c.op)}"`); return; }
+    if (c.id) { if (ids.has(c.id)) errors.push(`${where}: duplicate id`); ids.add(c.id); }
+    if (c.op === 'add_node' && !(c.node && c.node.id)) errors.push(`${where}: add_node needs node.id`);
+    if ((c.op === 'modify_node' || c.op === 'remove_node' || c.op === 'move_node') && !c.target) errors.push(`${where}: ${c.op} needs "target"`);
+    if (c.op === 'move_node' && !c.new_parent) errors.push(`${where}: move_node needs "new_parent"`);
+    if ((c.op === 'add_edge' || c.op === 'remove_edge') && !(c.edge && c.edge.from && c.edge.to)) errors.push(`${where}: ${c.op} needs edge.from and edge.to`);
+    if (c.op === 'add_edge' && c.edge && !c.edge.relation) warnings.push(`${where}: edge.relation missing, "calls" assumed`);
+    if (!c.rationale) warnings.push(`${where}: no rationale`);
+  });
+  if (p.plan && Array.isArray(p.plan.steps)) {
+    for (const s of p.plan.steps) for (const cid of s.changes || []) if (!ids.has(cid)) warnings.push(`plan step "${s.id || s.title}" references unknown change "${cid}"`);
+  }
+  return { errors, warnings };
+}
+
+/** Normalize: give every change an id, default fields. Does not mutate the input. */
+export function normalize(input: unknown): Proposal {
+  const q = JSON.parse(JSON.stringify(input)) as Proposal;
+  q.format = q.format || FORMAT;
+  q.id = q.id || String(q.title || 'proposal').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  q.status = q.status || 'draft';
+  q.plan = q.plan || {};
+  q.changes = (q.changes || []).map((c, i) => Object.assign({ id: c.id || `c${i + 1}` }, c));
+  return q;
+}
+
+export function parentFromId(id: string): string | null {
+  const i = id.indexOf('::');
+  if (i >= 0) {
+    const file = id.slice(0, i);
+    const qual = id.slice(i + 2);
+    const dot = qual.lastIndexOf('.');
+    return dot >= 0 ? file + '::' + qual.slice(0, dot) : file;
+  }
+  const s = id.lastIndexOf('/');
+  return s >= 0 ? id.slice(0, s) : null;
+}
+
+function nameFromId(id: string): string {
+  const i = id.indexOf('::');
+  if (i >= 0) { const q = id.slice(i + 2); return q.slice(q.lastIndexOf('.') + 1).replace(/@\d+$/, ''); }
+  return id.slice(id.lastIndexOf('/') + 1);
+}
+
+function guessKind(id: string): string {
+  if (id.includes('::')) return 'function';
+  return /\.[A-Za-z0-9]+$/.test(id.slice(id.lastIndexOf('/') + 1)) ? 'file' : 'dir';
+}
+
+function toDoc(d: string | DocInfo | undefined): DocInfo | undefined {
+  if (d == null) return undefined;
+  if (typeof d !== 'string') return d;
+  return { text: d, summary: d.split(/\n\s*\n/)[0].replace(/\s+/g, ' '), description: d, params: [], returns: [], throws: [], tags: [] };
+}
+
+function relaxedFind(nodes: Map<string, IndexNode>, id: string | undefined): string | null {
+  if (!id) return null;
+  if (nodes.has(id)) return id;
+  const alt = id.replace(/#/g, '.');
+  if (nodes.has(alt)) return alt;
+  for (const k of nodes.keys()) if (k.startsWith(id + '@')) return k;
+  return null;
+}
+
+function pick<T extends object, K extends keyof T>(o: T, keys: K[]): Partial<T> {
+  const r: Partial<T> = {};
+  for (const k of keys) if (o[k] !== undefined) r[k] = o[k];
+  return r;
+}
+
+export interface Overlay {
+  index: CodeAtlasIndex;
+  warnings: OverlayWarning[];
+  anchors: ChangeAnchor[];
+  touched: Map<string, { proposal: string; change: string }[]>;
+}
+
+/**
+ * Overlay proposals on an index. Returns a new index plus diagnostics.
+ * Rejected changes (review[`${proposalId}/${changeId}`] === 'rejected') are skipped.
+ */
+export function apply(index: CodeAtlasIndex, proposals: Proposal[], opts?: { review?: Record<string, ReviewDecision> }): Overlay {
+  const review = (opts && opts.review) || {};
+  const nodes = new Map<string, IndexNode>();
+  for (const n of index.nodes) nodes.set(n.id, Object.assign({}, n));
+  const edges: IndexEdge[] = index.edges.map((e) => Object.assign({}, e));
+  const warnings: OverlayWarning[] = [];
+  const anchors: ChangeAnchor[] = [];
+  const touched = new Map<string, { proposal: string; change: string }[]>();
+  const touch = (id: string, p: Proposal, c: ProposalChange) => {
+    if (!touched.has(id)) touched.set(id, []);
+    touched.get(id)!.push({ proposal: p.id, change: c.id });
+  };
+  const ensureParents = (id: string, key: string) => {
+    let parent = parentFromId(id);
+    while (parent && !nodes.has(parent)) {
+      nodes.set(parent, {
+        id: parent, kind: guessKind(parent), name: nameFromId(parent), parent: parentFromId(parent),
+        path: parent.split('::')[0], status: 'added', proposed: true, changes: [key],
+      });
+      parent = parentFromId(parent);
+    }
+  };
+  const snapshot = (n: IndexNode) => pick(n, ['name', 'kind', 'signature', 'doc', 'line', 'endLine']);
+
+  for (const p of proposals) {
+    const rev = p.base && p.base.index_rev;
+    const cur = index.meta && index.meta.rev;
+    if (rev && cur && !String(cur).startsWith(String(rev)) && !String(rev).startsWith(String(cur))) {
+      warnings.push({ proposal: p.id, change: null, message: `Proposal was written against ${rev}, index is at ${cur}` });
+    }
+    for (const c of p.changes || []) {
+      const key = `${p.id}/${c.id}`;
+      if (review[key] === 'rejected') continue;
+      const warn = (m: string) => warnings.push({ proposal: p.id, change: c.id, message: m });
+      const anchor = (id: string, kind: ChangeStatus, edge?: boolean) => anchors.push({ id, kind, proposal: p.id, change: c.id, edge });
+      switch (c.op) {
+        case 'add_node': {
+          const nd = c.node;
+          if (!nd || !nd.id) { warn('add_node without node.id'); break; }
+          const id = nd.id;
+          const existing = nodes.get(id);
+          if (existing) {
+            warn(`add_node: "${id}" already exists — shown as a modification`);
+            existing.before = existing.before || snapshot(existing);
+            if (nd.signature) existing.signature = nd.signature;
+            if (nd.doc) existing.doc = toDoc(nd.doc);
+            existing.status = existing.status || 'modified';
+            (existing.changes = existing.changes || []).push(key);
+            anchor(id, 'modified');
+            touch(id, p, c);
+            break;
+          }
+          const parent = nd.parent || parentFromId(id);
+          if (parent && !nodes.has(parent)) ensureParents(id, key);
+          nodes.set(id, {
+            id, kind: nd.kind || guessKind(id), name: nd.name || nameFromId(id), parent: parent || null,
+            path: nd.path || id.split('::')[0], line: nd.line, endLine: nd.endLine,
+            signature: nd.signature, doc: toDoc(nd.doc), status: 'added', proposed: true, changes: [key], test: !!nd.test,
+          });
+          anchor(id, 'added');
+          touch(id, p, c);
+          break;
+        }
+        case 'modify_node': {
+          const id = relaxedFind(nodes, c.target);
+          if (!id) { warn(`modify_node: target "${c.target}" not found in index`); break; }
+          const n = nodes.get(id)!;
+          n.before = n.before || snapshot(n);
+          const { doc, ...rest } = c.patch || {};
+          Object.assign(n, rest);
+          if (doc !== undefined) n.doc = toDoc(doc);
+          if (n.status !== 'added' && n.status !== 'removed') n.status = 'modified';
+          (n.changes = n.changes || []).push(key);
+          anchor(id, 'modified');
+          touch(id, p, c);
+          break;
+        }
+        case 'remove_node': {
+          const id = relaxedFind(nodes, c.target);
+          if (!id) { warn(`remove_node: target "${c.target}" not found in index`); break; }
+          const doomed = new Set([id]);
+          let grew = true;
+          while (grew) {
+            grew = false;
+            for (const n of nodes.values()) if (n.parent && doomed.has(n.parent) && !doomed.has(n.id)) { doomed.add(n.id); grew = true; }
+          }
+          for (const d of doomed) {
+            const n = nodes.get(d)!;
+            n.status = 'removed';
+            (n.changes = n.changes || []).push(key);
+          }
+          for (const e of edges) if (doomed.has(e.from) || doomed.has(e.to)) { e.status = 'removed'; (e.changes = e.changes || []).push(key); }
+          anchor(id, 'removed');
+          touch(id, p, c);
+          break;
+        }
+        case 'move_node': {
+          const id = relaxedFind(nodes, c.target);
+          if (!id || !c.new_parent) { warn(`move_node: target "${c.target}" not found in index`); break; }
+          if (!nodes.has(c.new_parent)) {
+            ensureParents(c.new_parent, key);
+            nodes.set(c.new_parent, {
+              id: c.new_parent, kind: guessKind(c.new_parent), name: nameFromId(c.new_parent), parent: parentFromId(c.new_parent),
+              path: c.new_parent.split('::')[0], status: 'added', proposed: true, changes: [key],
+            });
+          }
+          const n = nodes.get(id)!;
+          n.before = n.before || snapshot(n);
+          n.before.parent = n.parent;
+          n.parent = c.new_parent;
+          if (n.status !== 'added') n.status = 'modified';
+          n.moved = true;
+          (n.changes = n.changes || []).push(key);
+          anchor(id, 'modified');
+          touch(id, p, c);
+          break;
+        }
+        case 'add_edge': {
+          const ed = c.edge;
+          const from = relaxedFind(nodes, ed && ed.from), to = relaxedFind(nodes, ed && ed.to);
+          if (!ed || !from || !to) { warn(`add_edge: ${!from ? `"${ed && ed.from}"` : `"${ed && ed.to}"`} not found (add it with add_node first)`); break; }
+          edges.push({ from, to, relation: ed.relation || 'calls', confidence: ed.confidence || 'typed', count: ed.count || 1, status: 'added', proposed: true, changes: [key], rationale: c.rationale });
+          anchor(from, 'added', true);
+          touch(from, p, c); touch(to, p, c);
+          break;
+        }
+        case 'remove_edge': {
+          const ed = c.edge;
+          const from = relaxedFind(nodes, ed && ed.from), to = relaxedFind(nodes, ed && ed.to);
+          const hits = ed ? edges.filter((e) => e.from === from && e.to === to && (!ed.relation || e.relation === ed.relation)) : [];
+          if (!ed || !from || !hits.length) { warn(`remove_edge: no ${(ed && ed.relation) || ''} edge ${ed && ed.from} → ${ed && ed.to} in index`); break; }
+          for (const e of hits) { e.status = 'removed'; (e.changes = e.changes || []).push(key); }
+          anchor(from, 'removed', true);
+          touch(from, p, c); if (to) touch(to, p, c);
+          break;
+        }
+        default:
+          warn(`unknown op "${String((c as ProposalChange).op)}"`);
+      }
+    }
+  }
+
+  const merged: CodeAtlasIndex = Object.assign({}, index, {
+    nodes: [...nodes.values()],
+    edges,
+    proposals: proposals.map((p) => ({ id: p.id, title: p.title, status: p.status, base: p.base })),
+  });
+  return { index: merged, warnings, anchors, touched };
+}
+
+/** Short label for a change (for lists). */
+export function describe(c: ProposalChange): string {
+  switch (c.op) {
+    case 'add_node': return (c.node && c.node.id) || '?';
+    case 'modify_node': case 'remove_node': return c.target || '?';
+    case 'move_node': return `${c.target} → ${c.new_parent}`;
+    case 'add_edge': case 'remove_edge': return `${c.edge && c.edge.from} -> ${c.edge && c.edge.to} [${(c.edge && c.edge.relation) || 'calls'}]`;
+    default: return String((c as ProposalChange).op);
+  }
+}
+
+/** Existing node ids whose impact should be analysed for a proposal. */
+export function impactSeeds(p: Proposal, index: CodeAtlasIndex): string[] {
+  const ids = new Set(index.nodes.map((n) => n.id));
+  const seeds = new Set<string>();
+  for (const c of p.changes || []) {
+    if ((c.op === 'modify_node' || c.op === 'remove_node' || c.op === 'move_node') && c.target && ids.has(c.target)) seeds.add(c.target);
+    if ((c.op === 'add_edge' || c.op === 'remove_edge') && c.edge && ids.has(c.edge.from)) seeds.add(c.edge.from);
+  }
+  return [...seeds];
+}

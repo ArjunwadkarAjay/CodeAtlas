@@ -1,0 +1,51 @@
+{
+  "version": "1",
+  "generator": "code-atlas/0.1.0",
+  "pages": {
+    "code/services/inventory/inventory.md": {
+      "hash": "be875575b64c377c",
+      "at": "2026-11-21T11:18:25.708Z",
+      "sources": 6
+    },
+    "code/services/inventory/tests.md": {
+      "hash": "b5042d665edbb7af",
+      "at": "2026-11-21T11:18:25.708Z",
+      "sources": 2
+    },
+    "code/services/shipping.md": {
+      "hash": "cfdccef333cff8d6",
+      "at": "2026-11-21T11:18:25.708Z",
+      "sources": 4
+    },
+    "code/web/app/checkout.md": {
+      "hash": "2616eda91b10000b",
+      "at": "2026-11-21T11:18:25.708Z",
+      "sources": 1
+    },
+    "code/web/components.md": {
+      "hash": "193f088805cba3d9",
+      "at": "2026-11-21T11:18:25.708Z",
+      "sources": 2
+    },
+    "code/web/lib.md": {
+      "hash": "1c5fb217b6e1cfbe",
+      "at": "2026-11-21T11:18:25.708Z",
+      "sources": 6
+    },
+    "services.md": {
+      "hash": "0890b5f66c4966dc",
+      "at": "2026-11-21T11:18:25.708Z",
+      "sources": 3
+    },
+    "quickstart.md": {
+      "hash": "bcc4eff5d55d69a9",
+      "at": "2026-11-21T11:18:25.708Z",
+      "sources": 0
+    },
+    "index.md": {
+      "hash": "a8ac3cf03aff27d8",
+      "at": "2026-11-21T11:18:25.708Z",
+      "sources": 0
+    }
+  }
+}
