@@ -88,7 +88,7 @@ export interface PatternMatchIpc { file: string; line: number; endLine: number; 
 export interface PatternResultIpc { matches: PatternMatchIpc[]; files: number; scanned: number; truncated: boolean; errors: string[]; rewrites?: { file: string; diff: string; edits: number }[]; applied?: boolean }
 
 export interface DirEntry { name: string; path: string; dir: boolean; size?: number; indexed?: boolean }
-export interface TerminalInfo { id: number; backend: 'pty' | 'script' | 'pipe'; shell: string; cwd: string; title?: string }
+export interface TerminalInfo { id: number; backend: 'pty' | 'python' | 'script' | 'pipe'; shell: string; cwd: string; title?: string }
 export interface TerminalData { id: number; data: string }
 export interface TerminalExit { id: number; code: number | null }
 

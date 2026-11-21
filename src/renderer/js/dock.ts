@@ -278,7 +278,7 @@ export async function runInTerminal(start: (size: { cols: number; rows: number }
     if (info.backend === 'pipe') term.write(d === '\r' ? '\r\n' : d);
     void window.atlas.termWrite(info.id, d);
   });
-  if (info.backend !== 'pty') term.write(`\x1b[2m[${info.backend === 'script' ? 'pseudo-terminal via script(1)' : 'pipe mode'} — install node-pty for full resize support]\x1b[0m\r\n`);
+  if (info.backend !== 'pty') term.write(`\x1b[2m[${info.backend === 'python' ? 'pseudo-terminal via python3 pty' : info.backend === 'script' ? 'pseudo-terminal via script(1)' : 'pipe mode'} — node-pty unavailable, so no live resize]\x1b[0m\r\n`);
   new ResizeObserver(() => fitTerm(info.id)).observe(pane);
   select(info.id);
   return info;

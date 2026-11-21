@@ -88,6 +88,6 @@
     "node": ">=20"
   },
   "optionalDependencies": {
-    "node-pty": "^1.0.0"
+    "node-pty": "^1.1.0"
   }
 }
