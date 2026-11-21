@@ -34,6 +34,7 @@ function recompute(keepViewport?: boolean): void {
     ? applyProposals(state.base, active, { review: state.review })
     : { index: state.base, warnings: [], anchors: [], touched: new Map() };
   state.model = createModel(state.overlay.index);
+  pruneHeat(active);
   if (state.container && !state.model.get(state.container)) state.container = '';
   if (state.selected && !state.model.get(state.selected)) state.selected = null;
   renderLevel(keepViewport);
@@ -137,6 +138,32 @@ function setReview(key: string, value: ReviewDecision | null): void {
 }
 
 // ------------------------------------------------------------ impact heat
+
+/**
+ * Drop graph heat that no longer applies after the proposal set changed:
+ * impact started from a proposal that is not active, impact whose seeds no
+ * longer exist, and highlights of nodes that are gone (e.g. proposed nodes).
+ */
+function pruneHeat(active: LoadedProposal[]): void {
+  const model = state.model;
+  if (!model) return;
+  const r = state.impact;
+  if (r) {
+    const src = r.source || '';
+    const proposalGone = src.startsWith('proposal:') && !active.some((p) => `proposal:${p.id}` === src);
+    const seedsGone = (r.seedRoots || r.seeds).some((id) => !model.get(id));
+    if (proposalGone || seedsGone) {
+      state.impact = null;
+      const box = document.getElementById('impactBox');
+      if (box) box.textContent = '';
+    }
+  }
+  if (state.highlight) {
+    const keep = new Set([...state.highlight].filter((id) => model.get(id)));
+    state.highlight = keep.size ? keep : null;
+  }
+}
+
 
 function showImpact(result: ImpactResult | null): void {
   state.impact = result;
@@ -280,6 +307,16 @@ function refreshProposalSelect(): void {
   for (const p of state.proposals) sel.appendChild(h('option', { value: p.id, title: p.title }, short(p.title, 48)));
   if (state.proposals.length > 1) sel.appendChild(h('option', { value: '__all__' }, `All proposals (${state.proposals.length})`));
   sel.value = state.activeId;
+  ($('#btnUnloadProposal') as HTMLButtonElement).hidden = !state.activeId || state.activeId === '__all__';
+}
+
+/** Remove a loaded proposal (and everything it drew on the graph). */
+function unloadProposal(id: string): void {
+  state.proposals = state.proposals.filter((p) => p.id !== id);
+  for (const k of Object.keys(state.review)) if (k.startsWith(id + '/')) delete state.review[k];
+  if (state.activeId === id || (state.activeId === '__all__' && state.proposals.length < 2)) state.activeId = state.activeId === '__all__' && state.proposals.length ? state.proposals[0].id : '';
+  refreshProposalSelect();
+  recompute(true);
 }
 
 function activate(p: LoadedProposal): void {
@@ -466,6 +503,7 @@ async function boot(): Promise<void> {
   on('#btnLoadIndex', loadIndexFile);
   on('#emptyLoad', loadIndexFile);
   on('#btnLoadProposal', loadProposals);
+  on('#btnUnloadProposal', () => state.activeId && unloadProposal(state.activeId));
   on('#btnPlan', () => plan.toggle());
   on('#btnTheme', toggleTheme);
   on('#btnSettings', openSettings);

@@ -33,6 +33,8 @@ export interface ImpactTestFile { path: string; tests: string[]; depth: number }
 export interface ImpactResult {
   seeds: string[];
   seedRoots?: string[];
+  /** what started it: 'proposal:<id>' or 'node:<id>' (cleared when that goes away) */
+  source?: string;
   depth: number;
   impacted: Reached[];
   levels: { depth: number; nodes: Reached[] }[];

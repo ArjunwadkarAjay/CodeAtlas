@@ -69,6 +69,7 @@ function fileIds(files: unknown): string[] {
 function light(ids: string[]): void {
   if (!ids.length) return;
   for (const id of ids) touched.add(id);
+  for (const id of [...touched]) if (!state.model || !state.model.get(id)) touched.delete(id);
   actions.highlight(new Set(touched));
 }
 

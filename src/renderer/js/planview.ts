@@ -55,7 +55,7 @@ export function render(): void {
       h('button.primary', { onclick: () => {
         const seeds = state.base ? impactSeeds(p, state.base) : [];
         if (!seeds.length) { impactBox.textContent = 'This proposal only adds new code — nothing existing depends on it yet.'; return; }
-        void runImpact(seeds, p.title, { target: impactBox });
+        void runImpact(seeds, p.title, { target: impactBox, source: `proposal:${p.id}` });
       } }, 'Impact of this proposal'),
       h('button', { onclick: () => { void actions.saveReviewedProposal(p); } }, 'Save reviewed proposal…')));
     panel.appendChild(impactBox);

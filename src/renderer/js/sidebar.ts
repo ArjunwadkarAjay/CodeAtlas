@@ -323,13 +323,14 @@ export function showLink(link: LevelLink): void {
 
 // ------------------------------------------------------------ impact
 
-export async function runImpact(seedIds: string[], label: string, opts?: { target?: HTMLElement }): Promise<void> {
+export async function runImpact(seedIds: string[], label: string, opts?: { target?: HTMLElement; source?: string }): Promise<void> {
   const model = state.model;
   const target: HTMLElement = (opts && opts.target) || $<HTMLElement>('#impactBox');
   if (!model || !target) return;
   const depth = state.impactDepth || 3;
   const result = computeImpact(model, seedIds, { depth, includeAmbiguous: state.impactAmbiguous });
   result.seedRoots = seedIds.slice();
+  result.source = (opts && opts.source) || `node:${seedIds[0]}`;
   actions.showImpact(result);
   renderImpact(target, result, label);
 }
@@ -337,7 +338,7 @@ export async function runImpact(seedIds: string[], label: string, opts?: { targe
 function renderImpact(target: HTMLElement, result: ImpactResult, label: string): void {
   const model = state.model!;
   target.textContent = '';
-  const rerun = () => { void runImpact(result.seedRoots || result.seeds.slice(0, 1), label, { target }); };
+  const rerun = () => { void runImpact(result.seedRoots || result.seeds.slice(0, 1), label, { target, source: result.source }); };
   const head = h('div.sec', h('h4', 'Impact analysis', h('span.risk.' + result.risk.level, `${result.risk.level} risk`)));
   head.appendChild(h('div.row',
     h('label.check', 'depth ', h('select', { onchange: (e: Event) => { state.impactDepth = Number((e.target as HTMLSelectElement).value); rerun(); } },
