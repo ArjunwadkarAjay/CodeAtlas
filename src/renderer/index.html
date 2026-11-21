@@ -5,12 +5,13 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Code Atlas</title>
+  <link rel="icon" type="image/svg+xml" href="assets/code-atlas-icon.svg">
   <link rel="stylesheet" href="vendor/xterm.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-dot"></span><b>Code Atlas</b><span class="muted"> / code graph + change proposals</span></div>
+    <div class="brand"><img class="brand-logo" src="assets/code-atlas-icon.svg" alt=""><b>Code Atlas</b><span class="muted"> / code graph + change proposals</span></div>
     <div class="search">
       <input id="search" type="search" placeholder="Search symbol or key" autocomplete="off" spellcheck="false" aria-label="Search symbols">
       <div id="searchResults" class="search-results" hidden></div>
@@ -92,7 +93,7 @@
       <div class="hint">Folders → files → classes → methods: double-click a box to open it; click a node to see only its relations · click a breadcrumb to jump back up</div>
       <div id="empty" class="empty">
         <div class="empty-card">
-          <h2>Code Atlas</h2>
+          <img class="empty-logo" src="assets/code-atlas-logo.svg" alt="Code Atlas">
           <p>Open a repository — or a folder of services — to index it with <code>ast-grep</code> and explore its code graph, or load a saved index.</p>
           <div class="row center">
             <button id="emptyOpen" class="primary">Open repository…</button>

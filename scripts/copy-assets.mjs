@@ -11,6 +11,8 @@ mkdirSync(join(out, 'vendor'), { recursive: true });
 cpSync(join(root, 'src', 'renderer', 'index.html'), join(out, 'index.html'));
 rmSync(join(out, 'css'), { recursive: true, force: true });
 cpSync(join(root, 'src', 'renderer', 'css'), join(out, 'css'), { recursive: true });
+rmSync(join(out, 'assets'), { recursive: true, force: true });
+cpSync(join(root, 'src', 'renderer', 'assets'), join(out, 'assets'), { recursive: true });
 // Package directory of a dependency (some packages do not export package.json).
 const pkgDir = (name) => {
   let d = dirname(require.resolve(name));

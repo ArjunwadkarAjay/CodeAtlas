@@ -113,7 +113,7 @@ code, pre, .mono { font-family: var(--mono); font-size: 11px; }
 .topbar > * { -webkit-app-region: no-drag; }
 .brand { flex: none; display: flex; align-items: center; gap: 6px; white-space: nowrap; margin-right: 6px; -webkit-app-region: drag; }
 .brand b { font-size: 13px; }
-.brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+.brand-logo { display: block; width: 24px; height: 24px; object-fit: contain; }
 .spacer { flex: 1; }
 button {
   background: var(--panel-2);
@@ -218,7 +218,7 @@ h3 {
 .empty { position: absolute; inset: 0; display: grid; place-items: center; background: var(--canvas); z-index: 5; }
 .empty[hidden] { display: none; }
 .empty-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 24px 28px; width: min(460px, 90%); box-shadow: var(--shadow); text-align: center; }
-.empty-card h2 { margin: 0 0 6px; font-size: 18px; }
+.empty-logo { display: block; width: min(180px, 60%); height: auto; margin: 0 auto 6px; }
 .recent { margin-top: 14px; text-align: left; }
 .recent a { display: block; padding: 3px 0; color: var(--accent); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .progress {

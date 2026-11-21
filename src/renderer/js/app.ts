@@ -69,7 +69,7 @@ function renderCrumbs(): void {
   if (!state.container) return;
   const chain = model.ancestors(state.container).concat([state.container]);
   chain.forEach((id, i) => {
-    c.appendChild(h('span.sep', '/'));
+    c.appendChild(h('span.sep', '>'));
     const n = model.get(id)!;
     c.appendChild(i === chain.length - 1 ? h('span.current', n.name) : h('a', { onclick: () => openContainer(id) }, n.name));
   });
