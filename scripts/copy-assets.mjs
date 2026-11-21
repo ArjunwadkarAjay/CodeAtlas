@@ -1,5 +1,5 @@
 // Build helper: copy static renderer assets and vendored graph libraries into dist/web.
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,15 @@ rmSync(join(out, 'css'), { recursive: true, force: true });
 cpSync(join(root, 'src', 'renderer', 'css'), join(out, 'css'), { recursive: true });
 rmSync(join(out, 'assets'), { recursive: true, force: true });
 cpSync(join(root, 'src', 'renderer', 'assets'), join(out, 'assets'), { recursive: true });
+// App / dock / taskbar icon: PNG rendered from the SVG (Electron cannot load SVG icons).
+try {
+  const { Resvg } = require('@resvg/resvg-js');
+  const svg = readFileSync(join(root, 'src', 'renderer', 'assets', 'code-atlas-app-icon.svg'), 'utf8');
+  const png = new Resvg(svg, { fitTo: { mode: 'width', value: 1024 } }).render().asPng();
+  mkdirSync(join(root, 'build'), { recursive: true });
+  writeFileSync(join(root, 'build', 'icon.png'), png);
+  writeFileSync(join(out, 'assets', 'icon.png'), png);
+} catch (e) { console.warn('[code-atlas] app icon not rendered:', e.message); }
 // Package directory of a dependency (some packages do not export package.json).
 const pkgDir = (name) => {
   let d = dirname(require.resolve(name));

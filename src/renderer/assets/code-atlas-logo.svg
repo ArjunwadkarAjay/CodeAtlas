@@ -1,22 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" role="img" aria-labelledby="title desc">
   <title id="title">Code Atlas logo</title>
   <desc id="desc">A monochrome compass enclosing a stylized neural brain and code symbol with Code Atlas wordmark.</desc>
-  <g transform="translate(0,0)" fill="none" stroke="#20242B" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(0,0)" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="320" cy="190" r="112"/>
     <path d="M320 42v35 M320 303v35 M172 190h35 M433 190h35"/>
-    <path d="M320 42l-13 22h26z M320 338l-13-22h26z M172 190l22-13v26z M468 190l-22-13v26z" fill="#20242B" stroke="none"/>
+    <path d="M320 42l-13 22h26z M320 338l-13-22h26z M172 190l22-13v26z M468 190l-22-13v26z" fill="currentColor" stroke="none"/>
     <path d="M310 112 C292 91 263 101 260 124 C238 125 228 148 238 165 C218 181 225 207 244 215 C237 238 254 257 276 252 C284 273 306 276 320 261
              M330 112 C348 91 377 101 380 124 C402 125 412 148 402 165 C422 181 415 207 396 215 C403 238 386 257 364 252 C356 273 334 276 320 261"/>
     <path d="M320 112v42 M320 232v29"/>
     <path d="M260 145l25 18 M250 215l32-8 M380 145l-25 18 M390 215l-32-8"/>
-    <circle cx="260" cy="145" r="7" fill="#20242B" stroke="none"/>
-    <circle cx="250" cy="215" r="7" fill="#20242B" stroke="none"/>
-    <circle cx="380" cy="145" r="7" fill="#20242B" stroke="none"/>
-    <circle cx="390" cy="215" r="7" fill="#20242B" stroke="none"/>
+    <circle cx="260" cy="145" r="7" fill="currentColor" stroke="none"/>
+    <circle cx="250" cy="215" r="7" fill="currentColor" stroke="none"/>
+    <circle cx="380" cy="145" r="7" fill="currentColor" stroke="none"/>
+    <circle cx="390" cy="215" r="7" fill="currentColor" stroke="none"/>
     <path d="M300 173l-18 17 18 17 M340 173l18 17-18 17 M329 166l-18 49"/>
   </g>
   
-  <g fill="#20242B" font-family="Inter, Avenir, Helvetica, Arial, sans-serif">
+  <g fill="currentColor" font-family="Inter, Avenir, Helvetica, Arial, sans-serif">
     <text x="320" y="425" text-anchor="middle" font-size="54" font-weight="700" letter-spacing="-1.8">Code Atlas</text>
   </g>
 </svg>

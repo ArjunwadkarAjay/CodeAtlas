@@ -2,13 +2,16 @@
  * Code Atlas — Electron main process.
  */
 import * as path from 'path';
-import { app, BrowserWindow, safeStorage, shell } from 'electron';
+import * as fs from 'fs';
+import { app, BrowserWindow, nativeImage, safeStorage, shell } from 'electron';
 import { Settings } from './settings.js';
 import { registerIpc } from './ipc.js';
 import { buildMenu, type MenuAction } from './menu.js';
 import * as workspaces from './workspaces.js';
 import { Secrets } from './secrets.js';
 import { PRELOAD, RENDERER_HTML } from './paths.js';
+
+const APP_ICON = path.join(path.dirname(RENDERER_HTML), 'assets', 'icon.png');
 import { EVENTS } from '../shared/ipc.js';
 
 // Allow tests to isolate the profile directory.
@@ -26,6 +29,7 @@ function repoFromArgv(argv: string[]): string | null {
 
 function createWindow(settings: Settings): BrowserWindow {
   win = new BrowserWindow({
+    ...(fs.existsSync(APP_ICON) ? { icon: APP_ICON } : {}),
     width: 1440,
     height: 900,
     minWidth: 960,
@@ -54,6 +58,8 @@ function createWindow(settings: Settings): BrowserWindow {
 }
 
 void app.whenReady().then(() => {
+  // macOS dock icon during development (packaged builds use build/icon.png).
+  if (process.platform === 'darwin' && app.dock && fs.existsSync(APP_ICON)) app.dock.setIcon(nativeImage.createFromPath(APP_ICON));
   const settings = new Settings(app.getPath('userData'));
   const startRepo = repoFromArgv(process.argv);
   const send = (action: MenuAction, arg?: string) => { if (win) win.webContents.send(EVENTS.menu, { action, arg }); };

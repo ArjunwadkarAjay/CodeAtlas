@@ -7,3 +7,4 @@ tests/e2e/screenshots/
 __pycache__/
 *.pyc
 .pytest_cache/
+build/

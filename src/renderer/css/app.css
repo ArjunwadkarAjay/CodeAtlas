@@ -113,7 +113,7 @@ code, pre, .mono { font-family: var(--mono); font-size: 11px; }
 .topbar > * { -webkit-app-region: no-drag; }
 .brand { flex: none; display: flex; align-items: center; gap: 6px; white-space: nowrap; margin-right: 6px; -webkit-app-region: drag; }
 .brand b { font-size: 13px; }
-.brand-logo { display: block; width: 24px; height: 24px; object-fit: contain; }
+.brand-logo { display: block; width: 22px; height: 22px; color: var(--text); flex: none; stroke-width: 20px; }
 .spacer { flex: 1; }
 button {
   background: var(--panel-2);
@@ -218,7 +218,8 @@ h3 {
 .empty { position: absolute; inset: 0; display: grid; place-items: center; background: var(--canvas); z-index: 5; }
 .empty[hidden] { display: none; }
 .empty-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 24px 28px; width: min(460px, 90%); box-shadow: var(--shadow); text-align: center; }
-.empty-logo { display: block; width: min(180px, 60%); height: auto; margin: 0 auto 6px; }
+.empty-logo { display: block; width: 96px; height: 96px; margin: 0 auto 4px; color: var(--text); stroke-width: 11px; }
+.empty-title { margin: 0 0 6px; font-size: 20px; }
 .recent { margin-top: 14px; text-align: left; }
 .recent a { display: block; padding: 3px 0; color: var(--accent); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .progress {

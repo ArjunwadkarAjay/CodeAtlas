@@ -10,8 +10,22 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ca-mark" viewBox="160 30 320 320"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="320" cy="190" r="112"/>
+    <path d="M320 42v35 M320 303v35 M172 190h35 M433 190h35"/>
+    <path d="M320 42l-13 22h26z M320 338l-13-22h26z M172 190l22-13v26z M468 190l-22-13v26z" fill="currentColor" stroke="none"/>
+    <path d="M310 112 C292 91 263 101 260 124 C238 125 228 148 238 165 C218 181 225 207 244 215 C237 238 254 257 276 252 C284 273 306 276 320 261
+             M330 112 C348 91 377 101 380 124 C402 125 412 148 402 165 C422 181 415 207 396 215 C403 238 386 257 364 252 C356 273 334 276 320 261"/>
+    <path d="M320 112v42 M320 232v29"/>
+    <path d="M260 145l25 18 M250 215l32-8 M380 145l-25 18 M390 215l-32-8"/>
+    <circle cx="260" cy="145" r="7" fill="currentColor" stroke="none"/>
+    <circle cx="250" cy="215" r="7" fill="currentColor" stroke="none"/>
+    <circle cx="380" cy="145" r="7" fill="currentColor" stroke="none"/>
+    <circle cx="390" cy="215" r="7" fill="currentColor" stroke="none"/>
+    <path d="M300 173l-18 17 18 17 M340 173l18 17-18 17 M329 166l-18 49"/>
+  </g></symbol></svg>
   <header class="topbar">
-    <div class="brand"><img class="brand-logo" src="assets/code-atlas-icon.svg" alt=""><b>Code Atlas</b><span class="muted"> / code graph + change proposals</span></div>
+    <div class="brand"><svg class="brand-logo" role="img" aria-label="Code Atlas logo"><use href="#ca-mark"/></svg><b>Code Atlas</b><span class="muted"> / code graph + change proposals</span></div>
     <div class="search">
       <input id="search" type="search" placeholder="Search symbol or key" autocomplete="off" spellcheck="false" aria-label="Search symbols">
       <div id="searchResults" class="search-results" hidden></div>
@@ -93,7 +107,8 @@
       <div class="hint">Folders → files → classes → methods: double-click a box to open it; click a node to see only its relations · click a breadcrumb to jump back up</div>
       <div id="empty" class="empty">
         <div class="empty-card">
-          <img class="empty-logo" src="assets/code-atlas-logo.svg" alt="Code Atlas">
+          <svg class="empty-logo" role="img" aria-label="Code Atlas logo"><use href="#ca-mark"/></svg>
+          <h2 class="empty-title">Code Atlas</h2>
           <p>Open a repository — or a folder of services — to index it with <code>ast-grep</code> and explore its code graph, or load a saved index.</p>
           <div class="row center">
             <button id="emptyOpen" class="primary">Open repository…</button>
