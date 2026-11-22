@@ -1,0 +1,35 @@
+# AGENTS.md
+
+Code Atlas is a visual-first coding IDE: an Electron + TypeScript app that turns a codebase into a drill-down graph (ast-grep), with findings, structural search, reviewable change proposals, an AI agent (pi), OpenWiki wikis/workspaces, an integrated terminal and a VS Code-style workbench.
+
+## Read first
+**Read `docs/code-docs/` before changing code** — start with [`docs/code-docs/README.md`](docs/code-docs/README.md), then `terms.md` (domains and terms), the domain's `ears/` and `app-flows/` files, and `adr/` for decisions.
+
+**Update it with every change** (see "Keeping it in sync" in that README): the domain's EARS and app-flow files, new terms, tech stack, architecture/HLD/LLD, and a new ADR for architectural decisions.
+
+## Build and test
+```bash
+npm install
+npm run typecheck
+npm test                                       # unit (pi tests need CODEATLAS_PI=…/pi-coding-agent/dist/bundle/cli.js)
+xvfb-run -a npm run test:e2e                   # QA e2e; writes tests/e2e/report.md (Linux needs xvfb)
+npm start                                      # build + launch (npm start -- path/to/repo)
+```
+All of typecheck, unit tests and e2e must pass before a commit. `examples/sample-project` must stay unchanged by tests (e2e works on a temp copy).
+
+## Code map
+- `src/shared/` model, level aggregation, proposals, impact, docstrings, IPC contract (used by all)
+- `src/main/` Electron main: `indexer/`, `rules.ts`, `patterns.ts`, `openwiki.ts`, `workspaces.ts`, `pi.ts`, `terminal.ts`, `store.ts`, `settings.ts`, `secrets.ts`, `ipc.ts`
+- `src/preload/` the typed `window.atlas` bridge (channel names are mirrored by hand)
+- `src/renderer/` ES-module UI: `app.ts`, `workbench.ts`, `dock.ts`, `commands.ts`, `layout.ts`, graph/inspector/filters/patterns/ai/wiki
+- `src/cli/` `codeatlas` CLI + MCP; `src/pi/extension.ts` tools for the agent
+- `rules/` bundled ast-grep language packs, docs rules, link rules; `skills/codeatlas` agent skill
+- `tests/unit`, `tests/e2e`, `tests/fixtures` (fake LLM)
+
+## Conventions and guardrails
+- New user-facing feature → a command in `commands.ts` (palette + keybinding), an EARS row, an e2e check.
+- Never put the AI token in argv, logs, the renderer or a repository; it goes only into child process env.
+- Test commands come from detection or settings, never from proposal/AI content; spawn without a shell.
+- Write nothing into the user's repository except on an explicit user action.
+- Renderer is sandboxed: add a channel to `src/shared/ipc.ts`, `src/preload/preload.ts` and `src/main/ipc.ts` together.
+- Commit to `dev`; no PR unless asked.

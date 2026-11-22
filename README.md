@@ -105,6 +105,7 @@ npx codeatlas mcp                        # MCP: search, read, impact, pattern/ru
 ```
 
 See also:
+- [docs/code-docs/](docs/code-docs/README.md): terms, EARS requirements, app flows, architecture, HLD/LLD and ADRs (read first when changing code; see also [AGENTS.md](AGENTS.md));
 - [docs/WIKI_AND_AGENTS.md](docs/WIKI_AND_AGENTS.md): OpenWiki, workspaces, the AI token and MCP;
 - [docs/AI_AGENT.md](docs/AI_AGENT.md): the pi agent;
 - [docs/RULES.md](docs/RULES.md): ast-grep rules;

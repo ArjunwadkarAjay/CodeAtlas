@@ -1,0 +1,52 @@
+# Terms
+
+## Domains
+
+Each domain has an EARS requirements file and an app-flow (Cockburn use case) file.
+
+| Domain | Purpose | Main modules | Requirements (EARS) | App flow |
+| --- | --- | --- | --- | --- |
+| Indexing | Turn a folder into the code graph: every non-ignored file, symbols, references, imports, links. | `src/main/indexer/*`, `src/main/store.ts`, `rules/lang/*` | [ears/indexing.md](ears/indexing.md) | [app-flows/indexing.md](app-flows/indexing.md) |
+| Graph & Navigation | Draw one level of the graph, drill in and out, filter, search. | `src/shared/aggregate.ts`, `src/shared/model.ts`, `src/renderer/js/{graphview,filters,search,app}.ts` | [ears/graph-navigation.md](ears/graph-navigation.md) | [app-flows/graph-navigation.md](app-flows/graph-navigation.md) |
+| Inspector & Impact | Explain a node (docs, relations, source, findings, wiki pages) and its blast radius with tests. | `src/renderer/js/sidebar.ts`, `src/shared/impact.ts`, `src/main/tests/runner.ts` | [ears/inspector-impact.md](ears/inspector-impact.md) | [app-flows/inspector-impact.md](app-flows/inspector-impact.md) |
+| Rules & Findings | ast-grep YAML rules: findings (incl. missing docs), custom relations, link sites. | `src/main/rules.ts`, `src/main/indexer/attach.ts`, `rules/{docs,links}/*` | [ears/rules-findings.md](ears/rules-findings.md) | [app-flows/rules-findings.md](app-flows/rules-findings.md) |
+| Patterns | Structural search, YAML rules, rewrite preview/apply, rule lab. | `src/main/patterns.ts`, `src/renderer/js/patterns.ts`, `src/cli/ast.ts` | [ears/patterns.md](ears/patterns.md) | [app-flows/patterns.md](app-flows/patterns.md) |
+| Proposals | Reviewable change plans drawn on the graph (overlay), review, unload. | `src/shared/proposal.ts`, `src/renderer/js/{planview,sidebar,app}.ts` | [ears/proposals.md](ears/proposals.md) | [app-flows/proposals.md](app-flows/proposals.md) |
+| AI Agent | pi coding agent: Plan and Auto modes, documentation tasks, cross-repo link suggestions. | `src/main/pi.ts`, `src/pi/extension.ts`, `src/renderer/js/ai.ts`, `skills/codeatlas` | [ears/ai-agent.md](ears/ai-agent.md) | [app-flows/ai-agent.md](app-flows/ai-agent.md) |
+| Wiki & Workspaces | OpenWiki CLI for wikis and workspaces; merged cross-repo graphs; accepted AI links. | `src/main/{openwiki,workspaces}.ts`, `src/renderer/js/wiki.ts` | [ears/wiki-workspaces.md](ears/wiki-workspaces.md) | [app-flows/wiki-workspaces.md](app-flows/wiki-workspaces.md) |
+| Terminal & Files | Integrated terminals (backend chain) and the file explorer/viewer. | `src/main/terminal.ts`, `src/renderer/js/dock.ts` | [ears/terminal-files.md](ears/terminal-files.md) | [app-flows/terminal-files.md](app-flows/terminal-files.md) |
+| Workbench, Settings & Security | Activity bar, panels, layout persistence, command palette, keybindings, settings, token storage, IPC security. | `src/renderer/js/{workbench,commands,layout}.ts`, `src/main/{settings,secrets,ipc,main}.ts`, `src/preload/preload.ts` | [ears/workbench-settings.md](ears/workbench-settings.md) | [app-flows/workbench-settings.md](app-flows/workbench-settings.md) |
+
+## Terms used in the repository
+
+| Term | Meaning | Where in code |
+| --- | --- | --- |
+| Node | One thing in the graph: repository, package, dir, file, class, function, method, field, …; has an id like `web/lib/pricing.ts::quote`. | `src/shared/types.ts` IndexNode |
+| Container | A node whose children are shown at the current drill-down level. | `state.container` (context.ts) |
+| Level | The set of children of a container plus rolled-up edges. | `computeLevel` (aggregate.ts) |
+| Relation | A typed edge: calls, imports, extends, renders, http_calls, messages, tested_by, … | `model.ts` RELATIONS |
+| Confidence tier | How sure a link is: local, scoped, import, unique (typed/unique) or ambiguous. | `resolve.ts`, `model.ts` |
+| Language pack | YAML file that maps a grammar's syntax to symbols, references, imports and bases. | `rules/lang/*.yml`, `astgrep.ts` |
+| Facts | Per-file extraction result cached between runs. | `FileFacts` (astgrep.ts) |
+| Rule | ast-grep YAML rule with `metadata.codeatlas.kind` finding / relation / link. | `rules.ts` |
+| Finding | A rule match attached to a node, with severity, category, message and optional fix. | `Finding` (types.ts) |
+| Docs mode | on / public / off: scope of missing-docs findings. | `settings.docsRules` |
+| Link site | A route, client, producer or consumer found by a link rule; matched across projects. | `links.ts` |
+| Cross-project link | An edge between two projects (http_calls, messages, depends_on); `ai` when accepted from the agent. | `links.ts`, `workspaces.ts` |
+| Proposal | JSON plan (what, why, how, steps, risks, testing) plus node/edge changes. | `proposal.ts`, `docs/PROPOSAL_FORMAT.md` |
+| Overlay | The graph with proposal changes drawn over it, rebuilt on every change. | `proposal.apply` |
+| Anchor | A graph node a proposal change points at (for badges and focus). | `ChangeAnchor` |
+| Heat | Underlay colour on boxes from impact analysis or a highlight. | `applyHeat` (app.ts), `graphview.ts` |
+| Highlight | Nodes lit by a pattern search or the AI. | `state.highlight` |
+| Impact | Transitive dependents of a seed, by depth, with risk and tests. | `impact.ts` |
+| Workspace | An OpenWiki workspace: named set of repositories whose graphs are merged. | `workspaces.ts` |
+| OpenWiki | LangChain CLI that writes `openwiki/` wikis and manages workspaces. | `openwiki.ts` |
+| pi | The coding agent run in RPC mode for the AI tab. | `pi.ts` |
+| Plan / Auto | Agent modes: read-only proposal vs file edits. | `PiSession` |
+| Snapshot | A file's content saved before the agent first edits it, for diff and revert. | `pi.ts`, `extension.ts` |
+| Activity bar | Icon strip that opens side views or toggles panels. | `workbench.ts` |
+| Area | A tab strip plus body: bottom dock or right panel. | `dock.ts` |
+| Command | A named action with optional key binding, shown in the palette. | `commands.ts` |
+| Layout | Saved workbench arrangement. | `layout.ts`, `settings.layout` |
+| Backend (terminal) | How a shell gets a pty: pty, python, script, pipe. | `terminal.ts` |
+| Index store | The cached index and sync state per repository. | `store.ts` |

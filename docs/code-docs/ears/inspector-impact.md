@@ -1,0 +1,17 @@
+# EARS — Inspector & Impact
+
+Explain a node (docs, relations, source, findings, wiki pages) and its blast radius with tests.
+
+EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …"; **State-driven** "While …"; **Unwanted** "If … then …"; **Optional** "Where …". Code: `src/renderer/js/sidebar.ts`, `src/shared/impact.ts`, `src/main/tests/runner.ts`.
+
+| ID | EARS type | Requirement | Verified by |
+| --- | --- | --- | --- |
+| INS-001 | Event-driven | When a node is selected, the system shall show its kind, location, signature, parsed docstring, relations in and out, ambiguous candidates and findings, and bring the Inspector forward. | e2e: Inspector |
+| INS-002 | Event-driven | When the selected node's file is cited by an OpenWiki page, the system shall list those pages in a Wiki section. | openwiki.test: pages; e2e: Inspector |
+| INS-003 | Event-driven | When the user runs impact analysis, the system shall list dependents by depth, affected files, risk and the tests to run, and paint heat on the graph. | graph.test: impact; e2e: Inspector |
+| INS-004 | Optional | Where "follow ambiguous" is on, the system shall also follow ambiguous links and count them. | graph.test |
+| INS-005 | Event-driven | When the user runs affected tests, the system shall plan commands from test paths and settings (never from proposal content) and stream output. | runtime.test; e2e: Inspector |
+| INS-006 | Event-driven | When "View file" is used, the system shall open the file in the viewer with the symbol's lines highlighted. | e2e: Inspector |
+| INS-007 | Event-driven | When impact was started from a proposal that is no longer active, the system shall clear its heat. | e2e: Proposals |
+
+Back to [terms](../terms.md) · flow: [app-flows/inspector-impact.md](../app-flows/inspector-impact.md)
