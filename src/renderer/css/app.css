@@ -454,25 +454,19 @@ button.on { background: var(--chip-on); border-color: var(--accent); }
 .viewer { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .viewer-head { display: flex; gap: 8px; align-items: center; padding: 4px 10px; border-bottom: 1px solid var(--line); font-size: 11px; flex-wrap: wrap; }
 .viewer-head .vpath { font-family: var(--mono); font-weight: 600; }
-.viewer-body { flex: 1; overflow: auto; background: var(--code-bg); }
-pre.code { margin: 0; padding: 6px 0; font: 12px/1.5 var(--mono); tab-size: 4; min-width: max-content; }
-pre.code .cl { display: block; padding-right: 16px; }
-pre.code .cl.hl { background: var(--modified-bg); box-shadow: inset 3px 0 0 var(--modified); }
-pre.code .ln { display: inline-block; box-sizing: content-box; text-align: right; padding: 0 14px 0 8px; color: var(--faint); user-select: none; }
+.viewer-body { flex: 1; position: relative; overflow: hidden; background: var(--code-bg); min-height: 0; }
+.ed-host { position: absolute; inset: 0; }
+.ed-msg { padding: 12px; font-size: 12px; }
+.ed-msg[hidden], .ed-host[hidden] { display: none; }
+.ca-hl-line { background: color-mix(in srgb, var(--modified) 18%, transparent); }
+.ca-hl-gutter { width: 3px !important; margin-left: 3px; background: var(--modified); }
 .term-pane { position: absolute; inset: 4px 6px 4px 10px; }
 .term-pane[hidden] { display: none; }
 .term-pane .xterm { height: 100%; }
 
-/* highlight.js token colours (both themes, via variables) */
+/* code token colours (read by the Monaco theme in editor.ts) */
 :root { --hl-kw: #8839ef; --hl-str: #2f7d32; --hl-num: #b45309; --hl-com: #8a919c; --hl-fn: #1e66f5; --hl-type: #c2410c; --hl-attr: #0e7490; }
 :root[data-theme="dark"] { --hl-kw: #c4a7ff; --hl-str: #9ad48a; --hl-num: #f0b46a; --hl-com: #6f7784; --hl-fn: #8fb3ff; --hl-type: #f5a97f; --hl-attr: #7dd3e0; }
-.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-meta .hljs-keyword { color: var(--hl-kw); }
-.hljs-string, .hljs-regexp, .hljs-template-tag, .hljs-template-variable { color: var(--hl-str); }
-.hljs-number, .hljs-symbol, .hljs-bullet { color: var(--hl-num); }
-.hljs-comment, .hljs-quote, .hljs-doctag { color: var(--hl-com); font-style: italic; }
-.hljs-title, .hljs-title.function_, .hljs-section { color: var(--hl-fn); }
-.hljs-type, .hljs-title.class_, .hljs-class .hljs-title { color: var(--hl-type); }
-.hljs-attr, .hljs-attribute, .hljs-property, .hljs-variable, .hljs-params, .hljs-meta, .hljs-selector-class, .hljs-tag { color: var(--hl-attr); }
 
 /* ---------- patterns tab ---------- */
 .patterns-pane { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(320px, 44%) minmax(0, 1fr); }
@@ -780,3 +774,16 @@ dialog.settings-dlg[open] { display: flex; }
 .pat-ask .row { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .pat-ask #patAsk { flex: 1 1 200px; min-width: 0; }
 .pat-explain { padding: 6px 8px; border-radius: var(--radius, 8px); background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 12px; overflow-wrap: anywhere; }
+
+/* legend: icon on the canvas, peek on hover, pin on click */
+.legend-wrap { position: absolute; left: 12px; top: 12px; z-index: 13; }
+.legend-btn { width: 30px; height: 30px; padding: 0; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-md); box-shadow: var(--shadow); color: var(--muted); }
+.legend-btn:hover, .legend-btn.pinned { color: var(--accent); }
+.legend-pop { position: absolute; left: 0; top: 36px; width: 270px; max-width: calc(100vw - 40px); padding: 10px 12px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-md); box-shadow: var(--shadow); font-size: 12px; }
+.legend-pop h4 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--faint); }
+.legend-pop h4:not(:first-child) { margin-top: 8px; }
+.sw-test { border-style: dashed; }
+.ln { width: 22px; height: 0; flex: none; margin-top: 7px; border-top: 2px solid var(--muted); }
+.ln-dashed { border-top-style: dashed; border-color: var(--conf-ambiguous); }
+.ln-dotted { border-top-style: dotted; }
+.ln-thick { border-top-width: 4px; border-color: var(--added); }

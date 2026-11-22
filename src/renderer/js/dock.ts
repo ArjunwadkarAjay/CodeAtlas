@@ -9,6 +9,7 @@
  *   Files     lazy file explorer of the opened codebase + read-only viewer
  *   Terminal  integrated shells (xterm.js; node-pty / python pty / script / pipes)
  */
+import * as editor from './editor.js';
 import { $, h, toast } from './util.js';
 import { state, actions } from './context.js';
 import * as layout from './layout.js';
@@ -40,22 +41,6 @@ const dock = () => $('#dock');
 /** Is the dock open? */
 const isOpen = () => !dock().hidden;
 
-const LANG_BY_EXT: Record<string, string> = {
-  ts: 'typescript', tsx: 'typescript', mts: 'typescript', cts: 'typescript', js: 'javascript', jsx: 'javascript', mjs: 'javascript', cjs: 'javascript',
-  py: 'python', go: 'go', rs: 'rust', java: 'java', kt: 'kotlin', kts: 'kotlin', swift: 'swift', m: 'objectivec', mm: 'objectivec',
-  rb: 'ruby', cs: 'csharp', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', hpp: 'cpp', h: 'c', c: 'c', scala: 'scala', php: 'php', dart: 'dart',
-  pl: 'perl', pm: 'perl', lua: 'lua', ex: 'elixir', exs: 'elixir', sh: 'bash', bash: 'bash', zsh: 'bash', sql: 'sql', r: 'r',
-  groovy: 'groovy', gradle: 'groovy', json: 'json', yml: 'yaml', yaml: 'yaml', toml: 'ini', ini: 'ini', md: 'markdown', xml: 'xml',
-  html: 'xml', vue: 'xml', svelte: 'xml', css: 'css', scss: 'scss', less: 'less', proto: 'protobuf', dockerfile: 'dockerfile', makefile: 'makefile',
-};
-/** Syntax-highlight language of a path. */
-const langOf = (p: string) => {
-  const base = p.split('/').pop() || '';
-  if (/^dockerfile$/i.test(base)) return 'dockerfile';
-  if (/^makefile$/i.test(base)) return 'makefile';
-  const m = /\.([^.]+)$/.exec(base);
-  return m ? LANG_BY_EXT[m[1].toLowerCase()] : undefined;
-};
 
 // ------------------------------------------------------------ layout
 
@@ -328,56 +313,39 @@ export async function openFile(rel: string, from?: number, to?: number): Promise
   const row = document.querySelector<HTMLElement>(`#explorer .row-item[data-path="${CSS.escape(rel)}"]`);
   if (row) row.classList.add('active');
   const head = $('#viewerHead');
-  const body = $('#viewerBody');
   head.textContent = '';
   head.append(h('span.vpath', rel), from ? h('span.muted', ` :${from}${to && to !== from ? '-' + to : ''}`) : '',
     state.model && state.model.get(rel) ? h('button.tiny', { onclick: () => actions.reveal(rel) }, 'Show in graph') : '',
     h('button.tiny', { onclick: () => window.atlas.openInEditor(state.root!, rel, from || 1).catch((e: Error) => toast(e.message, 'error')) }, 'Open in editor'),
     h('button.tiny', { onclick: () => { void openTerminal(rel); } }, 'Terminal here'));
-  body.textContent = 'Loading…';
+  viewerMessage('Loading…');
   try {
     const res = await window.atlas.readSource(state.root, rel);
     if (currentFile.path !== rel) return;
-    if (res.text == null) { body.textContent = 'File too large to display (> 4 MB).'; return; }
-    if (/\u0000/.test(res.text.slice(0, 8000))) { body.textContent = 'Binary file.'; return; }
-    renderCode(body, res.text, rel, from, to);
+    if (res.text == null) { viewerMessage('File too large to display (> 4 MB).'); return; }
+    if (/\u0000/.test(res.text.slice(0, 8000))) { viewerMessage('Binary file.'); return; }
+    await renderCode(res.text, rel, from, to);
   } catch (e) {
-    body.textContent = (e as Error).message;
+    viewerMessage((e as Error).message);
   }
 }
 
-/** Render highlighted code with line numbers. */
-function renderCode(body: HTMLElement, text: string, rel: string, from?: number, to?: number): void {
-  const lang = langOf(rel);
-  let html: string;
-  if (lang && text.length < 400_000 && window.hljs && window.hljs.getLanguage(lang)) {
-    html = window.hljs.highlight(text, { language: lang, ignoreIllegals: true }).value;
-  } else {
-    html = text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] as string));
-  }
-  // Split highlighted HTML into lines, re-opening spans that cross line breaks.
-  const lines: string[] = [];
-  const open: string[] = [];
-  for (const raw of html.split('\n')) {
-    let line = open.join('') + raw;
-    const tags = raw.match(/<span[^>]*>|<\/span>/g) || [];
-    for (const t of tags) { if (t === '</span>') open.pop(); else open.push(t); }
-    line += '</span>'.repeat(open.length);
-    lines.push(line);
-  }
-  const gutter = String(lines.length).length;
-  const pre = h('pre.code.hljs');
-  pre.innerHTML = lines.map((l, i) => {
-    const n = i + 1;
-    const hl = from && n >= from && n <= (to || from) ? ' hl' : '';
-    return `<span class="cl${hl}" data-line="${n}"><span class="ln" style="width:${gutter + 1}ch">${n}</span>${l || ' '}</span>`;
-  }).join('');
-  body.textContent = '';
-  body.appendChild(pre);
-  if (from) {
-    const target = pre.querySelector<HTMLElement>(`[data-line="${Math.max(1, from - 3)}"]`);
-    if (target) body.scrollTop = target.offsetTop - 4;
-  }
+/** Viewer state for tests. */
+export const viewer = { highlighted: editor.highlighted, current: editor.current };
+
+/** Show a message (loading, too large, binary) in place of the editor. */
+function viewerMessage(text: string): void {
+  $('#viewerEditor').hidden = true;
+  const msg = $('#viewerMsg');
+  msg.hidden = false;
+  msg.textContent = text;
+}
+
+/** Show code in the Monaco viewer with lines from–to highlighted. */
+async function renderCode(text: string, rel: string, from?: number, to?: number): Promise<void> {
+  $('#viewerMsg').hidden = true;
+  $('#viewerEditor').hidden = false;
+  await editor.show($('#viewerEditor'), text, rel, from, to);
 }
 
 // ------------------------------------------------------------ terminal
@@ -402,6 +370,7 @@ function termTheme(): Record<string, string> {
 /** Re-apply the theme to all terminals. */
 export function retheme(): void {
   for (const t of terms.values()) t.term.options.theme = termTheme();
+  editor.retheme();
 }
 
 /** Open a new terminal tab in the repository root (or the folder of `rel`). */

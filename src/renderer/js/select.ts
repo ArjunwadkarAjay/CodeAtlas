@@ -93,7 +93,9 @@ export function enhance(sel: HTMLSelectElement): void {
       return el;
     });
     const paint = () => { items.forEach((el, i) => el.classList.toggle('active', i === active)); items[active]?.scrollIntoView({ block: 'nearest' }); };
-    document.body.appendChild(list);
+    // A modal <dialog> sits in the top layer: the popup must live inside it to be seen.
+    const host = (wrap.closest('dialog[open]') as HTMLElement | null) || document.body;
+    host.appendChild(list);
     pop = list;
     const place = () => {
       const r = btn.getBoundingClientRect();

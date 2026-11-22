@@ -19,3 +19,5 @@
 | electron-builder | dev | dmg / nsis / AppImage packaging | `package.json` `build` |
 
 Not used: a bundler, a UI framework, a database, a network service. The renderer is plain ES modules.
+
+| Monaco Editor 0.52 (MIT) | Read-only code viewer; vendored AMD build loaded lazily | `renderer/js/editor.ts`, `scripts/copy-assets.mjs` |

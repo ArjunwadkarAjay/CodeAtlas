@@ -187,7 +187,7 @@ const specs: Spec[] = [
       await c.win.waitForFunction(() => /exit 0/.test((document.querySelector('#impactBox .test-output') || {}).textContent || ''), undefined, { timeout: 120000 });
       c.step('impact analysis lists dependents; affected tests run and pass');
       await c.win.click('#inspector button[title="Open the whole file in the file viewer"]');
-      await c.win.waitForSelector('#viewerBody .cl.hl');
+      await c.win.waitForSelector('#viewerBody .monaco-editor .ca-hl-line', { timeout: 60000 });
       c.step('"View file" opens the viewer with the symbol highlighted');
       await c.shot('11-inspector.png');
       await c.win.evaluate(() => window.CA.app.state.impact = null);
@@ -408,7 +408,7 @@ const specs: Spec[] = [
             const el = document.querySelector({ files: '#filesPane', patterns: '#patternsPane', ai: '#aiPane', inspector: '#inspectorPane' }[t] as string);
             const r = el.getBoundingClientRect(); const out: string[] = [];
             for (const d of el.querySelectorAll('*')) {
-              const b = d.getBoundingClientRect(); if (!b.width) continue;
+              const b = d.getBoundingClientRect(); if (!b.width || d.closest('.monaco-editor')) continue; // the editor scrolls its own content
               if (b.right > r.right + 1 || b.left < r.left - 1) { let p = d.parentElement, scroll = false; while (p && p !== el.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p !== d) { scroll = true; break; } p = p.parentElement; } if (!scroll) out.push(String(d.id || d.className || d.tagName)); }
             }
             return out.slice(0, 3);

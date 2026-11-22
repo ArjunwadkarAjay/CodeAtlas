@@ -3,6 +3,7 @@ import { $, h, diffHtml, plural, toast, type Child } from './util.js';
 import { kindColor, relColor } from './palette.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { openFile } from './dock.js';
+import { enhanceAll } from './select.js';
 import { section as wikiSection } from './wiki.js';
 import { CONF_RANK, type Model } from '../../shared/model.js';
 import { REL_PRIORITY, filterFindings, findingsUnder, findingCategory, type LevelLink } from '../../shared/aggregate.js';
@@ -373,6 +374,7 @@ function renderImpact(target: HTMLElement, result: ImpactResult, label: string):
   head.appendChild(h('div.small', `${plural(result.impacted.length, 'symbol')} in ${plural(prodFiles.length, 'file')} depend on ${label || 'this'} (≤ ${result.depth} hops) · ${plural(result.tests.length, 'test file')}` +
     (result.ambiguousHops ? ` · ${result.ambiguousHops} via ambiguous links` : '')));
   target.appendChild(head);
+  enhanceAll(head);
 
   for (const lvl of result.levels) {
     const ul = h('ul.rel-list');

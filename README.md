@@ -63,7 +63,7 @@ CLI keeps a documentation wiki and links repositories into workspaces.
   indexed project by project and merged. HTTP calls, message topics and package
   dependencies are linked across projects, but only on unique matches.
 - **Terminal and files.** A VS Code-like dock with terminals (node-pty, or `script(1)`
-  as a fallback), a file explorer and a syntax-highlighted viewer.
+  as a fallback), a file explorer and a read-only Monaco code viewer (search, folding, sticky scroll, highlighted lines).
 
 ## Quick start
 

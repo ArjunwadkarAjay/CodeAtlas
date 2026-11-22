@@ -552,7 +552,7 @@ const CREDITS: [string, string, string][] = [
   ['Cytoscape.js + dagre', 'MIT', 'graph drawing and layout'],
   ['xterm.js', 'MIT', 'terminal'],
   ['node-pty', 'MIT', 'pseudo-terminals'],
-  ['highlight.js', 'BSD-3-Clause', 'syntax highlighting'],
+  ['Monaco Editor', 'MIT', 'code viewer'],
   ['Electron', 'MIT', 'desktop shell'],
 ];
 
@@ -783,6 +783,16 @@ async function boot(): Promise<void> {
   ai.init({ reopenWorkspace: (name) => openWorkspace(name) });
   wiki.init({ openWorkspace, onWorkspacesChanged: (list) => renderEmptyState(state.settings.recentRepos || [], list) });
 
+  // Legend: peek on hover, click to pin.
+  {
+    const wrap = $('#legendWrap'), btn = $('#cvLegend'), pop = $('#legendPop');
+    let pinned = false, hover = false;
+    const sync = () => { pop.hidden = !(pinned || hover); btn.classList.toggle('pinned', pinned); btn.setAttribute('aria-expanded', String(pinned || hover)); };
+    wrap.addEventListener('mouseenter', () => { hover = true; sync(); });
+    wrap.addEventListener('mouseleave', () => { hover = false; sync(); });
+    btn.addEventListener('click', () => { pinned = !pinned; sync(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pinned && !pop.hidden) { pinned = false; sync(); } });
+  }
   on2('#cvFit', () => graph.fit());
   on2('#cvReset', resetView);
   on2('#cvZoomIn', () => graph.zoomBy(1.25));
@@ -860,7 +870,7 @@ window.CA = {
   },
   /** The graph (for tests). */
   graph: { /** The Cytoscape instance. */ get cy() { return graph.instance(); } },
-  dock: { openFile: dock.openFile, openTerminal: dock.openTerminal, moveTab: dock.moveTab, select: dock.select },
+  dock: { viewer: dock.viewer, openFile: dock.openFile, openTerminal: dock.openTerminal, moveTab: dock.moveTab, select: dock.select },
   commands: { run: commands.run, all: () => commands.all().map((c) => ({ id: c.id, title: c.title, keys: commands.keysOf(c) })) },
   wiki: { run: wiki.run },
   patterns: { refreshAsk: patterns.refreshAsk },

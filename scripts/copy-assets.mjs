@@ -35,7 +35,12 @@ const vendor = {
   'xterm.js': join(pkgDir('@xterm/xterm'), 'lib', 'xterm.js'),
   'xterm.css': join(pkgDir('@xterm/xterm'), 'css', 'xterm.css'),
   'addon-fit.js': join(pkgDir('@xterm/addon-fit'), 'lib', 'addon-fit.js'),
-  'highlight.min.js': join(root, 'node_modules', '@highlightjs', 'cdn-assets', 'highlight.min.js'),
 };
 for (const [name, from] of Object.entries(vendor)) cpSync(from, join(out, 'vendor', name));
+// Monaco (MIT): the AMD build, minus the translations. Loaded lazily by js/editor.ts.
+const monacoOut = join(out, 'vendor', 'monaco');
+cpSync(join(join(root, 'node_modules', 'monaco-editor'), 'min', 'vs'), join(monacoOut, 'vs'), { recursive: true, filter: (src) => !/nls\.messages\.[\w-]+\.js$/.test(src) });
+for (const f of ['LICENSE', 'ThirdPartyNotices.txt']) cpSync(join(join(root, 'node_modules', 'monaco-editor'), f), join(monacoOut, f));
+// The editor worker must come from a same-origin file (strict CSP).
+writeFileSync(join(monacoOut, 'worker.js'), "self.MonacoEnvironment = { baseUrl: new URL('./', self.location.href).href };\nimportScripts('./vs/base/worker/workerMain.js');\n");
 console.log('assets copied to', out);
