@@ -25,6 +25,8 @@ Cockburn style, user-goal level. Short on purpose.
 - 1a. The box has no children: it is selected instead.
 - 3a. Strongest-only hides weaker relations; All shows every relation.
 
+- 4a. The pointer rests on a box or edge: a hover card describes it without a click (click to inspect, double-click to open).
+
 **Postconditions:** The view is at the chosen container; the selection is kept when possible.
 
 **App logic:** `computeLevel` (aggregate.ts) rolls every underlying edge up to the visible ancestors; Cytoscape + dagre draw it (`graphview.ts`).

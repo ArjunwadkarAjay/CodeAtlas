@@ -175,7 +175,7 @@ export default function codeAtlas(pi: ExtensionAPI): void {
   pi.registerTool({
     name: 'atlas_propose',
     label: 'Propose change',
-    description: 'Submit a change proposal (codeatlas.proposal/v1 JSON: format, id, title, plan {summary, motivation, approach, steps[{id,title,detail,changes}], risks, testing}, changes [{id, op: add_node|modify_node|remove_node|move_node|add_edge|remove_edge, step, rationale, node|target|patch|new_parent|edge, code {language, before, after}}]). The app draws it on the graph for review. Node ids follow the graph: <file>::<Symbol>[.<member>].',
+    description: 'Submit a change proposal (codeatlas.proposal/v1 JSON: format, id, title, plan {summary, motivation, approach, steps[{id,title,detail,changes}], risks, testing}, changes [{id, seq, op: add_node|modify_node|remove_node|move_node|add_edge|remove_edge, step, rationale, node|target|patch|new_parent|edge, code {language, before, after}}]). seq is the review order (1 = first): number every change so a reviewer can step through them like a code review (foundations first, then callers, then tests). The app draws it on the graph for review. Node ids follow the graph: <file>::<Symbol>[.<member>].',
     promptGuidelines: ['In plan mode, finish by calling atlas_propose exactly once with the full proposal; do not edit files.'],
     parameters: Type.Object({ proposal: S({ description: 'the proposal as a JSON string' }) }),
     execute: (_id, p) => guard(() => {

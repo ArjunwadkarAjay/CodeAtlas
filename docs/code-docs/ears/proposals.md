@@ -13,5 +13,12 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | PRP-005 | Event-driven | When the active proposal is unloaded or switched, the system shall remove its status colours, changed badges, impact heat and review state. | e2e: Proposals |
 | PRP-006 | Event-driven | When the user saves a reviewed proposal, the system shall write review decisions into the file. | — |
 | PRP-007 | Ubiquitous | The system shall treat proposal content as data: never as test commands or shell input. | runtime.test |
+| PRP-008 | Optional | Where a change has a positive integer `seq`, the system shall order changes by `seq` ascending, unnumbered ones after the numbered ones in file order, ties in file order. | review.test: orderedChanges; e2e: Proposal review stepper |
+| PRP-009 | Ubiquitous | The system shall give every loaded change a stable review number and warn (not reject) on duplicate or invalid `seq` values. | review.test: normalize, validate |
+| PRP-010 | Event-driven | When a proposal is loaded or selected, the system shall start the review at the first change in review order and show a review bar with position, title, accept, reject and exit. | e2e: Proposal review stepper |
+| PRP-011 | Event-driven | When the user presses Alt+→ / ] (next), Alt+← / [ (previous), Alt+Shift+← / → (first, last), the system shall move to that change, select its node, show it in the Inspector and frame it; at the ends it shall stay put. | e2e: Proposal review stepper |
+| PRP-012 | Event-driven | When the current change is an edge, the system shall open the lowest container holding both ends and fit the view to both. | e2e: Proposal review stepper |
+| PRP-013 | Event-driven | When the user presses A or X (or the ✓ / ✕ buttons), the system shall accept or reject the current change and advance to the next. | e2e: Proposal review stepper |
+| PRP-014 | Ubiquitous | The system shall list changes in review order with `#seq` badges and mark the current one. | e2e: Proposal review stepper |
 
 Back to [terms](../terms.md) · flow: [app-flows/proposals.md](../app-flows/proposals.md)

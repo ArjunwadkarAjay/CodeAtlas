@@ -15,6 +15,7 @@ import { $, h, plural, toast, diffHtml, md } from './util.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { select as selectTab } from './dock.js';
 import { findingActions } from './sidebar.js';
+import { orderedChanges } from '../../shared/proposal.js';
 import type { AiEventIpc, AiFileChange, AiLink, AiMode } from '../../shared/ipc.js';
 import type { Finding } from '../../shared/types.js';
 
@@ -127,7 +128,7 @@ function onEvent(e: AiEventIpc): void {
         lastProposal = p;
         addMsg('note', `Proposal "${p.title}" (${plural(p.changes.length, 'change')}) is on the graph. Review it, then apply the accepted changes.`);
         log().appendChild(h('div.ai-actions',
-          h('button.tiny', { onclick: () => actions.focusChange(p, p.changes[0]) }, 'Show first change'),
+          h('button.tiny', { onclick: () => actions.reviewTo(p, orderedChanges(p)[0]) }, 'Start review at change 1'),
           h('button.tiny.primary', { title: 'Run the agent in Auto mode to implement the accepted (or all un-rejected) changes', onclick: () => { void applyProposal(p); } }, 'Apply accepted with AI')));
       }
       break;

@@ -35,6 +35,7 @@ export function validate(input: unknown): Validation {
   else if (!p.plan.summary) warnings.push('Plan has no "summary"');
   if (!Array.isArray(p.changes)) { errors.push('"changes" must be an array'); return { errors, warnings }; }
   const ids = new Set<string>();
+  const seqs = new Set<number>();
   p.changes.forEach((c: ProposalChange, i: number) => {
     const where = `changes[${i}]${c && c.id ? ` (${c.id})` : ''}`;
     if (!c || typeof c !== 'object') { errors.push(`${where}: not an object`); return; }
@@ -46,6 +47,11 @@ export function validate(input: unknown): Validation {
     if ((c.op === 'add_edge' || c.op === 'remove_edge') && !(c.edge && c.edge.from && c.edge.to)) errors.push(`${where}: ${c.op} needs edge.from and edge.to`);
     if (c.op === 'add_edge' && c.edge && !c.edge.relation) warnings.push(`${where}: edge.relation missing, "calls" assumed`);
     if (!c.rationale) warnings.push(`${where}: no rationale`);
+    if (c.seq !== undefined) {
+      if (!Number.isInteger(c.seq) || c.seq < 1) warnings.push(`${where}: "seq" should be a positive integer (got ${JSON.stringify(c.seq)}); it is ignored`);
+      else if (seqs.has(c.seq)) warnings.push(`${where}: duplicate seq ${c.seq} (file order breaks the tie)`);
+      else seqs.add(c.seq);
+    }
   });
   if (p.plan && Array.isArray(p.plan.steps)) {
     for (const s of p.plan.steps) for (const cid of s.changes || []) if (!ids.has(cid)) warnings.push(`plan step "${s.id || s.title}" references unknown change "${cid}"`);
@@ -61,6 +67,9 @@ export function normalize(input: unknown): Proposal {
   q.status = q.status || 'draft';
   q.plan = q.plan || {};
   q.changes = (q.changes || []).map((c, i) => Object.assign({ id: c.id || `c${i + 1}` }, c));
+  // Every change gets a stable review number: after the highest given one, in file order.
+  let next = Math.max(0, ...q.changes.map((c) => (Number.isInteger(c.seq) && (c.seq as number) >= 1 ? (c.seq as number) : 0))) + 1;
+  for (const c of q.changes) if (!(Number.isInteger(c.seq) && (c.seq as number) >= 1)) c.seq = next++;
   return q;
 }
 
@@ -267,6 +276,18 @@ export function apply(index: CodeAtlasIndex, proposals: Proposal[], opts?: { rev
     proposals: proposals.map((p) => ({ id: p.id, title: p.title, status: p.status, base: p.base })),
   });
   return { index: merged, warnings, anchors, touched };
+}
+
+/**
+ * The changes in review order: `seq` ascending, changes without a valid `seq`
+ * after the numbered ones, ties and unnumbered ones in file order. Always a
+ * new array; the single source of order for the list, plan view and stepper.
+ */
+export function orderedChanges(p: Pick<Proposal, 'changes'>): ProposalChange[] {
+  const valid = (c: ProposalChange) => Number.isInteger(c.seq) && (c.seq as number) >= 1;
+  return (p.changes || []).map((c, i) => ({ c, i }))
+    .sort((a, b) => (valid(a.c) ? (a.c.seq as number) : Infinity) - (valid(b.c) ? (b.c.seq as number) : Infinity) || a.i - b.i)
+    .map((x) => x.c);
 }
 
 /** Short label for a change (for lists). */

@@ -26,6 +26,10 @@ export interface AppStateRenderer {
   /** '' none, '__all__' all, else a proposal id */
   activeId: string;
   review: Record<string, ReviewDecision>;
+  /** index into the active proposal(s) changes in review order; -1 = none */
+  reviewIndex: number;
+  /** 'proposalId/changeId' of the change being reviewed */
+  reviewKey: string | null;
   overlay: Overlay | null;
   model: Model | null;
   container: string;
@@ -50,6 +54,8 @@ export const state: AppStateRenderer = {
   proposals: [],
   activeId: '',
   review: {},
+  reviewIndex: -1,
+  reviewKey: null,
   overlay: null,
   model: null,
   container: '',
@@ -73,6 +79,8 @@ export interface Actions {
   reveal(id: string): void;
   openContainer(id: string): void;
   focusChange(p: LoadedProposal, c: ProposalChange): void;
+  /** make this change the current review step (focus + frame) */
+  reviewTo(p: LoadedProposal, c: ProposalChange): void;
   setReview(key: string, value: ReviewDecision | null): void;
   showImpact(result: ImpactResult | null): void;
   saveReviewedProposal(p: LoadedProposal): Promise<void>;
@@ -88,7 +96,7 @@ export interface Actions {
 const notReady = () => { throw new Error('app not initialised'); };
 export const actions: Actions = {
   activeProposals: () => [],
-  reveal: notReady, openContainer: notReady, focusChange: notReady, setReview: notReady,
+  reveal: notReady, openContainer: notReady, focusChange: notReady, reviewTo: notReady, setReview: notReady,
   showImpact: notReady, saveReviewedProposal: async () => notReady(), renderLevel: notReady,
   highlight: notReady, reindex: async () => notReady(), addProposal: () => notReady(),
 };

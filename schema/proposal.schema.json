@@ -73,6 +73,7 @@
         "id": { "type": "string" },
         "op": { "enum": ["add_node", "modify_node", "remove_node", "move_node", "add_edge", "remove_edge"] },
         "step": { "type": "string", "description": "Plan step id." },
+        "seq": { "type": "integer", "minimum": 1, "description": "Review order (1 = first). Reviewers step through the changes in this order with the arrow keys; unnumbered changes follow in file order. Put foundations first, then callers, then tests." },
         "rationale": { "type": "string" },
         "review": { "enum": ["accepted", "rejected"], "description": "Written by Code Atlas when a reviewer saves the proposal." },
         "code": { "$ref": "#/$defs/code" },

@@ -29,7 +29,7 @@ Do not edit files. Investigate, then call `atlas_propose` once with a
 `codeatlas.proposal/v1` JSON: a plan (summary, motivation, approach, steps, risks,
 testing) and graph changes (`add_node`, `modify_node`, `remove_node`, `move_node`,
 `add_edge`, `remove_edge`) with `code.before` / `code.after` snippets and a rationale each.
-New node ids follow the graph's scheme (`<file>::<Symbol>[.<member>]`).
+Number every change with `seq` (1, 2, 3 …) in the order a reviewer should read it: shared types and helpers first, then the code that uses them, then call sites, then tests and clean-up. Reviewers step through the changes with the arrow keys in that order. New node ids follow the graph's scheme (`<file>::<Symbol>[.<member>]`).
 
 ## Auto mode
 Edit with `edit` / `write`, or `atlas_rewrite` for mechanical, many-file changes

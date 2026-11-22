@@ -47,12 +47,21 @@ The app renders it in the **Proposal ▸** panel; each step links to its changes
 | `add_edge` | `edge.from`, `edge.to`, `edge.relation` | green edge |
 | `remove_edge` | `edge.from`, `edge.to` (+ `relation`) | red dashed edge |
 
-Every change should carry a `rationale`, the `step` it belongs to, and, where useful,
+Every change should carry a `seq`, a `rationale`, the `step` it belongs to, and, where useful,
 `code` — `before` / `after` snippets or a unified `diff`.
 
 Relations: `calls`, `renders`, `instantiates`, `injects`, `throws`, `extends`,
 `implements`, `overrides`, `uses_type`, `reads`, `writes`, `uses`, `decorated_by`,
 `imports`, `exports`, `depends_on`, `http_calls`, `messages`, `tested_by`.
+
+## Review order (`seq`)
+
+Each change may carry `seq`, a positive integer that sets the review order (1 = first).
+Number changes the way a good code review reads: shared types and helpers first, then
+the code that uses them, then call sites, then tests and clean-up. Changes without `seq`
+follow the numbered ones in file order; duplicates keep file order (with a warning).
+After loading, the reviewer steps through the changes in this order with **Alt+→ / Alt+←**
+(or `]` / `[`), accepting (`A`) or rejecting (`X`) as they go.
 
 ## Review
 

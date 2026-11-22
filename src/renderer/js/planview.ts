@@ -2,7 +2,7 @@
 import { $, h, md, plural } from './util.js';
 import { state, actions } from './context.js';
 import { runImpact } from './sidebar.js';
-import { describe as describeChange, impactSeeds } from '../../shared/proposal.js';
+import { describe as describeChange, impactSeeds, orderedChanges } from '../../shared/proposal.js';
 import type { ProposalPlan } from '../../shared/types.js';
 
 function mdBlock(title: string, value: string | string[] | undefined): HTMLElement | null {
@@ -40,12 +40,12 @@ export function render(): void {
     if (plan.steps && plan.steps.length) {
       panel.appendChild(h('h4', 'Steps'));
       plan.steps.forEach((s, i) => {
-        const changes = p.changes.filter((c) => c.step === s.id || (s.changes || []).includes(c.id));
+        const changes = orderedChanges(p).filter((c) => c.step === s.id || (s.changes || []).includes(c.id));
         panel.appendChild(h('div.step',
           h('div.step-title', `${i + 1}. ${s.title || s.id}`),
           s.detail ? h('div.md', { html: md(s.detail) }) : null,
           changes.length ? h('div.row', { style: { marginTop: '4px' } }, ...changes.map((c) =>
-            h('button.tiny', { onclick: () => actions.focusChange(p, c), title: describeChange(c) }, `${c.id} · ${c.op}`))) : null));
+            h('button.tiny', { onclick: () => actions.reviewTo(p, c), title: describeChange(c) }, `#${c.seq ?? ''} ${c.id} · ${c.op}`))) : null));
       });
     }
     const rest: [string, keyof ProposalPlan][] = [['Risks', 'risks'], ['Testing', 'testing'], ['Rollout', 'rollout'], ['Open questions', 'open_questions'], ['Out of scope', 'out_of_scope'], ['Alternatives considered', 'alternatives']];

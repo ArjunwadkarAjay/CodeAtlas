@@ -299,6 +299,79 @@ const specs: Spec[] = [
     },
   },
   {
+    name: 'Proposal review stepper (seq) and hover cards',
+    async run(c) {
+      const proposal = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'proposal.json'), 'utf8'));
+      // The author decides the review order: deliberately shuffled against file order.
+      const seqs: Record<string, number> = { c1: 5, c2: 1, c3: 2, c4: 6, c5: 3, c6: 7, c7: 4 };
+      for (const ch of proposal.changes) ch.seq = seqs[ch.id];
+      await c.win.evaluate((p: Any) => window.CA.app.addProposal(p, 'qa-seq'), proposal);
+      const cur = () => c.win.evaluate(() => ({ idx: window.CA.app.state.reviewIndex, key: window.CA.app.state.reviewKey as string, sel: window.CA.app.state.selected as string, bar: document.querySelector('#reviewBar').textContent as string, shown: !document.querySelector('#reviewBar').hidden }));
+      let s = await cur();
+      assert.ok(s.shown && s.idx === 0 && /c2$/.test(s.key), `loading starts at the lowest seq: ${JSON.stringify(s)}`);
+      assert.match(s.bar, /1 \/ 7/);
+      c.step('loading a proposal starts the review at the change with the lowest seq (c2, not file-order c1)');
+      const order: string[] = [s.key.split('/')[1]];
+      for (let i = 0; i < 6; i++) { await c.win.keyboard.press('Alt+ArrowRight'); order.push((await cur()).key.split('/')[1]); }
+      assert.deepEqual(order, ['c2', 'c3', 'c5', 'c7', 'c1', 'c4', 'c6']);
+      await c.win.keyboard.press('Alt+ArrowRight');
+      assert.equal((await cur()).idx, 6, 'stays on the last change');
+      c.step('Alt+→ walks all 7 changes in seq order and stops at the end');
+      await c.win.keyboard.press('Alt+ArrowLeft');
+      await c.win.keyboard.press('[');
+      assert.equal((await cur()).idx, 4);
+      await c.win.keyboard.press('Alt+Shift+ArrowLeft');
+      assert.equal((await cur()).idx, 0);
+      await c.win.keyboard.press('Alt+Shift+ArrowRight');
+      assert.equal((await cur()).idx, 6);
+      c.step('Alt+← and [ go back; Alt+Shift+←/→ jump to first / last');
+      await c.win.keyboard.press('Alt+Shift+ArrowLeft');
+      await c.win.keyboard.press('Alt+ArrowRight'); // c3: add_edge quote -> qualifiesForFreeShipping
+      s = await cur();
+      const frame = await c.win.evaluate(() => { const cy = window.CA.graph.cy; return { nodes: cy.nodes().length, inView: cy.nodes().filter((n: Any) => { const b = n.renderedBoundingBox(); const w = cy.width(), h = cy.height(); return b.x1 >= -2 && b.y1 >= -2 && b.x2 <= w + 2 && b.y2 <= h + 2; }).length }; });
+      assert.ok(frame.inView >= 2, `both ends of the edge change are framed: ${JSON.stringify(frame)}`);
+      assert.match(await c.win.textContent('#inspector') || '', /#2 · add_edge/);
+      c.step('an edge change frames both ends and the Inspector shows "#2 · add_edge"');
+      await c.win.keyboard.press('x');
+      s = await cur();
+      assert.equal(s.idx, 2, 'reject advances');
+      assert.equal(await c.win.evaluate(() => window.CA.app.state.review['free-shipping-threshold/c3']), 'rejected');
+      await c.win.keyboard.press('a');
+      assert.equal(await c.win.evaluate(() => window.CA.app.state.review['free-shipping-threshold/c5']), 'accepted');
+      assert.equal((await cur()).idx, 3);
+      c.step('X rejects and A accepts the current change, each moving on to the next');
+      const rows = await c.win.evaluate(() => [...document.querySelectorAll('#changeList .change .seq')].map((e: Any) => e.textContent) as string[]);
+      assert.deepEqual(rows, ['#1', '#2', '#3', '#4', '#5', '#6', '#7'], 'the list is in review order with #n badges');
+      assert.ok(await c.win.evaluate(() => !!document.querySelector('#changeList .change.current')));
+      c.step('Proposed changes are listed in seq order with #n badges and the current one marked');
+      await c.shot('19-review-stepper.png');
+      // Hover card on a proposed node: signature, doc and the proposal rationale.
+      await (c.win as Any).mouse.move(150, 600);
+      await c.win.evaluate(async (id: string) => window.CA.app.reveal(id), 'web/lib/pricing.ts::quote');
+      await c.win.waitForTimeout(600); // the reveal animation centres the node
+      const pos = await c.win.evaluate(() => { const n = window.CA.graph.cy.getElementById('web/lib/pricing.ts::quote'); const b = n.renderedBoundingBox(); const r = document.querySelector('#cy').getBoundingClientRect(); return { x: r.left + (b.x1 + b.x2) / 2, y: r.top + (b.y1 + b.y2) / 2 }; });
+      await (c.win as Any).mouse.move(pos.x, pos.y);
+      await c.win.waitForSelector('.hovercard', { timeout: 5000 });
+      const card = await c.win.textContent('.hovercard') || '';
+      assert.match(card, /function quote\(/);
+      assert.match(card, /Full price breakdown/);
+      assert.match(card, /modify_node/);
+      assert.match(card, /out/);
+      await c.shot('20-hover-card.png');
+      await (c.win as Any).mouse.move(150, 600); // onto the side bar (the title bar is a drag region)
+      await c.win.waitForFunction(() => !document.querySelector('.hovercard'), undefined, { timeout: 3000 });
+      c.step('hovering a node shows signature, docstring, relations and the proposal change; it disappears on leave');
+      await c.palette('Toggle Hover Cards');
+      await (c.win as Any).mouse.move(pos.x, pos.y);
+      await c.win.waitForTimeout(700);
+      assert.ok(await c.win.evaluate(() => !document.querySelector('.hovercard')), 'hover cards can be turned off');
+      await c.palette('Toggle Hover Cards');
+      c.step('"Toggle Hover Cards" turns them off and on');
+      await c.win.evaluate(() => { window.CA.app.state.activeId = ''; });
+      await c.win.click('#btnUnloadProposal').catch(() => undefined);
+    },
+  },
+  {
     name: 'Terminal',
     async run(c) {
       await c.win.keyboard.press(`${MOD}+\``);

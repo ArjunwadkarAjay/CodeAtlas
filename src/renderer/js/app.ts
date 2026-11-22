@@ -6,6 +6,7 @@ import * as search from './search.js';
 import * as sidebar from './sidebar.js';
 import * as wiki from './wiki.js';
 import * as ai from './ai.js';
+import * as hover from './hovercard.js';
 import * as workbench from './workbench.js';
 import * as commands from './commands.js';
 import * as layoutStore from './layout.js';
@@ -15,7 +16,7 @@ import * as patterns from './patterns.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { createModel, INDEX_FORMAT } from '../../shared/model.js';
 import { computeLevel, changeBadges, findingBadges, filterFindings } from '../../shared/aggregate.js';
-import { apply as applyProposals, normalize, validate } from '../../shared/proposal.js';
+import { apply as applyProposals, describe as describeChange, normalize, orderedChanges, validate } from '../../shared/proposal.js';
 import type { ImpactResult } from '../../shared/impact.js';
 import type { CodeAtlasIndex, ProposalChange, ReviewDecision } from '../../shared/types.js';
 import type { AppSettings, MenuEvent } from '../../shared/ipc.js';
@@ -45,6 +46,8 @@ function recompute(keepViewport?: boolean): void {
   if (state.selected) sidebar.showNode(state.selected);
   if (plan.isOpen()) plan.render();
   renderIndexLine();
+  clampReview();
+  renderReviewBar();
 }
 
 function renderLevel(keepViewport?: boolean): void {
@@ -132,6 +135,88 @@ function reveal(id: string): void {
   graph.center(id);
   sidebar.showNode(id);
   dock.reveal('inspector');
+}
+
+// ------------------------------------------------------------ review stepper
+
+type Step = { p: LoadedProposal; c: ProposalChange };
+
+/** Every change of the active proposal(s) in review order (`seq`, then file order). */
+function reviewList(): Step[] {
+  return activeProposals().flatMap((p) => orderedChanges(p).map((c) => ({ p, c })));
+}
+
+function clampReview(): void {
+  const list = reviewList();
+  if (!list.length) { state.reviewIndex = -1; state.reviewKey = null; return; }
+  if (state.reviewKey) {
+    const i = list.findIndex((s) => `${s.p.id}/${s.c.id}` === state.reviewKey);
+    state.reviewIndex = i;
+    if (i < 0) state.reviewKey = null;
+  } else state.reviewIndex = -1;
+}
+
+/** Show the change: select its node, open the level holding both ends of an edge, frame them. */
+function stepTo(i: number): void {
+  const list = reviewList();
+  const model = state.model;
+  if (!list.length || !model) return;
+  const idx = Math.max(0, Math.min(list.length - 1, i));
+  const { p, c } = list[idx];
+  state.reviewIndex = idx;
+  state.reviewKey = `${p.id}/${c.id}`;
+  focusChange(p, c);
+  const ends = [c.target, c.node && c.node.id, c.edge && c.edge.from, c.edge && c.edge.to, c.new_parent].filter((x): x is string => !!x && !!model.get(x));
+  if (c.edge && ends.length > 1) {
+    // Open the lowest container that holds both ends, so the edge is visible.
+    const a = model.ancestors(c.edge.from), b = model.ancestors(c.edge.to);
+    let lca = '';
+    for (let k = 0; k < Math.min(a.length, b.length) && a[k] === b[k]; k++) lca = a[k];
+    if (lca !== state.container) { state.container = lca; renderLevel(false); }
+  }
+  const visible = [...new Set(ends.map((id) => model.ancestorUnder(id, state.container)).filter((x): x is string => !!x))];
+  graph.fitTo(visible);
+  sidebar.renderChanges();
+  renderReviewBar();
+}
+
+const stepBy = (d: number) => { const n = reviewList().length; if (n) stepTo(state.reviewIndex < 0 ? (d > 0 ? 0 : n - 1) : state.reviewIndex + d); };
+
+/** Accept / reject the current change and move on to the next one. */
+function decide(value: ReviewDecision): void {
+  const list = reviewList();
+  if (!list.length) return;
+  const cur = state.reviewIndex < 0 ? 0 : state.reviewIndex;
+  const { p, c } = list[cur];
+  setReview(`${p.id}/${c.id}`, value);
+  if (cur < list.length - 1) stepTo(cur + 1); else stepTo(cur);
+}
+
+function exitReview(): void {
+  state.reviewIndex = -1;
+  state.reviewKey = null;
+  sidebar.renderChanges();
+  renderReviewBar();
+}
+
+function renderReviewBar(): void {
+  const bar = $('#reviewBar');
+  const list = reviewList();
+  bar.hidden = !list.length;
+  bar.textContent = '';
+  if (!list.length) return;
+  const i = state.reviewIndex;
+  const cur = i >= 0 ? list[i] : null;
+  const rv = cur ? state.review[`${cur.p.id}/${cur.c.id}`] : undefined;
+  bar.appendChild(h('button.rv-nav', { title: 'Previous change (Alt+←, [)', disabled: i <= 0 && i !== -1 ? true : null, onclick: () => stepBy(-1) }, '◀'));
+  bar.appendChild(h('span.rv-pos', { title: 'Review order' }, `${i >= 0 ? i + 1 : '–'} / ${list.length}`));
+  bar.appendChild(h('button.rv-nav', { title: 'Next change (Alt+→, ])', disabled: i >= list.length - 1 ? true : null, onclick: () => stepBy(1) }, '▶'));
+  bar.appendChild(h('span.rv-title', cur
+    ? [h('b', `#${cur.c.seq ?? i + 1} ${cur.c.op}`), ' ', describeChange(cur.c), cur.c.rationale ? h('span.rv-why', ' — ' + cur.c.rationale) : null]
+    : 'Step through the changes in review order with ◀ ▶ or Alt+← / Alt+→'));
+  bar.appendChild(h('button.rv-ok' + (rv === 'accepted' ? '.on' : ''), { title: 'Accept and go to the next (A)', disabled: cur ? null : true, onclick: () => decide('accepted') }, '✓'));
+  bar.appendChild(h('button.rv-no' + (rv === 'rejected' ? '.on' : ''), { title: 'Reject and go to the next (X)', disabled: cur ? null : true, onclick: () => decide('rejected') }, '✕'));
+  bar.appendChild(h('button.tiny', { title: 'Leave review mode', onclick: exitReview }, 'Exit'));
 }
 
 function focusChange(p: LoadedProposal, c: ProposalChange): void {
@@ -330,8 +415,10 @@ function unloadProposal(id: string): void {
 
 function activate(p: LoadedProposal): void {
   state.activeId = p.id;
+  state.reviewKey = null;
   refreshProposalSelect();
   recompute(true);
+  stepTo(0); // loading starts the review at change 1
 }
 
 async function loadProposals(): Promise<void> {
@@ -511,6 +598,7 @@ function registerCommands(): void {
     C('up', 'Go', 'Up One Level', goUp, 'Backspace', { when: has }),
     C('home', 'Go', 'Top Level (Home)', () => openContainer(''), 'Alt+Home', { when: has }),
     C('fit', 'Graph', 'Fit Graph to Window', () => graph.fit(), 'Mod+0', { when: has }),
+    C('hover.toggle', 'Graph', 'Toggle Hover Cards', () => { hover.setEnabled(!hover.enabled()); toast(`Hover cards ${hover.enabled() ? 'on' : 'off'}`); }),
     ...layouts.map(([v, t]) => C(`layout.${v}`, 'Graph', `Layout: ${t}`, () => { state.layout = v; ($('#layout') as HTMLSelectElement).value = v; renderLevel(false); }, undefined, { when: has })),
     C('graph.tests', 'Graph', 'Toggle Show Tests', () => { const cb = $('#showTests') as HTMLInputElement; cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); }, 'Mod+Alt+T', { when: has }),
     C('graph.links', 'Graph', 'Toggle Strongest / All Links', () => { const sel = $('#linksMode') as HTMLSelectElement; sel.value = sel.value === 'all' ? 'strongest' : 'all'; sel.dispatchEvent(new Event('change')); }, 'Mod+Alt+L', { when: has }),
@@ -522,6 +610,13 @@ function registerCommands(): void {
     C('loadProposal', 'Proposals', 'Load Proposal…', loadProposals, 'Mod+Alt+O'),
     C('unloadProposal', 'Proposals', 'Unload Active Proposal', () => state.activeId && unloadProposal(state.activeId), undefined, { when: () => !!state.activeId && state.activeId !== '__all__' }),
     C('togglePlan', 'Proposals', 'Toggle Plan Document', () => plan.toggle(), 'Mod+Alt+P'),
+    C('review.next', 'Review', 'Next Change', () => stepBy(1), 'Alt+ArrowRight, ]', { when: () => reviewList().length > 0, keywords: 'proposal step forward' }),
+    C('review.prev', 'Review', 'Previous Change', () => stepBy(-1), 'Alt+ArrowLeft, [', { when: () => reviewList().length > 0, keywords: 'proposal step back' }),
+    C('review.first', 'Review', 'First Change', () => stepTo(0), 'Alt+Shift+ArrowLeft', { when: () => reviewList().length > 0 }),
+    C('review.last', 'Review', 'Last Change', () => stepTo(reviewList().length - 1), 'Alt+Shift+ArrowRight', { when: () => reviewList().length > 0 }),
+    C('review.accept', 'Review', 'Accept Change and Go to Next', () => decide('accepted'), 'A', { when: () => reviewList().length > 0 }),
+    C('review.reject', 'Review', 'Reject Change and Go to Next', () => decide('rejected'), 'X', { when: () => reviewList().length > 0 }),
+    C('review.exit', 'Review', 'Exit Review Mode', exitReview, undefined, { when: () => state.reviewIndex >= 0 }),
     C('exportMerged', 'Proposals', 'Export Merged View (JSON)…', exportMerged, 'Mod+E', { when: has }),
     C('view.project', 'View', 'Show Project', () => workbench.toggleView('project'), 'Mod+Alt+1'),
     C('view.graph', 'View', 'Show Graph Filters', () => workbench.toggleView('graph'), 'Mod+Alt+2'),
@@ -561,7 +656,7 @@ function registerCommands(): void {
 
 async function boot(): Promise<void> {
   Object.assign(actions, {
-    activeProposals, reveal, openContainer, focusChange, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex,
+    activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex,
     addProposal: (data: unknown, src: string) => { const p = addProposal(data, src); if (p) activate(p); return p; },
   });
 
@@ -569,6 +664,8 @@ async function boot(): Promise<void> {
     onSelect: (id) => select(id),
     onOpen: (id) => { if (state.model && state.model.hasChildren(id)) openContainer(id); else select(id); },
     onEdge: (link) => { if (link) sidebar.showLink(link); },
+    onHover: (t, a) => hover.schedule(a, () => (t.node ? hover.nodeCard(t.node) : t.link ? hover.edgeCard(t.link) : null)),
+    onHoverEnd: () => hover.hide(),
   });
   search.init(() => state.model, (id) => reveal(id));
   dock.init();
@@ -591,7 +688,7 @@ async function boot(): Promise<void> {
   ($('#layout') as HTMLSelectElement).onchange = (e) => { state.layout = (e.target as HTMLSelectElement).value; renderLevel(false); };
   ($('#linksMode') as HTMLSelectElement).onchange = (e) => { state.linksMode = (e.target as HTMLSelectElement).value as 'strongest' | 'all'; renderLevel(true); };
   ($('#showTests') as HTMLInputElement).onchange = (e) => { state.filters.showTests = (e.target as HTMLInputElement).checked; renderLevel(false); };
-  ($('#proposalSelect') as HTMLSelectElement).onchange = (e) => { state.activeId = (e.target as HTMLSelectElement).value; recompute(true); };
+  ($('#proposalSelect') as HTMLSelectElement).onchange = (e) => { state.activeId = (e.target as HTMLSelectElement).value; state.reviewKey = null; recompute(true); if (state.activeId) stepTo(0); };
 
   document.addEventListener('keydown', (e) => {
     const a = document.activeElement;

@@ -22,6 +22,7 @@ CLI keeps a documentation wiki and links repositories into workspaces.
 
   Double-click drills in, and every edge between subtrees is rolled up with counts.
   Kind, relation, confidence and findings chips filter the view.
+- **Hover cards.** Resting on a box or edge describes it: kind, location, signature, docstring, contents, relation counts, findings and any proposal change on it.
 - **Inspector.** Single-click a node to see:
   - its signature, parsed docstring, relations in and out, ambiguous candidates and source;
   - rule findings with fix previews;
@@ -86,6 +87,9 @@ others.
 | Ctrl/Cmd+Shift+F | patterns (ast-grep) |
 | Ctrl/Cmd+Shift+P | proposal plan document |
 | Ctrl/Cmd+Shift+S | sync the index |
+| Alt+→ / Alt+← (or `]` / `[`) | next / previous proposal change in review order (`seq`) |
+| `A` / `X` | accept / reject the current change and go on |
+| Ctrl/Cmd+Shift+P | command palette (every command and setting) |
 
 ## CLI
 

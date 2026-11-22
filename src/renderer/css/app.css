@@ -570,3 +570,29 @@ body.resizing { cursor: ew-resize; user-select: none; }
 .show-absent { display: block; margin: 6px 0 2px; font-size: 11px; }
 .right .pat-editor .row { flex-wrap: wrap; }
 .right .patterns-pane { overflow: auto; }
+
+/* proposal review stepper */
+.review-bar { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); z-index: 12; display: flex; align-items: center; gap: 6px; max-width: min(900px, 94%); padding: 5px 8px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--shadow); font-size: 12px; }
+.review-bar[hidden] { display: none; }
+.review-bar .rv-pos { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 44px; text-align: center; }
+.review-bar .rv-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 460px; }
+.review-bar .rv-why { color: var(--muted); }
+.review-bar button { padding: 2px 8px; }
+.review-bar .rv-ok.on { background: var(--added); color: #fff; border-color: var(--added); }
+.review-bar .rv-no.on { background: var(--removed); color: #fff; border-color: var(--removed); }
+.change.current { outline: 2px solid var(--accent); outline-offset: -2px; }
+.change .seq { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+
+/* hover cards */
+.hovercard { position: absolute; z-index: 20; width: 320px; max-width: 80%; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 8px 28px rgba(0, 0, 0, .22); font-size: 12px; line-height: 1.4; pointer-events: none; }
+.hc-head { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+.hc-name { font-weight: 700; font-size: 13px; word-break: break-word; }
+.hc-loc { color: var(--muted); word-break: break-all; margin-bottom: 4px; }
+.hc-sig { margin: 4px 0; padding: 4px 6px; background: var(--panel-2); border-radius: 4px; white-space: pre-wrap; word-break: break-word; font-size: 10.5px; }
+.hc-doc { margin: 4px 0 6px; }
+.hc-row { display: flex; gap: 8px; margin-top: 2px; }
+.hc-k { color: var(--muted); min-width: 64px; }
+.hc-v { flex: 1; word-break: break-word; }
+.hc-change { margin-top: 6px; padding: 4px 6px; border-left: 3px solid var(--modified); background: var(--modified-bg); border-radius: 3px; }
+.hc-link { color: var(--muted); font-size: 10.5px; }
+.hc-hint { margin-top: 8px; color: var(--faint, var(--muted)); font-size: 10.5px; }

@@ -30,7 +30,7 @@
   },
   "changes": [
     {
-      "id": "c1", "op": "add_node", "step": "s1",
+      "id": "c1", "seq": 1, "op": "add_node", "step": "s1",
       "node": {
         "id": "web/lib/pricing.ts::qualifiesForFreeShipping", "kind": "function",
         "signature": "export function qualifiesForFreeShipping(discountedTotal: number): boolean",
@@ -40,7 +40,7 @@
       "code": { "language": "ts", "after": "/** True when the discounted cart total reaches the free-shipping threshold. */\nexport function qualifiesForFreeShipping(discountedTotal: number): boolean {\n  return discountedTotal >= FREE_SHIPPING_CENTS;\n}" }
     },
     {
-      "id": "c2", "op": "modify_node", "step": "s1", "target": "web/lib/pricing.ts::quote",
+      "id": "c2", "seq": 2, "op": "modify_node", "step": "s1", "target": "web/lib/pricing.ts::quote",
       "patch": { "signature": "export function quote(cart: Cart, discount?: Discount, shippingCents = 0)" },
       "rationale": "quote() now owns the shipping line so the UI gets one consistent breakdown",
       "code": {
@@ -49,12 +49,12 @@
       }
     },
     {
-      "id": "c3", "op": "add_edge", "step": "s1",
+      "id": "c3", "seq": 3, "op": "add_edge", "step": "s1",
       "edge": { "from": "web/lib/pricing.ts::quote", "to": "web/lib/pricing.ts::qualifiesForFreeShipping", "relation": "calls" },
       "rationale": "quote() decides whether shipping is charged"
     },
     {
-      "id": "c4", "op": "add_node", "step": "s2",
+      "id": "c4", "seq": 4, "op": "add_node", "step": "s2",
       "node": {
         "id": "web/components/ShippingBadge.tsx::ShippingBadge", "kind": "component",
         "signature": "export function ShippingBadge({ discounted }: { discounted: number })",
@@ -64,16 +64,16 @@
       "code": { "language": "tsx", "after": "export function ShippingBadge({ discounted }: { discounted: number }) {\n  return qualifiesForFreeShipping(discounted)\n    ? <span className=\"badge\">Free shipping</span>\n    : <span className=\"badge\">{formatMoney(FREE_SHIPPING_CENTS - discounted)} away from free shipping</span>;\n}" }
     },
     {
-      "id": "c5", "op": "add_edge", "step": "s2",
+      "id": "c5", "seq": 5, "op": "add_edge", "step": "s2",
       "edge": { "from": "web/components/CartSummary.tsx::CartSummary", "to": "web/components/ShippingBadge.tsx::ShippingBadge", "relation": "renders" },
       "rationale": "renders the badge under the total"
     },
     {
-      "id": "c6", "op": "remove_node", "step": "s3", "target": "web/lib/cart.ts::Cart.remove",
+      "id": "c6", "seq": 6, "op": "remove_node", "step": "s3", "target": "web/lib/cart.ts::Cart.remove",
       "rationale": "no callers in the index (see Incoming: none); add(sku, price, -qty) covers it"
     },
     {
-      "id": "c7", "op": "add_node", "step": "s3",
+      "id": "c7", "seq": 7, "op": "add_node", "step": "s3",
       "node": { "id": "web/lib/pricing.test.ts::freeShippingThreshold", "kind": "test", "test": true, "doc": "4999 / 5000 / 5001 cents around the threshold." },
       "rationale": "covers the boundary"
     }

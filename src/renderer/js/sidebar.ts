@@ -8,7 +8,7 @@ import { CONF_RANK, type Model } from '../../shared/model.js';
 import { REL_PRIORITY, filterFindings, findingsUnder, findingCategory, type LevelLink } from '../../shared/aggregate.js';
 import { unifiedDiff } from '../../shared/diff.js';
 import { compute as computeImpact, type ImpactResult } from '../../shared/impact.js';
-import { describe as describeChange } from '../../shared/proposal.js';
+import { describe as describeChange, orderedChanges } from '../../shared/proposal.js';
 import type { CodeSnippet, Confidence, DocInfo, Finding, IndexNode, ProposalChange } from '../../shared/types.js';
 import type { TestEvent } from '../../shared/ipc.js';
 
@@ -461,19 +461,20 @@ export function renderChanges(): void {
     const steps = p.plan.steps || [];
     let lastStep: unknown = null;
     if (active.length > 1) list.appendChild(h('div.step-label', p.title));
-    for (const c of p.changes) {
+    for (const c of orderedChanges(p)) {
       const s = steps.find((x) => x.id === c.step || (x.changes || []).includes(c.id));
       if (s && s !== lastStep) { list.appendChild(h('div.step-label', s.title || s.id)); lastStep = s; }
       const key = `${p.id}/${c.id}`;
       const rv = state.review[key];
-      const el = h('div.change.op-' + c.op, { onclick: () => actions.focusChange(p, c) },
-        h('div.op', c.op),
+      const el = h('div.change.op-' + c.op, { onclick: () => actions.reviewTo(p, c) },
+        h('div.op', h('span.seq', `#${c.seq ?? ''}`), ' ', c.op),
         h('div.target', describeChange(c)),
         c.rationale ? h('div.why', c.rationale) : null,
         h('div.rv',
           h('button', { class: rv === 'accepted' ? 'on' : null, title: 'Accept', onclick: (e: Event) => { e.stopPropagation(); actions.setReview(key, rv === 'accepted' ? null : 'accepted'); } }, '✓'),
           h('button', { class: rv === 'rejected' ? 'on' : null, title: 'Reject (hides it from the merged view)', onclick: (e: Event) => { e.stopPropagation(); actions.setReview(key, rv === 'rejected' ? null : 'rejected'); } }, '✕')));
       if (rv) el.classList.add(rv);
+      if (state.reviewKey === key) el.classList.add('current');
       if (unresolved.has(key)) el.classList.add('unresolved');
       list.appendChild(el);
     }
@@ -484,7 +485,7 @@ export function showChange(p: LoadedProposal, c: ProposalChange): void {
   const box = $('#inspector');
   box.textContent = '';
   box.appendChild(h('div', h('span.kind-tag', 'proposed change')));
-  box.appendChild(h('h2', `${c.op} · ${c.id}`));
+  box.appendChild(h('h2', `${c.seq ? '#' + c.seq + ' · ' : ''}${c.op} · ${c.id}`));
   box.appendChild(h('div.id', describeChange(c)));
   const d = changeDetail(`${p.id}/${c.id}`);
   if (d) box.appendChild(d);

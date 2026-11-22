@@ -261,6 +261,8 @@ export interface ProposalChange {
   id: string;
   op: ChangeOp;
   step?: string;
+  /** review order (1 = first); optional, see orderedChanges() */
+  seq?: number;
   rationale?: string;
   node?: ProposedNode;
   target?: string;

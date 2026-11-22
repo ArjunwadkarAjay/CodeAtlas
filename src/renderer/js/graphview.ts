@@ -10,6 +10,9 @@ export interface GraphHandlers {
   onSelect(id: string | null): void;
   onOpen(id: string): void;
   onEdge(link: LevelLink): void;
+  /** hover (after the delay is applied by the card): anchor in canvas pixels */
+  onHover?(target: { node?: string; link?: LevelLink }, anchor: { x: number; y: number; w: number; h: number }): void;
+  onHoverEnd?(): void;
 }
 
 let cy: Core | null = null;
@@ -101,10 +104,19 @@ export function init(container: HTMLElement, h: GraphHandlers): Core {
   cy.on('dbltap', 'node', (e) => handlers && handlers.onOpen(e.target.id()));
   cy.on('tap', 'edge', (e) => handlers && handlers.onEdge(e.target.data('link') as LevelLink));
   cy.on('tap', (e) => { if (e.target === cy && handlers) handlers.onSelect(null); });
-  cy.on('mouseover', 'edge', (e) => e.target.addClass('hover'));
-  cy.on('mouseout', 'edge', (e) => e.target.removeClass('hover'));
-  cy.on('mouseover', 'node', () => { container.style.cursor = 'pointer'; });
-  cy.on('mouseout', 'node', () => { container.style.cursor = ''; });
+  cy.on('mouseover', 'edge', (e) => {
+    e.target.addClass('hover');
+    const m = e.target.renderedMidpoint();
+    if (handlers && handlers.onHover) handlers.onHover({ link: e.target.data('link') as LevelLink }, { x: m.x, y: m.y, w: 0, h: 0 });
+  });
+  cy.on('mouseout', 'edge', (e) => { e.target.removeClass('hover'); if (handlers && handlers.onHoverEnd) handlers.onHoverEnd(); });
+  cy.on('mouseover', 'node', (e) => {
+    container.style.cursor = 'pointer';
+    const b = e.target.renderedBoundingBox();
+    if (handlers && handlers.onHover) handlers.onHover({ node: e.target.id() }, { x: b.x1, y: b.y1, w: b.w, h: b.h });
+  });
+  cy.on('mouseout', 'node', () => { container.style.cursor = ''; if (handlers && handlers.onHoverEnd) handlers.onHoverEnd(); });
+  cy.on('viewport drag grab tapstart', () => { if (handlers && handlers.onHoverEnd) handlers.onHoverEnd(); });
   return cy;
 }
 
@@ -210,6 +222,16 @@ export function setHeat(heat: Map<string, number> | null): void {
     const n = cy.getElementById(id);
     if (!n.empty()) n.addClass('heat-' + Math.min(3, d));
   }
+}
+
+/** Fit the view to these nodes (zoom capped so a single box is not blown up). */
+export function fitTo(ids: string[]): void {
+  if (!cy) return;
+  const eles = cy.nodes().filter((n) => ids.includes(n.id()));
+  if (eles.empty()) return;
+  cy.stop();
+  cy.fit(eles, 90);
+  if (cy.zoom() > 1.25) { cy.zoom(1.25); cy.center(eles); }
 }
 
 export function restyle(): void { if (cy) cy.style(style()); }

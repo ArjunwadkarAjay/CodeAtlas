@@ -61,8 +61,8 @@ export function comboOf(e: KeyboardEvent): string | null {
 /** Pretty form for display: ⌘⇧P on macOS, Ctrl+Shift+P elsewhere. */
 export function pretty(combo: string): string {
   if (!combo) return '';
-  if (!isMac) return combo.replace(/\bMod\b/g, 'Ctrl');
-  return combo.split('+').map((p) => ({ Mod: '⌘', Ctrl: '⌃', Alt: '⌥', Shift: '⇧' } as Record<string, string>)[p] || p).join('');
+  if (!isMac) return combo.replace(/\bMod\b/g, 'Ctrl').replace(/Arrow(Right|Left|Up|Down)/g, (_m, d: string) => ({ Right: '→', Left: '←', Up: '↑', Down: '↓' } as Record<string, string>)[d]);
+  return combo.split('+').map((p) => ({ Mod: '⌘', Ctrl: '⌃', Alt: '⌥', Shift: '⇧', ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓' } as Record<string, string>)[p] || p).join('');
 }
 
 const editable = (el: Element | null) => !!el && (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || (el as HTMLElement).isContentEditable || !!el.closest('.xterm'));

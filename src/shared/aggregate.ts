@@ -189,3 +189,60 @@ export function findingBadges(model: Model, visibleIds: string[], findings: Find
 export function findingsUnder(model: Model, id: string, findings: Finding[]): Finding[] {
   return findings.filter((f) => f.node && (f.node === id || model.ancestors(f.node).includes(id)));
 }
+
+// ------------------------------------------------------------ node descriptions (hover cards)
+
+export interface NodeCard {
+  id: string;
+  kind: string;
+  name: string;
+  test: boolean;
+  location?: string;
+  signature?: string;
+  /** first sentences of the docstring, or undefined when there is none */
+  doc?: string;
+  documentable: boolean;
+  contains: string[];
+  out: [string, number][];
+  in: [string, number][];
+  findings: { total: number; docs: number; top?: string };
+  routes: string[];
+  language?: string;
+  status?: string;
+  changes: { key: string; op?: string; seq?: number; rationale?: string }[];
+}
+
+const SKIP_REL = new Set(['member']);
+const UNDOC = new Set(['dir', 'repository', 'package']);
+
+/** Everything a hover card shows about a node (pure; the renderer lays it out). */
+export function describeNode(model: Model, id: string, opts?: { findings?: Finding[]; change?: (key: string) => { op?: string; seq?: number; rationale?: string } | null }): NodeCard | null {
+  const n = model.get(id);
+  if (!n) return null;
+  const out = new Map<string, number>(), inc = new Map<string, number>();
+  for (const e of model.edges) {
+    if (SKIP_REL.has(e.relation)) continue;
+    if (e.from === id) out.set(e.relation, (out.get(e.relation) || 0) + (e.count || 1));
+    if (e.to === id) inc.set(e.relation, (inc.get(e.relation) || 0) + (e.count || 1));
+  }
+  const kids = new Map<string, number>();
+  for (const k of model.childrenOf(id)) { const kk = model.get(k); if (kk) kids.set(kk.kind, (kids.get(kk.kind) || 0) + 1); }
+  const fs = opts && opts.findings ? findingsUnder(model, id, opts.findings) : [];
+  const byRule = new Map<string, number>();
+  for (const f of fs) byRule.set(f.rule, (byRule.get(f.rule) || 0) + 1);
+  const top = [...byRule.entries()].sort((a, b) => b[1] - a[1])[0];
+  const text = n.doc && (n.doc.summary || n.doc.text);
+  const sorted = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1]) as [string, number][];
+  return {
+    id, kind: n.kind, name: n.name || id, test: !!n.test,
+    location: n.path && !UNDOC.has(n.kind) ? `${n.path}${n.line && n.kind !== 'file' ? ':' + n.line + (n.endLine && n.endLine !== n.line ? '-' + n.endLine : '') : ''}` : undefined,
+    signature: n.signature, language: n.language, status: n.status,
+    doc: text ? String(text).replace(/\s+/g, ' ').trim().slice(0, 240) : undefined,
+    documentable: !UNDOC.has(n.kind),
+    contains: [...kids.entries()].map(([k, c]) => `${c} ${k}${c > 1 && !k.endsWith('s') ? 's' : ''}`),
+    out: sorted(out), in: sorted(inc),
+    findings: { total: fs.length, docs: fs.filter((f) => findingCategory(f) === 'docs').length, top: top ? `${top[0]} ×${top[1]}` : undefined },
+    routes: (n.routes || []).map((r) => `${r.method || 'ANY'} ${r.path}`),
+    changes: (n.changes || []).filter((k, i, a) => a.indexOf(k) === i).map((key) => ({ key, ...((opts && opts.change && opts.change(key)) || {}) })),
+  };
+}

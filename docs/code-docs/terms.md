@@ -50,3 +50,6 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Layout | Saved workbench arrangement. | `layout.ts`, `settings.layout` |
 | Backend (terminal) | How a shell gets a pty: pty, python, script, pipe. | `terminal.ts` |
 | Index store | The cached index and sync state per repository. | `store.ts` |
+| `seq` | Optional positive integer on a proposal change: its place in the review order. | `ProposalChange.seq`, `orderedChanges` (proposal.ts) |
+| Review stepper | Bar and keys (Alt+←/→, `[` `]`, A, X) that walk a proposal's changes in `seq` order. | `stepTo`, `decide`, `renderReviewBar` (app.ts) |
+| Hover card | Floating description of a node or edge after a short hover. | `hovercard.ts`, `describeNode` (aggregate.ts) |

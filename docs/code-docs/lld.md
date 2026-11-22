@@ -40,6 +40,12 @@ Channels are listed once in `CHANNELS`/`EVENTS` and mirrored in the preload (san
 ## Terminal backends (`src/main/terminal.ts`)
 `backendOrder()`: pty → python → script (Linux) → pipe (`CODEATLAS_TERM_BACKEND` forces one). `loadPty` accepts `build/` or `prebuilds/<platform>-<arch>`, fixes `spawn-helper` mode. Interactive shells fall back on early failure; commands do not. The python bridge uses `pty.fork` with select-based copying.
 
+## Review order and stepper
+`ProposalChange.seq` (optional). `normalize` numbers every change (after the highest given `seq`, in file order); `validate` warns on duplicate/invalid values; `orderedChanges(p)` sorts by valid `seq`, then file order. Renderer state: `state.reviewKey` (`proposalId/changeId`) and `reviewIndex`, recomputed by `clampReview()` on every `recompute`. `stepTo(i)` → `focusChange` + lowest-common-container for edges + `graph.fitTo(visible ends)` + `renderChanges` + `renderReviewBar`. Commands `review.next|prev|first|last|accept|reject|exit` (single keys obey the dispatcher's no-typing rule).
+
+## Hover cards
+`graphview.ts` emits `onHover`/`onHoverEnd` (node box or edge midpoint in canvas pixels; also on viewport/drag/grab). `hovercard.ts` delays 350 ms, builds the card from `describeNode` (shared, pure) or the edge's underlying links, positions it inside the canvas, never takes pointer events, and also hides on any mouse move outside `#cy`.
+
 ## Heat and proposals
 `state.impact` carries `source`; `pruneHeat(active)` runs in every `recompute` and drops proposal-sourced impact, impact with missing seeds and dead highlight ids; `applyHeat` paints.
 

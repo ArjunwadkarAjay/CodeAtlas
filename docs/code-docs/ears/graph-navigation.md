@@ -15,5 +15,9 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | GRF-007 | Ubiquitous | The system shall hide absent kinds and relations behind "Show all kinds and relations". | — |
 | GRF-008 | Ubiquitous | The system shall show finding counts (⚑ rules, ✎ docs) on boxes, rolled up from their subtree. | rules.test: badges; e2e: Findings |
 | GRF-009 | Event-driven | When the layout command changes the layout, the system shall re-run the layout without losing the selection. | e2e: Graph navigation |
+| GRF-010 | Event-driven | When the pointer rests on a node for about 350 ms, the system shall show a hover card with kind, location, signature, docstring (or "No documentation"), contents, relation counts in and out, findings and proposal changes touching it. | review.test: describeNode; e2e: hover cards |
+| GRF-011 | Event-driven | When the pointer rests on an edge, the system shall show its relation, number of underlying links, confidence mix and the first underlying links. | — |
+| GRF-012 | Event-driven | When the pointer leaves the canvas or the view is panned, zoomed or dragged, the system shall hide the card; the card shall never intercept clicks. | e2e: hover cards |
+| GRF-013 | Optional | Where hover cards are turned off with "Toggle Hover Cards", the system shall not show them. | e2e: hover cards |
 
 Back to [terms](../terms.md) · flow: [app-flows/graph-navigation.md](../app-flows/graph-navigation.md)
