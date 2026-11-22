@@ -42,6 +42,16 @@ CLI keeps a documentation wiki and links repositories into workspaces.
   *Document Everything Missing…* write it with the AI; the docs check compares changed
   code with its docs (after AI edits or for uncommitted changes) and says when a change
   needs no doc edit. Folders are documented by README or package doc and shown on hover.
+- **Design view (architecture health).** A score and grade with what costs points; dependency
+  cycles between files and folders; layer rules from `codeatlas/design.yml`; coupling per folder
+  (Ca, Ce, instability, abstractness, distance); hotspots (long functions, many parameters, large
+  classes and files, high fan-out); design patterns recognised from structure (Strategy, Factory,
+  Builder, Singleton, Observer, Repository, Decorator, Composite, Adapter, Facade, Command,
+  Template Method, Visitor, Dependency Injection) with their participants; design smell rules per
+  language. Overlays colour the graph by coupling, layer, cycles, hotspots or patterns; the AI can
+  explain the design, suggest refactorings as a proposal, or draft an ADR.
+- **Links explained in words, without AI.** Each link reads as a sentence from both ends' docs and
+  the code at the reference: "quote calls applyDiscount with (sub, discount) to apply a discount".
 - **Describe it in English.** Code search turns a description into a tested pattern or
   rule; save it as a project rule.
 - **Code search tab.** Structural search with ast-grep patterns or full YAML rules, with
@@ -110,6 +120,7 @@ npx codeatlas grep 'fetch($URL, $$$)' --lang ts
 npx codeatlas rewrite '($A / $B).toFixed($N)' --to 'formatCents($A)' --lang ts [--apply]
 npx codeatlas scan --category docs       # findings (missing docs, project rules)
 npx codeatlas docs-check --base HEAD    # did the docs change with the code?
+npx codeatlas design src/main            # architecture health (exit 1 on layer violations)
 npx codeatlas init-rules                 # codeatlas/rules/example.yml
 npx codeatlas wiki --update              # → openwiki --update
 npx codeatlas link                       # → openwiki link

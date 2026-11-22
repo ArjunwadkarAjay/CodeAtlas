@@ -16,8 +16,8 @@ import * as layout from './layout.js';
 import * as dock from './dock.js';
 
 /** The side views of the activity bar. */
-export type SideView = 'project' | 'graph' | 'findings' | 'proposals' | 'wiki';
-const TITLES: Record<SideView, string> = { project: 'Project', graph: 'Graph filters', findings: 'Findings', proposals: 'Proposals', wiki: 'Docs wiki' };
+export type SideView = 'project' | 'graph' | 'findings' | 'proposals' | 'design' | 'wiki';
+const TITLES: Record<SideView, string> = { project: 'Project', graph: 'Graph filters', findings: 'Findings', proposals: 'Proposals', design: 'Design', wiki: 'Docs wiki' };
 let current: SideView | null = 'graph';
 const viewHooks: Partial<Record<SideView, () => void>> = {};
 

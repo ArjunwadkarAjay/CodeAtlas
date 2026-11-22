@@ -72,6 +72,7 @@ function style(): StylesheetStyle[] {
     heat('heat-1', '--impact-1', 6, 0.55),
     heat('heat-2', '--impact-2', 5, 0.5),
     heat('heat-3', '--impact-3', 4, 0.5),
+    { selector: 'node.ov', style: { 'border-color': 'data(ov)', 'border-width': 4, 'border-opacity': 1 } },
     { selector: 'edge', style: {
       width: 'data(width)',
       'line-color': 'data(color)',
@@ -222,6 +223,17 @@ export function select(id: string | null): void {
   if (n.empty()) return;
   n.select();
   cy.elements().not(n.closedNeighborhood()).addClass('faded');
+}
+
+/** Design overlay: visible node id → colour (null clears). */
+export function setOverlay(colors: Map<string, string> | null): void {
+  if (!cy) return;
+  cy.nodes('.ov').removeClass('ov');
+  if (!colors) return;
+  for (const [id, c] of colors) {
+    const n = cy.getElementById(id);
+    if (!n.empty()) { n.data('ov', c); n.addClass('ov'); }
+  }
 }
 
 /** heat: visible node id → depth (0 = seed). */

@@ -15,6 +15,7 @@ const ID = 'dev.codeatlas.app';
 const LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
 const STAMP_VERSION = '2';
 
+/** Set (or add) one key of an Info.plist text. */
 const setKey = (text, key, value) => {
   const re = new RegExp(`(<key>${key}</key>\\s*<string>)[^<]*(</string>)`);
   return re.test(text) ? text.replace(re, `$1${value}$2`) : text.replace(/<dict>/, `<dict>\n\t<key>${key}</key>\n\t<string>${value}</string>`);
@@ -29,6 +30,7 @@ export function patchPlist(text, name = NAME, extra = {}) {
   return out;
 }
 
+/** Run a command; warn with its first error line when it fails. */
 const run = (cmd, args) => {
   const r = spawnSync(cmd, args, { encoding: 'utf8' });
   if (r.status !== 0) console.warn(`[code-atlas] ${cmd} ${args[0] || ''} failed: ${(r.stderr || r.error || '').toString().trim().split('\n')[0]}`);

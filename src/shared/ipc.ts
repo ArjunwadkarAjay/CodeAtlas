@@ -208,6 +208,8 @@ export interface AtlasApi {
   queryExplain(root: string, query: QueryDraftIpc): Promise<string>;
   /** Write the query as codeatlas/rules/<id>.yml (explicit user action); returns the relative path. */
   ruleSave(root: string, query: QueryDraftIpc & { explanation?: string }, id: string): Promise<string>;
+  /** Write codeatlas/design.yml (explicit user action; never overwrites); returns the relative path. */
+  designConfigSave(root: string, text: string): Promise<string>;
   /** Did the docs of every changed symbol change too? base: git HEAD (uncommitted changes) or the AI edits. */
   docsCheck(root: string, base: 'head' | 'ai'): Promise<DocsCheckIpc>;
   aiRevert(file?: string): Promise<string[]>;
@@ -264,6 +266,7 @@ export const CHANNELS = {
   aiStop: 'ai:stop',
   aiChanges: 'ai:changes',
   docsCheck: 'docs:check',
+  designConfigSave: 'design:configSave',
   queryAsk: 'query:ask',
   queryExplain: 'query:explain',
   ruleSave: 'rule:save',

@@ -65,6 +65,36 @@ by level (repositories, folders, files, symbols).
 Findings show under the **Docs** chip and as ✎ counts on boxes. **Document missing** in
 the inspector hands them to the [AI agent](AI_AGENT.md).
 
+## Design rules
+
+`rules/design/` flags design smells (category **Design**, never in test code):
+
+| Language | Rules |
+| --- | --- |
+| TypeScript / JavaScript | `design-empty-catch`, `design-any-type`, `design-deep-nesting`, `design-mutable-export`, `design-nested-ternary` |
+| Python | `design-py-bare-except`, `design-py-swallowed-error`, `design-py-mutable-default`, `design-py-global` |
+| Go | `design-go-ignored-error`, `design-go-panic` |
+| Java | `design-java-empty-catch`, `design-java-catch-generic`, `design-java-public-field` |
+
+The design analysis adds `design-cycle`, `design-folder-cycle`, `design-layer`, `design-long-function`,
+`design-many-params`, `design-large-class`, `design-large-file`, `design-high-fan-out` and
+`design-zone-of-pain`. Layers and thresholds live in `codeatlas/design.yml`:
+
+```yaml
+layers:                 # top (uses others) → bottom (used by others)
+  - name: ui
+    paths: [src/renderer/**]
+  - name: app
+    paths: [src/main/**]
+  - name: core
+    paths: [src/shared/**]
+# allow:                # explicit rules instead of the order
+#   - from: ui
+#     to: [core]
+thresholds: { functionLines: 60, params: 5, classMembers: 25, fileSymbols: 40, fanOut: 15 }
+ignore: [scripts/**]
+```
+
 ## Examples
 
 ```yaml

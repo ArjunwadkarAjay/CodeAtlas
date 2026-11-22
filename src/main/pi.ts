@@ -37,7 +37,7 @@ const KEY_ENV: Record<string, string> = {
 
 /** AI run modes: plan (read-only, proposes) or auto (edits files). */
 export type AiMode = 'plan' | 'auto';
-const ATLAS_READ = ['atlas_search', 'atlas_read', 'atlas_impact', 'atlas_findings', 'atlas_grep', 'atlas_rule_search', 'atlas_test_rule', 'atlas_wiki', 'atlas_propose', 'atlas_propose_links'];
+const ATLAS_READ = ['atlas_search', 'atlas_read', 'atlas_impact', 'atlas_findings', 'atlas_design', 'atlas_grep', 'atlas_rule_search', 'atlas_test_rule', 'atlas_wiki', 'atlas_propose', 'atlas_propose_links'];
 /** Modes of an agent session, including the read-only query session. */
 export type PiMode = AiMode | 'query';
 export const TOOLS: Record<PiMode, string[]> = {

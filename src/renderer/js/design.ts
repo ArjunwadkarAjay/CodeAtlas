@@ -1,0 +1,244 @@
+/*
+ * Code Atlas renderer — Design view: architecture health from the index.
+ *
+ *   score       0-100 with a grade and what costs points (cycles, layers, hotspots, smells)
+ *   overlays    colour the graph by instability, layer, cycles, hotspots or patterns
+ *   sections    dependency cycles, layer violations, hotspots, coupling per folder
+ *               (Ca, Ce, I, A, D), design patterns with their participants, smells
+ *   Inspector   the design facts of the selected node (designInfo)
+ *
+ * Everything is computed in the main process (src/shared/design.ts) and stored in
+ * the index; this module only presents it.
+ */
+import { $, h, plural, toast } from './util.js';
+import { state, actions } from './context.js';
+import * as graph from './graphview.js';
+import { openFile } from './dock.js';
+import { suggestConfig, type DesignReport, type PatternHit } from '../../shared/design.js';
+
+/** Graph colourings of the Design view. */
+export type Overlay = 'off' | 'instability' | 'layers' | 'cycles' | 'hotspots' | 'patterns';
+let overlay: Overlay = 'off';
+let ai: { explain(id: string | null): void; refactor(id: string | null): void; adr(id: string | null): void } | null = null;
+
+/** The design report of the open index. */
+const report = (): DesignReport | undefined => state.base?.design;
+/** Last path segment of an id. */
+const short = (id: string) => id.split('/').pop() || id;
+/** Short label for a node id. */
+const label = (id: string) => { const n = state.model?.get(id); return n ? (n.kind === 'file' || !n.path ? short(id) : `${n.name}`) : short(id); };
+const LAYER_COLORS = ['#4f7cff', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#dc2626', '#65a30d', '#db2777'];
+/** Green (0) → amber → red (1). */
+const ramp = (v: number) => `hsl(${Math.round(130 - 130 * Math.max(0, Math.min(1, v)))}, 70%, 45%)`;
+
+/** Hook the AI actions (set by the AI module). */
+export function setAi(a: typeof ai): void { ai = a; }
+
+/** Set the graph overlay. */
+export function setOverlay(o: Overlay): void {
+  overlay = o;
+  applyOverlay();
+  const seg = document.getElementById('designOverlay');
+  if (seg) for (const b of seg.querySelectorAll<HTMLElement>('button')) b.classList.toggle('on', b.dataset.ov === o);
+  renderOverlayKey();
+}
+/** The current overlay. */
+export const currentOverlay = () => overlay;
+
+/** Colour the visible boxes for the current overlay (called after every graph render). */
+export function applyOverlay(): void {
+  const r = report(), model = state.model;
+  if (!r || !model || overlay === 'off') { graph.setOverlay(null); return; }
+  // value per node id, rolled up to the box visible at this level (max wins)
+  const vals = new Map<string, number>();
+  const put = (id: string, v: number) => { const a = model.ancestorUnder(id, state.container); if (a) vals.set(a, Math.max(vals.get(a) ?? -1, v)); };
+  const colors = new Map<string, string>();
+  if (overlay === 'instability') {
+    for (const u of r.units) put(u.id, u.instability);
+    for (const [f, c] of Object.entries(r.fileCoupling)) if (c.ca + c.ce) put(f, c.ce / (c.ca + c.ce));
+    for (const [id, v] of vals) colors.set(id, ramp(v));
+  } else if (overlay === 'layers') {
+    const idx = new Map(r.config.layers.map((l, i) => [l, i]));
+    for (const [id, l] of Object.entries(r.layerOf)) put(id, idx.get(l) ?? 0);
+    for (const [id, v] of vals) colors.set(id, LAYER_COLORS[v % LAYER_COLORS.length]);
+  } else if (overlay === 'cycles') {
+    for (const c of r.cycles) for (const id of c.nodes) put(id, 1);
+    for (const v of r.violations) put(v.from, 1);
+    for (const id of vals.keys()) colors.set(id, '#dc2626');
+  } else if (overlay === 'hotspots') {
+    const count = new Map<string, number>();
+    for (const hs of r.hotspots) if (hs.metric !== 'fanIn') { const a = model.ancestorUnder(hs.id, state.container); if (a) count.set(a, (count.get(a) || 0) + 1); }
+    const max = Math.max(1, ...count.values());
+    for (const [id, n] of count) colors.set(id, ramp(0.35 + 0.65 * (n / max)));
+  } else if (overlay === 'patterns') {
+    for (const p of r.patterns) for (const x of p.participants) put(x.id, 1);
+    for (const id of vals.keys()) colors.set(id, '#9333ea');
+  }
+  graph.setOverlay(colors);
+}
+
+/** Render the colour key of the current overlay. */
+function renderOverlayKey(): void {
+  const key = document.getElementById('designKey');
+  const r = report();
+  if (!key) return;
+  key.textContent = '';
+  const sw = (c: string, t: string) => h('span.dk', h('span.dk-sw', { style: { background: c } }), t);
+  if (overlay === 'instability') key.append(sw(ramp(0), 'stable (others depend on it)'), sw(ramp(0.5), 'mixed'), sw(ramp(1), 'unstable (depends on others)'));
+  else if (overlay === 'layers') {
+    if (!r || !r.config.layers.length) key.append(h('span.muted', 'No layers defined — create codeatlas/design.yml.'));
+    else key.append(...r.config.layers.map((l, i) => sw(LAYER_COLORS[i % LAYER_COLORS.length], l)));
+  } else if (overlay === 'cycles') key.append(sw('#dc2626', 'in a dependency cycle or breaking a layer rule'));
+  else if (overlay === 'hotspots') key.append(sw(ramp(0.4), 'some'), sw(ramp(1), 'many long / large / highly coupled symbols'));
+  else if (overlay === 'patterns') key.append(sw('#9333ea', 'takes part in a design pattern'));
+}
+
+/** Highlight a set of nodes and show the first one. */
+function focusIds(ids: string[]): void {
+  const live = ids.filter((id) => state.model?.get(id));
+  if (!live.length) { toast('Not in the graph (filtered or hidden)', 'error'); return; }
+  actions.highlight(new Set(live));
+  actions.reveal(live[0]);
+}
+
+/** A collapsible section with a count. */
+const section = (title: string, count: number | string, open: boolean, ...body: (HTMLElement | null)[]) =>
+  h('details.dsec', { open: open ? true : null }, h('summary', title, h('span.count', String(count))), ...body);
+
+/** Render the Design view in the side bar. */
+export function renderView(): void {
+  const host = document.getElementById('designView');
+  if (!host) return;
+  host.textContent = '';
+  const r = report();
+  if (!r) { host.appendChild(h('p.muted.small.pad', state.base ? 'Re-index to analyse the design (Mod+R).' : 'Open a repository to see its design.')); return; }
+  const target = () => state.selected || state.container || null;
+
+  // ---- score
+  const b = r.breakdown;
+  host.appendChild(h('div.dscore',
+    h('div.dgrade.g-' + r.grade, h('b', r.grade), h('span', String(r.score))),
+    h('div.dbreak',
+      h('div.small', h('b', 'Architecture health'), r.config.source ? h('span.muted', ` · ${r.config.source}`) : h('span.muted', ' · default rules')),
+      h('div.dchips', ...([['cycles', b.cycles], ['layers', b.layers], ['hotspots', b.hotspots], ['smells', b.smells]] as [string, number][]).map(([k, v]) => h('span.dchip' + (v ? '.bad' : ''), { title: `${v} points lost to ${k}` }, `${k} −${v}`))))));
+  for (const e of r.config.errors) host.appendChild(h('div.warn.small', e));
+  if (!r.config.source) {
+    host.appendChild(h('div.dnote.small', 'Define layers and thresholds for this repository. ',
+      h('button.link', { onclick: () => { void createConfig(); } }, 'Create design.yml from the structure…')));
+  }
+  if (ai) host.appendChild(h('div.dactions',
+    h('button.tiny', { title: 'Plain-English explanation of the architecture of the selection (or the whole repository)', onclick: () => ai!.explain(target()) }, 'Explain design'),
+    h('button.tiny', { title: 'Ask for refactorings that fix the worst problems, as a reviewable proposal', onclick: () => ai!.refactor(target()) }, 'Suggest refactoring'),
+    h('button.tiny', { title: 'Draft an architecture decision record for the selection', onclick: () => ai!.adr(target()) }, 'Draft ADR')));
+
+  // ---- overlay
+  const ovs: [Overlay, string, string][] = [['off', 'Off', 'No design colouring'], ['instability', 'Coupling', 'Instability I = Ce / (Ca + Ce)'], ['layers', 'Layers', 'Layer of each folder and file'], ['cycles', 'Cycles', 'Dependency cycles and layer violations'], ['hotspots', 'Hotspots', 'Long, large or highly coupled code'], ['patterns', 'Patterns', 'Participants of design patterns']];
+  host.appendChild(h('div.dov', h('div.small.muted', 'Colour the graph by'),
+    h('div.seg#designOverlay', ...ovs.map(([v, t, tip]) => h('button' + (v === overlay ? '.on' : ''), { 'data-ov': v, title: tip, onclick: () => setOverlay(v) }, t))),
+    h('div.dkey#designKey')));
+  renderOverlayKey();
+
+  // ---- cycles
+  const fc = r.cycles.filter((c) => c.level === 'file'), dc = r.cycles.filter((c) => c.level === 'folder');
+  host.appendChild(section('Dependency cycles', r.cycles.length, r.cycles.length > 0,
+    r.cycles.length ? h('ul.dlist', ...[...dc, ...fc].slice(0, 40).map((c) => h('li', { onclick: () => focusIds(c.nodes), title: c.nodes.join('\n') },
+      h('span.badge.n', c.level), ` ${plural(c.nodes.length, c.level)}: `, h('span.mono', c.nodes.slice(0, 4).map(short).join(' → ') + (c.nodes.length > 4 ? ' → …' : ''))))) : h('p.muted.small', 'No cycles. Every folder and file can be understood and tested on its own.')));
+
+  // ---- layers
+  host.appendChild(section('Layer violations', r.violations.length, r.violations.length > 0,
+    !r.config.layers.length ? h('p.muted.small', 'No layers defined yet.')
+      : r.violations.length ? h('ul.dlist', ...r.violations.slice(0, 60).map((v) => h('li', { onclick: () => { focusIds([v.from, v.to]); void openFile(v.from, v.line); } },
+        h('span.dchip.bad', `${v.fromLayer} → ${v.toLayer}`), ' ', h('span.mono', `${short(v.from)} → ${short(v.to)}`))))
+        : h('p.muted.small', `Layers respected: ${r.config.layers.join(' → ')}.`)));
+
+  // ---- hotspots
+  const names: Record<string, string> = { lines: 'Long functions', params: 'Long parameter lists', members: 'Large classes', symbols: 'Large files', fanOut: 'High fan-out', fanIn: 'Most depended on' };
+  const by = new Map<string, typeof r.hotspots>();
+  for (const x of r.hotspots) { if (!by.has(x.metric)) by.set(x.metric, []); by.get(x.metric)!.push(x); }
+  host.appendChild(section('Hotspots', r.hotspots.filter((x) => x.metric !== 'fanIn').length, false,
+    ...[...by.entries()].map(([m, list]) => h('div.dgroup', h('div.small.muted', `${names[m] || m} · ${list.length}${m !== 'fanIn' ? ` (limit ${list[0].limit})` : ''}`),
+      h('ul.dlist', ...list.sort((a, b2) => b2.value - a.value).slice(0, 12).map((x) => h('li', { onclick: () => focusIds([x.id]), title: x.id }, h('span.badge.n', String(x.value)), ' ', h('span.mono', label(x.id)), h('span.where', ` ${short(x.id.split('::')[0])}`))))))));
+
+  // ---- coupling
+  const units = r.units.filter((u) => u.ca + u.ce > 0).sort((a, b2) => b2.distance - a.distance || b2.ca + b2.ce - (a.ca + a.ce));
+  host.appendChild(section('Coupling by folder', units.length, false,
+    h('p.muted.small', 'Ca: files outside depending on it · Ce: files outside it uses · I = Ce/(Ca+Ce) · A: abstract types share · D = |A + I − 1|, distance from the main sequence (lower is better).'),
+    h('table.dtable', h('tr', h('th', 'folder'), h('th', 'Ca'), h('th', 'Ce'), h('th', 'I'), h('th', 'A'), h('th', 'D')),
+      ...units.slice(0, 60).map((u) => h('tr', { onclick: () => focusIds([u.id]), title: u.id },
+        h('td.mono', u.id), h('td', String(u.ca)), h('td', String(u.ce)), h('td', String(u.instability)), h('td', String(u.abstractness)), h('td' + (u.distance > 0.7 ? '.bad' : ''), String(u.distance)))))));
+
+  // ---- patterns
+  const pats = new Map<string, PatternHit[]>();
+  for (const p of r.patterns) { if (!pats.has(p.pattern)) pats.set(p.pattern, []); pats.get(p.pattern)!.push(p); }
+  host.appendChild(section('Design patterns', r.patterns.length, r.patterns.length > 0 && r.patterns.length < 15,
+    r.patterns.length ? h('div', ...[...pats.entries()].map(([name, list]) => h('div.dgroup', h('div.small', h('b', name), h('span.muted', ` · ${list.length}`)),
+      h('ul.dlist', ...list.slice(0, 15).map((p) => h('li', { onclick: () => focusIds(p.participants.map((x) => x.id)), title: p.participants.map((x) => `${x.role}: ${x.id}`).join('\n') },
+        h('span.mono', label(p.id)), h('span.muted.small', ` — ${p.evidence}`), p.confidence === 'medium' ? h('span.badge.ambiguous', 'likely') : null))))))
+      : h('p.muted.small', 'No common patterns recognised.')));
+
+  // ---- smells
+  const smells = new Map<string, number>();
+  for (const f of state.base?.findings || []) if (f.category === 'design') smells.set(f.rule, (smells.get(f.rule) || 0) + 1);
+  host.appendChild(section('Design findings', [...smells.values()].reduce((a, c) => a + c, 0), false,
+    h('ul.dlist', ...[...smells.entries()].sort((a, b2) => b2[1] - a[1]).map(([rule, n]) => h('li', { onclick: () => { const f = (state.base?.findings || []).filter((x) => x.rule === rule && x.node).map((x) => x.node!); focusIds([...new Set(f)].slice(0, 200)); } },
+      h('span.badge.n', String(n)), ' ', h('span.mono', rule)))),
+    h('p.muted.small', 'They also show on boxes (⚑) and in Findings under the Design category.')));
+}
+
+/** Design facts of one node for the Inspector (null when there are none). */
+export function designInfo(id: string): HTMLElement | null {
+  const r = report();
+  if (!r) return null;
+  const rows: HTMLElement[] = [];
+  const layer = r.layerOf[id] || r.layerOf[id.split('::')[0]];
+  if (layer) rows.push(h('div.small', 'Layer ', h('b', layer)));
+  const u = r.units.find((x) => x.id === id);
+  if (u && u.ca + u.ce > 0) rows.push(h('div.small', `Ca ${u.ca} · Ce ${u.ce} · I ${u.instability} · A ${u.abstractness} · D ${u.distance}`, u.distance > 0.7 && u.types > 0 ? h('span.dchip.bad', ' far from the main sequence') : null));
+  else if (u) rows.push(h('div.small.muted', 'No dependencies in or out of this folder.'));
+  const fcpl = r.fileCoupling[id];
+  if (fcpl) rows.push(h('div.small', `${plural(fcpl.ca, 'file')} depend on it · it depends on ${plural(fcpl.ce, 'file')}`));
+  for (const c of r.cycles) if (c.nodes.includes(id)) rows.push(h('div.warn.small', { onclick: () => focusIds(c.nodes) }, `In a dependency cycle of ${plural(c.nodes.length, c.level)} — click to show`));
+  for (const x of r.hotspots) if (x.id === id) rows.push(h('div.small', h('span.badge.n', String(x.value)), ` ${{ lines: 'lines', params: 'parameters', members: 'members', symbols: 'functions and types', fanOut: 'functions called', fanIn: 'callers' }[x.metric]} (limit ${x.limit})`));
+  for (const p of r.patterns) {
+    const role = p.participants.find((x) => x.id === id);
+    if (role) rows.push(h('div.small', { onclick: () => focusIds(p.participants.map((x) => x.id)), title: p.participants.map((x) => `${x.role}: ${x.id}`).join('\n') },
+      h('span.badge.pattern', p.pattern), ` ${role.role} — ${p.evidence}`));
+  }
+  if (!rows.length) return null;
+  return h('div.sec', h('h4', 'Design'), ...rows);
+}
+
+/** One-line design summary for the hover card. */
+export function designLine(id: string): string | null {
+  const r = report();
+  if (!r) return null;
+  const bits: string[] = [];
+  const pats = r.patterns.filter((p) => p.participants.some((x) => x.id === id)).map((p) => `${p.pattern} (${p.participants.find((x) => x.id === id)!.role})`);
+  if (pats.length) bits.push(pats.slice(0, 2).join(', '));
+  if (r.cycles.some((c) => c.nodes.includes(id))) bits.push('in a dependency cycle');
+  const hs = r.hotspots.filter((x) => x.id === id && x.metric !== 'fanIn');
+  if (hs.length) bits.push(hs.map((x) => `${x.value} ${x.metric === 'lines' ? 'lines' : x.metric}`).join(', '));
+  if (r.layerOf[id]) bits.push(`layer ${r.layerOf[id]}`);
+  return bits.length ? bits.join(' · ') : null;
+}
+
+/** Write a starting codeatlas/design.yml after confirmation, then re-index. */
+export async function createConfig(): Promise<void> {
+  const r = report();
+  if (!r || !state.root) { toast('Open a repository first', 'error'); return; }
+  const text = suggestConfig(r);
+  if (!window.confirm(`Create codeatlas/design.yml in this repository?\n\n${text.split('\n').slice(0, 18).join('\n')}${text.split('\n').length > 18 ? '\n…' : ''}`)) return;
+  try {
+    const rel = await window.atlas.designConfigSave(state.root, text);
+    toast(`Created ${rel} — edit the layers, then re-index`);
+    await actions.reindex();
+    void openFile(rel);
+  } catch (e) { toast((e as Error).message, 'error'); }
+}
+
+/** Show the Design view after the index changed. */
+export function onIndexChanged(): void {
+  if (!$('#designView')) return;
+  renderView();
+  applyOverlay();
+}

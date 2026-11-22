@@ -23,6 +23,7 @@ import { validate } from '../shared/proposal.js';
 import * as ow from '../main/openwiki.js';
 import { checkChanges, formatDocsCheck } from '../main/docscheck.js';
 import { validateQuery } from '../main/query.js';
+import { analyzeDesign, designMarkdown } from '../shared/design.js';
 import { planTests, runJobs } from '../main/tests/runner.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports */
@@ -155,6 +156,19 @@ export default function codeAtlas(pi: ExtensionAPI): void {
     description: 'Run an ast-grep pattern or YAML rule against a code snippet; or with tree=true print the snippet\'s syntax tree (node kinds, fields).',
     parameters: Type.Object({ lang: S(), snippet: S(), pattern: O(S()), rule: O(S()), rewrite: O(S()), tree: O(Type.Boolean()) }),
     execute: (_id, p) => guard(() => (p.tree ? ok(cap(ast.syntaxTree(p.lang, p.snippet))) : ok(cap(JSON.stringify(ast.testRule(p.lang, p.snippet, { pattern: p.pattern, rule: p.rule, rewrite: p.rewrite }), null, 2))))),
+  });
+
+  pi.registerTool({
+    name: 'atlas_design',
+    label: 'Design review',
+    description: 'Architecture health of the repository or a folder: score, dependency cycles, layer violations (codeatlas/design.yml), coupling per folder (Ca, Ce, instability, abstractness, distance), hotspots (long functions, many parameters, large classes/files, high fan-out) and recognised design patterns with their participants.',
+    promptGuidelines: ['For design or architecture questions, refactoring plans and reviews, start with atlas_design (optionally scoped to a folder) and cite its numbers; check design findings with atlas_findings category=design.'],
+    parameters: Type.Object({ scope: O(S({ description: 'folder or file id to focus on (default: whole repository)' })) }),
+    execute: (_id, p) => guard(async () => {
+      const { index } = await loadScope(ROOT, WORKSPACE, { build: true });
+      const r = index.design || analyzeDesign(index);
+      return ok(cap(designMarkdown(r, p.scope ? String(p.scope) : null)), { ids: p.scope ? [String(p.scope)] : [] });
+    }),
   });
 
   pi.registerTool({

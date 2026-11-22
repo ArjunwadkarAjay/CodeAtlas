@@ -21,6 +21,7 @@ import { PiSession, type AiEvent } from './pi.js';
 import type { Settings } from './settings.js';
 import { SAMPLE_REPO } from './paths.js';
 import { checkChanges } from './docscheck.js';
+import { saveDesignConfig } from './design.js';
 import { ruleFile, saveRule, type QuerySubmission } from './query.js';
 import { createSession, type TerminalSession } from './terminal.js';
 import { searchProject, testRule, syntaxTree, type PatternResult } from './patterns.js';
@@ -538,6 +539,7 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     const rf = ruleFile({ kind: q.rule ? 'rule' : 'pattern', lang: q.lang, pattern: q.pattern, rule: q.rule, rewrite: q.rewrite, explanation: q.explanation } as QuerySubmission, String(id || ''));
     return saveRule(repoDir(root), rf.id, rf.yaml);
   });
+  handle(CHANNELS.designConfigSave, (root: unknown, text: unknown) => saveDesignConfig(repoDir(root), String(text || '')));
   handle(CHANNELS.docsCheck, (root: unknown, base: unknown) => {
     const dir = repoDir(root);
     return checkChanges(dir, base === 'ai' && ai ? { snapshots: ai.outDir } : { git: 'HEAD' });

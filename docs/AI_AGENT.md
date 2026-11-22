@@ -35,6 +35,7 @@ pi --mode rpc --no-session -e dist/node/pi/extension.js --skill skills/codeatlas
 | `atlas_wiki` | both | OpenWiki pages: search by words, read a page, or pages citing a file |
 | `atlas_propose` | both | Submit a `codeatlas.proposal/v1` proposal, validated and drawn on the graph |
 | `atlas_propose_links` | both | Submit cross-repo links for the open workspace |
+| `atlas_design` | both | Architecture health: cycles, layer violations, coupling per folder, hotspots, design patterns (optionally for one folder) |
 | `atlas_doc_check` | both | Did the docs of every changed symbol change too? Verdicts: docs required, docs updated, no logical change (leave the docs alone) |
 | `atlas_submit_query` | query session only | Submit a pattern or rule written from an English description; accepted only if it parses and runs |
 | `atlas_run_tests` | auto | Run test files with the detected runner |
@@ -93,6 +94,10 @@ Description…*) starts a short read-only session (no edit or shell tools). The 
 query and submits it with `atlas_submit_query`; the editor is filled, an explanation and
 the match count appear, and *Refine*, *Explain* and *Save as project rule…* follow.
 Saving writes `codeatlas/rules/<id>.yml` only after you confirm.
+
+**Design review.** The Design view and the palette offer *Explain Design of Selection*,
+*Suggest Refactoring for Selection* (a proposal, each change naming the principle it applies)
+and *Draft ADR for Selection*; all start from `atlas_design`.
 
 ## Cross-repo links
 

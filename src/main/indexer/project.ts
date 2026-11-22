@@ -22,6 +22,7 @@ import { resolveFacts, type FileInput } from './resolve.js';
 import { APP_ROOT } from '../paths.js';
 import { scanProject, type DocsMode } from '../rules.js';
 import { attachScan } from './attach.js';
+import { attachDesign } from '../design.js';
 import type { CodeAtlasIndex } from '../../shared/types.js';
 
 /** A progress callback. */
@@ -205,6 +206,8 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
     attachScan(index, scan, { docs: o.docs });
     if (scan.errors.length) progress(`Rule problems: ${scan.errors[0]}`);
   }
+  progress('Analysing design…');
+  attachDesign(index, root);
   index.meta.engine = { name: 'ast-grep', parsed, reused, skipped, languages: [...langs.keys()], ruleErrors: Object.keys(ruleErrors()).length };
   const c = index.meta.counts!;
   progress(`Indexed ${c.files} files, ${c.symbols} symbols, ${c.edges} links`);

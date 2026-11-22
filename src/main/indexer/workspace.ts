@@ -16,6 +16,7 @@ import { languageLabel } from './langs.js';
 import * as M from '../../shared/model.js';
 import type { CodeAtlasIndex, DocInfo, IndexNode, WorkspaceProject } from '../../shared/types.js';
 import { dirDoc } from '../../shared/dirdoc.js';
+import { analyzeDesign } from '../../shared/design.js';
 
 const MANIFESTS = ['package.json', 'go.mod', 'pyproject.toml', 'setup.py', 'Cargo.toml', 'pom.xml', 'build.gradle', 'build.gradle.kts',
   'Package.swift', 'Gemfile', 'mix.exs', 'composer.json', 'pubspec.yaml', 'requirements.txt'];
@@ -248,6 +249,8 @@ export function mergeIndexes(entries: MergeEntry[], info: { root?: string; name:
       documented: sum('documented'), documentable: sum('documentable'),
     },
   };
+  // Whole-workspace design view (findings stay per project, where they were computed).
+  merged.design = analyzeDesign(merged);
   const amb = stats.httpAmbiguous + stats.messagesAmbiguous;
   progress(`Workspace indexed: ${ok.length} projects · ${stats.http} HTTP links · ${stats.messages} topic links · ${stats.packages + stats.imports} package links${amb ? ` · ${amb} ambiguous (not linked)` : ''}`);
   return merged;

@@ -19,6 +19,9 @@ const CALLABLE = new Set(['function', 'method', 'constructor', 'macro']);
 const SELF = new Set(['this', 'self', 'cls', '@', '$this', 'super']);
 const PACKAGE_SCOPED = new Set(['go', 'java', 'kotlin', 'csharp', 'swift', 'scala', 'dart', 'rust', 'cpp', 'c']);
 const MAX_AMBIGUOUS = 3;
+/** Languages where another file's names are visible only through an import. */
+const MODULE_SCOPED = new Set(['TypeScript', 'Tsx', 'JavaScript', 'python']);
+const VALUE_KINDS = new Set(['variable', 'constant', 'field', 'property']);
 
 /** Facts extracted from one file. */
 export interface FileInput { path: string; facts: FileFacts }
@@ -189,6 +192,7 @@ export function resolveFacts(inputs: FileInput[]): { raw: RawIndex; stats: Resol
       const hits = b.flatMap((x: Binding) => filter(lookupTop(x.file, x.name)));
       if (hits.length) return { syms: hits, conf: 2 };
     }
+    const lang = langOf.get(file) || '';
     // includes (C/C++/Ruby/Lua/Bash): names visible from included files
     for (const [alias, fs] of modules.get(file) || []) {
       if (!alias.startsWith('*')) continue;
@@ -196,14 +200,15 @@ export function resolveFacts(inputs: FileInput[]): { raw: RawIndex; stats: Resol
       if (hits.length) return { syms: hits, conf: 2 };
     }
     // 1: same package directory
-    const lang = langOf.get(file) || '';
     if (PACKAGE_SCOPED.has(lang)) {
       const dir = path.posix.dirname(file);
       const hits = (filesByDir.get(dir) || []).filter((f) => f !== file).flatMap((f) => filter(lookupTop(f, name)));
       if (hits.length) return { syms: hits, conf: 1 };
     }
-    // 3 / 4: global
-    const all = filter((byName.get(name) || []).filter((s) => !s.parent || CLASSLIKE.has(s.kind)));
+    // 3 / 4: global. In module languages a variable of another file is only visible through
+    // an import, so an unbound lower-case name (`root`, `dir`) is a local, not that variable.
+    const moduleLang = MODULE_SCOPED.has(lang);
+    const all = filter((byName.get(name) || []).filter((s) => (!s.parent || CLASSLIKE.has(s.kind)) && !(moduleLang && VALUE_KINDS.has(s.kind))));
     if (all.length === 1) return { syms: all, conf: 3 };
     if (all.length > 1) return { syms: all, conf: 4 };
     return { syms: [], conf: -1 };

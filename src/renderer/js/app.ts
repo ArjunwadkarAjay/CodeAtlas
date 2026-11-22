@@ -6,6 +6,7 @@ import * as search from './search.js';
 import * as sidebar from './sidebar.js';
 import * as wiki from './wiki.js';
 import * as ai from './ai.js';
+import * as design from './design.js';
 import * as hover from './hovercard.js';
 import { icon } from './icons.js';
 import { enhanceAll } from './select.js';
@@ -65,6 +66,7 @@ function renderLevel(keepViewport?: boolean): void {
   graph.render(level, model, { badges, findings: fb, layout: state.layout, keepViewport });
   if (state.selected) sidebar.refreshFindings(state.selected);
   applyHeat();
+  design.applyOverlay();
   if (state.selected && graph.has(state.selected)) graph.select(state.selected);
   const where = state.container ? `in ${model.get(state.container)!.name}` : 'top level';
   $('#statsLine').textContent = `${model.nodes.size} nodes total · ${level.nodes.length} shown (${where}) · ${level.links.length} of ${level.totalLinks} links`;
@@ -353,6 +355,7 @@ function setIndex(index: CodeAtlasIndex, opts?: { keepView?: boolean }): void {
   dock.onIndexChanged();
   ai.onIndexChanged();
   if (workbench.currentView() === 'wiki') void wiki.renderView();
+  if (workbench.currentView() === 'design') design.onIndexChanged();
   if (keep && state.model) {
     if (keep.container && state.model.get(keep.container)) state.container = keep.container;
     if (keep.selected && state.model.get(keep.selected)) state.selected = keep.selected;
@@ -700,6 +703,12 @@ function registerCommands(): void {
     C('fit', 'Graph', 'Fit Graph to Window', () => graph.fit(), 'Mod+0', { when: has }),
     C('view.reset', 'Graph', 'Reset Graph View', resetView, 'Mod+Alt+0', { when: has, keywords: 'fit zoom clear home' }),
     C('search.describe', 'Go', 'Find Code by Description…', () => patterns.focusAsk(), 'Mod+Alt+F', { keywords: 'search english describe natural language ask query rule pattern' }),
+    C('design.show', 'Design', 'Show Design View', () => workbench.showView('design'), 'Mod+Alt+G', { keywords: 'architecture health cycles layers coupling patterns smells' }),
+    ...(['off', 'instability', 'layers', 'cycles', 'hotspots', 'patterns'] as design.Overlay[]).map((o) => C(`design.overlay.${o}`, 'Design', `Design Overlay: ${o === 'off' ? 'Off' : o === 'instability' ? 'Coupling (instability)' : o[0].toUpperCase() + o.slice(1)}`, () => { design.setOverlay(o); if (o !== 'off') toast(`Design overlay: ${o}`); }, undefined, { when: has })),
+    C('design.explain', 'Design', 'Explain Design of Selection', () => ai.explainDesign(state.selected || state.container || null), undefined, { when: has, keywords: 'architecture explain ai' }),
+    C('design.refactor', 'Design', 'Suggest Refactoring for Selection', () => ai.suggestRefactoring(state.selected || state.container || null), undefined, { when: has, keywords: 'refactor improve design ai proposal' }),
+    C('design.adr', 'Design', 'Draft ADR for Selection', () => ai.draftAdr(state.selected || state.container || null), undefined, { when: has, keywords: 'architecture decision record ai' }),
+    C('design.config', 'Design', 'Create design.yml from the Structure…', () => { void design.createConfig(); }, undefined, { when: has, keywords: 'layers architecture rules' }),
     C('docs.add', 'Documentation', 'Document Selected Symbol', () => { if (state.selected) ai.addDocs(state.selected); else toast('Select a symbol, file or folder first'); }, 'Mod+Alt+D', { when: has, keywords: 'docs documentation docstring add write' }),
     C('docs.missing', 'Documentation', 'Document Missing Under Selection', () => { const id = state.selected || state.container || ''; const docs = ((state.base && state.base.findings) || []).filter((f) => f.category === 'docs' && (!id || (f.node || '').startsWith(id))); if (!docs.length) { toast('Nothing undocumented here'); return; } ai.documentMissing(id, docs); }, undefined, { when: has, keywords: 'docs documentation missing' }),
     C('docs.all', 'Documentation', 'Document Everything Missing…', () => { void ai.documentEverything(); }, undefined, { when: has, keywords: 'docs documentation all folders files symbols' }),
@@ -850,6 +859,7 @@ async function boot(): Promise<void> {
   layoutStore.load(s.settings.layout);
   workbench.init();
   workbench.onView('wiki', () => { void wiki.renderView(); });
+  workbench.onView('design', () => { design.renderView(); });
   state.impactDepth = s.settings.impactDepth || 3;
   applyTheme(s.settings.theme);
   $('#binaryInfo').textContent = s.engine;

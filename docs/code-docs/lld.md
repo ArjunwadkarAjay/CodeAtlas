@@ -58,6 +58,12 @@ Channels are listed once in `CHANNELS`/`EVENTS` and mirrored in the preload (san
 ## Query sessions (`query.ts`, `ipc.ts`)
 `queryAsk` starts a throw-away `PiSession` in mode `query` (tools: read, grep, find, ls, atlas_search/read/grep/rule_search/test_rule/submit_query). `atlas_submit_query` calls `validateQuery` (pattern must parse; rule YAML must parse; the query must run) and writes `query.json`; the handler returns it. `ruleSave` writes `codeatlas/rules/<id>.yml` without overwriting.
 
+## Design analysis (`shared/design.ts`, `main/design.ts`, renderer `design.ts`)
+After the rule scan, `attachDesign` loads codeatlas/design.yml (`loadDesignConfig`), runs `analyzeDesign` and appends `designFindings`. The file graph keeps only certain dependencies (typed, imported, or same package folder in package-scoped languages). Folder metrics roll every file dependency up to each ancestor folder not shared by both ends. Cycles: Tarjan SCC over files and over parent folders (parent/child folder links ignored). Patterns: heuristics over names, kinds, signatures and implements / uses_type / instantiates / calls edges. The renderer reads `index.design`; overlays roll values up with `model.ancestorUnder` and paint `node.ov` borders. Workspaces get a whole-workspace report (findings stay per project).
+
+## Edge descriptions (`describeEdge` in shared/aggregate.ts)
+Relation verb + target doc as purpose (imperative summaries become "to …", noun phrases are quoted) + caller doc as context + call arguments parsed from the code line + certainty from confidence. The Inspector reads each source file once to add the code line; the CLI and `atlas_read` print an "In words" section.
+
 ## Heat and proposals
 `state.impact` carries `source`; `pruneHeat(active)` runs in every `recompute` and drops proposal-sourced impact, impact with missing seeds and dead highlight ids; `applyHeat` paints.
 

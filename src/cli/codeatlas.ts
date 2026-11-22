@@ -58,6 +58,7 @@ Structural search & rules (ast-grep; scope: this repo)
                              exits 1 when error-severity findings exist
   findings [same filters]    Findings stored with the last sync
   docs-check [--base rev]    Did the docs of changed code change too? (uncommitted changes vs HEAD)
+  design [folder]            Architecture health: cycles, layers, coupling, hotspots, patterns (exit 1 on layer violations)
                              Exits 1 when docs are required
   init-rules [dir]           Create codeatlas/rules/example.yml
   test-rule <file.yml> <snippet-file> [--lang l]   Run a rule against a snippet
@@ -203,6 +204,13 @@ async function main(): Promise<number> {
         limit: Number(flags.limit) || undefined, fresh: cmd === 'scan' || !!flags.fresh, docs: (str(flags.docs) || 'on') as DocsMode });
       print(r, ast.findingsMarkdown(r));
       return r.findings.some((f) => f.severity === 'error') ? 1 : 0;
+    }
+    case 'design': {
+      const { analyzeDesign, designMarkdown } = await import('../shared/design.js');
+      const { index } = await loadScope(cwd, str(flags.workspace), { build: true });
+      const r = index.design || analyzeDesign(index);
+      print(r, designMarkdown(r, pos[0] || null));
+      return r.violations.length ? 1 : 0;
     }
     case 'docs-check': {
       const { checkChanges, formatDocsCheck } = await import('../main/docscheck.js');

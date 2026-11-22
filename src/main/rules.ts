@@ -75,7 +75,7 @@ export function cliPath(): string {
 
 /** Rule directories for a project, in precedence order. */
 export function ruleSources(root: string, extraDirs?: string[], docs: DocsMode = 'on'): { ruleDirs: string[]; utilDirs: string[] } {
-  const ruleDirs = [path.join(APP_ROOT, 'rules', 'links'), ...(docs === 'off' ? [] : [path.join(APP_ROOT, 'rules', 'docs')]), path.join(root, 'codeatlas', 'rules')];
+  const ruleDirs = [path.join(APP_ROOT, 'rules', 'links'), ...(docs === 'off' ? [] : [path.join(APP_ROOT, 'rules', 'docs')]), path.join(APP_ROOT, 'rules', 'design'), path.join(root, 'codeatlas', 'rules')];
   const utilDirs: string[] = [];
   for (const d of extraDirs || []) if (d) ruleDirs.push(d);
   const sg = ['sgconfig.yml', 'sgconfig.yaml'].map((f) => path.join(root, f)).find((f) => fs.existsSync(f));
@@ -278,7 +278,7 @@ export async function scanProject(root: string, opts?: { extraDirs?: string[]; d
     } else {
       const category = typeof meta.category === 'string' ? meta.category : undefined;
       if (category === 'docs' && docs === 'public' && !isPublic(m)) continue;
-      if (category === 'docs' && isTestPath(m.file)) continue; // tests need no docs
+      if ((category === 'docs' || category === 'design') && isTestPath(m.file)) continue; // tests need no docs or design review
       result.findings.push({
         category,
         rule: m.ruleId, severity: (['error', 'warning', 'info', 'hint'].includes(m.severity) ? m.severity : 'info') as Finding['severity'],

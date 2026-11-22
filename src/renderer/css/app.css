@@ -787,3 +787,44 @@ dialog.settings-dlg[open] { display: flex; }
 .ln-dashed { border-top-style: dashed; border-color: var(--conf-ambiguous); }
 .ln-dotted { border-top-style: dotted; }
 .ln-thick { border-top-width: 4px; border-color: var(--added); }
+
+/* ---------- design view ---------- */
+.design-view { padding: 8px 10px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+.design-view .pad { padding: 8px 2px; }
+.dscore { display: flex; gap: 10px; align-items: center; }
+.dgrade { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; align-content: center; color: #fff; flex: none; line-height: 1.05; }
+.dgrade b { font-size: 20px; } .dgrade span { font-size: 10px; opacity: .9; }
+.g-A { background: #16a34a; } .g-B { background: #65a30d; } .g-C { background: #d97706; } .g-D { background: #ea580c; } .g-E { background: #dc2626; }
+.dbreak { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dchips { display: flex; flex-wrap: wrap; gap: 4px; }
+.dchip { font-size: 10px; padding: 1px 6px; border-radius: 10px; background: var(--chip); color: var(--muted); }
+.dchip.bad { background: color-mix(in srgb, var(--removed) 18%, transparent); color: var(--text); }
+.dnote { padding: 6px 8px; border-radius: var(--r-md, 8px); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.dactions { display: flex; flex-wrap: wrap; gap: 4px; }
+.dov { display: flex; flex-direction: column; gap: 4px; }
+.dov .seg { flex-wrap: wrap; }
+.dkey { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--muted); }
+.dk { display: inline-flex; gap: 4px; align-items: center; }
+.dk-sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.dsec { border-top: 1px solid var(--line); padding-top: 6px; }
+.dsec > summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; gap: 6px; align-items: center; }
+.dsec > summary::-webkit-details-marker { display: none; }
+.dsec > summary .count { margin-left: auto; font-weight: 400; color: var(--faint); }
+.dlist { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.dlist li { padding: 3px 6px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
+.dlist li:hover { background: var(--chip); }
+.dgroup { margin-top: 6px; }
+.dtable { width: 100%; border-collapse: collapse; font-size: 11px; }
+.dtable th, .dtable td { text-align: right; padding: 2px 4px; }
+.dtable th:first-child, .dtable td:first-child { text-align: left; overflow-wrap: anywhere; }
+.dtable tr:hover td { background: var(--chip); cursor: pointer; }
+.dtable td.bad { color: var(--removed); font-weight: 600; }
+.badge.pattern { background: color-mix(in srgb, #9333ea 18%, transparent); color: var(--text); }
+
+/* edge descriptions (no AI): sentence, docs of both ends, code at the reference */
+.edge-desc li { display: block; padding: 6px 8px; }
+.ed-sentence { font-weight: 600; overflow-wrap: anywhere; }
+.ed-doc { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.ed-code { font-size: 11px; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ed-cert { color: var(--faint); font-size: 10px; margin-top: 2px; }
+.hc-link { font-size: 11px; overflow-wrap: anywhere; }

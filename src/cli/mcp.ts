@@ -14,6 +14,7 @@
  *   codeatlas_syntax_tree      syntax tree of a snippet (for writing rules)
  *   codeatlas_findings         rule findings (incl. missing docs)
  *   codeatlas_docs_check       did the docs of changed code change too?
+ *   codeatlas_design           architecture health: cycles, layers, coupling, hotspots, patterns
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -86,6 +87,11 @@ const TOOLS = [
     name: 'codeatlas_syntax_tree',
     description: 'Print the tree-sitter syntax tree (node kinds and fields) of a snippet, to find the kinds/fields to use in an ast-grep rule.',
     inputSchema: { type: 'object', properties: { lang: { type: 'string' }, snippet: { type: 'string' } }, required: ['lang', 'snippet'] },
+  },
+  {
+    name: 'codeatlas_design',
+    description: 'Architecture health: score, dependency cycles, layer violations (codeatlas/design.yml), coupling per folder (Ca, Ce, instability, abstractness, distance), hotspots and recognised design patterns.',
+    inputSchema: { type: 'object', properties: { scope: { type: 'string', description: 'folder or file id to focus on' } } },
   },
   {
     name: 'codeatlas_docs_check',
@@ -169,6 +175,11 @@ async function callTool(cwd: string, name: string, args: Record<string, unknown>
       }
       case 'codeatlas_syntax_tree':
         return text(ast.syntaxTree(String(args.lang || ''), String(args.snippet || '')));
+      case 'codeatlas_design': {
+        const { analyzeDesign, designMarkdown } = await import('../shared/design.js');
+        const { index } = await loadScope(cwd, undefined, { build: true });
+        return text(designMarkdown(index.design || analyzeDesign(index), args.scope ? String(args.scope) : null));
+      }
       case 'codeatlas_docs_check': {
         const { checkChanges, formatDocsCheck } = await import('../main/docscheck.js');
         return text(formatDocsCheck(await checkChanges(workspaces.findRepoRoot(cwd), { git: args.base ? String(args.base) : 'HEAD' })));

@@ -106,8 +106,12 @@ function renderFindings(st: AppStateRenderer, onChange: () => void): void {
   box.appendChild(h('div.chip-group-label', 'Severity'));
   for (const s of SEVERITIES) if (sev[s]) toggleChip(box, s, sev[s], f.hiddenSeverities.has(s), css('--sev-' + s) || css('--muted'), SEV_DESC[s], tog(f.hiddenSeverities, s));
   box.appendChild(h('div.chip-group-label', 'Category'));
-  for (const c of Object.keys(cat).sort()) toggleChip(box, c === 'docs' ? 'Docs' : c, cat[c], f.hiddenCategories.has(c), c === 'docs' ? css('--sev-docs') : css('--muted'),
-    c === 'docs' ? 'Missing docstrings / doc comments (Settings ▸ Docs rules)' : `Findings in category "${c}"`, tog(f.hiddenCategories, c));
+  const CAT: Record<string, [string, string, string]> = {
+    docs: ['Docs', css('--sev-docs'), 'Missing docstrings / doc comments (Settings ▸ Docs rules)'],
+    design: ['Design', '#9333ea', 'Architecture and code design: cycles, layer rules, large or long code, smells (see the Design view)'],
+  };
+  for (const c of Object.keys(cat).sort()) toggleChip(box, (CAT[c] || [c])[0], cat[c], f.hiddenCategories.has(c), CAT[c] ? CAT[c][1] : css('--muted'),
+    CAT[c] ? CAT[c][2] : `Findings in category "${c}"`, tog(f.hiddenCategories, c));
   const rules = Object.entries(rule).sort((a, b) => b[1] - a[1]);
   box.appendChild(h('div.chip-group-label', `Rules (${rules.length})`));
   for (const [r, n] of rules.slice(0, 40)) {

@@ -210,6 +210,8 @@ export interface CodeAtlasIndex {
   nodes: IndexNode[];
   edges: IndexEdge[];
   proposals?: { id: string; title: string; status?: string; base?: ProposalBase }[];
+  /** design analysis: coupling, cycles, layers, hotspots, patterns (src/shared/design.ts) */
+  design?: import('./design.js').DesignReport;
   findings?: Finding[];
   sites?: LinkSite[];
   rules?: RuleSummary[];

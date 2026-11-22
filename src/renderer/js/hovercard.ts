@@ -10,7 +10,8 @@
 import { $, h } from './util.js';
 import { state } from './context.js';
 import { kindColor, relColor } from './palette.js';
-import { describeNode, filterFindings } from '../../shared/aggregate.js';
+import { describeNode, describeEdgeText, filterFindings } from '../../shared/aggregate.js';
+import { designLine } from './design.js';
 import type { LevelLink } from '../../shared/aggregate.js';
 
 const DELAY = 350;
@@ -90,6 +91,7 @@ export function nodeCard(id: string): HTMLElement | null {
     row('routes', d.routes.join(', ') || null),
     row('out', counts(d.out) || null),
     row('in', counts(d.in) || null),
+    designLine(id) ? row('design', designLine(id)) : null,
     d.findings.total ? row('findings', `${d.findings.total}${d.findings.docs ? ` (${d.findings.docs} docs)` : ''}${d.findings.top ? ` · ${d.findings.top}` : ''}`) : null,
     ...d.changes.slice(0, 3).map((c) => h('div.hc-change', h('b', `${c.seq ? '#' + c.seq + ' ' : ''}${c.op || 'change'}`), c.rationale ? ' — ' + c.rationale : '')),
     h('div.hc-hint', 'click: inspect · double-click: open'));
@@ -108,7 +110,7 @@ export function edgeCard(link: LevelLink): HTMLElement | null {
     h('div.hc-name', `${name(link.from)} → ${name(link.to)}`),
     row('links', `${link.edges} underlying${link.count > link.edges ? ` · ${link.count} references` : ''}`),
     row('confidence', conf),
-    ...links.map((e) => h('div.hc-link.mono', `${name(e.from)} → ${name(e.to)}${e.resolution && /^(ai|rule:)/.test(e.resolution) ? `  [${e.resolution}]` : ''}`)),
+    ...links.map((e) => h('div.hc-link', describeEdgeText(model, e), e.resolution && /^(ai|rule:)/.test(e.resolution) ? h('span.muted', `  [${e.resolution}]`) : null)),
     links.length < link.edges ? h('div.muted.small', `… ${link.edges - links.length} more`) : null,
     link.cross ? h('div.hc-hint', 'cross-service link') : null);
 }

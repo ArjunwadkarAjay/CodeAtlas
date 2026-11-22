@@ -75,6 +75,7 @@
       <button id="actGraph" class="act" data-act="graph" data-kind="view" title="Graph filters — kinds, relations, confidence, legend" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.3 7.2l7.3.4M7.2 8.2l3.7 7.6M16.9 9.3l-3.8 6.5"/></svg></button>
       <button id="actFindings" class="act" data-act="findings" data-kind="view" title="Findings — rules and missing docs" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg></button>
       <button id="actProposals" class="act" data-act="proposals" data-kind="view" title="Proposals — load, review, plan, export" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-4m0 0 2-2m-2 2 2 2"/></svg></button>
+      <button id="actDesign" class="act" data-act="design" data-kind="view" title="Design — architecture health: cycles, layers, coupling, hotspots, patterns" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg></button>
       <button id="btnWiki" class="act" data-act="wiki" data-kind="view" title="Docs wiki — generate documentation, link repositories" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></button>
         <div class="act-sep"></div>
       <button id="btnFiles" class="act" data-act="files" data-kind="panel" title="Files — explorer and viewer (Ctrl/Cmd+Shift+E)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></button>
@@ -172,6 +173,7 @@
           <div class="sec-body"><div id="changeList" class="change-list"><p class="muted small">Load a proposal to review its changes.</p></div></div>
         </section>
       </div>
+      <div class="view" data-view="design" hidden><div id="designView" class="design-view"></div></div>
       <div class="view" data-view="wiki" hidden><div id="wikiView" class="wiki-view"></div></div>
       </div>
       <div class="side-resize" id="sideResize" title="Drag to resize"></div>

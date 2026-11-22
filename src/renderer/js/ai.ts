@@ -15,6 +15,7 @@ import { $, h, plural, toast, diffHtml, md } from './util.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { select as selectTab } from './dock.js';
 import { findingActions } from './sidebar.js';
+import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
 import type { AiEventIpc, AiFileChange, AiLink, AiMode, DocsCheckIpc, DocsCheckItemIpc } from '../../shared/ipc.js';
 import type { Finding } from '../../shared/types.js';
@@ -324,6 +325,41 @@ export async function documentEverything(): Promise<void> {
   } finally { everythingRunning = false; }
 }
 
+// ------------------------------------------------------------ design review
+
+const scopeText = (id: string | null) => { const n = id && state.model ? state.model.get(id) : null; return n ? `${n.kind} ${n.id}` : 'the whole repository'; };
+/** Is an AI provider set? Otherwise point the user to Settings. */
+const needAi = (): boolean => {
+  if (state.settings.aiProvider) return true;
+  toast('Set up an AI provider in Settings ▸ AI assistant');
+  void actions.openSettings('ai');
+  return false;
+};
+
+/** Explain the architecture of a node (or the repository) in plain English, from the design analysis. */
+export function explainDesign(id: string | null): void {
+  if (!needAi()) return;
+  open(); setMode('plan');
+  addMsg('user', `Explain the design of ${scopeText(id)}`);
+  void ask(`Explain the design of ${scopeText(id)} for a senior engineer joining the team. Start with atlas_design${id ? ` (scope "${id}")` : ''}, then atlas_read the key types and entry points. Cover: responsibilities of each part and how they collaborate, dependency direction and layering, the design patterns in use (with their participants), coupling numbers that matter, and the top 3 risks (cycles, hotspots, smells) with file references. Answer in prose with short sections; do not call atlas_propose and do not change files.`, 'plan', { quiet: true });
+}
+
+/** Ask for refactorings that fix the worst design problems, as a reviewable proposal. */
+export function suggestRefactoring(id: string | null): void {
+  if (!needAi()) return;
+  open(); setMode('plan');
+  addMsg('user', `Suggest refactorings for ${scopeText(id)}`);
+  void ask(`Propose refactorings for ${scopeText(id)} that improve its design. Use atlas_design${id ? ` (scope "${id}")` : ''} and atlas_findings category=design to find the worst problems (dependency cycles first, then layer violations, then large classes/files, long functions and high coupling). For each change name the principle or pattern it applies (e.g. Dependency Inversion to break a cycle, Extract Class for a large class, Strategy to replace a type switch) and keep behaviour unchanged. Verify with atlas_read and atlas_impact, then submit ONE proposal with atlas_propose, numbering changes with seq in review order (foundations first, then callers, then tests).`, 'plan', { quiet: true });
+}
+
+/** Draft an architecture decision record for a node (or the repository). */
+export function draftAdr(id: string | null): void {
+  if (!needAi()) return;
+  open(); setMode('plan');
+  addMsg('user', `Draft an ADR for ${scopeText(id)}`);
+  void ask(`Draft an Architecture Decision Record (Markdown: Title, Status: proposed, Context, Decision, Consequences, Alternatives considered) documenting the current design of ${scopeText(id)}, based on atlas_design${id ? ` (scope "${id}")` : ''}, atlas_read of its main types and the existing docs. Make the decision the one the code actually embodies, list measured consequences (coupling, cycles, hotspots) and one recommended follow-up. Reply with the ADR text only; do not change files.`, 'plan', { quiet: true });
+}
+
 /** Command: check uncommitted changes against git HEAD. */
 export async function checkUncommitted(): Promise<void> {
   if (!state.root) { toast('Open a repository first', 'error'); return; }
@@ -449,6 +485,7 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   window.atlas.onAiEvent(({ session: id, event }) => { if (!session || id === session.id) onEvent(event); });
   findingActions.document = documentFindings;
   findingActions.addDocs = addDocs;
+  design.setAi({ explain: explainDesign, refactor: suggestRefactoring, adr: draftAdr });
 }
 
 /** Send the text in the composer. */

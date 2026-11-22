@@ -8,6 +8,7 @@ import * as ow from '../main/openwiki.js';
 import * as workspaces from '../main/workspaces.js';
 import { createModel, type Model } from '../shared/model.js';
 import { compute as computeImpact } from '../shared/impact.js';
+import { describeEdgeText } from '../shared/aggregate.js';
 import type { CodeAtlasIndex, IndexNode } from '../shared/types.js';
 
 /** A loaded index with its model, scope and repositories. */
@@ -124,6 +125,9 @@ export function describe(model: Model, id: string): string {
     if (kids.length > 60) L.push(`- … ${kids.length - 60} more`);
     L.push('');
   }
+  // What the outgoing links mean, in words (docs of both ends; no AI).
+  const outs = model.edges.filter((e) => e.from === id && e.relation !== 'member' && e.confidence !== 'ambiguous').slice(0, 12);
+  if (outs.length) { L.push('## In words', ''); for (const e of outs) L.push(`- ${describeEdgeText(model, e)}`); L.push(''); }
   for (const r of relations(model, id)) {
     if (r.relation === 'member') continue;
     L.push(`## ${r.direction === 'out' ? r.relation : `${r.relation} (incoming)`}`, '');

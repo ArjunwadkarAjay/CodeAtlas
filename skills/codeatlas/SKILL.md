@@ -62,3 +62,13 @@ When asked to turn an English description into a search or rule, use `atlas_subm
 - Anything needing context (inside / has / not / all / any), "warn" or "flag" requests: kind `rule` with `id`, `language`, `severity`, `message`, `rule`, optional `fix`.
 - "Replace / change" requests: add a `rewrite` (pattern) or `fix` (rule) using the same `$VARS`.
 - Test with `atlas_test_rule` on a small snippet, then `atlas_grep` on the repository; submit once, with a 1-2 sentence plain-English explanation. Never edit files.
+
+## Design reviews and refactoring
+
+For architecture questions, reviews and refactoring plans, start with `atlas_design` (scope it to a folder when the question is local) and `atlas_findings category=design`. Quote its numbers (instability, cycles, hotspots) and name the principle behind each suggestion:
+- break dependency cycles with Dependency Inversion (an interface in the lower module) or by moving the shared part down;
+- keep the layer direction from `codeatlas/design.yml` (upper layers use lower ones only);
+- split large classes and files by responsibility (Single Responsibility); extract steps from long functions;
+- reduce high fan-out with a coordinator or by grouping calls behind one abstraction;
+- reuse the patterns already in the codebase (listed by `atlas_design`) before introducing new ones.
+Refactorings keep behaviour unchanged; submit them as one proposal with `seq` in review order.

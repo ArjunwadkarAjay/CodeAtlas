@@ -1,0 +1,54 @@
+# Design smells for Go and Java (category "design").
+id: design-go-ignored-error
+language: Go
+severity: info
+message: "Second return value discarded with _"
+note: "If it is an error, handle or return it; ignoring errors hides failures."
+rule:
+  pattern: $A, _ := $F($$$ARGS)
+metadata:
+  codeatlas: { kind: finding, category: design }
+---
+id: design-go-panic
+language: Go
+severity: info
+message: "panic in library code"
+note: "Return an error instead so callers decide; panic only for programmer errors or in main."
+rule:
+  pattern: panic($$$ARGS)
+  not: { inside: { stopBy: end, kind: function_declaration, has: { field: name, regex: '^(main|init)$' } } }
+metadata:
+  codeatlas: { kind: finding, category: design }
+---
+id: design-java-empty-catch
+language: Java
+severity: warning
+message: "Error swallowed by an empty catch"
+note: "Handle it, log it with context, or rethrow."
+rule:
+  kind: catch_clause
+  has: { field: body, regex: '^\{\s*\}$' }
+metadata:
+  codeatlas: { kind: finding, category: design }
+---
+id: design-java-catch-generic
+language: Java
+severity: info
+message: "Catches a generic Exception / Throwable"
+note: "Catch the specific exceptions you can recover from."
+rule:
+  kind: catch_formal_parameter
+  regex: '\b(Exception|Throwable|RuntimeException)\s+\w+\s*$'
+metadata:
+  codeatlas: { kind: finding, category: design }
+---
+id: design-java-public-field
+language: Java
+severity: info
+message: "Public mutable field"
+note: "Breaks encapsulation; make it private (final where possible) and expose behaviour."
+rule:
+  kind: field_declaration
+  has: { kind: modifiers, regex: '\bpublic\b', not: { regex: '\b(static|final)\b' } }
+metadata:
+  codeatlas: { kind: finding, category: design }

@@ -39,7 +39,7 @@ const specs: Spec[] = [
   {
     name: 'Activity bar, side views, command palette', phase: 'empty',
     async run(c) {
-      for (const [btn, view] of [['#actProject', 'project'], ['#actFindings', 'findings'], ['#actProposals', 'proposals'], ['#btnWiki', 'wiki'], ['#actGraph', 'graph']]) {
+      for (const [btn, view] of [['#actProject', 'project'], ['#actFindings', 'findings'], ['#actProposals', 'proposals'], ['#actDesign', 'design'], ['#btnWiki', 'wiki'], ['#actGraph', 'graph']]) {
         await c.win.click(btn);
         assert.equal(await c.win.evaluate((v: string) => !document.querySelector(`#side .view[data-view="${v}"]`).hidden, view), true, `${view} view shown`);
       }
@@ -477,6 +477,56 @@ const specs: Spec[] = [
       const titles = await c.win.evaluate(() => [...document.querySelectorAll('[title]')].filter((e: Any) => !e.closest('#explorer, #viewerBody')).map((e: Any) => e.title as string).filter((t: string) => /open\s?wiki|ast-grep|\bpi\b/i.test(t)));
       assert.deepEqual(titles, [], 'tool names in tooltips: ' + JSON.stringify(titles));
       c.step('no tool names in visible text or tooltips');
+    },
+  },
+  {
+    name: 'Design view: health, layers, overlays, edge descriptions',
+    async run(c) {
+      await c.win.click('#actDesign');
+      await c.win.waitForSelector('#designView .dgrade', { timeout: 20000 });
+      const grade = await c.win.evaluate(() => document.querySelector('#designView .dgrade b').textContent as string);
+      assert.match(grade, /^[A-E]$/);
+      c.step(`Design view shows the architecture health grade (${grade}) with what costs points`);
+      // starting design.yml from the structure, only after confirmation
+      const cfg = path.join(c.repo, 'codeatlas', 'design.yml');
+      await c.win.evaluate(() => { window.confirm = () => false; });
+      await c.palette('Create design.yml from the Structure');
+      await new Promise((r) => setTimeout(r, 400));
+      assert.ok(!fs.existsSync(cfg), 'nothing written without confirmation');
+      await c.win.evaluate(() => { window.confirm = () => true; });
+      await c.palette('Create design.yml from the Structure');
+      for (let i = 0; i < 50 && !fs.existsSync(cfg); i++) await new Promise((r) => setTimeout(r, 200));
+      assert.match(fs.readFileSync(cfg, 'utf8'), /^layers:/m);
+      c.step('"Create design.yml from the Structure…" writes codeatlas/design.yml after confirmation');
+      // a layer rule that the sample breaks: lib (top) must not be used by components (below)
+      fs.writeFileSync(cfg, 'layers:\n  - name: lib\n    paths: [web/lib/**]\n  - name: components\n    paths: [web/components/**]\n');
+      await c.win.keyboard.press(`${MOD}+R`);
+      await c.win.waitForFunction(() => { const d = window.CA.app.state.base.design; return d && d.config.layers.length === 2 && d.violations.length > 0; }, undefined, { timeout: 120000 });
+      assert.ok(await c.win.evaluate(() => (window.CA.app.state.base.findings || []).some((f: Any) => f.rule === 'design-layer' && f.category === 'design')));
+      await c.win.waitForFunction(() => /components → lib|lib → components/.test(document.querySelector('#designView').textContent), undefined, { timeout: 10000 });
+      c.step('layer violations from design.yml are listed and become Design findings');
+      await c.win.evaluate(() => window.CA.app.openContainer('web'));
+      await c.win.click('#designOverlay button[data-ov="layers"]');
+      await c.win.waitForFunction(() => window.CA.graph.cy.nodes('.ov').length > 0, undefined, { timeout: 10000 });
+      await c.win.click('#designOverlay button[data-ov="instability"]');
+      await c.win.waitForFunction(() => window.CA.graph.cy.nodes('.ov').length > 0, undefined, { timeout: 10000 });
+      await c.shot('24-design.png');
+      await c.win.click('#designOverlay button[data-ov="off"]');
+      assert.equal(await c.win.evaluate(() => window.CA.graph.cy.nodes('.ov').length), 0);
+      c.step('overlays colour the graph by layer and by coupling, and turn off');
+      await c.win.evaluate(() => window.CA.app.reveal('web/lib'));
+      await c.win.waitForFunction(() => /Design/.test(document.querySelector('#inspector').textContent) && /Ca \d+ · Ce \d+/.test(document.querySelector('#inspector').textContent), undefined, { timeout: 10000 });
+      c.step('the Inspector shows a folder\'s layer and coupling (Ca, Ce, I, A, D)');
+      // edge descriptions without AI
+      await c.win.evaluate(() => window.CA.app.reveal('web/lib/pricing.ts::quote'));
+      await c.win.evaluate(() => { const cy = window.CA.graph.cy; const e = cy.edges().filter((x: Any) => x.data('source') === 'web/lib/pricing.ts::quote' || x.source().id() === 'web/lib/pricing.ts::quote')[0] || cy.edges()[0]; e.emit('tap'); });
+      await c.win.waitForSelector('#inspector .edge-desc li .ed-sentence', { timeout: 10000 });
+      const sentence = await c.win.evaluate(() => document.querySelector('#inspector .edge-desc li').textContent as string);
+      assert.match(sentence, / (calls|uses the type|reads|creates a|imports) /);
+      c.step(`a link is explained in words from both ends' docs and the code: "${sentence.slice(0, 70)}…"`);
+      fs.rmSync(path.join(c.repo, 'codeatlas', 'design.yml'), { force: true });
+      await c.win.keyboard.press(`${MOD}+R`);
+      await c.win.waitForFunction(() => !window.CA.app.state.base.design.config.layers.length, undefined, { timeout: 120000 });
     },
   },
   {

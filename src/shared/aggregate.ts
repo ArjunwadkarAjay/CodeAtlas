@@ -5,7 +5,7 @@
  * edge between two different visible subtrees is rolled up onto the visible
  * boxes and counted.
  */
-import type { ChangeAnchor, ChangeStatus, Confidence, Finding, IndexNode } from './types.js';
+import type { ChangeAnchor, ChangeStatus, Confidence, Finding, IndexEdge, IndexNode } from './types.js';
 import { CONF_RANK, type Model } from './model.js';
 
 export const REL_PRIORITY = ['http_calls', 'messages', 'calls', 'renders', 'extends', 'implements', 'overrides', 'instantiates', 'injects', 'throws',
@@ -268,4 +268,92 @@ export function docsCoverage(nodes: IndexNode[]): { level: string; have: number;
     if (n.doc) lv[key].have++;
   }
   return Object.entries(lv).filter(([, v]) => v.total).map(([level, v]) => ({ level, ...v }));
+}
+
+// ------------------------------------------------------------ edge descriptions
+
+/** How each relation reads in a sentence ("A <verb> B"). */
+const VERB: Record<string, string> = {
+  calls: 'calls', instantiates: 'creates a', renders: 'renders', injects: 'gets injected', throws: 'throws',
+  extends: 'extends', implements: 'implements', overrides: 'overrides', uses_type: 'uses the type',
+  reads: 'reads', writes: 'assigns', uses: 'uses', decorated_by: 'is decorated by',
+  imports: 'imports', exports: 're-exports', depends_on: 'depends on', member: 'contains',
+  tested_by: 'is tested by', http_calls: 'sends an HTTP request handled by', messages: 'publishes a message consumed by',
+};
+
+/** First sentence of a doc summary, trimmed, without the final period. */
+function gist(n: IndexNode | undefined): string | null {
+  const s = n?.doc?.summary || n?.doc?.text;
+  if (!s) return null;
+  const first = String(s).replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s/)[0].replace(/[.!?]+$/, '');
+  return first ? first.slice(0, 160) : null;
+}
+
+const VERBS = new Set(('add apply assign build calculate call check clamp clean clear close collect combine compare compute convert copy count create decode delete describe detect draw emit encode ensure escape expand extract fetch filter find fix flatten format generate get group handle hash index init initialise initialize insert join keep list load lookup make map mark match merge move normalize normalise notify open order parse pick place post prepare print process publish push put read record reduce refresh register reject release remove render reorder replace report reserve reset resolve restore return round run save scan search select send serialize set show sort split start stop store strip subscribe sum test toggle track transform trim update upload validate verify walk watch wrap write').split(' '));
+
+/** Does a doc summary start with a verb ("Apply …", "Formats …"), so it reads as a purpose? */
+export function isVerbPhrase(summary: string): boolean {
+  const [first, second] = summary.split(/\s+/);
+  if (/^(of|for|from|that|which|to)$/i.test(second || '')) return false; // "Sum of …", "List of …" are noun phrases
+  const w = (first || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (VERBS.has(w)) return true;
+  const base = w.endsWith('ies') ? w.slice(0, -3) + 'y' : /(ches|shes|sses|xes|zes)$/.test(w) ? w.slice(0, -2) : w.endsWith('s') ? w.slice(0, -1) : '';
+  return !!base && VERBS.has(base);
+}
+
+/** "Formats money" → "format money"; "Apply a discount" → "apply a discount" (for "… to <purpose>"). */
+export function asPurpose(summary: string): string {
+  const words = summary.split(' ');
+  let w = words[0];
+  if (/^[A-Z][a-z]+$/.test(w)) w = w.toLowerCase();
+  if (/^[a-z]+(?<!s)s$/.test(w) && !/(ss|us|is)$/.test(w)) w = w.endsWith('ies') ? w.slice(0, -3) + 'y' : /(ches|shes|sses|xes|zes)$/.test(w) ? w.slice(0, -2) : w.slice(0, -1);
+  return [w, ...words.slice(1)].join(' ');
+}
+
+/** The argument list written at the reference, e.g. "(sub, discount)" for `applyDiscount(sub, discount)`. */
+export function callArgs(code: string | undefined, name: string): string | null {
+  if (!code) return null;
+  const i = code.search(new RegExp(`\\b${name.replace(/[$]/g, '\\$')}\\s*\\(`));
+  if (i < 0) return null;
+  let depth = 0, out = '';
+  for (let j = code.indexOf('(', i); j < code.length; j++) {
+    const c = code[j];
+    if (c === '(') depth++;
+    if (c === ')') depth--;
+    out += c;
+    if (depth === 0) break;
+  }
+  return depth === 0 && out.length <= 120 ? out : null;
+}
+
+/** An edge in words: sentence, purpose, the caller's context, code evidence and certainty. */
+export interface EdgeDescription { sentence: string; purpose?: string; context?: string; evidence?: string; certainty: string }
+
+/**
+ * Describe one relation in plain words — no AI: the relation's verb, the docs of
+ * both ends, and (when given) the code written at the reference line.
+ */
+export function describeEdge(model: Model, e: IndexEdge, code?: string): EdgeDescription {
+  const a = model.get(e.from), b = model.get(e.to);
+  const an = a ? a.name : e.from, bn = b ? b.name : e.to;
+  const verb = VERB[e.relation] || e.relation.replace(/_/g, ' ');
+  const times = e.count > 1 ? ` (${e.count} times)` : '';
+  const args = e.relation === 'calls' || e.relation === 'instantiates' ? callArgs(code, bn) : null;
+  const sentence = `${an} ${verb} ${bn}${args ? ` with ${args}` : ''}${times}`;
+  const bg = gist(b), ag = gist(a);
+  const purpose = bg && ['calls', 'instantiates', 'renders', 'injects', 'http_calls'].includes(e.relation) && isVerbPhrase(bg) ? `to ${asPurpose(bg)}`
+    : bg ? `${bn}: ${bg}` : undefined;
+  const context = ag ? `within ${an}: ${ag}` : undefined;
+  const certainty = e.confidence === 'typed' ? 'resolved through types or imports'
+    : e.confidence === 'unique' ? 'the only symbol with that name'
+      : `name matches ${e.candidates || 'several'} symbols — may be another one`;
+  const where = b && a && a.path ? `${a.path}${e.line ? ':' + e.line : ''}` : undefined;
+  const evidence = code ? `${where ? where + '  ' : ''}${code.trim().slice(0, 160)}` : where;
+  return { sentence, purpose, context, evidence, certainty };
+}
+
+/** One-paragraph description of an edge (sentence and purpose; the caller's context when asked). */
+export function describeEdgeText(model: Model, e: IndexEdge, code?: string, withContext = false): string {
+  const d = describeEdge(model, e, code);
+  return `${d.sentence}${d.purpose && d.purpose.startsWith('to ') ? ' ' + d.purpose : ''}.${d.purpose && !d.purpose.startsWith('to ') ? ` ${d.purpose}.` : ''}${withContext && d.context ? ` (${d.context}.)` : ''}`;
 }

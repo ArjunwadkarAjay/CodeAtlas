@@ -4,9 +4,10 @@ import { kindColor, relColor } from './palette.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { openFile } from './dock.js';
 import { enhanceAll } from './select.js';
+import { designInfo } from './design.js';
 import { section as wikiSection } from './wiki.js';
 import { CONF_RANK, type Model } from '../../shared/model.js';
-import { REL_PRIORITY, filterFindings, findingsUnder, findingCategory, type LevelLink } from '../../shared/aggregate.js';
+import { REL_PRIORITY, describeEdge, filterFindings, findingsUnder, findingCategory, type LevelLink } from '../../shared/aggregate.js';
 import { unifiedDiff } from '../../shared/diff.js';
 import { compute as computeImpact, type ImpactResult } from '../../shared/impact.js';
 import { describe as describeChange, orderedChanges } from '../../shared/proposal.js';
@@ -227,6 +228,9 @@ export function showNode(id: string): void {
     box.appendChild(sec);
   }
 
+  const dInfo = designInfo(id);
+  if (dInfo) box.appendChild(dInfo);
+
   const canSource = !!(n.path && n.status !== 'added' && state.root);
   box.appendChild(h('div.actions',
     model.hasChildren(id) ? h('button', { onclick: () => actions.openContainer(id) }, 'Open ▸') : null,
@@ -334,15 +338,33 @@ export function showLink(link: LevelLink): void {
   box.appendChild(h('div.id', `${plural(link.edges, 'underlying link')}, ${plural(link.count, 'reference')}`));
   const under = model.edges.filter((e) => e.relation === link.relation &&
     model.ancestorUnder(e.from, state.container) === link.from && model.ancestorUnder(e.to, state.container) === link.to);
-  const ul = h('ul.rel-list');
-  for (const e of under.slice(0, 200)) {
-    ul.appendChild(h('li', { onclick: () => actions.reveal(e.from), title: `${e.from} → ${e.to}` },
-      h('span.nm', `${nodeLabel(model, e.from)} → ${nodeLabel(model, e.to)}`),
-      h('span.where', e.detail || ''),
-      e.count > 1 ? h('span.badge.n', '×' + e.count) : null,
-      e.status ? statusTag(e.status) : confBadge(e.confidence)));
+  const ul = h('ul.rel-list.edge-desc');
+  const items: { e: typeof under[number]; li: HTMLElement }[] = [];
+  const render = (e: typeof under[number], code?: string) => {
+    const d = describeEdge(model, e, code);
+    return [h('div.ed-sentence', d.sentence, d.purpose && d.purpose.startsWith('to ') ? ` ${d.purpose}` : '', ' ', e.status ? statusTag(e.status) : confBadge(e.confidence)),
+      d.purpose && !d.purpose.startsWith('to ') ? h('div.ed-doc', d.purpose) : null,
+      d.context ? h('div.ed-doc', d.context) : null,
+      d.evidence ? h('div.ed-code.mono', d.evidence) : null,
+      h('div.ed-cert', d.certainty)];
+  };
+  for (const e of under.slice(0, 120)) {
+    const li = h('li', { onclick: () => actions.reveal(e.from), title: `${e.from} → ${e.to}` }, ...render(e));
+    items.push({ e, li });
+    ul.appendChild(li);
   }
-  box.appendChild(section('Underlying links', ul));
+  box.appendChild(section('What this link means', ul));
+  // Read each file once and add the code written at every reference line.
+  void (async () => {
+    const byFile = new Map<string, typeof items>();
+    for (const it of items) { const p = model.get(it.e.from)?.path; if (p && it.e.line) { if (!byFile.has(p)) byFile.set(p, []); byFile.get(p)!.push(it); } }
+    for (const [file, list] of byFile) {
+      if (!state.root) return;
+      let lines: string[] = [];
+      try { const r = await window.atlas.readSource(state.root, file); lines = (r.text || '').split(/\r?\n/); } catch { continue; }
+      for (const it of list) { const code = lines[it.e.line! - 1]; if (code) { it.li.textContent = ''; it.li.append(...render(it.e, code).filter(Boolean) as HTMLElement[]); } }
+    }
+  })();
 }
 
 // ------------------------------------------------------------ impact
