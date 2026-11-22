@@ -71,8 +71,11 @@ export async function resolvePi(): Promise<PiCommand | null> {
 
 export const PI_MISSING = 'The AI assistant needs Node.js 22.19 or newer on PATH.';
 
-export const EXTENSION = path.join(APP_ROOT, 'dist', 'node', 'pi', 'extension.js');
-export const SKILL_DIR = path.join(APP_ROOT, 'skills', 'codeatlas');
+/** The agent runs as a separate process, so files must be outside the asar archive. */
+const unpacked = (p: string) => p.replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
+export const EXTENSION = unpacked(path.join(APP_ROOT, 'dist', 'node', 'pi', 'extension.js'));
+export const SKILL_DIR = unpacked(path.join(APP_ROOT, 'skills', 'codeatlas'));
+export const DOCS_SKILL_DIR = unpacked(path.join(APP_ROOT, 'skills', 'codeatlas-docs'));
 
 /** Env + argv for pi from the AI settings. The token is only ever in env. */
 export function piLaunch(ai: Partial<AiConfig>, token: string | null, opts: { agentDir: string }): { env: Record<string, string>; args: string[] } {
@@ -186,6 +189,7 @@ export class PiSession {
     const launch = piLaunch(this.o.ai, this.o.token, { agentDir: this.o.agentDir });
     const args = [...cmd.args, '--mode', 'rpc', '--no-session', '-e', EXTENSION,
       ...(fs.existsSync(SKILL_DIR) ? ['--skill', SKILL_DIR] : []),
+      ...(fs.existsSync(DOCS_SKILL_DIR) ? ['--skill', DOCS_SKILL_DIR] : []),
       '--tools', TOOLS[this.o.mode].join(','), ...launch.args];
     const env = childEnv({
       ...launch.env,

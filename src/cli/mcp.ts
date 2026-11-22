@@ -13,6 +13,7 @@
  *   codeatlas_test_rule        run a rule / pattern against a snippet
  *   codeatlas_syntax_tree      syntax tree of a snippet (for writing rules)
  *   codeatlas_findings         rule findings (incl. missing docs)
+ *   codeatlas_docs_check       did the docs of changed code change too?
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -84,6 +85,11 @@ const TOOLS = [
     name: 'codeatlas_syntax_tree',
     description: 'Print the tree-sitter syntax tree (node kinds and fields) of a snippet, to find the kinds/fields to use in an ast-grep rule.',
     inputSchema: { type: 'object', properties: { lang: { type: 'string' }, snippet: { type: 'string' } }, required: ['lang', 'snippet'] },
+  },
+  {
+    name: 'codeatlas_docs_check',
+    description: 'Check that the documentation of changed code was updated: compares uncommitted changes with a git revision per symbol (signature, logic, doc). Verdicts: docs-required, docs-updated, no-logic-change (no docs change needed), removed.',
+    inputSchema: { type: 'object', properties: { base: { type: 'string', description: 'git revision (default HEAD)' } } },
   },
   {
     name: 'codeatlas_findings',
@@ -160,6 +166,10 @@ async function callTool(cwd: string, name: string, args: Record<string, unknown>
       }
       case 'codeatlas_syntax_tree':
         return text(ast.syntaxTree(String(args.lang || ''), String(args.snippet || '')));
+      case 'codeatlas_docs_check': {
+        const { checkChanges, formatDocsCheck } = await import('../main/docscheck.js');
+        return text(formatDocsCheck(await checkChanges(workspaces.findRepoRoot(cwd), { git: args.base ? String(args.base) : 'HEAD' })));
+      }
       case 'codeatlas_findings': {
         const r = await ast.findings(workspaces.findRepoRoot(cwd), { category: args.category ? String(args.category) : undefined, rule: args.rule ? String(args.rule) : undefined,
           severity: args.severity ? String(args.severity) : undefined, path: args.path ? String(args.path) : undefined, node: args.node ? String(args.node) : undefined,

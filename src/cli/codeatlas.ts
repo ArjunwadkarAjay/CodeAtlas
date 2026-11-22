@@ -56,6 +56,8 @@ Structural search & rules (ast-grep; scope: this repo)
                              Findings of all rules (bundled docs rules + codeatlas/rules/);
                              exits 1 when error-severity findings exist
   findings [same filters]    Findings stored with the last sync
+  docs-check [--base rev]    Did the docs of changed code change too? (uncommitted changes vs HEAD)
+                             Exits 1 when docs are required
   init-rules [dir]           Create codeatlas/rules/example.yml
   test-rule <file.yml> <snippet-file> [--lang l]   Run a rule against a snippet
   tree <snippet-file> --lang l                      Print the syntax tree (for writing rules)
@@ -69,7 +71,7 @@ interface Args { _: string[]; flags: Record<string, string | boolean> }
 
 function parse(argv: string[]): Args {
   const res: Args = { _: [], flags: {} };
-  const valued = new Set(['out', 'mode', 'name', 'kind', 'limit', 'workspace', 'depth', 'cwd', 'lang', 'path', 'rule', 'to', 'category', 'severity', 'docs']);
+  const valued = new Set(['out', 'mode', 'name', 'kind', 'limit', 'workspace', 'depth', 'cwd', 'lang', 'path', 'rule', 'to', 'category', 'severity', 'docs', 'base']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith('--no-')) res.flags[a.slice(5)] = false;
@@ -195,6 +197,12 @@ async function main(): Promise<number> {
         limit: Number(flags.limit) || undefined, fresh: cmd === 'scan' || !!flags.fresh, docs: (str(flags.docs) || 'on') as DocsMode });
       print(r, ast.findingsMarkdown(r));
       return r.findings.some((f) => f.severity === 'error') ? 1 : 0;
+    }
+    case 'docs-check': {
+      const { checkChanges, formatDocsCheck } = await import('../main/docscheck.js');
+      const r = await checkChanges(workspaces.findRepoRoot(cwd), { git: str(flags.base) || 'HEAD' });
+      print(r, formatDocsCheck(r));
+      return r.counts['docs-required'] ? 1 : 0;
     }
     case 'init-rules': {
       const r = ast.initRules(dirArg());

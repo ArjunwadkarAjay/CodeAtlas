@@ -50,3 +50,7 @@ Only add documentation; do not change behaviour.
 Given link sites (routes, clients, topics) of several repos, match callers to handlers
 by method + normalized path, topic names, package names and config/env URLs. Submit only
 links with evidence on both sides via `atlas_propose_links`.
+
+## Documentation
+
+For missing or stale docs, and whenever you change code, follow the `codeatlas-docs` skill (run `atlas_doc_check` before finishing).

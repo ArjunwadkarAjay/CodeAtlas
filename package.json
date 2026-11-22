@@ -62,12 +62,16 @@
       "dist/node/**",
       "dist/web/**",
       "rules/**",
+      "skills/**",
       "schema/**",
       "package.json"
     ],
     "asarUnpack": [
       "node_modules/@ast-grep/**",
-      "node_modules/node-pty/**"
+      "node_modules/node-pty/**",
+      "dist/node/**",
+      "skills/**",
+      "rules/**"
     ],
     "mac": {
       "target": "dmg",

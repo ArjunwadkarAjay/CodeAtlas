@@ -21,6 +21,7 @@ import { loadScope, search, describe, resolveId, impact, impactMarkdown } from '
 import * as ast from '../cli/ast.js';
 import { validate } from '../shared/proposal.js';
 import * as ow from '../main/openwiki.js';
+import { checkChanges, formatDocsCheck } from '../main/docscheck.js';
 import { planTests, runJobs } from '../main/tests/runner.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports */
@@ -146,6 +147,20 @@ export default function codeAtlas(pi: ExtensionAPI): void {
     description: 'Run an ast-grep pattern or YAML rule against a code snippet; or with tree=true print the snippet\'s syntax tree (node kinds, fields).',
     parameters: Type.Object({ lang: S(), snippet: S(), pattern: O(S()), rule: O(S()), rewrite: O(S()), tree: O(Type.Boolean()) }),
     execute: (_id, p) => guard(() => (p.tree ? ok(cap(ast.syntaxTree(p.lang, p.snippet))) : ok(cap(JSON.stringify(ast.testRule(p.lang, p.snippet, { pattern: p.pattern, rule: p.rule, rewrite: p.rewrite }), null, 2))))),
+  });
+
+  pi.registerTool({
+    name: 'atlas_doc_check',
+    label: 'Docs check',
+    description: 'Check that the documentation of changed code was updated. Compares each changed symbol before/after (your edits in auto mode, otherwise uncommitted changes vs git HEAD) on signature, logic and doc. Verdicts: DOCS REQUIRED (update or add the doc), docs updated, and "no logical change" (formatting, comments, local renames: do NOT edit the docs; say "No docs change: no logical change, small refactor" in your summary).',
+    promptGuidelines: ['Before finishing any change that edits code, call atlas_doc_check, fix every DOCS REQUIRED item following the codeatlas-docs skill, and mention no-logical-change items in your summary instead of editing their docs.'],
+    parameters: Type.Object({ base: O(S({ description: 'git revision to compare with (default HEAD); in auto mode your own edits are used' })), files: O(Type.Array(S())) }),
+    execute: (_id, p) => guard(async () => {
+      const hasSnaps = fs.existsSync(path.join(OUT, 'snapshots')) && fs.readdirSync(path.join(OUT, 'snapshots')).length > 0;
+      const base = hasSnaps && !p.base ? { snapshots: OUT } : { git: String(p.base || 'HEAD') };
+      const r = await checkChanges(ROOT, base, p.files);
+      return ok(cap(formatDocsCheck(r)), { files: [...new Set(r.items.map((i) => i.file))], required: r.counts['docs-required'] });
+    }),
   });
 
   pi.registerTool({
