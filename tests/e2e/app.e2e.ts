@@ -437,6 +437,49 @@ const specs: Spec[] = [
     },
   },
   {
+    name: 'Settings tabs and native wording',
+    async run(c) {
+      await c.palette('AI Assistant: Provider');
+      await c.win.waitForSelector('#settingsDialog[open]');
+      assert.equal(await c.win.evaluate(() => document.querySelector('.set-tabs button.on').dataset.tab), 'ai', 'the command deep-links to the AI tab');
+      const tabs = await c.win.evaluate(() => [...document.querySelectorAll('.set-tabs button')].map((b: Any) => b.textContent.trim()) as string[]);
+      assert.deepEqual(tabs, ['Indexing & rules', 'Documentation', 'AI assistant', 'Editor & terminal', 'About']);
+      assert.ok(await c.win.evaluate(() => !document.querySelector('[data-pane="ai"]').hidden && document.querySelector('[data-pane="indexing"]').hidden));
+      await c.shot('22-settings-ai.png');
+      await c.win.click('.set-tabs button[data-tab="indexing"]');
+      // the switch rows: label text stays in one block (no wrapped columns), toggling works
+      const row = await c.win.evaluate(() => { const r = document.querySelector('[name="showHidden"]').closest('.setting-row').getBoundingClientRect(); const t = document.querySelector('[name="showHidden"]').closest('.setting-row').querySelector('.setting-text').getBoundingClientRect(); return { rowH: r.height, textW: t.width }; });
+      assert.ok(row.rowH < 120 && row.textW > 250, `switch row is laid out as one block: ${JSON.stringify(row)}`);
+      await c.win.evaluate(() => (document.querySelector('[name="showHidden"]') as Any).click());
+      assert.equal(await c.win.evaluate(() => document.querySelector('[name="showHidden"]').checked), true);
+      await c.win.evaluate(() => (document.querySelector('[name="showHidden"]') as Any).click());
+      await c.shot('23-settings-indexing.png');
+      c.step('Settings has five tabs, deep-links from the palette, and switch rows lay out cleanly');
+      await c.win.click('.set-tabs button[data-tab="docs"]');
+      await c.win.evaluate(() => { const s = document.querySelector('[name="docsSync"]') as Any; s.value = 'autofix'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+      await c.win.click('.set-tabs button[data-tab="about"]');
+      const about = await c.win.textContent('#aboutBox') || '';
+      assert.match(about, /Code Atlas/);
+      assert.match(about, /Open-source components/i);
+      await c.win.evaluate(() => (document.querySelector('#settingsDialog') as Any).requestClose ? null : null);
+      await c.win.click('#settingsDialog button[value="save"]');
+      await c.win.waitForFunction(() => window.CA.app.state.settings.docsSync === 'autofix', undefined, { timeout: 5000 });
+      c.step('a Documentation setting saves; the About tab shows the version and open-source credits');
+      await c.palette('Open Settings');
+      await c.win.waitForSelector('#settingsDialog[open]');
+      assert.equal(await c.win.evaluate(() => document.querySelector('.set-tabs button.on').dataset.tab), 'about', 'the last tab is remembered');
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ docsSync: 'notify' }).then((s: Any) => { window.CA.app.state.settings = s; }));
+      await c.win.evaluate(() => (document.querySelector('#settingsDialog') as Any).close('cancel'));
+      c.step('the last open tab is remembered');
+      // native wording: no tool names anywhere on screen
+      const text = await c.win.evaluate(() => document.body.innerText as string);
+      assert.ok(!/open\s?wiki|ast-grep/i.test(text), 'no tool names in visible UI text');
+      const titles = await c.win.evaluate(() => [...document.querySelectorAll('[title]')].filter((e: Any) => !e.closest('#explorer, #viewerBody')).map((e: Any) => e.title as string).filter((t: string) => /open\s?wiki|ast-grep|\bpi\b/i.test(t)));
+      assert.deepEqual(titles, [], 'tool names in tooltips: ' + JSON.stringify(titles));
+      c.step('no tool names in visible text or tooltips');
+    },
+  },
+  {
     name: 'Terminal',
     async run(c) {
       await c.win.keyboard.press(`${MOD}+\``);

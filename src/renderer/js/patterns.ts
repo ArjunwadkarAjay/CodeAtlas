@@ -142,7 +142,7 @@ function setMode(m: 'pattern' | 'rule'): void {
   $('#patModePattern').classList.toggle('on', m === 'pattern');
   $('#patModeRule').classList.toggle('on', m === 'rule');
   const input = $('#patInput') as HTMLTextAreaElement;
-  input.placeholder = m === 'pattern' ? 'e.g.  fetch($URL, $$$ARGS)   ·   $OBJ.reserve($QTY)   ·   console.log($$$)' : 'YAML ast-grep rule';
+  input.placeholder = m === 'pattern' ? 'e.g.  fetch($URL, $$$ARGS)   ·   $OBJ.reserve($QTY)   ·   console.log($$$)' : 'Rule (YAML)';
   if (m === 'rule' && !input.value.trim()) input.value = RULE_TEMPLATE;
   input.rows = m === 'rule' ? 9 : 2;
 }

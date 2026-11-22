@@ -74,12 +74,12 @@
       <button id="actGraph" class="act" data-act="graph" data-kind="view" title="Graph filters — kinds, relations, confidence, legend" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.3 7.2l7.3.4M7.2 8.2l3.7 7.6M16.9 9.3l-3.8 6.5"/></svg></button>
       <button id="actFindings" class="act" data-act="findings" data-kind="view" title="Findings — rules and missing docs" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg></button>
       <button id="actProposals" class="act" data-act="proposals" data-kind="view" title="Proposals — load, review, plan, export" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-4m0 0 2-2m-2 2 2 2"/></svg></button>
-      <button id="btnWiki" class="act" data-act="wiki" data-kind="view" title="OpenWiki — wiki and workspaces" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></button>
+      <button id="btnWiki" class="act" data-act="wiki" data-kind="view" title="Docs wiki — generate documentation, link repositories" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></button>
         <div class="act-sep"></div>
       <button id="btnFiles" class="act" data-act="files" data-kind="panel" title="Files — explorer and viewer (Ctrl/Cmd+Shift+E)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></button>
       <button id="btnTerminal" class="act" data-act="terminal" data-kind="panel" title="Terminal (Ctrl/Cmd+`)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg></button>
-      <button id="btnPatterns" class="act" data-act="patterns" data-kind="panel" title="Patterns — ast-grep search and rewrite (Ctrl/Cmd+Shift+F)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M9 8l-2 2.5L9 13M12 8l2 2.5-2 2.5"/></svg></button>
-      <button id="btnAI" class="act" data-act="ai" data-kind="panel" title="AI agent (pi)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg></button>
+      <button id="btnPatterns" class="act" data-act="patterns" data-kind="panel" title="Code search — find and rewrite code by structure (Ctrl/Cmd+Shift+F)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M9 8l-2 2.5L9 13M12 8l2 2.5-2 2.5"/></svg></button>
+      <button id="btnAI" class="act" data-act="ai" data-kind="panel" title="AI assistant" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg></button>
       </div>
       <div class="act-group act-bottom">
         <button id="btnTheme" class="act" title="Toggle light / dark (Ctrl/Cmd+Shift+L)" aria-label="Toggle theme"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
@@ -94,7 +94,7 @@
           <h3 class="sec-head">Repository</h3>
           <div class="sec-body">
             <div class="btn-col">
-              <button id="btnOpenRepo" class="primary" title="Open a repository — or a folder of services — and index it with ast-grep (Ctrl/Cmd+O)">Open repository…</button>
+              <button id="btnOpenRepo" class="primary" title="Open a repository — or a folder of services — and build its code graph (Ctrl/Cmd+O)">Open repository…</button>
               <button id="btnReindex" title="Re-index the current repository (Ctrl/Cmd+R)" disabled>Re-index</button>
               <button id="btnLoadIndex" title="Load a saved Code Atlas index JSON">Load index…</button>
             </div>
@@ -197,7 +197,7 @@
         <div class="empty-card">
           <svg class="empty-logo" role="img" aria-label="Code Atlas logo"><use href="#ca-mark"/></svg>
           <h2 class="empty-title">Code Atlas</h2>
-          <p>Open a repository — or a folder of services — to index it with <code>ast-grep</code> and explore its code graph, or load a saved index.</p>
+          <p>Open a repository — or a folder of services — to build its code graph and explore it, or load a saved index.</p>
           <div class="row center">
             <button id="emptyOpen" class="primary">Open repository…</button>
             <button id="emptyLoad">Load index…</button>
@@ -221,7 +221,7 @@
         <div id="dockResize" class="dock-resize" title="Drag to resize"></div>
         <div id="dockTabs" class="dock-tabs area-tabs" data-area="bottom">
           <div id="filesTab" draggable="true" class="dtab active" data-tab="files"><span>Files</span></div>
-          <div id="patternsTab" draggable="true" class="dtab" data-tab="patterns"><span>Patterns</span></div>
+          <div id="patternsTab" draggable="true" class="dtab" data-tab="patterns"><span>Code search</span></div>
           <div id="aiTab" draggable="true" class="dtab" data-tab="ai"><span>AI</span></div>
           <button id="newTerm" class="tiny" title="New terminal">+ Terminal</button>
           <div class="spacer"></div>
@@ -281,50 +281,45 @@
   </main>
   <footer class="statusbar"><span id="statsLine">No index loaded</span><span class="spacer"></span><span id="indexLine"></span></footer>
 
-  <dialog id="settingsDialog">
+  <dialog id="settingsDialog" class="settings-dlg">
     <form method="dialog" class="settings">
-      <h2>Settings</h2>
-      <label>Extra rules directory <small>(language packs in <code>languages/</code>, link / finding / relation rules; added to the bundled rules and <code>codeatlas/rules/</code>)</small>
-        <input name="rulesDir" placeholder="~/my-rules"></label>
-      <label>Docs rules <small>(missing docstring / doc comment findings, shown under the <b>Docs</b> chip; the AI can fill them in)</small>
-        <select name="docsRules">
-          <option value="on">Every file, class, function and method</option>
-          <option value="public">Public API only (Go exported, Python non-_, Rust pub, no private/protected)</option>
-          <option value="off">Off</option>
-        </select></label>
-      <label>Test command override <small>(empty = auto-detect; <code>{files}</code> and <code>{tests}</code> are replaced)</small>
-        <input name="testCommand" placeholder="npx vitest run {files}"></label>
-      <label>Editor command <small>(called as <code>editor -g file:line</code>)</small>
-        <input name="editorCommand" placeholder="code"></label>
-      <label>Default impact depth
-        <input name="impactDepth" type="number" min="1" max="8"></label>
-      <label>Folders with several projects <small>(microservices / polyrepo checkouts)</small>
-        <select name="workspaceMode">
-          <option value="auto">Auto-detect: index each project separately and link them</option>
-          <option value="multi">Always index sub-projects separately</option>
-          <option value="single">Always index the folder as one project</option>
-        </select></label>
-      <label class="check"><input type="checkbox" name="showHidden"> Show hidden files (dotfiles and dot-folders such as <code>.gitignore</code>, <code>.github/</code>); files matched by <code>.gitignore</code> stay hidden</label>
-      <label class="check"><input type="checkbox" name="autoSync"> Keep the open repository in sync while files change (watch + incremental update)</label>
-      <label>Terminal shell <small>(empty = $SHELL, or PowerShell on Windows)</small>
-        <input name="terminalShell" placeholder="/bin/zsh"></label>
-      <h3>AI provider <small>(OpenWiki and the pi agent)</small></h3>
-      <label>Provider
-        <select name="aiProvider"></select></label>
-      <div class="row">
-        <label class="grow">Model id <small>(empty = provider default)</small>
-          <input name="aiModel" placeholder="e.g. gpt-5.6-terra, claude-sonnet-5" spellcheck="false"></label>
-        <label class="grow">Base URL <small>(optional; required for OpenAI-compatible)</small>
-          <input name="aiBaseUrl" placeholder="https://…/v1" spellcheck="false"></label>
+      <div class="set-body">
+        <nav class="set-tabs" role="tablist" aria-label="Settings sections"><div class="set-nav-title">Settings</div><button type="button" role="tab" data-tab="indexing" class="on">Indexing &amp; rules</button><button type="button" role="tab" data-tab="docs">Documentation</button><button type="button" role="tab" data-tab="ai">AI assistant</button><button type="button" role="tab" data-tab="editor">Editor &amp; terminal</button><button type="button" role="tab" data-tab="about">About</button></nav>
+        <div class="set-panes">
+        <section class="set-pane" data-pane="indexing">
+          <h3 class="set-title">Indexing &amp; rules</h3>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Folders with several projects</div><div class="setting-desc">Microservices and polyrepo checkouts.</div></div><div class="setting-control"><select name="workspaceMode"><option value="auto" data-desc="Index each project separately and link them">Auto-detect</option><option value="multi" data-desc="Index every sub-project on its own">Always separate</option><option value="single" data-desc="Index the folder as a single project">One project</option></select></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Documentation rules</div><div class="setting-desc">Findings for missing docstrings, doc comments and folder docs (shown under the Docs chip).</div></div><div class="setting-control"><select name="docsRules"><option value="on" data-desc="Every file, class, function, method and folder">Everything</option><option value="public" data-desc="Go exported, Python non-underscore, Rust pub, no private/protected">Public API only</option><option value="off" data-desc="No documentation findings">Off</option></select></div></div>
+          <label class="setting-row sw-row"><span class="setting-text"><span class="setting-title">Show hidden files</span><span class="setting-desc">Dotfiles and dot-folders such as <code>.gitignore</code> or <code>.github/</code>. Files matched by <code>.gitignore</code> stay hidden.</span></span><input type="checkbox" name="showHidden"></label>
+          <label class="setting-row sw-row"><span class="setting-text"><span class="setting-title">Keep the index in sync</span><span class="setting-desc">Watch the open repository and update the index when files change.</span></span><input type="checkbox" name="autoSync"></label>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Extra rules folder</div><div class="setting-desc">Added to the built-in rules and <code>codeatlas/rules/</code>. Language packs go in <code>languages/</code>.</div></div><div class="setting-control"><input name="rulesDir" placeholder="~/my-rules" spellcheck="false" ></div></div>
+        </section>
+        <section class="set-pane" data-pane="docs" hidden>
+          <h3 class="set-title">Documentation</h3>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">After the assistant edits code</div><div class="setting-desc">Check that the docs of every changed symbol were updated, and tell you when a change needs none.</div></div><div class="setting-control"><select name="docsSync"><option value="notify" data-desc="Show a Docs check after each run">Check and tell me</option><option value="autofix" data-desc="Ask the assistant to update docs that are out of date">Check and fix</option><option value="off">Off</option></select></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">“Add documentation” button</div><div class="setting-desc">What the button in the Inspector does.</div></div><div class="setting-control"><select name="docsAddMode"><option value="auto" data-desc="Edit the files; you can review the diff and revert">Write it now</option><option value="plan" data-desc="Draw a change proposal to review before applying">Propose it first</option></select></div></div>
+        </section>
+        <section class="set-pane" data-pane="ai" hidden>
+          <h3 class="set-title">AI assistant</h3>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Provider</div><div class="setting-desc">Used by the docs wiki, code search and the assistant.</div></div><div class="setting-control"><select name="aiProvider"></select></div></div>
+          <div class="setting-row two"><div class="setting-text"><div class="setting-title">Model</div><div class="setting-desc">Empty = provider default.</div></div><div class="setting-control"><input name="aiModel" placeholder="e.g. gpt-5.6-terra, claude-sonnet-5" spellcheck="false" ></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Base URL</div><div class="setting-desc">Optional; required for OpenAI-compatible gateways.</div></div><div class="setting-control"><input name="aiBaseUrl" placeholder="https://…/v1" spellcheck="false" ></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">API token</div><div class="setting-desc">Stored encrypted with the OS keychain and never written to repositories.</div></div><div class="setting-control"><input name="aiToken" type="password" autocomplete="off" spellcheck="false" placeholder="paste to set or replace"><div class="token-state"><span class="muted small grow" id="aiTokenState"></span><button id="aiTokenClear" type="button" class="tiny" hidden>Remove saved token</button></div></div></div>
+        </section>
+        <section class="set-pane" data-pane="editor" hidden>
+          <h3 class="set-title">Editor &amp; terminal</h3>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Editor command</div><div class="setting-desc">Called as <code>editor -g file:line</code>.</div></div><div class="setting-control"><input name="editorCommand" placeholder="code" spellcheck="false" ></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Terminal shell</div><div class="setting-desc">Empty = <code>$SHELL</code>, or PowerShell on Windows.</div></div><div class="setting-control"><input name="terminalShell" placeholder="/bin/zsh" spellcheck="false" ></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Test command</div><div class="setting-desc">Empty = detect the test runner. <code>{files}</code> and <code>{tests}</code> are replaced.</div></div><div class="setting-control"><input name="testCommand" placeholder="npx vitest run {files}" spellcheck="false" ></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Default impact depth</div><div class="setting-desc">How many hops impact analysis follows.</div></div><div class="setting-control"><input name="impactDepth" type="number" min="1" max="8"></div></div>
+        </section>
+        <section class="set-pane" data-pane="about" hidden>
+          <h3 class="set-title">About</h3>
+          <div class="about" id="aboutBox"></div>
+        </section>
+        </div>
       </div>
-      <label>API token <small>(stored encrypted with the OS keychain, never written to repositories)</small>
-        <input name="aiToken" type="password" autocomplete="off" spellcheck="false" placeholder="paste to set or replace"></label>
-      <div class="row"><span class="muted small grow" id="aiTokenState"></span><button id="aiTokenClear" class="tiny" hidden>Remove saved token</button></div>
-      <p class="muted small" id="settingsBinary"></p>
-      <div class="row end">
-        <button value="cancel">Cancel</button>
-        <button value="save" class="primary">Save</button>
-      </div>
+      <div class="set-foot"><span class="muted small grow" id="settingsHint">Changes apply when you save.</span><button value="cancel">Cancel</button><button value="save" class="primary">Save</button></div>
     </form>
   </dialog>
 

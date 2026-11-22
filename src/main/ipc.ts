@@ -138,7 +138,8 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     let v = '?';
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     try { v = (require('@ast-grep/napi/package.json') as { version: string }).version; } catch { v = '?'; }
-    return `ast-grep ${v} · ${st.available.length} languages${Object.keys(st.failed).length ? ` (${Object.keys(st.failed).length} unavailable)` : ''}`;
+    void v;
+    return `${st.available.length} languages${Object.keys(st.failed).length ? ` (${Object.keys(st.failed).length} unavailable)` : ''}`;
   };
   const send = (ch: string, payload: unknown) => {
     const w = getWin();
@@ -187,6 +188,7 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     providers: ow.PROVIDERS,
     aiTokenSet: secrets.has('aiToken'),
     secureStorage: secrets.available(),
+    about: { languages: languageStatus().available, unavailable: Object.keys(languageStatus().failed).length, cacheDir: store.cacheBase(), dataDir: app.getPath('userData') },
   }));
 
   handle(CHANNELS.setSettings, (patch: unknown) => {
@@ -376,7 +378,7 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     visualize: () => ['visualize'],
     integrations: (host) => (host ? ['integrations', 'install', host] : ['integrations', 'list']),
   };
-  const WIKI_TITLES: Record<string, string> = { init: 'wiki init', update: 'wiki update', chat: 'openwiki', link: 'openwiki link', visualize: 'wiki visualize', integrations: 'integrations' };
+  const WIKI_TITLES: Record<string, string> = { init: 'wiki init', update: 'wiki update', chat: 'wiki chat', link: 'wiki link', visualize: 'wiki visualize', integrations: 'integrations' };
 
   handle(CHANNELS.wikiRun, async (root: unknown, action: unknown, arg: unknown) => {
     const act = String(action);

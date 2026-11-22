@@ -100,7 +100,7 @@ function renderIndexLine(): void {
   const lk = m.links;
   const amb = lk ? lk.httpAmbiguous + lk.messagesAmbiguous : 0;
   const links = lk && (lk.http || lk.messages || lk.packages) ? ` · cross-project ${lk.http} http / ${lk.messages} topic / ${lk.packages + lk.imports} pkg${amb ? ` (${amb} ambiguous)` : ''}` : '';
-  el.append(state.workspace ? `Workspace ${state.workspace} · ` : '', 'Index @ ', h('b', rev), ` · ${c ? c.nodes : 0} nodes · ${refs}${docs}${links} · ${m.engine ? `ast-grep · ${m.engine.reused} cached / ${m.engine.parsed} parsed` : 'ast-grep'}`);
+  el.append(state.workspace ? `Workspace ${state.workspace} · ` : '', 'Index @ ', h('b', rev), ` · ${c ? c.nodes : 0} nodes · ${refs}${docs}${links} · ${m.engine ? `${m.engine.reused} cached / ${m.engine.parsed} parsed` : ''}`);
   el.title = `${m.root || ''}\n${m.projectLabel || ''}\nGenerated ${m.generatedAt || ''}${ws && ws.reason ? '\n' + ws.reason : ''}`;
 }
 
@@ -508,36 +508,74 @@ async function toggleTheme(): Promise<void> {
   state.settings = await window.atlas.setSettings({ theme: next });
 }
 
-type SettingField = 'rulesDir' | 'docsRules' | 'showHidden' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
+type SettingField = 'rulesDir' | 'docsRules' | 'showHidden' | 'docsSync' | 'docsAddMode' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
-async function openSettings(): Promise<void> {
+/** Open-source components, listed in Settings ▸ About (licenses). */
+const CREDITS: [string, string, string][] = [
+  ['ast-grep', 'MIT', 'structural code parsing and search'],
+  ['OpenWiki', 'MIT', 'documentation wiki and workspaces'],
+  ['pi coding agent', 'MIT', 'AI assistant runtime'],
+  ['Cytoscape.js + dagre', 'MIT', 'graph drawing and layout'],
+  ['xterm.js', 'MIT', 'terminal'],
+  ['node-pty', 'MIT', 'pseudo-terminals'],
+  ['highlight.js', 'BSD-3-Clause', 'syntax highlighting'],
+  ['Electron', 'MIT', 'desktop shell'],
+];
+
+const SETTINGS_TABS = ['indexing', 'docs', 'ai', 'editor', 'about'];
+
+async function openSettings(tab?: string): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
   const field = (k: SettingField) => form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement;
   const s = state.settings as AppSettings;
   const st = await window.atlas.getState();
+
+  // tabs
+  const show = (t: string) => {
+    const id = SETTINGS_TABS.includes(t) ? t : 'indexing';
+    for (const b of dlg.querySelectorAll<HTMLElement>('.set-tabs button')) { b.classList.toggle('on', b.dataset.tab === id); b.setAttribute('aria-selected', String(b.dataset.tab === id)); }
+    for (const p of dlg.querySelectorAll<HTMLElement>('.set-pane')) p.hidden = p.dataset.pane !== id;
+    layoutStore.save({ settingsTab: id });
+  };
+  for (const b of dlg.querySelectorAll<HTMLElement>('.set-tabs button')) b.onclick = () => show(b.dataset.tab || 'indexing');
+  show(typeof tab === 'string' ? tab : layoutStore.get().settingsTab || 'indexing');
+
+  // AI provider list
   const prov = field('aiProvider') as HTMLSelectElement;
   prov.textContent = '';
-  prov.appendChild(h('option', { value: '' }, 'OpenWiki\'s own configuration (~/.openwiki/.env)'));
+  prov.appendChild(h('option', { value: '' }, 'Use the configuration already on this computer'));
   for (const p of st.providers) prov.appendChild(h('option', { value: p.id }, p.label));
-  for (const k of ['rulesDir', 'docsRules', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
   (field('showHidden') as HTMLInputElement).checked = !!s.showHidden;
+  (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
   const tokenInput = form.elements.namedItem('aiToken') as HTMLInputElement;
   tokenInput.value = '';
   let clearToken = false;
   const tokenState = () => {
     const p = st.providers.find((x) => x.id === prov.value);
-    $('#aiTokenState').textContent = !st.secureStorage ? 'Secure storage unavailable — the token cannot be saved on this system.'
-      : clearToken ? 'Token will be removed on save.'
-        : st.aiTokenSet ? `A token is saved (encrypted). Leave empty to keep it.${p && p.keyEnv ? ` Passed to OpenWiki / pi as ${p.keyEnv}.` : ''}`
-          : p && p.keyEnv ? `Passed to OpenWiki / pi as ${p.keyEnv}, only in the child process environment.` : p && p.note ? `No token: ${p.note}.` : '';
+    $('#aiTokenState').textContent = !st.secureStorage ? 'Secure storage is unavailable here, so a token cannot be saved. Use the configuration already on this computer instead.'
+      : clearToken ? 'The token will be removed when you save.'
+        : st.aiTokenSet ? `A token is saved (encrypted). Leave this empty to keep it.${p && p.keyEnv ? ` Sent only to the AI tools, as ${p.keyEnv}.` : ''}`
+          : p && p.keyEnv ? `Sent only to the AI tools, as ${p.keyEnv}.` : p && p.note ? `No token needed: ${p.note}.` : '';
     ($('#aiTokenClear') as HTMLButtonElement).hidden = !st.aiTokenSet || clearToken;
   };
   prov.onchange = tokenState;
   ($('#aiTokenClear') as HTMLButtonElement).onclick = (e) => { e.preventDefault(); clearToken = true; tokenState(); };
   tokenState();
-  (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
-  $('#settingsBinary').textContent = `Engine: ${st.engine}`;
+
+  // About
+  const about = $('#aboutBox');
+  about.textContent = '';
+  about.appendChild(h('dl',
+    h('dt', 'Version'), h('dd', `Code Atlas ${st.version}`),
+    h('dt', 'Languages'), h('dd', `${st.about.languages.length} supported${st.about.unavailable ? ` (${st.about.unavailable} unavailable on this system)` : ''}`),
+    h('dt', 'Index cache'), h('dd.mono', st.about.cacheDir),
+    h('dt', 'Settings folder'), h('dd.mono', st.about.dataDir),
+    h('dt', 'Platform'), h('dd', st.platform)));
+  about.appendChild(h('h4', 'Open-source components'));
+  about.appendChild(h('table', ...CREDITS.map(([n, l, w]) => h('tr', h('td', n), h('td.muted', w), h('td.muted', l)))));
+
   dlg.returnValue = '';
   dlg.showModal();
   dlg.onclose = () => {
@@ -546,6 +584,8 @@ async function openSettings(): Promise<void> {
       state.settings = await window.atlas.setSettings({
         rulesDir: field('rulesDir').value.trim(),
         docsRules: field('docsRules').value as AppSettings['docsRules'],
+        docsSync: field('docsSync').value as AppSettings['docsSync'],
+        docsAddMode: field('docsAddMode').value as AppSettings['docsAddMode'],
         showHidden: (field('showHidden') as HTMLInputElement).checked,
         testCommand: field('testCommand').value.trim(),
         editorCommand: field('editorCommand').value.trim(),
@@ -612,7 +652,7 @@ function registerCommands(): void {
   commands.register([
     C('palette', 'View', 'Show All Commands', () => commands.openPalette(), 'Mod+Shift+P', { keywords: 'command palette' }),
     C('shortcuts', 'Preferences', 'Keyboard Shortcuts', () => commands.openShortcuts(async (k) => { state.settings = await window.atlas.setSettings({ keybindings: k }); }), 'Mod+Alt+K', { keywords: 'keybindings keys' }),
-    C('settings', 'Preferences', 'Open Settings', openSettings, 'Mod+,'),
+    C('settings', 'Preferences', 'Open Settings', () => openSettings(), 'Mod+,'),
     C('toggleTheme', 'Preferences', 'Toggle Light / Dark Theme', toggleTheme, 'Mod+Shift+L'),
     C('search', 'Go', 'Go to Symbol, File or Route…', () => search.focus(), 'Mod+P, Mod+K, /', { keywords: 'search find quick open' }),
     C('up', 'Go', 'Up One Level', goUp, 'Backspace', { when: has }),
@@ -643,22 +683,22 @@ function registerCommands(): void {
     C('view.graph', 'View', 'Show Graph Filters', () => workbench.toggleView('graph'), 'Mod+Alt+2'),
     C('view.findings', 'View', 'Show Findings', () => workbench.toggleView('findings'), 'Mod+Alt+3'),
     C('view.proposals', 'View', 'Show Proposals', () => workbench.toggleView('proposals'), 'Mod+Alt+4'),
-    C('view.wiki', 'View', 'Show OpenWiki', () => workbench.toggleView('wiki'), 'Mod+Alt+5'),
+    C('view.wiki', 'View', 'Show Docs Wiki', () => workbench.toggleView('wiki'), 'Mod+Alt+5'),
     C('toggleSide', 'View', 'Toggle Side Bar', () => workbench.toggleSide(), 'Mod+B'),
     C('toggleBottom', 'View', 'Toggle Bottom Panel', () => dock.toggle(), 'Mod+J'),
     C('toggleRight', 'View', 'Toggle Right Panel', () => workbench.showRight(!workbench.rightOpen()), 'Mod+Alt+B'),
     C('resetLayout', 'View', 'Reset Layout', () => { workbench.reset(); toast('Layout reset'); }),
     C('toggleFiles', 'View', 'Toggle Files (explorer & viewer)', () => dock.toggleTab('files'), 'Mod+Shift+E'),
     C('toggleInspector', 'View', 'Toggle Inspector', () => dock.toggleTab('inspector'), 'Mod+I'),
-    C('togglePatterns', 'View', 'Toggle Patterns (ast-grep)', () => dock.toggleTab('patterns'), 'Mod+Shift+F'),
+    C('togglePatterns', 'View', 'Toggle Code Search', () => dock.toggleTab('patterns'), 'Mod+Shift+F'),
     C('toggleAI', 'View', 'Toggle AI Agent', () => dock.toggleTab('ai'), 'Mod+Shift+A'),
     C('toggleTerminal', 'Terminal', 'Toggle Terminal', () => $('#btnTerminal').click(), 'Mod+`'),
     C('newTerminal', 'Terminal', 'New Terminal', () => dock.openTerminal(), 'Mod+Shift+`'),
-    C('wikiInit', 'Wiki', 'Generate Wiki (openwiki --init)', () => wiki.run('init')),
-    C('wikiUpdate', 'Wiki', 'Update Wiki (openwiki --update)', () => wiki.run('update'), 'Mod+Alt+U'),
-    C('wikiChat', 'Wiki', 'Ask the Wiki (openwiki chat)', () => wiki.run('chat')),
+    C('wikiInit', 'Wiki', 'Generate Wiki', () => wiki.run('init')),
+    C('wikiUpdate', 'Wiki', 'Update Wiki', () => wiki.run('update'), 'Mod+Alt+U'),
+    C('wikiChat', 'Wiki', 'Ask the Wiki', () => wiki.run('chat')),
     C('wikiVisualize', 'Wiki', 'Visualize Wiki', () => wiki.run('visualize')),
-    C('linkWorkspace', 'Wiki', 'Link Repositories… (openwiki link)', linkWorkspace),
+    C('linkWorkspace', 'Wiki', 'Link Repositories…', linkWorkspace),
     C('wikiIntegrations', 'Wiki', 'Install Agent Integration…', () => workbench.showView('wiki')),
     C('ai.plan', 'AI', 'Agent: Plan Mode', () => { dock.select('ai'); ($('#aiModePlan') as HTMLElement).click(); }),
     C('ai.auto', 'AI', 'Agent: Auto Mode', () => { dock.select('ai'); ($('#aiModeAuto') as HTMLElement).click(); }),
@@ -669,7 +709,7 @@ function registerCommands(): void {
     C('set.autosync', 'Settings', 'Toggle Auto Sync on File Changes', () => setSetting({ autoSync: !state.settings.autoSync }, `Auto sync ${!state.settings.autoSync ? 'on' : 'off'} — re-open the repository to apply`)),
     ...(['on', 'public', 'off'] as const).map((m) => C(`set.docs.${m}`, 'Settings', `Docs Rules: ${m === 'on' ? 'every symbol' : m === 'public' ? 'public API only' : 'off'}`, () => setSetting({ docsRules: m }, `Docs rules: ${m} — re-index to apply`))),
     ...(['auto', 'multi', 'single'] as const).map((m) => C(`set.ws.${m}`, 'Settings', `Folders of Projects: ${m === 'auto' ? 'auto-detect' : m === 'multi' ? 'always separate' : 'one project'}`, () => setSetting({ workspaceMode: m }, `Workspace mode: ${m} — re-index to apply`))),
-    C('set.ai', 'Settings', 'AI Provider, Model and Token…', openSettings, undefined, { keywords: 'openai anthropic key api token pi openwiki' }),
+    C('set.ai', 'Settings', 'AI Assistant: Provider, Model and Token…', () => openSettings('ai'), undefined, { keywords: 'openai anthropic key api token model' }),
   ]);
 }
 

@@ -69,7 +69,7 @@ export async function resolvePi(): Promise<PiCommand | null> {
   return null;
 }
 
-export const PI_MISSING = 'The pi agent needs Node.js 22.19+ on PATH (or install pi: npm i -g @earendil-works/pi-coding-agent).';
+export const PI_MISSING = 'The AI assistant needs Node.js 22.19 or newer on PATH.';
 
 export const EXTENSION = path.join(APP_ROOT, 'dist', 'node', 'pi', 'extension.js');
 export const SKILL_DIR = path.join(APP_ROOT, 'skills', 'codeatlas');

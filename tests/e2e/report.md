@@ -1,25 +1,26 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-22T06:32:53.156Z · linux · Electron (Playwright)
+Run: 2026-11-22T06:40:37.452Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
 | Launch, logo, theme | ✅ pass | 3 checks | 1.8s |
-| Activity bar, side views, command palette | ✅ pass | 4 checks | 0.8s |
+| Activity bar, side views, command palette | ✅ pass | 4 checks | 1.0s |
 | Settings dialog | ✅ pass | 2 checks | 0.1s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 1.4s |
-| Graph navigation and filters | ✅ pass | 5 checks | 8.7s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 0.4s |
-| Findings and docs rules | ✅ pass | 4 checks | 1.5s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 0.7s |
-| Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.3s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.0s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 20.5s |
-| Terminal | ✅ pass | 2 checks | 0.2s |
-| Movable panels and layout persistence | ✅ pass | 3 checks | 0.9s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 1.9s |
+| Graph navigation and filters | ✅ pass | 5 checks | 10.1s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 0.5s |
+| Findings and docs rules | ✅ pass | 4 checks | 1.7s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 0.9s |
+| Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.4s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.2s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 23.6s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 0.8s |
+| Terminal | ✅ pass | 2 checks | 0.3s |
+| Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
 | OpenWiki and workspaces | ✅ pass | 3 checks | 0.7s |
-| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 1.6s |
+| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 1.7s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -97,6 +98,12 @@ Run: 2026-11-22T06:32:53.156Z · linux · Electron (Playwright)
 - Files, Patterns, AI and Inspector tabs never clip content in the bottom or right panel (narrow and wide)
 - breadcrumbs use chevron icons
 - Reset view clears selection and heat and fits the graph (button and command)
+
+### Settings tabs and native wording
+- Settings has five tabs, deep-links from the palette, and switch rows lay out cleanly
+- a Documentation setting saves; the About tab shows the version and open-source credits
+- the last open tab is remembered
+- no tool names in visible text or tooltips
 
 ### Terminal
 - Mod+` opens a shell in the repo and runs commands (pty)

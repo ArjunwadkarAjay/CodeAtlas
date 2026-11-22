@@ -22,6 +22,8 @@ export interface LayoutState {
   active?: { bottom?: string; right?: string };
   /** collapsed side-bar sections */
   collapsed?: string[];
+  /** last open Settings tab */
+  settingsTab?: string;
 }
 
 export interface AppSettings {
@@ -31,6 +33,10 @@ export interface AppSettings {
   docsRules: 'on' | 'public' | 'off';
   /** show dotfiles / dot-folders in the graph and explorer */
   showHidden: boolean;
+  /** after AI edits: check docs of changed code and notify, fix or do nothing */
+  docsSync: 'off' | 'notify' | 'autofix';
+  /** what the Add documentation button does */
+  docsAddMode: 'auto' | 'plan';
   /** override, e.g. "npm test -- {files}"; empty = auto-detect */
   testCommand: string;
   /** called as: <editor> -g file:line */
@@ -97,6 +103,8 @@ export interface AppState {
   /** an AI token is stored (its value never leaves the main process) */
   aiTokenSet: boolean;
   secureStorage: boolean;
+  /** About tab data */
+  about: { languages: string[]; unavailable: number; cacheDir: string; dataDir: string };
 }
 
 export interface IndexRequest { incremental?: boolean; sync?: boolean }

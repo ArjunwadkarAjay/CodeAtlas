@@ -16,7 +16,7 @@ import * as layout from './layout.js';
 import * as dock from './dock.js';
 
 export type SideView = 'project' | 'graph' | 'findings' | 'proposals' | 'wiki';
-const TITLES: Record<SideView, string> = { project: 'Project', graph: 'Graph filters', findings: 'Findings', proposals: 'Proposals', wiki: 'OpenWiki' };
+const TITLES: Record<SideView, string> = { project: 'Project', graph: 'Graph filters', findings: 'Findings', proposals: 'Proposals', wiki: 'Docs wiki' };
 let current: SideView | null = 'graph';
 const viewHooks: Partial<Record<SideView, () => void>> = {};
 

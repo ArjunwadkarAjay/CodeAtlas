@@ -95,7 +95,7 @@ function renderFindings(st: AppStateRenderer, onChange: () => void): void {
   const all = (st.base && st.base.findings) || [];
   const f = st.filters;
   $('#findingCount').textContent = String(all.length);
-  if (!all.length) { box.appendChild(h('div.muted.small', st.base ? 'No findings. Add ast-grep rules in codeatlas/rules/ (see Patterns ▸ rule lab).' : '')); return; }
+  if (!all.length) { box.appendChild(h('div.muted.small', st.base ? 'No findings. Add rules in codeatlas/rules/ (see Code search ▸ Rule).' : '')); return; }
   const sev: Record<string, number> = {}, cat: Record<string, number> = {}, rule: Record<string, number> = {};
   for (const x of all) { sev[x.severity] = (sev[x.severity] || 0) + 1; cat[findingCategory(x)] = (cat[findingCategory(x)] || 0) + 1; rule[x.rule] = (rule[x.rule] || 0) + 1; }
   const tog = (set: Set<string>, k: string) => () => { if (set.has(k)) set.delete(k); else set.add(k); onChange(); };

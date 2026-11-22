@@ -126,7 +126,7 @@ export function resolveCommand(refresh = false): Promise<Command | null> {
   return cached;
 }
 
-export const MISSING = `OpenWiki needs Node.js ${MIN_NODE.join('.')}+ on PATH (or CODEATLAS_NODE=/path/to/node). Install Node from https://nodejs.org and reopen Code Atlas.`;
+export const MISSING = `The docs wiki needs Node.js ${MIN_NODE.join('.')}+ on PATH (or CODEATLAS_NODE=/path/to/node). Install Node from https://nodejs.org and reopen Code Atlas.`;
 
 /** Full argv for an OpenWiki command, e.g. ['--update'] or ['workspace', 'current']. */
 export async function command(args: string[]): Promise<{ file: string; args: string[] }> {

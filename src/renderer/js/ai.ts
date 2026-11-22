@@ -79,7 +79,7 @@ function onEvent(e: AiEventIpc): void {
     case 'status':
       if (e.state === 'running') setBusy(true);
       if (e.state === 'idle') setBusy(false);
-      if (e.state === 'starting') setBusy(true, `starting pi${e.detail ? ' (' + e.detail + ')' : ''}…`);
+      if (e.state === 'starting') setBusy(true, `starting the assistant${e.detail ? ' (' + e.detail + ')' : ''}…`);
       if (e.state === 'exited') { session = null; setBusy(false, `stopped${e.detail ? ' · ' + e.detail : ''}`); }
       break;
     case 'text':
@@ -123,7 +123,7 @@ function onEvent(e: AiEventIpc): void {
       if (/error|fail|denied|unauthori[sz]ed|not found/i.test(e.text)) addMsg('error', e.text.trim().split('\n').slice(-3).join('\n'));
       break;
     case 'proposal': {
-      const p = actions.addProposal(e.data, 'pi');
+      const p = actions.addProposal(e.data, 'assistant');
       if (p) {
         lastProposal = p;
         addMsg('note', `Proposal "${p.title}" (${plural(p.changes.length, 'change')}) is on the graph. Review it, then apply the accepted changes.`);
@@ -150,7 +150,7 @@ async function ensureSession(m: AiMode): Promise<boolean> {
   if (!state.root) { toast('Open a repository first', 'error'); return false; }
   if (session && session.mode === m && session.root === state.root) return true;
   try {
-    setBusy(true, 'starting pi…');
+    setBusy(true, 'starting the assistant…');
     const info = await window.atlas.aiStart(state.root, m);
     session = { id: info.id, mode: m, root: state.root };
     addMsg('note', `Agent started in ${m === 'plan' ? 'Plan (read-only → proposal)' : 'Auto (edits files, revertible)'} mode in ${info.workspace ? 'workspace ' + info.workspace : info.cwd}.`);
@@ -297,8 +297,8 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
       h('span.grow'),
       h('button#aiLinks.tiny', { hidden: true, title: 'Ask the agent for cross-repo links the rule linker could not make', onclick: () => { void suggestLinks(); } }, 'Suggest cross-repo links'),
       h('button#aiClear.tiny', { title: 'Clear the conversation and graph highlights', onclick: () => { log().textContent = ''; $('#aiReview').textContent = ''; touched.clear(); actions.highlight(null); } }, 'Clear'),
-      h('button#aiStop.tiny', { title: 'Stop the agent process', onclick: () => { void window.atlas.aiStop(); session = null; setBusy(false, 'stopped'); } }, 'Stop agent')),
-    h('div#aiLog.ai-log', h('div.muted.small', 'Ask about the code or request a change. Plan mode returns a reviewable proposal; Auto mode edits files (revertible). The agent uses the graph, ast-grep and OpenWiki docs. Provider and token: Settings.')),
+      h('button#aiStop.tiny', { title: 'Stop the assistant', onclick: () => { void window.atlas.aiStop(); session = null; setBusy(false, 'stopped'); } }, 'Stop')),
+    h('div#aiLog.ai-log', h('div.muted.small', 'Ask about the code or request a change. Plan mode returns a reviewable proposal; Auto mode edits files (revertible). The assistant uses the code graph, structural search and the docs wiki. Provider and token: Settings ▸ AI assistant.')),
     h('div#aiReview.ai-review'),
     h('div.ai-input',
       h('textarea#aiInput', { rows: 2, placeholder: 'e.g. "Add free shipping over $50" or "Why does checkout call inventory?"  (Ctrl+Enter to send)', spellcheck: 'false' }),

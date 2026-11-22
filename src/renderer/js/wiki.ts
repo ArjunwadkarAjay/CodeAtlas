@@ -24,10 +24,10 @@ let onWorkspacesChanged: (list: WorkspaceSummary[]) => void = () => undefined;
 export async function run(action: WikiAction, arg?: string): Promise<void> {
   if (action !== 'link' && !state.root) { toast('Open a repository first', 'error'); return; }
   const status = await window.atlas.openwikiStatus();
-  if (!status.available) { toast(status.error || 'OpenWiki is not available', 'error'); return; }
+  if (!status.available) { toast(status.error || 'The docs wiki is not available', 'error'); return; }
   const s = state.settings;
   if ((action === 'init' || action === 'update' || action === 'chat') && !s.aiProvider) {
-    toast('Using OpenWiki\'s own provider config (~/.openwiki). Set a provider and token in Settings to use them here.');
+    toast('Using the AI configuration already on this computer. Set a provider and token in Settings ▸ AI assistant to use them here.');
   }
   await runInTerminal(() => window.atlas.wikiRun(state.root, action, arg), (code) => { void after(action, code); });
 }
@@ -37,7 +37,7 @@ async function after(action: WikiAction, code: number | null): Promise<void> {
     const list = await window.atlas.listWorkspaces();
     onWorkspacesChanged(list);
     void renderView();
-    toast(list.length ? `${plural(list.length, 'OpenWiki workspace')} — open one from Wiki ▾` : 'No OpenWiki workspaces yet');
+    toast(list.length ? `${plural(list.length, 'workspace')} — open one from Wiki ▾` : 'No workspaces yet');
   } else if ((action === 'init' || action === 'update') && code === 0) {
     toast('Wiki updated — the inspector now lists pages per node');
     if (state.selected) void section(state.selected);
@@ -56,25 +56,25 @@ export async function renderView(): Promise<void> {
     h('button.menu-item', { title, disabled: disabled ? true : null, onclick: () => { closeMenu(); void fn(); } }, label);
   const repo = !!state.root && !String(state.root).startsWith('workspace:');
   const menu = h('div.popup-menu#wikiMenu',
-    h('div.menu-head', 'OpenWiki', h('span.muted.small', status.available ? ` · ${status.via}${status.node ? ' · node ' + status.node : ''}` : ' · unavailable')),
+    h('div.menu-head', 'Docs wiki', h('span.muted.small', status.available ? ' · ready' : ' · unavailable')),
     status.available ? null : h('div.warn', status.error || ''),
-    item('Generate wiki (--init)', 'openwiki --init in this repository (writes openwiki/)', () => run('init'), !repo || !status.available),
-    item('Update wiki (--update)', 'openwiki --update: refresh pages whose sources changed', () => run('update'), !repo || !status.available),
-    item('Ask the wiki…', 'openwiki interactive chat in this repository', () => run('chat'), !repo || !status.available),
-    item('Visualize', 'openwiki visualize: graph + reader in the browser', () => run('visualize'), !repo || !status.available),
+    item('Generate wiki', 'Write documentation pages for this repository', () => run('init'), !repo || !status.available),
+    item('Update wiki', 'Refresh the pages whose source files changed', () => run('update'), !repo || !status.available),
+    item('Ask the wiki…', 'Ask questions about this repository in a terminal chat', () => run('chat'), !repo || !status.available),
+    item('Browse as a site', 'Open the wiki as a browsable site', () => run('visualize'), !repo || !status.available),
     h('div.menu-sep'),
-    item('Link repositories… (openwiki link)', 'Create or edit named workspaces of repositories with OpenWiki\'s manager', () => run('link'), !status.available),
-    h('div.menu-head', 'Workspaces', h('span.muted.small', ` · ${status.configDir}`)),
+    item('Link repositories…', 'Create or edit named workspaces of repositories', () => run('link'), !status.available),
+    h('div.menu-head', 'Workspaces', h('span.muted.small', ' · linked repositories')),
     ...(list.length ? list.map((w) => h('div.menu-row',
       h('button.menu-item', { title: `Open the merged code graph\n${w.repos.join('\n')}`, onclick: () => { closeMenu(); void openWorkspace(w.name); } },
         `${w.name}`, h('span.muted.small', ` · ${plural(w.repos.length, 'repo')}${w.indexed ? '' : ' · not built'}${w.missing ? ` · ${w.missing} missing` : ''}`)),
       h('button.tiny', { title: 'Rebuild the merged graph (re-sync every repo)', onclick: () => { closeMenu(); void openWorkspace(w.name, true); } }, '⟳'),
-      repo ? h('button.tiny', { title: 'openwiki workspace use — make this the active workspace for this repository', onclick: () => { closeMenu(); void useWorkspace(w.name); } }, 'use') : null))
+      repo ? h('button.tiny', { title: 'Make this the active workspace for this repository', onclick: () => { closeMenu(); void useWorkspace(w.name); } }, 'use') : null))
       : [h('div.muted.small.menu-note', 'None yet. Generate each repository\'s wiki, then link them.')]),
-    repo && list.length ? item('Clear active workspace', 'openwiki workspace clear', () => workspaceCmd('clear')) : null,
+    repo && list.length ? item('Clear active workspace', 'Stop using a workspace for this repository', () => workspaceCmd('clear')) : null,
     h('div.menu-sep'),
-    h('div.menu-row', h('span.small', 'Agent integration '),
-      ...HOSTS.slice(0, 5).map((host) => h('button.tiny', { title: `openwiki integrations install ${host}`, disabled: status.available ? null : true, onclick: () => { closeMenu(); void run('integrations', host); } }, host))),
+    h('div.menu-row', h('span.small', 'Share with coding tools '),
+      ...HOSTS.slice(0, 5).map((host) => h('button.tiny', { title: `Share the docs wiki with ${host}`, disabled: status.available ? null : true, onclick: () => { closeMenu(); void run('integrations', host); } }, host))),
   );
   host.textContent = '';
   host.appendChild(menu);
@@ -84,7 +84,7 @@ async function workspaceCmd(sub: 'use' | 'current' | 'clear', name?: string): Pr
   if (!state.root) return;
   try {
     const r = await window.atlas.wikiWorkspace(state.root, sub, name);
-    toast(r.output || (r.code ? 'openwiki failed' : 'done'), r.code ? 'error' : undefined);
+    toast(r.output || (r.code ? 'The wiki command failed' : 'done'), r.code ? 'error' : undefined);
   } catch (e) { toast((e as Error).message, 'error'); }
 }
 const useWorkspace = (name: string) => workspaceCmd('use', name);

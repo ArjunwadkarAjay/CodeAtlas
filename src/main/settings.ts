@@ -9,6 +9,8 @@ export const DEFAULTS: AppSettings = {
   rulesDir: '',
   docsRules: 'on',
   showHidden: false,
+  docsSync: 'notify',
+  docsAddMode: 'auto',
   testCommand: '',
   editorCommand: 'code',
   impactDepth: 3,
