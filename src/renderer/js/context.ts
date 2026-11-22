@@ -42,6 +42,8 @@ export interface AppStateRenderer {
   repo: string | null;
   workspace: string | null;
   impact: ImpactResult | null;
+  /** symbols whose docs the last docs check found out of date (shown as "Update documentation") */
+  docsStale: { file: string; symbol: string; line: number; reason: string }[];
   /** nodes highlighted by a pattern search / the AI (heat) */
   highlight: Set<string> | null;
   impactDepth: number;
@@ -68,6 +70,7 @@ export const state: AppStateRenderer = {
   repo: null,
   workspace: null,
   impact: null,
+  docsStale: [],
   highlight: null,
   impactDepth: 3,
   impactAmbiguous: true,
@@ -89,6 +92,7 @@ export interface Actions {
   highlight(ids: Set<string> | null): void;
   /** re-index the open repository incrementally */
   reindex(): Promise<void>;
+  openSettings(tab?: string): Promise<void>;
   /** add a proposal (e.g. from the AI) and make it active */
   addProposal(data: unknown, source: string): LoadedProposal | null;
 }
@@ -98,5 +102,5 @@ export const actions: Actions = {
   activeProposals: () => [],
   reveal: notReady, openContainer: notReady, focusChange: notReady, reviewTo: notReady, setReview: notReady,
   showImpact: notReady, saveReviewedProposal: async () => notReady(), renderLevel: notReady,
-  highlight: notReady, reindex: async () => notReady(), addProposal: () => notReady(),
+  highlight: notReady, reindex: async () => notReady(), openSettings: async () => notReady(), addProposal: () => notReady(),
 };

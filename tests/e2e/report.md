@@ -1,6 +1,6 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-22T06:48:40.634Z · linux · Electron (Playwright)
+Run: 2026-11-22T06:55:06.030Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
@@ -8,19 +8,20 @@ Run: 2026-11-22T06:48:40.634Z · linux · Electron (Playwright)
 | Activity bar, side views, command palette | ✅ pass | 4 checks | 0.9s |
 | Settings dialog | ✅ pass | 2 checks | 0.1s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 1.6s |
-| Graph navigation and filters | ✅ pass | 5 checks | 9.2s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 0.4s |
-| Findings and docs rules | ✅ pass | 4 checks | 1.7s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 1.7s |
+| Graph navigation and filters | ✅ pass | 5 checks | 10.1s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 0.5s |
+| Findings and docs rules | ✅ pass | 4 checks | 1.8s |
 | Patterns (ast-grep) | ✅ pass | 4 checks | 0.9s |
-| Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.3s |
+| Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.4s |
 | Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.2s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 23.6s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 0.9s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 20.6s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 0.8s |
+| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
 | Terminal | ✅ pass | 2 checks | 0.3s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
 | OpenWiki and workspaces | ✅ pass | 3 checks | 0.7s |
-| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 1.8s |
+| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 1.7s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -35,7 +36,7 @@ Run: 2026-11-22T06:48:40.634Z · linux · Electron (Playwright)
 ### Activity bar, side views, command palette
 - each activity item opens its side-bar view
 - side bar hides via the active item and toggles with Mod+B
-- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 67 commands
+- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 70 commands
 - a rebound shortcut is saved to settings and works; reset restores defaults
 
 ### Settings dialog
@@ -104,6 +105,11 @@ Run: 2026-11-22T06:48:40.634Z · linux · Electron (Playwright)
 - a Documentation setting saves; the About tab shows the version and open-source credits
 - the last open tab is remembered
 - no tool names in visible text or tooltips
+
+### Docs check and Add documentation entry points
+- docs check: local rename is "no logical change", changed logic and a new symbol need docs
+- the Docs check card lists what to update and what needs nothing
+- an undocumented symbol offers "Add documentation" in the Inspector
 
 ### Terminal
 - Mod+` opens a shell in the repo and runs commands (pty)

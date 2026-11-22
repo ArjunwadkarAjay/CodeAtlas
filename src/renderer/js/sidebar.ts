@@ -196,7 +196,13 @@ export function showNode(id: string): void {
   if (n.before && n.before.signature && n.before.signature !== n.signature) box.appendChild(section('Signature before', h('pre.sig', n.before.signature)));
   const docEl = docBlock(n.doc);
   if (docEl) box.appendChild(docEl);
-  else if (!unitLike) box.appendChild(section('Documentation', h('div.muted.small', 'No docstring found.')));
+  else if (!unitLike) box.appendChild(section('Documentation', h('div.muted.small', 'No docstring found.'),
+    findingActions.addDocs ? h('div.actions', h('button.primary', { title: 'Ask the assistant to write the documentation for this symbol', onclick: () => findingActions.addDocs!(id, false) }, 'Add documentation')) : null));
+  const stale = state.docsStale.find((s) => n.path === s.file && (n.name === s.symbol || s.symbol.endsWith('.' + n.name)));
+  if (stale && findingActions.addDocs) {
+    box.appendChild(section('Documentation out of date', h('div.warn', stale.reason),
+      h('div.actions', h('button.primary', { onclick: () => findingActions.addDocs!(id, true) }, 'Update documentation'))));
+  }
 
   if (n.ambiguousLinks && n.ambiguousLinks.length) {
     box.appendChild(section('Ambiguous links (not drawn)', ...n.ambiguousLinks.slice(0, 8).map((a) =>
@@ -233,7 +239,7 @@ export function showNode(id: string): void {
 }
 
 /** Hook for the AI side panel ("Document this" / "Document missing"); set by the AI module. */
-export const findingActions: { document?: (nodeId: string, findings: Finding[]) => void } = {};
+export const findingActions: { document?: (nodeId: string, findings: Finding[]) => void; addDocs?: (nodeId: string, update: boolean) => void } = {};
 
 const MAX_FINDINGS = 60;
 
@@ -271,6 +277,9 @@ function findingItem(f: Finding): HTMLElement {
       h('button.link', { title: 'Open in the file viewer', onclick: () => { void openFile(f.file, f.line, f.endLine); } }, where),
       f.node && f.node !== state.selected && model.get(f.node) ? [' · ', h('button.link', { onclick: () => actions.reveal(f.node!) }, nodeLabel(model, f.node))] : null),
     f.note ? h('div.muted.small', f.note) : null);
+  if (findingCategory(f) === 'docs' && f.node && findingActions.addDocs) {
+    li.appendChild(h('div.small', h('button.link', { title: 'Ask the assistant to write this documentation', onclick: () => findingActions.addDocs!(f.node!, false) }, 'Add docs')));
+  }
   if (f.fix != null && f.text != null) {
     const pre = h('pre.diff');
     pre.innerHTML = diffHtml(unifiedDiff(f.text, f.fix, f.file, 2).split('\n').filter((l) => !/^(---|\+\+\+)/.test(l)).join('\n'));

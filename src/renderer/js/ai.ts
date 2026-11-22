@@ -16,7 +16,7 @@ import { state, actions, type LoadedProposal } from './context.js';
 import { select as selectTab } from './dock.js';
 import { findingActions } from './sidebar.js';
 import { orderedChanges } from '../../shared/proposal.js';
-import type { AiEventIpc, AiFileChange, AiLink, AiMode } from '../../shared/ipc.js';
+import type { AiEventIpc, AiFileChange, AiLink, AiMode, DocsCheckIpc, DocsCheckItemIpc } from '../../shared/ipc.js';
 import type { Finding } from '../../shared/types.js';
 
 let mode: AiMode = 'plan';
@@ -137,6 +137,9 @@ function onEvent(e: AiEventIpc): void {
       pendingLinks = e.links;
       renderLinks();
       break;
+    case 'docs':
+      showDocsCheck(e.result, e.autofix);
+      break;
     case 'changes':
       renderChanges(e.changes);
       if (e.changes.length) void actions.reindex();
@@ -196,11 +199,66 @@ async function applyProposal(p: LoadedProposal): Promise<void> {
 }
 
 /** "Document this" / "Document missing (N)" from the inspector. */
+export const documentMissing = (nodeId: string, findings: Finding[]): void => documentFindings(nodeId, findings);
 function documentFindings(nodeId: string, findings: Finding[]): void {
   open();
   const list = findings.slice(0, 80).map((f) => `- ${f.file}:${f.line} ${f.message}${f.node ? ` [${f.node}]` : ''}`).join('\n');
   addMsg('user', `Document ${plural(findings.length, 'symbol')} under ${nodeId}`);
   void ask(`Write the missing documentation for these symbols (docstrings / doc comments in the language's convention; explain purpose, parameters, return value and errors; do not change behaviour). Use atlas_read for each symbol's relations to describe it accurately.${findings.length > 80 ? ` (first 80 of ${findings.length}; then call atlas_findings with category "docs" for the rest)` : ''}\n\n${list}`, mode, { quiet: true });
+}
+
+const DOC_RULES = 'Follow the codeatlas-docs skill: house standard (summary, purpose, how in 1-3 lines, inputs, output, errors, side effects, example) in the language\'s native doc format, from references/languages. Never change behaviour; docs-only edits.';
+
+/** "Add documentation" / "Update documentation" for one node (symbol, file or folder). */
+export function addDocs(nodeId: string, update = false): void {
+  const model = state.model;
+  const n = model && model.get(nodeId);
+  if (!n) return;
+  if (!state.settings.aiProvider) { toast('Set up an AI provider in Settings ▸ AI assistant to write docs'); actions.openSettings('ai'); return; }
+  const folder = n.kind === 'dir' || n.kind === 'package' || n.kind === 'repository';
+  open();
+  const m: AiMode = state.settings.docsAddMode === 'plan' ? 'plan' : 'auto';
+  setMode(m);
+  const target = folder ? `the folder ${n.id}: write or update its README.md (or the language's package doc) from its real contents using atlas_read` : `${n.kind} ${n.name} (${n.path || ''}${n.line ? ':' + n.line : ''})`;
+  addMsg('user', `${update ? 'Update' : 'Add'} documentation for ${n.name || n.id}`);
+  void ask(`${update ? 'The documentation is out of date for' : 'Write the missing documentation for'} ${target}. Read it with atlas_read first. ${DOC_RULES} Finish by running atlas_doc_check.`, m, { quiet: true });
+}
+
+/** Docs check card: what needs docs, what was updated, what needs none. */
+export function showDocsCheck(r: DocsCheckIpc, autofix = false): void {
+  state.docsStale = r.items.filter((i) => i.verdict === 'docs-required').map((i) => ({ file: i.file, symbol: i.symbol, line: i.line, reason: i.reason }));
+  if (state.selected) actions.reveal(state.selected);
+  const need = r.items.filter((i) => i.verdict === 'docs-required');
+  const none = r.items.filter((i) => i.verdict === 'no-logic-change');
+  const done = r.items.filter((i) => i.verdict === 'docs-updated');
+  const item = (i: DocsCheckItemIpc) => h('li', h('span.mono', `${i.file}:${i.line}`), ' ', h('b', i.symbol), h('span.muted.small', ` — ${i.reason}`));
+  const card = h('div.sec.docs-check', h('h4', 'Docs check', h('span.muted.small', ` · ${r.files} changed file(s) vs ${r.base}`)),
+    need.length ? h('div', h('div.warn', `${plural(need.length, 'symbol')} need documentation changes`), h('ul.rel-list', need.map(item))) : h('div.small', 'Docs are in step with the code.'),
+    done.length ? h('div.muted.small', `${plural(done.length, 'symbol')} documented with the code.`) : null,
+    none.length ? h('div.muted.small', `No docs change needed for ${plural(none.length, 'symbol')} (no logical change, small refactor): ${none.slice(0, 6).map((i) => i.symbol).join(', ')}${none.length > 6 ? '…' : ''}`) : null,
+    need.length ? h('div.ai-actions', h('button.tiny.primary', { onclick: () => updateDocs(need) }, 'Update docs')) : null);
+  log().appendChild(card);
+  scroll();
+  if (need.length && autofix && !busy) updateDocs(need);
+}
+
+function updateDocs(items: DocsCheckItemIpc[]): void {
+  if (!state.settings.aiProvider) { toast('Set up an AI provider in Settings ▸ AI assistant'); actions.openSettings('ai'); return; }
+  const list = items.slice(0, 60).map((i) => `- ${i.file}:${i.line} ${i.kind} ${i.symbol} — ${i.reason}`).join('\n');
+  setMode('auto');
+  addMsg('user', `Update docs for ${plural(items.length, 'symbol')}`);
+  void ask(`Update the documentation of these changed symbols so it matches the code (read each first). ${DOC_RULES} Run atlas_doc_check when done.\n\n${list}`, 'auto', { quiet: true });
+}
+
+/** Command: check uncommitted changes against git HEAD. */
+export async function checkUncommitted(): Promise<void> {
+  if (!state.root) { toast('Open a repository first', 'error'); return; }
+  try {
+    const r = await window.atlas.docsCheck(state.root, 'head');
+    open();
+    if (!r.items.length) { toast('No code changes to check'); return; }
+    showDocsCheck(r, false);
+  } catch (e) { toast((e as Error).message, 'error'); }
 }
 
 /** Workspaces: ask the agent to propose cross-repo links the rule linker could not make. */
@@ -308,6 +366,7 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   ($('#aiInput') as HTMLTextAreaElement).addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void submit(); } });
   window.atlas.onAiEvent(({ session: id, event }) => { if (!session || id === session.id) onEvent(event); });
   findingActions.document = documentFindings;
+  findingActions.addDocs = addDocs;
 }
 
 async function submit(): Promise<void> {

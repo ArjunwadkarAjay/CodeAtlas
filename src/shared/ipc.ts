@@ -87,7 +87,11 @@ export type AiEventIpc =
   | { type: 'stderr'; text: string }
   | { type: 'proposal'; data: unknown; file: string }
   | { type: 'links'; links: AiLink[] }
-  | { type: 'changes'; changes: AiFileChange[] };
+  | { type: 'changes'; changes: AiFileChange[] }
+  | { type: 'docs'; result: DocsCheckIpc; autofix: boolean };
+export type DocsVerdict = 'docs-required' | 'docs-updated' | 'no-logic-change' | 'removed';
+export interface DocsCheckItemIpc { file: string; symbol: string; kind: string; line: number; verdict: DocsVerdict; reason: string }
+export interface DocsCheckIpc { items: DocsCheckItemIpc[]; files: number; counts: Record<DocsVerdict, number>; base: string; skipped: string[] }
 export interface AiSessionInfo { id: number; mode: AiMode; cwd: string; workspace?: string }
 
 export interface AppState {
@@ -164,6 +168,8 @@ export interface AtlasApi {
   aiAbort(): Promise<void>;
   aiStop(): Promise<void>;
   aiChanges(): Promise<AiFileChange[]>;
+  /** Did the docs of every changed symbol change too? base: git HEAD (uncommitted changes) or the AI edits. */
+  docsCheck(root: string, base: 'head' | 'ai'): Promise<DocsCheckIpc>;
   aiRevert(file?: string): Promise<string[]>;
   /** Accepted AI cross-repo links of a workspace (persisted, applied when it opens). */
   aiLinksSave(workspace: string, links: AiLink[]): Promise<number>;
@@ -217,6 +223,7 @@ export const CHANNELS = {
   aiAbort: 'ai:abort',
   aiStop: 'ai:stop',
   aiChanges: 'ai:changes',
+  docsCheck: 'docs:check',
   aiRevert: 'ai:revert',
   aiLinksSave: 'ai:linksSave',
   aiLinksGet: 'ai:linksGet',

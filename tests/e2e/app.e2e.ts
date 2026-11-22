@@ -480,6 +480,40 @@ const specs: Spec[] = [
     },
   },
   {
+    name: 'Docs check and Add documentation entry points',
+    async run(c) {
+      const f = path.join(c.repo, 'web/lib/money.ts');
+      const orig = fs.readFileSync(f, 'utf8');
+      // formatting + local rename only → no logic change; roundCents body changed with stale doc → docs required; new undocumented function
+      let edited = orig.replace('const symbol =', 'const sym =').replace('${symbol}${', '${sym}${');
+      edited = edited.replace('Math.floor(value + 0.5)', 'Math.ceil(value)');
+      edited += '\nexport function qaNew(a: number): number { return a * 2; }\n';
+      fs.writeFileSync(f, edited);
+      const r = await c.win.evaluate((root: string) => (window as Any).atlas.docsCheck(root, 'head'), c.repo);
+      const by = (sym: string) => r.items.find((i: Any) => i.symbol === sym);
+      assert.equal(by('formatMoney').verdict, 'no-logic-change');
+      assert.equal(by('roundCents').verdict, 'docs-required');
+      assert.equal(by('qaNew').verdict, 'docs-required');
+      c.step('docs check: local rename is "no logical change", changed logic and a new symbol need docs');
+      await c.palette('Check Docs for Uncommitted Changes');
+      await c.win.waitForSelector('#aiLog .docs-check', { timeout: 30000 });
+      const card = await c.win.evaluate(() => (document.querySelector('#aiLog .docs-check') as Any).textContent as string);
+      assert.match(card, /need documentation changes/);
+      assert.match(card, /no logical change/);
+      c.step('the Docs check card lists what to update and what needs nothing');
+      fs.writeFileSync(f, orig);
+      c.git('checkout', '--', 'web/lib/money.ts');
+      // Inspector shows "Add documentation" for an undocumented symbol
+      const ids = await nodeIds(c);
+      const undoc = await c.win.evaluate(() => { const b = window.CA.app.state.base; const f = (b.findings || []).find((x: Any) => x.category === 'docs' && x.node); return f ? f.node : null; });
+      if (undoc && ids.includes(undoc)) {
+        await c.win.evaluate((id: string) => window.CA.app.reveal(id), undoc);
+        await c.win.waitForFunction(() => [...document.querySelectorAll('#inspector button')].some((b: Any) => /Add documentation/.test(b.textContent)), undefined, { timeout: 10000 });
+        c.step('an undocumented symbol offers "Add documentation" in the Inspector');
+      }
+    },
+  },
+  {
     name: 'Terminal',
     async run(c) {
       await c.win.keyboard.press(`${MOD}+\``);

@@ -20,6 +20,7 @@ import type { Secrets } from './secrets.js';
 import { PiSession, type AiEvent } from './pi.js';
 import type { Settings } from './settings.js';
 import { SAMPLE_REPO } from './paths.js';
+import { checkChanges } from './docscheck.js';
 import { createSession, type TerminalSession } from './terminal.js';
 import { searchProject, testRule, syntaxTree, type PatternResult } from './patterns.js';
 import type { DocsMode } from './rules.js';
@@ -460,7 +461,13 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
           if (hit && hit.data) emit({ type: 'proposal', data: hit.data, file: hit.file });
         }
         if (e.type === 'tool_end' && !e.isError && e.name === 'atlas_propose_links') emit({ type: 'links', links: session.links() });
-        if (e.type === 'settled' && session.mode === 'auto') emit({ type: 'changes', changes: session.changes() });
+        if (e.type === 'settled' && session.mode === 'auto') {
+          emit({ type: 'changes', changes: session.changes() });
+          const sync = settings.get().docsSync;
+          if (sync !== 'off' && !e.aborted) {
+            void checkChanges(cwd, { snapshots: outDir }).then((result) => { if (result.items.length) emit({ type: 'docs', result, autofix: sync === 'autofix' }); }).catch(() => undefined);
+          }
+        }
         if (e.type === 'status' && e.state === 'exited' && ai === session) ai = null;
       },
     });
@@ -473,6 +480,10 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   handle(CHANNELS.aiAbort, () => { if (ai) ai.abort(); });
   handle(CHANNELS.aiStop, () => { if (ai) { ai.stop(); ai = null; } });
   handle(CHANNELS.aiChanges, () => (ai ? ai.changes() : []));
+  handle(CHANNELS.docsCheck, (root: unknown, base: unknown) => {
+    const dir = repoDir(root);
+    return checkChanges(dir, base === 'ai' && ai ? { snapshots: ai.outDir } : { git: 'HEAD' });
+  });
   handle(CHANNELS.aiRevert, (file: unknown) => (ai ? ai.revert(typeof file === 'string' && file ? file : undefined) : []));
   handle(CHANNELS.aiLinksSave, (ws: unknown, links: unknown) => workspaces.saveAiLinks(String(ws), Array.isArray(links) ? links as workspaces.AiLink[] : []).length);
   handle(CHANNELS.aiLinksGet, (ws: unknown) => workspaces.readAiLinks(String(ws)));
