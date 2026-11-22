@@ -22,6 +22,7 @@ import * as ast from '../cli/ast.js';
 import { validate } from '../shared/proposal.js';
 import * as ow from '../main/openwiki.js';
 import { checkChanges, formatDocsCheck } from '../main/docscheck.js';
+import { validateQuery } from '../main/query.js';
 import { planTests, runJobs } from '../main/tests/runner.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports */
@@ -37,7 +38,7 @@ interface ExtensionAPI {
 
 const ROOT = path.resolve(process.env.CODEATLAS_ROOT || process.cwd());
 const WORKSPACE = process.env.CODEATLAS_WORKSPACE || undefined;
-const MODE = process.env.CODEATLAS_MODE === 'auto' ? 'auto' : 'plan';
+const MODE = process.env.CODEATLAS_MODE === 'auto' ? 'auto' : process.env.CODEATLAS_MODE === 'query' ? 'query' : 'plan';
 const OUT = process.env.CODEATLAS_OUT || path.join(ROOT, '.codeatlas-ai');
 
 const ok = (text: string, details: Record<string, unknown> = {}): ToolResult => ({ content: [{ type: 'text', text }], details });
@@ -247,6 +248,23 @@ export default function codeAtlas(pi: ExtensionAPI): void {
       return ok(cap(`${out}\n${res.length} job(s), ${failed.length} failed`), {});
     }),
   });
+
+  if (MODE === 'query') {
+    pi.registerTool({
+      name: 'atlas_submit_query',
+      label: 'Submit query',
+      description: 'Submit the structural query that answers the user\'s description. kind "pattern": an ast-grep pattern (code with $VAR / $$$ARGS) plus lang, optional rewrite. kind "rule": a full YAML rule (id, language, severity, message, rule, optional fix). It is accepted only if it parses and runs on the repository; you get the match count back. Test with atlas_test_rule / atlas_grep first. Call it once, when the query is right.',
+      parameters: Type.Object({ kind: S({ description: 'pattern | rule' }), lang: O(S()), pattern: O(S()), rule: O(S({ description: 'YAML' })), rewrite: O(S()), explanation: S({ description: '1-2 plain-English sentences: what this matches' }) }),
+      execute: (_id, p) => guard(async () => {
+        const q = { kind: p.kind === 'rule' ? 'rule' as const : 'pattern' as const, lang: p.lang, pattern: p.pattern, rule: p.rule, rewrite: p.rewrite, explanation: String(p.explanation || '') };
+        const check = await validateQuery(ROOT, q);
+        if (!check.ok) return fail(`Not accepted: ${check.error}. Fix it and submit again.`);
+        fs.mkdirSync(OUT, { recursive: true });
+        fs.writeFileSync(path.join(OUT, 'query.json'), JSON.stringify({ ...q, matches: check.matches, files: check.files }, null, 2));
+        return ok(`Accepted: ${check.matches} match(es) in ${check.files} file(s).${check.matches ? '' : ' (No matches — if you expected some, check the pattern with atlas_test_rule on a snippet and resubmit.)'}`, { matches: check.matches });
+      }),
+    });
+  }
 
   if (MODE === 'auto') {
     pi.registerTool({

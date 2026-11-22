@@ -774,3 +774,9 @@ dialog.settings-dlg[open] { display: flex; }
 .about table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .about td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
 @media (max-width: 720px) { .set-body { grid-template-columns: 1fr; } .set-tabs { flex-direction: row; overflow-x: auto; } .setting-row { grid-template-columns: 1fr; } }
+
+/* Code search: describe in English */
+.pat-ask { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; min-width: 0; }
+.pat-ask .row { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.pat-ask #patAsk { flex: 1 1 200px; min-width: 0; }
+.pat-explain { padding: 6px 8px; border-radius: var(--radius, 8px); background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 12px; overflow-wrap: anywhere; }

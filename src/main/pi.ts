@@ -37,7 +37,10 @@ const KEY_ENV: Record<string, string> = {
 
 export type AiMode = 'plan' | 'auto';
 const ATLAS_READ = ['atlas_search', 'atlas_read', 'atlas_impact', 'atlas_findings', 'atlas_grep', 'atlas_rule_search', 'atlas_test_rule', 'atlas_wiki', 'atlas_propose', 'atlas_propose_links'];
-export const TOOLS: Record<AiMode, string[]> = {
+export type PiMode = AiMode | 'query';
+export const TOOLS: Record<PiMode, string[]> = {
+  /** English → query: read-only, no edit/shell tools; the answer goes through atlas_submit_query */
+  query: ['read', 'grep', 'find', 'ls', 'atlas_search', 'atlas_read', 'atlas_grep', 'atlas_rule_search', 'atlas_test_rule', 'atlas_submit_query'],
   plan: ['read', 'grep', 'find', 'ls', ...ATLAS_READ],
   auto: ['read', 'grep', 'find', 'ls', 'edit', 'write', ...ATLAS_READ, 'atlas_rewrite', 'atlas_run_tests'],
 };
@@ -160,7 +163,7 @@ export function lineSplitter(onLine: (line: string) => void): (chunk: Buffer | s
 
 export interface SessionOptions {
   cwd: string;
-  mode: AiMode;
+  mode: PiMode;
   ai: Partial<AiConfig>;
   token: string | null;
   workspace?: string;
@@ -176,7 +179,7 @@ export interface SessionOptions {
 export class PiSession {
   private child: ChildProcessWithoutNullStreams | null = null;
   private seq = 0;
-  readonly mode: AiMode;
+  readonly mode: PiMode;
   readonly outDir: string;
   readonly cwd: string;
 

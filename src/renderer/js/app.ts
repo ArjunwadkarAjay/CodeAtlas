@@ -599,6 +599,7 @@ async function openSettings(tab?: string): Promise<void> {
         terminalShell: field('terminalShell').value.trim(),
       });
       state.impactDepth = state.settings.impactDepth || 3;
+      patterns.refreshAsk();
       try {
         if (tokenInput.value.trim()) await window.atlas.setAiToken(tokenInput.value.trim());
         else if (clearToken) await window.atlas.setAiToken('');
@@ -660,6 +661,7 @@ function registerCommands(): void {
     C('home', 'Go', 'Top Level (Home)', () => openContainer(''), 'Alt+Home', { when: has }),
     C('fit', 'Graph', 'Fit Graph to Window', () => graph.fit(), 'Mod+0', { when: has }),
     C('view.reset', 'Graph', 'Reset Graph View', resetView, 'Mod+Alt+0', { when: has, keywords: 'fit zoom clear home' }),
+    C('search.describe', 'Go', 'Find Code by Description…', () => patterns.focusAsk(), 'Mod+Alt+F', { keywords: 'search english describe natural language ask query rule pattern' }),
     C('docs.add', 'Documentation', 'Document Selected Symbol', () => { if (state.selected) ai.addDocs(state.selected); else toast('Select a symbol, file or folder first'); }, 'Mod+Alt+D', { when: has, keywords: 'docs documentation docstring add write' }),
     C('docs.missing', 'Documentation', 'Document Missing Under Selection', () => { const id = state.selected || state.container || ''; const docs = ((state.base && state.base.findings) || []).filter((f) => f.category === 'docs' && (!id || (f.node || '').startsWith(id))); if (!docs.length) { toast('Nothing undocumented here'); return; } ai.documentMissing(id, docs); }, undefined, { when: has, keywords: 'docs documentation missing' }),
     C('docs.all', 'Documentation', 'Document Everything Missing…', () => { void ai.documentEverything(); }, undefined, { when: has, keywords: 'docs documentation all folders files symbols' }),
@@ -795,6 +797,7 @@ async function boot(): Promise<void> {
 
   const s = await window.atlas.getState();
   state.settings = s.settings;
+  patterns.refreshAsk();
   layoutStore.load(s.settings.layout);
   workbench.init();
   workbench.onView('wiki', () => { void wiki.renderView(); });
@@ -820,6 +823,7 @@ window.CA = {
   dock: { openFile: dock.openFile, openTerminal: dock.openTerminal, moveTab: dock.moveTab, select: dock.select },
   commands: { run: commands.run, all: () => commands.all().map((c) => ({ id: c.id, title: c.title, keys: commands.keysOf(c) })) },
   wiki: { run: wiki.run },
+  patterns: { refreshAsk: patterns.refreshAsk },
 };
 
 if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', () => { void boot(); });

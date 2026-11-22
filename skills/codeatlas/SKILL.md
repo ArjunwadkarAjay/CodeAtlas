@@ -54,3 +54,11 @@ links with evidence on both sides via `atlas_propose_links`.
 ## Documentation
 
 For missing or stale docs, and whenever you change code, follow the `codeatlas-docs` skill (run `atlas_doc_check` before finishing).
+
+## Writing queries from a description
+
+When asked to turn an English description into a search or rule, use `atlas_submit_query` (only available in query sessions).
+- Simple shapes: kind `pattern` with `lang` — valid code with `$VAR` / `$$$ARGS` (e.g. `fetch($URL, $$$)`).
+- Anything needing context (inside / has / not / all / any), "warn" or "flag" requests: kind `rule` with `id`, `language`, `severity`, `message`, `rule`, optional `fix`.
+- "Replace / change" requests: add a `rewrite` (pattern) or `fix` (rule) using the same `$VARS`.
+- Test with `atlas_test_rule` on a small snippet, then `atlas_grep` on the repository; submit once, with a 1-2 sentence plain-English explanation. Never edit files.

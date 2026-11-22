@@ -7,7 +7,8 @@
 import { $, h, diffHtml, toast, plural } from './util.js';
 import { state, actions } from './context.js';
 import { openFile } from './dock.js';
-import type { PatternResultIpc } from '../../shared/ipc.js';
+import { select as selectTab } from './dock.js';
+import type { PatternResultIpc, QueryDraftIpc } from '../../shared/ipc.js';
 
 let last: PatternResultIpc | null = null;
 let mode: 'pattern' | 'rule' = 'pattern';
@@ -155,7 +156,80 @@ export function prefill(q: { pattern?: string; rule?: string; lang?: string; rew
   ($('#patRewrite') as HTMLInputElement).value = q.rewrite || '';
 }
 
+// ------------------------------------------------------------ describe in English
+
+const draft = (): QueryDraftIpc => { const q = query(); return { pattern: q.pattern, rule: q.rule, lang: q.lang, rewrite: q.rewrite }; };
+let lastExplanation = '';
+
+/** Enable the Ask line only when an AI provider is configured. */
+export function refreshAsk(): void {
+  const ok = !!state.settings.aiProvider;
+  const note = $('#patAskNote');
+  ($('#patAsk') as HTMLInputElement).disabled = !ok;
+  ($('#patGenerate') as HTMLButtonElement).disabled = !ok;
+  if (!ok) { note.textContent = ''; note.append(h('span', 'Writing queries from a description needs the AI assistant. '), h('button.link', { onclick: () => { void actions.openSettings('ai'); } }, 'Set up AI')); }
+  else if (note.querySelector('.link')) note.textContent = '';
+}
+
+/** Command: open the Code search tab with the description box focused. */
+export function focusAsk(): void {
+  selectTab('patterns');
+  refreshAsk();
+  setTimeout(() => ($('#patAsk') as HTMLInputElement).focus(), 50);
+}
+
+async function ask(refine: boolean): Promise<void> {
+  if (!state.root) { toast('Open a repository first', 'error'); return; }
+  if (!state.settings.aiProvider) { refreshAsk(); return; }
+  const text = ($('#patAsk') as HTMLInputElement).value.trim();
+  if (!text) { toast('Describe what you want to find', 'error'); return; }
+  const note = $('#patAskNote');
+  const gen = $('#patGenerate') as HTMLButtonElement;
+  gen.disabled = true;
+  note.textContent = refine ? 'Refining the query…' : 'Writing and testing a query…';
+  try {
+    const r = await window.atlas.queryAsk(state.root, text, refine ? draft() : undefined);
+    prefill({ pattern: r.kind === 'pattern' ? r.pattern : undefined, rule: r.kind === 'rule' ? r.rule : undefined, lang: r.lang, rewrite: r.rewrite });
+    lastExplanation = r.explanation;
+    const ex = $('#patExplain');
+    ex.hidden = false;
+    ex.textContent = r.explanation;
+    note.textContent = `Matched ${plural(r.matches, 'place')} in ${plural(r.files, 'file')}.`;
+    $('#patAskActions').hidden = false;
+    await run();
+  } catch (e) { note.textContent = (e as Error).message; }
+  finally { gen.disabled = false; }
+}
+
+async function explain(): Promise<void> {
+  if (!state.root) return;
+  const ex = $('#patExplain');
+  ex.hidden = false;
+  ex.textContent = 'Explaining…';
+  try { lastExplanation = await window.atlas.queryExplain(state.root, draft()); ex.textContent = lastExplanation; } catch (e) { ex.textContent = (e as Error).message; }
+}
+
+async function saveRule(): Promise<void> {
+  if (!state.root) return;
+  const q = draft();
+  const fromYaml = q.rule ? /^id:\s*([^\s#]+)/m.exec(q.rule) : null;
+  const id = window.prompt('Rule id (lowercase letters, digits, dashes). It is saved as codeatlas/rules/<id>.yml in this repository:', fromYaml ? fromYaml[1] : '');
+  if (!id) return;
+  if (!window.confirm(`Create codeatlas/rules/${id}.yml in this repository?`)) return;
+  try {
+    const rel = await window.atlas.ruleSave(state.root, { ...q, explanation: lastExplanation }, id);
+    toast(`Saved ${rel} — re-indexing`);
+    await actions.reindex();
+  } catch (e) { toast((e as Error).message, 'error'); }
+}
+
 export async function init(): Promise<void> {
+  $('#patGenerate').onclick = () => { void ask(false); };
+  $('#patRefine').onclick = () => { void ask(true); };
+  $('#patExplainBtn').onclick = () => { void explain(); };
+  $('#patSaveRule').onclick = () => { void saveRule(); };
+  ($('#patAsk') as HTMLInputElement).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void ask(false); } });
+  refreshAsk();
   const langs = await window.atlas.languages();
   const sel = $('#patLang') as HTMLSelectElement;
   sel.appendChild(h('option', { value: '' }, 'Language (from rule / all)'));

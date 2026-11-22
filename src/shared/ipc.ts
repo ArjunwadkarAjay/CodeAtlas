@@ -92,6 +92,8 @@ export type AiEventIpc =
 export type DocsVerdict = 'docs-required' | 'docs-updated' | 'no-logic-change' | 'removed';
 export interface DocsCheckItemIpc { file: string; symbol: string; kind: string; line: number; verdict: DocsVerdict; reason: string }
 export interface DocsCheckIpc { items: DocsCheckItemIpc[]; files: number; counts: Record<DocsVerdict, number>; base: string; skipped: string[] }
+export interface QueryResultIpc { kind: 'pattern' | 'rule'; lang?: string; pattern?: string; rule?: string; rewrite?: string; explanation: string; matches: number; files: number }
+export interface QueryDraftIpc { pattern?: string; rule?: string; lang?: string; rewrite?: string }
 export interface AiSessionInfo { id: number; mode: AiMode; cwd: string; workspace?: string }
 
 export interface AppState {
@@ -168,6 +170,12 @@ export interface AtlasApi {
   aiAbort(): Promise<void>;
   aiStop(): Promise<void>;
   aiChanges(): Promise<AiFileChange[]>;
+  /** Plain English → a tested pattern or rule (short read-only assistant session). `current` makes it a follow-up. */
+  queryAsk(root: string, description: string, current?: QueryDraftIpc): Promise<QueryResultIpc>;
+  /** Plain-English explanation of a pattern or rule. */
+  queryExplain(root: string, query: QueryDraftIpc): Promise<string>;
+  /** Write the query as codeatlas/rules/<id>.yml (explicit user action); returns the relative path. */
+  ruleSave(root: string, query: QueryDraftIpc & { explanation?: string }, id: string): Promise<string>;
   /** Did the docs of every changed symbol change too? base: git HEAD (uncommitted changes) or the AI edits. */
   docsCheck(root: string, base: 'head' | 'ai'): Promise<DocsCheckIpc>;
   aiRevert(file?: string): Promise<string[]>;
@@ -224,6 +232,9 @@ export const CHANNELS = {
   aiStop: 'ai:stop',
   aiChanges: 'ai:changes',
   docsCheck: 'docs:check',
+  queryAsk: 'query:ask',
+  queryExplain: 'query:explain',
+  ruleSave: 'rule:save',
   aiRevert: 'ai:revert',
   aiLinksSave: 'ai:linksSave',
   aiLinksGet: 'ai:linksGet',

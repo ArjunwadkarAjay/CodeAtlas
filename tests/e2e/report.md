@@ -1,6 +1,6 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-22T06:58:34.177Z · linux · Electron (Playwright)
+Run: 2026-11-22T07:02:09.277Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
@@ -8,21 +8,22 @@ Run: 2026-11-22T06:58:34.177Z · linux · Electron (Playwright)
 | Activity bar, side views, command palette | ✅ pass | 4 checks | 0.8s |
 | Settings dialog | ✅ pass | 2 checks | 0.1s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 1.6s |
-| Graph navigation and filters | ✅ pass | 5 checks | 9.1s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 1.5s |
+| Graph navigation and filters | ✅ pass | 5 checks | 9.0s |
 | Inspector, impact and tests | ✅ pass | 4 checks | 0.4s |
-| Findings and docs rules | ✅ pass | 4 checks | 1.5s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 0.7s |
+| Findings and docs rules | ✅ pass | 4 checks | 1.6s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 0.8s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.3s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.0s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 11.8s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.2s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 11.4s |
 | Settings tabs and native wording | ✅ pass | 4 checks | 0.7s |
 | Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.3s |
 | Terminal | ✅ pass | 2 checks | 0.3s |
-| Movable panels and layout persistence | ✅ pass | 3 checks | 0.9s |
+| Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
 | OpenWiki and workspaces | ✅ pass | 3 checks | 0.6s |
-| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 1.1s |
+| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 1.2s |
 | Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.0s |
+| Describe a search in English (Code search) | ✅ pass | 3 checks | 1.3s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -37,7 +38,7 @@ Run: 2026-11-22T06:58:34.177Z · linux · Electron (Playwright)
 ### Activity bar, side views, command palette
 - each activity item opens its side-bar view
 - side bar hides via the active item and toggles with Mod+B
-- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 71 commands
+- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 72 commands
 - a rebound shortcut is saved to settings and works; reset restores defaults
 
 ### Settings dialog
@@ -136,6 +137,11 @@ Run: 2026-11-22T06:58:34.177Z · linux · Electron (Playwright)
 - "docs-folder-missing" flags undocumented folders only
 - "Add documentation" on a folder writes its README through the assistant and the index picks it up
 - "Document Everything Missing…" works through folders and ends
+
+### Describe a search in English (Code search)
+- without an AI provider the description box is disabled with a "Set up AI" link
+- the description became a tested pattern: editor filled, explanation shown, matches listed
+- "Save as project rule…" writes codeatlas/rules/<id>.yml only after confirmation
 
 ### no console errors (repo)
 

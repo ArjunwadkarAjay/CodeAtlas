@@ -231,6 +231,19 @@
         <div id="dockBody" class="dock-body area-body">
           <div id="patternsPane" class="patterns-pane" hidden>
             <div class="pat-editor">
+              <div class="pat-ask">
+                <div class="row">
+                  <input id="patAsk" placeholder="Describe what to find or change… e.g. calls to fetch without error handling" spellcheck="true" title="Plain English; the assistant writes and tests the query">
+                  <button id="patGenerate" class="primary" title="Write the query from this description (Enter)">Generate</button>
+                </div>
+                <div id="patAskNote" class="muted small"></div>
+                <div id="patExplain" class="pat-explain" hidden></div>
+                <div id="patAskActions" class="row" hidden>
+                  <button id="patRefine" class="tiny" title="Change the current query using the description above">Refine</button>
+                  <button id="patExplainBtn" class="tiny" title="Describe the current query in plain English">Explain</button>
+                  <button id="patSaveRule" class="tiny" title="Save as a project rule in codeatlas/rules/">Save as project rule…</button>
+                </div>
+              </div>
               <div class="row">
                 <div class="seg"><button id="patModePattern" class="on">Pattern</button><button id="patModeRule">Rule</button></div>
                 <select id="patLang" title="Language"></select>

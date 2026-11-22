@@ -706,4 +706,46 @@ if (process.env.CODEATLAS_PI) {
   });
 }
 
+if (process.env.CODEATLAS_PI) {
+  specs.push({
+    name: 'Describe a search in English (Code search)',
+    async run(c) {
+      // without a provider the Ask line is disabled and points to Settings
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiProvider: '', aiModel: '', aiBaseUrl: '' }).then((st: Any) => { window.CA.app.state.settings = st; }));
+      await c.palette('Find Code by Description');
+      await c.win.waitForSelector('#patAsk');
+      await c.win.waitForFunction(() => (document.querySelector('#patAsk') as Any).disabled && /Set up AI/.test(document.querySelector('#patAskNote').textContent), undefined, { timeout: 10000 });
+      c.step('without an AI provider the description box is disabled with a "Set up AI" link');
+      const llm = await startFakeLlm([
+        { tool: 'atlas_submit_query', args: { kind: 'pattern', lang: 'TypeScript', pattern: 'formatMoney($$$ARGS)', explanation: 'Every call to formatMoney, with any arguments.' } },
+        { text: 'Submitted.' },
+      ]);
+      await c.win.evaluate((url: string) => (window as Any).atlas.setSettings({ aiProvider: 'openai-compatible', aiModel: 'fake-model', aiBaseUrl: url }).then((st: Any) => { window.CA.app.state.settings = st; }), llm.url);
+      await c.win.evaluate(() => { (window as Any).CA.patterns.refreshAsk(); });
+      await c.win.fill('#patAsk', 'every place that formats money');
+      await c.win.click('#patGenerate');
+      await c.win.waitForFunction(() => /formatMoney/.test((document.querySelector('#patInput') as Any).value), undefined, { timeout: 180000 });
+      await c.win.waitForFunction(() => /Matched \d+ place/.test(document.querySelector('#patAskNote').textContent), undefined, { timeout: 30000 });
+      assert.match(await c.win.evaluate(() => document.querySelector('#patExplain').textContent as string), /formatMoney/);
+      await c.win.waitForSelector('#patResults .rel-list li', { timeout: 30000 });
+      c.step('the description became a tested pattern: editor filled, explanation shown, matches listed');
+      // saving a rule is an explicit action: declined confirm writes nothing
+      const rulePath = path.join(c.repo, 'codeatlas/rules/format-money.yml');
+      await c.win.evaluate(() => { window.prompt = () => 'format-money'; window.confirm = () => false; });
+      await c.win.click('#patSaveRule');
+      await new Promise((r) => setTimeout(r, 500));
+      assert.ok(!fs.existsSync(rulePath), 'nothing is written before confirming');
+      await c.win.evaluate(() => { window.confirm = () => true; });
+      await c.win.click('#patSaveRule');
+      for (let i = 0; i < 50 && !fs.existsSync(rulePath); i++) await new Promise((r) => setTimeout(r, 200));
+      assert.ok(fs.existsSync(rulePath));
+      assert.match(fs.readFileSync(rulePath, 'utf8'), /formatMoney/);
+      c.step('"Save as project rule…" writes codeatlas/rules/<id>.yml only after confirmation');
+      fs.rmSync(rulePath, { force: true });
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiProvider: '', aiModel: '', aiBaseUrl: '' }));
+      await llm.close();
+    },
+  });
+}
+
 void runSuite(specs).then((ok) => { process.exit(ok ? 0 : 1); }, (e) => { console.error(e); process.exit(1); });

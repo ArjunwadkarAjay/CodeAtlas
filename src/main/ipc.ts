@@ -21,6 +21,7 @@ import { PiSession, type AiEvent } from './pi.js';
 import type { Settings } from './settings.js';
 import { SAMPLE_REPO } from './paths.js';
 import { checkChanges } from './docscheck.js';
+import { ruleFile, saveRule, type QuerySubmission } from './query.js';
 import { createSession, type TerminalSession } from './terminal.js';
 import { searchProject, testRule, syntaxTree, type PatternResult } from './patterns.js';
 import type { DocsMode } from './rules.js';
@@ -480,6 +481,57 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   handle(CHANNELS.aiAbort, () => { if (ai) ai.abort(); });
   handle(CHANNELS.aiStop, () => { if (ai) { ai.stop(); ai = null; } });
   handle(CHANNELS.aiChanges, () => (ai ? ai.changes() : []));
+  /** One short, read-only assistant session; resolves when the model settles (or after 3 minutes). */
+  const querySession = (root: unknown, prompt: string): Promise<{ text: string; outDir: string }> => new Promise((resolve, reject) => {
+    const cwd = repoDir(root);
+    const base = path.join(app.getPath('userData'), 'ai');
+    fs.mkdirSync(base, { recursive: true });
+    const outDir = fs.mkdtempSync(path.join(base, 'query-'));
+    const s = settings.get();
+    let text = '';
+    let done = false;
+    let session: PiSession | null = null;
+    const finish = (err?: Error) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (session) session.stop();
+      if (err) reject(err); else resolve({ text, outDir });
+    };
+    const timer = setTimeout(() => finish(new Error('The assistant took too long. Try a shorter description.')), 180000);
+    session = new PiSession({
+      cwd, mode: 'query', outDir, agentDir: path.join(base, 'pi-agent'),
+      ai: { provider: s.aiProvider, model: s.aiModel, baseUrl: s.aiBaseUrl }, token: secrets.get('aiToken'), redact,
+      onEvent: (e: AiEvent) => {
+        if (e.type === 'text') text += e.delta;
+        if (e.type === 'error') finish(new Error(e.message));
+        if (e.type === 'settled') finish();
+        if (e.type === 'status' && e.state === 'exited') finish(new Error('The assistant stopped before answering.'));
+      },
+    });
+    session.start().then(() => session!.prompt(prompt)).catch((e: Error) => finish(e));
+  });
+  const draftText = (q: unknown): string => {
+    const d = (q || {}) as Record<string, string | undefined>;
+    return d.rule ? `Rule (YAML):\n${d.rule}` : `Pattern${d.lang ? ` (${d.lang})` : ''}: ${d.pattern || ''}${d.rewrite ? `\nRewrite: ${d.rewrite}` : ''}`;
+  };
+  handle(CHANNELS.queryAsk, async (root: unknown, description: unknown, current: unknown) => {
+    const follow = current && (((current as Record<string, unknown>).pattern as string) || ((current as Record<string, unknown>).rule as string)) ? `\n\nThe user is refining this existing query:\n${draftText(current)}\nApply their follow-up to it.` : '';
+    const prompt = `Write a structural code query for this request, then submit it with atlas_submit_query.\n\nRequest: ${String(description || '').slice(0, 2000)}${follow}\n\nUse an ast-grep pattern (kind "pattern", with lang) for simple shapes, a YAML rule (kind "rule", with id, language, severity, message, rule, optional fix) for anything needing context (inside / has / not / all / any), a rule for "warn" or "flag" style requests, and a rewrite for "replace / change" requests. Check it with atlas_test_rule on a small snippet or atlas_grep on the repository first. Submit once; the explanation is 1-2 plain sentences. Do not edit files.`;
+    const { outDir } = await querySession(root, prompt);
+    try {
+      return JSON.parse(fs.readFileSync(path.join(outDir, 'query.json'), 'utf8'));
+    } catch { throw new Error('The assistant did not produce a working query. Try describing it with an example of the code you mean.'); }
+  });
+  handle(CHANNELS.queryExplain, async (root: unknown, query: unknown) => {
+    const { text } = await querySession(root, `Explain in 2-4 plain sentences, for a developer who does not know the pattern syntax, what this structural query matches and what it would change. Do not call atlas_submit_query and do not edit anything.\n\n${draftText(query)}`);
+    return text.trim() || 'No explanation was produced.';
+  });
+  handle(CHANNELS.ruleSave, (root: unknown, query: unknown, id: unknown) => {
+    const q = (query || {}) as Record<string, string | undefined>;
+    const rf = ruleFile({ kind: q.rule ? 'rule' : 'pattern', lang: q.lang, pattern: q.pattern, rule: q.rule, rewrite: q.rewrite, explanation: q.explanation } as QuerySubmission, String(id || ''));
+    return saveRule(repoDir(root), rf.id, rf.yaml);
+  });
   handle(CHANNELS.docsCheck, (root: unknown, base: unknown) => {
     const dir = repoDir(root);
     return checkChanges(dir, base === 'ai' && ai ? { snapshots: ai.outDir } : { git: 'HEAD' });
