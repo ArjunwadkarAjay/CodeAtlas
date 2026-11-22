@@ -14,7 +14,8 @@ import { linkProjects } from './links.js';
 import { ignoredPaths, listTree } from './tree.js';
 import { languageLabel } from './langs.js';
 import * as M from '../../shared/model.js';
-import type { CodeAtlasIndex, IndexNode, WorkspaceProject } from '../../shared/types.js';
+import type { CodeAtlasIndex, DocInfo, IndexNode, WorkspaceProject } from '../../shared/types.js';
+import { dirDoc } from '../../shared/dirdoc.js';
 
 const MANIFESTS = ['package.json', 'go.mod', 'pyproject.toml', 'setup.py', 'Cargo.toml', 'pom.xml', 'build.gradle', 'build.gradle.kts',
   'Package.swift', 'Gemfile', 'mix.exs', 'composer.json', 'pubspec.yaml', 'requirements.txt'];
@@ -148,6 +149,12 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
  * With `root`, sources are read from root/prefix/...; otherwise each entry's
  * own root is used and recorded in meta.roots (registry workspaces).
  */
+/** A repository's root README (or package doc) as the doc of its node. */
+function rootDoc(dir: string): DocInfo | null {
+  if (!dir) return null;
+  return dirDoc('', (rel) => { try { const f = path.join(dir, rel); return fs.statSync(f).size > 512 * 1024 ? null : fs.readFileSync(f, 'utf8'); } catch { return null; } });
+}
+
 export function mergeIndexes(entries: MergeEntry[], info: { root?: string; name: string; reason?: string; progress?: Progress; tree?: { files: string[]; dirs: string[] } }): CodeAtlasIndex {
   const progress: Progress = info.progress || (() => undefined);
   const merged: CodeAtlasIndex = { format: M.INDEX_FORMAT, meta: {}, nodes: [], edges: [] };
@@ -172,6 +179,7 @@ export function mergeIndexes(entries: MergeEntry[], info: { root?: string; name:
       id: prefix, kind: e.git ? 'repository' : 'package', name: path.posix.basename(prefix), parent: parentDir === '.' ? null : parentDir, path: prefix,
       manifest: e.manifest || undefined, git: e.git || undefined, rev: sub.meta.rev, branch: sub.meta.branch, dirty: sub.meta.dirty,
       language: sub.meta.projectLabel,
+      doc: rootDoc(roots[prefix]) || undefined,
     });
     const pre = prefixIndex(sub, prefix);
     merged.nodes.push(...pre.nodes);

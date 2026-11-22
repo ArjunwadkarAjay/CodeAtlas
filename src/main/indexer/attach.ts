@@ -49,6 +49,22 @@ export function fallbackDocFindings(index: CodeAtlasIndex, covered: Set<string>,
   return out;
 }
 
+const SKIP_DIR = /(^|\/)(\.[^/]+|tests?|__tests__|specs?|e2e|fixtures?|__mocks__|node_modules|vendor|third_party|dist|build|out|target|coverage|generated|gen|__pycache__)(\/|$)/i;
+
+/** Folders that hold source files but say nothing about themselves (no README / package doc). */
+export function folderDocFindings(index: CodeAtlasIndex, mode: DocsMode = 'on'): Finding[] {
+  if (mode === 'off') return [];
+  const withSource = new Set<string>();
+  for (const n of index.nodes) if (n.kind === 'file' && n.parent && n.path && langForPath(n.path) && !n.test) withSource.add(n.parent);
+  const out: Finding[] = [];
+  for (const n of index.nodes) {
+    if ((n.kind !== 'dir' && n.kind !== 'package') || n.doc || n.proposed || !withSource.has(n.id) || SKIP_DIR.test(n.id)) continue;
+    if (mode === 'public' && n.parent) continue; // only top-level source folders
+    out.push({ rule: 'docs-folder-missing', category: 'docs', severity: 'info', message: `Missing documentation: folder ${n.name} (add a README.md)`, file: n.id, line: 1, endLine: 1, node: n.id });
+  }
+  return out;
+}
+
 export function attachScan(index: CodeAtlasIndex, scan: ScanResult, opts?: { docs?: DocsMode }): void {
   const byFile = new Map<string, IndexNode[]>();
   const byName = new Map<string, IndexNode[]>();
@@ -99,6 +115,12 @@ export function attachScan(index: CodeAtlasIndex, scan: ScanResult, opts?: { doc
   index.rules = scan.rules.map((r) => ({ ...r, matches: counts.get(r.id) || 0 }));
   const docs = (opts && opts.docs) || 'on';
   if (docs !== 'off') {
+    const folders = folderDocFindings(index, docs);
+    if (folders.length) {
+      index.findings.push(...folders);
+      index.rules.push({ id: 'docs-folder-missing', kind: 'finding', category: 'docs', severity: 'info', message: 'Folder has no README or package documentation',
+        languages: [], source: '(built-in)', matches: folders.length });
+    }
     const covered = new Set<string>();
     for (const r of scan.rules) if (r.category === 'docs') for (const l of r.languages) { const n = napiName(l); if (n) covered.add(n); }
     const extra = fallbackDocFindings(index, covered, docs);

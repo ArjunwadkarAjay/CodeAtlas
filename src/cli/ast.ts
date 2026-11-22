@@ -7,7 +7,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { searchProject, testRule, syntaxTree, type PatternQuery, type PatternResult } from '../main/patterns.js';
 import { scanProject, type DocsMode } from '../main/rules.js';
-import { fallbackDocFindings } from '../main/indexer/attach.js';
+import { fallbackDocFindings, folderDocFindings } from '../main/indexer/attach.js';
 import { napiName } from '../main/rules.js';
 import * as store from '../main/store.js';
 import type { Finding } from '../shared/types.js';
@@ -51,7 +51,7 @@ export async function findings(root: string, q: FindingsQuery): Promise<{ findin
     if (index && q.docs !== 'off') {
       const covered = new Set<string>();
       for (const r of scan.rules) if (r.category === 'docs') for (const l of r.languages) { const n = napiName(l); if (n) covered.add(n); }
-      all = all.concat(fallbackDocFindings(index, covered, q.docs));
+      all = all.concat(fallbackDocFindings(index, covered, q.docs), folderDocFindings(index, q.docs));
     }
   }
   const sel = all.filter((f) => (!q.rule || f.rule === q.rule || f.rule.startsWith(q.rule + '@'))

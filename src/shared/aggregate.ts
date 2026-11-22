@@ -238,11 +238,26 @@ export function describeNode(model: Model, id: string, opts?: { findings?: Findi
     location: n.path && !UNDOC.has(n.kind) ? `${n.path}${n.line && n.kind !== 'file' ? ':' + n.line + (n.endLine && n.endLine !== n.line ? '-' + n.endLine : '') : ''}` : undefined,
     signature: n.signature, language: n.language, status: n.status,
     doc: text ? String(text).replace(/\s+/g, ' ').trim().slice(0, 240) : undefined,
-    documentable: !UNDOC.has(n.kind),
+    documentable: true,
     contains: [...kids.entries()].map(([k, c]) => `${c} ${k}${c > 1 && !k.endsWith('s') ? 's' : ''}`),
     out: sorted(out), in: sorted(inc),
     findings: { total: fs.length, docs: fs.filter((f) => findingCategory(f) === 'docs').length, top: top ? `${top[0]} ×${top[1]}` : undefined },
     routes: (n.routes || []).map((r) => `${r.method || 'ANY'} ${r.path}`),
     changes: (n.changes || []).filter((k, i, a) => a.indexOf(k) === i).map((key) => ({ key, ...((opts && opts.change && opts.change(key)) || {}) })),
   };
+}
+
+const DOCUMENTABLE_KINDS = new Set(['class', 'struct', 'interface', 'enum', 'trait', 'protocol', 'record', 'object', 'function', 'method', 'constructor', 'type', 'module']);
+
+/** Documentation coverage by level: repositories, folders, files, symbols (tests excluded). */
+export function docsCoverage(nodes: IndexNode[]): { level: string; have: number; total: number }[] {
+  const lv: Record<string, { have: number; total: number }> = { repositories: { have: 0, total: 0 }, folders: { have: 0, total: 0 }, files: { have: 0, total: 0 }, symbols: { have: 0, total: 0 } };
+  for (const n of nodes) {
+    if (n.test || n.proposed) continue;
+    const key = n.kind === 'repository' ? 'repositories' : n.kind === 'dir' || n.kind === 'package' ? 'folders' : n.kind === 'file' ? 'files' : DOCUMENTABLE_KINDS.has(n.kind) ? 'symbols' : '';
+    if (!key) continue;
+    lv[key].total++;
+    if (n.doc) lv[key].have++;
+  }
+  return Object.entries(lv).filter(([, v]) => v.total).map(([level, v]) => ({ level, ...v }));
 }

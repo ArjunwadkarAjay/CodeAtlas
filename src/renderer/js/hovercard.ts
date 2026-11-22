@@ -77,7 +77,7 @@ export function nodeCard(id: string): HTMLElement | null {
     h('div.hc-name', d.name),
     d.location ? h('div.hc-loc.mono', d.location) : h('div.hc-loc.mono', d.id),
     d.signature ? h('pre.hc-sig', d.signature.length > 220 ? d.signature.slice(0, 219) + '…' : d.signature) : null,
-    d.doc ? h('div.hc-doc', d.doc) : d.documentable ? h('div.hc-doc.muted', 'No documentation — open it and use “Add documentation”') : null,
+    d.doc ? h('div.hc-doc', d.doc) : d.documentable ? h('div.hc-doc.muted', 'No documentation — click to add') : null,
     row('contains', d.contains.join(', ') || null),
     row('routes', d.routes.join(', ') || null),
     row('out', counts(d.out) || null),

@@ -14,6 +14,7 @@ import * as path from 'path';
 import * as crypto from 'crypto';
 import { execFile } from 'child_process';
 import { buildIndex } from './build.js';
+import { isDirDocFile } from '../../shared/dirdoc.js';
 import { extract, loadPacks, packForLang, ruleErrors, type FileFacts, type Pack } from './astgrep.js';
 import { isSourceFile, langForPath, languageLabel, languageStatus } from './langs.js';
 import { listTree } from './tree.js';
@@ -170,7 +171,7 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
   progress('Building graph…');
   const readSource = (rel: string): string | null => {
     if (texts.has(rel)) return texts.get(rel)!;
-    if (!langForPath(rel) && !isSourceFile(rel)) return null; // only source files carry docstrings
+    if (!langForPath(rel) && !isSourceFile(rel) && !isDirDocFile(rel)) return null; // source files carry docstrings; READMEs describe folders
     try { const abs = path.join(root, rel); return fs.statSync(abs).size > MAX_FILE ? null : fs.readFileSync(abs, 'utf8'); } catch { return null; }
   };
   const index = buildIndex({

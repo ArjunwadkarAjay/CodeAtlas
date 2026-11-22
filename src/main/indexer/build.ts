@@ -9,6 +9,7 @@
  */
 import * as path from 'path';
 import * as docstrings from '../../shared/docstrings.js';
+import { dirDoc } from '../../shared/dirdoc.js';
 import * as M from '../../shared/model.js';
 import type { CodeAtlasIndex, Confidence, IndexEdge, IndexMeta, IndexNode } from '../../shared/types.js';
 
@@ -269,6 +270,15 @@ export function buildIndex(raw: RawIndex, readSource?: ReadSource): CodeAtlasInd
 
   for (const d of raw.dirs || []) ensureDir(d.replace(/\\/g, '/'));
 
+  // ---- folder docs (README or the language's package doc)
+  let dirDocCount = 0, dirTotal = 0;
+  for (const n of nodes.values()) {
+    if (n.kind !== 'dir') continue;
+    dirTotal++;
+    const d = dirDoc(n.id, (rel) => { const l = linesOf(rel); return l ? l.join('\n') : null; });
+    if (d) { n.doc = d; dirDocCount++; }
+  }
+
   // ---- symbols, grouped per file and nested by line range
   const symById = new Map<number, RawSymbol>();
   const symNode = new Map<number, string>(); // raw symbol id → node id
@@ -494,6 +504,7 @@ export function buildIndex(raw: RawIndex, readSource?: ReadSource): CodeAtlasInd
       referencesTotal: totalRefs,
       importsResolved, importsTotal,
       documented: docCount, documentable: docTotal,
+      foldersDocumented: dirDocCount, folders: dirTotal,
     },
   }, raw.meta || {});
   return { format: M.INDEX_FORMAT, meta, nodes: outNodes, edges: outEdges };

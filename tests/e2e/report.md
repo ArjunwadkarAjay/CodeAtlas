@@ -1,27 +1,28 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-22T06:55:06.030Z · linux · Electron (Playwright)
+Run: 2026-11-22T06:58:34.177Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
 | Launch, logo, theme | ✅ pass | 3 checks | 1.8s |
-| Activity bar, side views, command palette | ✅ pass | 4 checks | 0.9s |
+| Activity bar, side views, command palette | ✅ pass | 4 checks | 0.8s |
 | Settings dialog | ✅ pass | 2 checks | 0.1s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 1.7s |
-| Graph navigation and filters | ✅ pass | 5 checks | 10.1s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 0.5s |
-| Findings and docs rules | ✅ pass | 4 checks | 1.8s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 0.9s |
-| Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.4s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.2s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 20.6s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 0.8s |
-| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 1.6s |
+| Graph navigation and filters | ✅ pass | 5 checks | 9.1s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 0.4s |
+| Findings and docs rules | ✅ pass | 4 checks | 1.5s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 0.7s |
+| Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.3s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.0s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 11.8s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 0.7s |
+| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.3s |
 | Terminal | ✅ pass | 2 checks | 0.3s |
-| Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
-| OpenWiki and workspaces | ✅ pass | 3 checks | 0.7s |
-| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 1.7s |
+| Movable panels and layout persistence | ✅ pass | 3 checks | 0.9s |
+| OpenWiki and workspaces | ✅ pass | 3 checks | 0.6s |
+| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 1.1s |
+| Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.0s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -36,7 +37,7 @@ Run: 2026-11-22T06:55:06.030Z · linux · Electron (Playwright)
 ### Activity bar, side views, command palette
 - each activity item opens its side-bar view
 - side bar hides via the active item and toggles with Mod+B
-- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 70 commands
+- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 71 commands
 - a rebound shortcut is saved to settings and works; reset restores defaults
 
 ### Settings dialog
@@ -129,6 +130,12 @@ Run: 2026-11-22T06:55:06.030Z · linux · Electron (Playwright)
 - "Document missing" → pi uses atlas tools → proposal drawn on the graph
 - Auto mode edit is snapshotted, shown as a diff and reverted
 - a provider failure is shown in the AI tab instead of hanging
+
+### Folder docs: hover summary, Add documentation, Document Everything order
+- a folder README becomes the folder documentation (index doc with its source)
+- "docs-folder-missing" flags undocumented folders only
+- "Add documentation" on a folder writes its README through the assistant and the index picks it up
+- "Document Everything Missing…" works through folders and ends
 
 ### no console errors (repo)
 

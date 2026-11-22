@@ -28,6 +28,9 @@ const tools = new Map<string, HTMLElement>();
 const touched = new Set<string>();
 let lastProposal: LoadedProposal | null = null;
 let pendingLinks: AiLink[] = [];
+let settleWaiter: (() => void) | null = null;
+let everythingRunning = false;
+let stopEverything = false;
 
 const log = () => $('#aiLog');
 
@@ -114,6 +117,7 @@ function onEvent(e: AiEventIpc): void {
     }
     case 'settled':
       setBusy(false);
+      if (settleWaiter) { const w = settleWaiter; settleWaiter = null; w(); }
       if (e.aborted) addMsg('note', 'Stopped.');
       break;
     case 'error':
@@ -248,6 +252,63 @@ function updateDocs(items: DocsCheckItemIpc[]): void {
   setMode('auto');
   addMsg('user', `Update docs for ${plural(items.length, 'symbol')}`);
   void ask(`Update the documentation of these changed symbols so it matches the code (read each first). ${DOC_RULES} Run atlas_doc_check when done.\n\n${list}`, 'auto', { quiet: true });
+}
+
+/** Missing-docs findings by level, in the order they are worked through. */
+function docGaps(): { phase: 'folders' | 'files' | 'symbols'; findings: Finding[] }[] {
+  const model = state.model;
+  const list = ((state.base && state.base.findings) || []).filter((f) => f.category === 'docs' && f.node && model && model.get(f.node));
+  const kind = (f: Finding) => model!.get(f.node!)!.kind;
+  const folders = list.filter((f) => ['dir', 'package', 'repository'].includes(kind(f)));
+  const files = list.filter((f) => kind(f) === 'file');
+  const symbols = list.filter((f) => !['dir', 'package', 'repository', 'file'].includes(kind(f)));
+  return [{ phase: 'folders' as const, findings: folders }, { phase: 'files' as const, findings: files }, { phase: 'symbols' as const, findings: symbols }].filter((g) => g.findings.length);
+}
+
+const waitSettled = (): Promise<void> => new Promise((res) => { settleWaiter = res; });
+
+/** Command: write every missing doc — folders first, then files, then symbols — in Auto mode, batch by batch. */
+export async function documentEverything(): Promise<void> {
+  if (everythingRunning) { toast('Already running — use Stop in the AI tab'); return; }
+  if (!state.root) { toast('Open a repository first', 'error'); return; }
+  if (!state.settings.aiProvider) { toast('Set up an AI provider in Settings ▸ AI assistant to write docs'); void actions.openSettings('ai'); return; }
+  let gaps = docGaps();
+  const total = gaps.reduce((n, g) => n + g.findings.length, 0);
+  if (!total) { toast('Everything is documented'); return; }
+  if (!window.confirm(`Ask the assistant to write ${total} missing docs (folders, then files, then symbols)? Files are edited; every change can be reviewed and reverted.`)) return;
+  open();
+  setMode('auto');
+  everythingRunning = true; stopEverything = false;
+  const status = h('div.sec.docs-all', h('h4', 'Documenting everything'));
+  const lines = new Map<string, HTMLElement>();
+  for (const p of ['folders', 'files', 'symbols']) { const li = h('div.small', `${p}: waiting`); lines.set(p, li); status.appendChild(li); }
+  status.appendChild(h('div.ai-actions', h('button.tiny', { onclick: () => { stopEverything = true; void window.atlas.aiAbort(); } }, 'Stop')));
+  log().appendChild(status);
+  try {
+    for (const phase of ['folders', 'files', 'symbols'] as const) {
+      let stalled = 0;
+      for (let round = 0; round < 40 && !stopEverything; round++) {
+        const g = docGaps().find((x) => x.phase === phase);
+        if (!g) break;
+        const before = g.findings.length;
+        const batch = g.findings.slice(0, phase === 'symbols' ? 15 : 8);
+        lines.get(phase)!.textContent = `${phase}: ${before} left…`;
+        const list = batch.map((f) => `- ${f.file}:${f.line} ${f.message}${f.node ? ` [${f.node}]` : ''}`).join('\n');
+        const done = waitSettled();
+        await ask(`Write the missing documentation for these ${phase} (${phase === 'folders' ? "a README.md per folder, from the folder's real contents" : phase === 'files' ? 'a file header comment: purpose, main exports, dependencies' : 'docstrings in the language convention'}). Read each with atlas_read first. ${DOC_RULES} Then run atlas_findings category=docs and atlas_doc_check.\n\n${list}`, 'auto', { quiet: true });
+        await done;
+        await actions.reindex();
+        const after = (docGaps().find((x) => x.phase === phase) || { findings: [] }).findings.length;
+        stalled = after >= before ? stalled + 1 : 0;
+        if (stalled >= 2) { lines.get(phase)!.textContent = `${phase}: no progress, ${after} left`; break; }
+      }
+      const left = (docGaps().find((x) => x.phase === phase) || { findings: [] }).findings.length;
+      if (!lines.get(phase)!.textContent!.includes('no progress')) lines.get(phase)!.textContent = `${phase}: ${left ? left + ' left' : 'done ✓'}`;
+      if (stopEverything) break;
+    }
+    gaps = docGaps();
+    addMsg('note', stopEverything ? 'Stopped.' : gaps.length ? `Finished with ${gaps.reduce((n, g) => n + g.findings.length, 0)} docs findings left.` : 'Everything is documented.');
+  } finally { everythingRunning = false; }
 }
 
 /** Command: check uncommitted changes against git HEAD. */

@@ -17,7 +17,7 @@ import * as dock from './dock.js';
 import * as patterns from './patterns.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { createModel, INDEX_FORMAT } from '../../shared/model.js';
-import { computeLevel, changeBadges, findingBadges, filterFindings } from '../../shared/aggregate.js';
+import { computeLevel, changeBadges, findingBadges, filterFindings, docsCoverage } from '../../shared/aggregate.js';
 import { apply as applyProposals, describe as describeChange, normalize, orderedChanges, validate } from '../../shared/proposal.js';
 import type { ImpactResult } from '../../shared/impact.js';
 import type { CodeAtlasIndex, ProposalChange, ReviewDecision } from '../../shared/types.js';
@@ -96,7 +96,8 @@ function renderIndexLine(): void {
   const ws = m.workspace;
   const rev = m.rev ? `${m.rev}${m.dirty ? '+dirty' : ''}` : ws && ws.mode === 'multi' ? `${(ws.projects || []).length} projects` : 'no git';
   const refs = g && g.referencesSeen ? `${g.referencesLinked}/${g.referencesSeen} refs resolved` : `${c ? c.edges : 0} links`;
-  const docs = c && c.documentable ? ` · docs ${c.documented}/${c.documentable}` : '';
+  const cov = state.base ? docsCoverage(state.base.nodes) : [];
+  const docs = cov.length ? ` · docs ${cov.map((x) => `${x.have}/${x.total} ${x.level}`).join(', ')}` : c && c.documentable ? ` · docs ${c.documented}/${c.documentable}` : '';
   const lk = m.links;
   const amb = lk ? lk.httpAmbiguous + lk.messagesAmbiguous : 0;
   const links = lk && (lk.http || lk.messages || lk.packages) ? ` · cross-project ${lk.http} http / ${lk.messages} topic / ${lk.packages + lk.imports} pkg${amb ? ` (${amb} ambiguous)` : ''}` : '';
@@ -661,6 +662,7 @@ function registerCommands(): void {
     C('view.reset', 'Graph', 'Reset Graph View', resetView, 'Mod+Alt+0', { when: has, keywords: 'fit zoom clear home' }),
     C('docs.add', 'Documentation', 'Document Selected Symbol', () => { if (state.selected) ai.addDocs(state.selected); else toast('Select a symbol, file or folder first'); }, 'Mod+Alt+D', { when: has, keywords: 'docs documentation docstring add write' }),
     C('docs.missing', 'Documentation', 'Document Missing Under Selection', () => { const id = state.selected || state.container || ''; const docs = ((state.base && state.base.findings) || []).filter((f) => f.category === 'docs' && (!id || (f.node || '').startsWith(id))); if (!docs.length) { toast('Nothing undocumented here'); return; } ai.documentMissing(id, docs); }, undefined, { when: has, keywords: 'docs documentation missing' }),
+    C('docs.all', 'Documentation', 'Document Everything Missing…', () => { void ai.documentEverything(); }, undefined, { when: has, keywords: 'docs documentation all folders files symbols' }),
     C('docs.check', 'Documentation', 'Check Docs for Uncommitted Changes', () => { void ai.checkUncommitted(); }, undefined, { when: has, keywords: 'docs drift stale changes' }),
     C('hover.toggle', 'Graph', 'Toggle Hover Cards', () => { hover.setEnabled(!hover.enabled()); toast(`Hover cards ${hover.enabled() ? 'on' : 'off'}`); }),
     ...layouts.map(([v, t]) => C(`layout.${v}`, 'Graph', `Layout: ${t}`, () => { state.layout = v; ($('#layout') as HTMLSelectElement).value = v; renderLevel(false); }, undefined, { when: has })),

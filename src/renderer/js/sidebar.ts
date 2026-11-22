@@ -196,7 +196,7 @@ export function showNode(id: string): void {
   if (n.before && n.before.signature && n.before.signature !== n.signature) box.appendChild(section('Signature before', h('pre.sig', n.before.signature)));
   const docEl = docBlock(n.doc);
   if (docEl) box.appendChild(docEl);
-  else if (!unitLike) box.appendChild(section('Documentation', h('div.muted.small', 'No docstring found.'),
+  else box.appendChild(section('Documentation', h('div.muted.small', unitLike ? 'No documentation found (add a README.md).' : 'No docstring found.'),
     findingActions.addDocs ? h('div.actions', h('button.primary', { title: 'Ask the assistant to write the documentation for this symbol', onclick: () => findingActions.addDocs!(id, false) }, 'Add documentation')) : null));
   const stale = state.docsStale.find((s) => n.path === s.file && (n.name === s.symbol || s.symbol.endsWith('.' + n.name)));
   if (stale && findingActions.addDocs) {

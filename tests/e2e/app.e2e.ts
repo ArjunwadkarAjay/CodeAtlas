@@ -661,4 +661,49 @@ if (process.env.CODEATLAS_PI) {
   });
 }
 
+if (process.env.CODEATLAS_PI) {
+  specs.push({
+    name: 'Folder docs: hover summary, Add documentation, Document Everything order',
+    async run(c) {
+      // a folder with a README shows its summary; one without offers to add docs
+      fs.writeFileSync(path.join(c.repo, 'web/app/README.md'), '# app\n\nPages of the shop front end. Rendered by the router.\n');
+      await c.win.keyboard.press(`${MOD}+R`);
+      await c.win.waitForFunction(() => { const n = window.CA.app.state.model.get('web/app'); return n && n.doc && /Pages of the shop/.test(n.doc.summary); }, undefined, { timeout: 120000 });
+      c.step('a folder README becomes the folder documentation (index doc with its source)');
+      await c.win.waitForFunction(() => (window.CA.app.state.base.findings || []).some((f: Any) => f.rule === 'docs-folder-missing' && f.node === 'web/lib'), undefined, { timeout: 10000 });
+      assert.ok(!(await c.win.evaluate(() => (window.CA.app.state.base.findings || []).some((f: Any) => f.rule === 'docs-folder-missing' && f.node === 'web/app'))));
+      c.step('"docs-folder-missing" flags undocumented folders only');
+      const llm = await startFakeLlm([
+        { tool: 'write', args: { path: 'web/lib/README.md', content: '# lib\n\nShared money and cart helpers for the web front end.\n' } },
+        { text: 'Wrote the README.' },
+      ]);
+      await c.win.evaluate((url: string) => (window as Any).atlas.setSettings({ aiProvider: 'openai-compatible', aiModel: 'fake-model', aiBaseUrl: url, docsAddMode: 'auto', docsSync: 'off' }).then((st: Any) => { window.CA.app.state.settings = st; }), llm.url);
+      await c.win.evaluate(() => window.CA.app.reveal('web/lib'));
+      await c.win.waitForFunction(() => [...document.querySelectorAll('#inspector button')].some((b: Any) => /Add documentation/.test(b.textContent)), undefined, { timeout: 10000 });
+      await c.win.evaluate(() => ([...document.querySelectorAll('#inspector button')].find((b: Any) => /Add documentation/.test(b.textContent)) as Any).click());
+      await c.win.waitForFunction(() => { const n = window.CA.app.state.model.get('web/lib'); return n && n.doc && /Shared money/.test(n.doc.summary); }, undefined, { timeout: 180000 });
+      assert.ok(fs.existsSync(path.join(c.repo, 'web/lib/README.md')));
+      c.step('"Add documentation" on a folder writes its README through the assistant and the index picks it up');
+      await c.win.evaluate(() => (window as Any).atlas.aiStop());
+      await llm.close();
+      // Document Everything: prompts go folders → files → symbols (the fake model changes nothing, so each phase stalls and the run ends)
+      const llm2 = await startFakeLlm([]);
+      await c.win.evaluate((url: string) => (window as Any).atlas.setSettings({ aiBaseUrl: url }).then((st: Any) => { window.CA.app.state.settings = st; }), llm2.url);
+      await c.win.evaluate(() => { window.confirm = () => true; });
+      await c.palette('Document Everything Missing');
+      await c.win.waitForFunction(() => /Everything is documented|Finished with|Stopped/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 240000 });
+      const prompts = llm2.requests.map((r) => JSON.stringify(r.messages)).map((t) => (t.match(/these (folders|files|symbols)/) || [])[1]).filter(Boolean);
+      const order = [...new Set(prompts)];
+      assert.deepEqual(order, ['folders', 'files', 'symbols'].filter((x) => order.includes(x)), 'phase order: ' + order.join(','));
+      assert.ok(order.length >= 1);
+      c.step(`"Document Everything Missing…" works through ${order.join(' → ')} and ends`);
+      await c.win.evaluate(() => (window as Any).atlas.aiStop());
+      await llm2.close();
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiProvider: '', aiModel: '', aiBaseUrl: '' }));
+      fs.rmSync(path.join(c.repo, 'web/app/README.md'), { force: true });
+      fs.rmSync(path.join(c.repo, 'web/lib/README.md'), { force: true });
+    },
+  });
+}
+
 void runSuite(specs).then((ok) => { process.exit(ok ? 0 : 1); }, (e) => { console.error(e); process.exit(1); });

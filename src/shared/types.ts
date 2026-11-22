@@ -146,6 +146,9 @@ export interface IndexCounts {
   importsTotal?: number;
   documented: number;
   documentable: number;
+  /** folders with docs (README / package doc) and total folders */
+  foldersDocumented?: number;
+  folders?: number;
 }
 
 export interface LinkStats {
