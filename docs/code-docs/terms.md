@@ -70,3 +70,7 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Design pattern hit | A pattern (Strategy, Factory, Builder, Singleton, Observer, Repository, Decorator, Composite, Adapter, Facade, Command, Template Method, Visitor, Dependency Injection, Chain of Responsibility) recognised from structure, with participants and roles. | `detectPatterns` |
 | Design overlay | Colour of graph boxes by coupling, layer, cycles, hotspots or patterns, rolled up to the visible level. | `applyOverlay` (renderer design.ts), `setOverlay` (graphview.ts) |
 | Edge description | A link explained in words without AI: verb of the relation, the target's doc as purpose, the caller's doc as context, the code at the reference line, and how certain the link is. | `describeEdge` (aggregate.ts) |
+| AI engine | What runs the AI features: the built-in agent with a provider and token, or a local CLI (pi CLI, Claude Code, Gemini CLI, OpenCode) with its own login. | `settings.aiEngine`, `acp.ts` |
+| ACP | Agent Client Protocol: JSON-RPC over stdio between the app (client) and a coding agent; sessions, prompts, streamed updates, permission requests, file reads and writes. | `AcpSession` (acp.ts) |
+| Agent MCP server | The Code Atlas agent tools served over MCP for any engine. | `src/cli/agent-mcp.ts` |
+| Git checkpoint | Dirty files recorded before an Auto turn; after it, every changed file's previous content is snapshotted for diff and revert. | `checkpoint.ts` |

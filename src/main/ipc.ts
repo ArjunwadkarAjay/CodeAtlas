@@ -17,7 +17,8 @@ import * as store from './store.js';
 import * as workspaces from './workspaces.js';
 import * as ow from './openwiki.js';
 import type { Secrets } from './secrets.js';
-import { PiSession, type AiEvent } from './pi.js';
+import { PiSession, type AgentSession, type AiEvent, type PiMode } from './pi.js';
+import { AcpSession, detectEngines, ENGINE_LABELS } from './acp.js';
 import type { Settings } from './settings.js';
 import { SAMPLE_REPO } from './paths.js';
 import { checkChanges } from './docscheck.js';
@@ -443,9 +444,20 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     } catch { return entries; }
   });
 
-  // ---- pi agent (one session at a time)
-  let ai: PiSession | null = null;
+  // ---- AI agent (one session at a time): the built-in agent, or a local CLI over ACP
+  let ai: AgentSession | null = null;
   let aiSeq = 0;
+  /** A session on the engine chosen in Settings (Claude Code / Gemini CLI / OpenCode use their own login). */
+  const makeSession = (o: { cwd: string; mode: PiMode; workspace?: string; outDir: string; onEvent: (e: AiEvent) => void }): AgentSession => {
+    const s = settings.get();
+    if (s.aiEngine === 'claude' || s.aiEngine === 'gemini' || s.aiEngine === 'opencode') return new AcpSession({ engine: s.aiEngine, cwd: o.cwd, mode: o.mode, workspace: o.workspace, outDir: o.outDir, model: s.aiModel || undefined, onEvent: o.onEvent, redact });
+    const base = path.join(app.getPath('userData'), 'ai');
+    // pi CLI: pi's own login and models (~/.pi), nothing from Code Atlas but the model name.
+    if (s.aiEngine === 'pi-cli') return new PiSession({ cwd: o.cwd, mode: o.mode, workspace: o.workspace, outDir: o.outDir, agentDir: path.join(base, 'pi-agent'), ai: {}, token: null, redact, onEvent: o.onEvent });
+    return new PiSession({ cwd: o.cwd, mode: o.mode, workspace: o.workspace, outDir: o.outDir, agentDir: path.join(base, 'pi-agent'),
+      ai: { provider: s.aiProvider, model: s.aiModel, baseUrl: s.aiBaseUrl }, token: secrets.get('aiToken'), redact, onEvent: o.onEvent });
+  };
+  handle(CHANNELS.aiEngines, () => detectEngines());
   handle(CHANNELS.aiStart, async (root: unknown, mode: unknown) => {
     if (ai) { ai.stop(); ai = null; }
     const key = String(root || '');
@@ -458,15 +470,14 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     fs.mkdirSync(base, { recursive: true });
     const outDir = fs.mkdtempSync(path.join(base, `session-${id}-`));
     const emit = (event: unknown) => send(EVENTS.aiEvent, { session: id, event });
-    const session: PiSession = new PiSession({
-      cwd, mode: m, workspace, outDir, agentDir: path.join(base, 'pi-agent'),
-      ai: { provider: s.aiProvider, model: s.aiModel, baseUrl: s.aiBaseUrl }, token: secrets.get('aiToken'), redact,
+    const shown = new Set<string>();
+    const session: AgentSession = makeSession({
+      cwd, mode: m, workspace, outDir,
       onEvent: (e: AiEvent) => {
         emit(e);
-        if (e.type === 'tool_end' && !e.isError && e.name === 'atlas_propose') {
-          const file = e.details && typeof e.details.proposalFile === 'string' ? e.details.proposalFile : null;
-          const hit = session.proposals().find((p) => p.file === file) || session.proposals().pop();
-          if (hit && hit.data) emit({ type: 'proposal', data: hit.data, file: hit.file });
+        // New proposals (any engine: the tool writes them to the session folder).
+        if ((e.type === 'tool_end' && !e.isError && e.name === 'atlas_propose') || e.type === 'settled') {
+          for (const hit of session.proposals()) if (hit.data && !shown.has(hit.file)) { shown.add(hit.file); emit({ type: 'proposal', data: hit.data, file: hit.file }); }
         }
         if (e.type === 'tool_end' && !e.isError && e.name === 'atlas_propose_links') emit({ type: 'links', links: session.links() });
         if (e.type === 'settled' && session.mode === 'auto') {
@@ -481,9 +492,9 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     });
     ai = session;
     await session.start();
-    return { id, mode: m, cwd, workspace };
+    return { id, mode: m, cwd, workspace, engine: s.aiEngine && s.aiEngine !== 'pi' && ENGINE_LABELS[s.aiEngine] ? ENGINE_LABELS[s.aiEngine] : undefined };
   });
-  const needAi = (): PiSession => { if (!ai || !ai.running) throw new Error('Start the agent first.'); return ai; };
+  const needAi = (): AgentSession => { if (!ai || !ai.running) throw new Error('Start the agent first.'); return ai; };
   handle(CHANNELS.aiPrompt, (text: unknown) => { needAi().prompt(String(text || '')); });
   handle(CHANNELS.aiAbort, () => { if (ai) ai.abort(); });
   handle(CHANNELS.aiStop, () => { if (ai) { ai.stop(); ai = null; } });
@@ -494,10 +505,9 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     const base = path.join(app.getPath('userData'), 'ai');
     fs.mkdirSync(base, { recursive: true });
     const outDir = fs.mkdtempSync(path.join(base, 'query-'));
-    const s = settings.get();
     let text = '';
     let done = false;
-    let session: PiSession | null = null;
+    let session: AgentSession | null = null;
     const finish = (err?: Error) => {
       if (done) return;
       done = true;
@@ -506,9 +516,8 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
       if (err) reject(err); else resolve({ text, outDir });
     };
     const timer = setTimeout(() => finish(new Error('The assistant took too long. Try a shorter description.')), 180000);
-    session = new PiSession({
-      cwd, mode: 'query', outDir, agentDir: path.join(base, 'pi-agent'),
-      ai: { provider: s.aiProvider, model: s.aiModel, baseUrl: s.aiBaseUrl }, token: secrets.get('aiToken'), redact,
+    session = makeSession({
+      cwd, mode: 'query', outDir,
       onEvent: (e: AiEvent) => {
         if (e.type === 'text') text += e.delta;
         if (e.type === 'error') finish(new Error(e.message));

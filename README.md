@@ -52,6 +52,10 @@ CLI keeps a documentation wiki and links repositories into workspaces.
   explain the design, suggest refactorings as a proposal, or draft an ADR.
 - **Links explained in words, without AI.** Each link reads as a sentence from both ends' docs and
   the code at the reference: "quote calls applyDiscount with (sub, discount) to apply a discount".
+- **Use the AI you already have.** Settings ▸ AI assistant ▸ Engine: Claude Code, Gemini CLI or
+  OpenCode run every AI feature with their own login and plan (no key in the app), driven over the
+  Agent Client Protocol with Code Atlas's tools as an MCP server; or the built-in assistant with an
+  API key.
 - **Describe it in English.** Code search turns a description into a tested pattern or
   rule; save it as a project rule.
 - **Code search tab.** Structural search with ast-grep patterns or full YAML rules, with

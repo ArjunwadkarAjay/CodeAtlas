@@ -12,7 +12,7 @@
  * cross-repo links" (workspaces) are prompts on the same pipeline.
  */
 import { $, h, plural, toast, diffHtml, md } from './util.js';
-import { state, actions, type LoadedProposal } from './context.js';
+import { state, actions, aiReady, type LoadedProposal } from './context.js';
 import { select as selectTab } from './dock.js';
 import { findingActions } from './sidebar.js';
 import * as design from './design.js';
@@ -169,7 +169,7 @@ async function ensureSession(m: AiMode): Promise<boolean> {
     setBusy(true, 'starting the assistant…');
     const info = await window.atlas.aiStart(state.root, m);
     session = { id: info.id, mode: m, root: state.root };
-    addMsg('note', `Agent started in ${m === 'plan' ? 'Plan (read-only → proposal)' : 'Auto (edits files, revertible)'} mode in ${info.workspace ? 'workspace ' + info.workspace : info.cwd}.`);
+    addMsg('note', `${info.engine ? info.engine : 'Agent'} started in ${m === 'plan' ? 'Plan (read-only → proposal)' : 'Auto (edits files, revertible)'} mode in ${info.workspace ? 'workspace ' + info.workspace : info.cwd}.`);
     setBusy(false);
     return true;
   } catch (e) {
@@ -230,7 +230,7 @@ export function addDocs(nodeId: string, update = false): void {
   const model = state.model;
   const n = model && model.get(nodeId);
   if (!n) return;
-  if (!state.settings.aiProvider) { toast('Set up an AI provider in Settings ▸ AI assistant to write docs'); actions.openSettings('ai'); return; }
+  if (!aiReady()) { toast('Set up an AI provider in Settings ▸ AI assistant to write docs'); actions.openSettings('ai'); return; }
   const folder = n.kind === 'dir' || n.kind === 'package' || n.kind === 'repository';
   open();
   const m: AiMode = state.settings.docsAddMode === 'plan' ? 'plan' : 'auto';
@@ -260,7 +260,7 @@ export function showDocsCheck(r: DocsCheckIpc, autofix = false): void {
 
 /** Ask the agent to update the docs of changed symbols. */
 function updateDocs(items: DocsCheckItemIpc[]): void {
-  if (!state.settings.aiProvider) { toast('Set up an AI provider in Settings ▸ AI assistant'); actions.openSettings('ai'); return; }
+  if (!aiReady()) { toast('Set up an AI provider in Settings ▸ AI assistant'); actions.openSettings('ai'); return; }
   const list = items.slice(0, 60).map((i) => `- ${i.file}:${i.line} ${i.kind} ${i.symbol} — ${i.reason}`).join('\n');
   setMode('auto');
   addMsg('user', `Update docs for ${plural(items.length, 'symbol')}`);
@@ -285,7 +285,7 @@ const waitSettled = (): Promise<void> => new Promise((res) => { settleWaiter = r
 export async function documentEverything(): Promise<void> {
   if (everythingRunning) { toast('Already running — use Stop in the AI tab'); return; }
   if (!state.root) { toast('Open a repository first', 'error'); return; }
-  if (!state.settings.aiProvider) { toast('Set up an AI provider in Settings ▸ AI assistant to write docs'); void actions.openSettings('ai'); return; }
+  if (!aiReady()) { toast('Set up an AI provider in Settings ▸ AI assistant to write docs'); void actions.openSettings('ai'); return; }
   let gaps = docGaps();
   const total = gaps.reduce((n, g) => n + g.findings.length, 0);
   if (!total) { toast('Everything is documented'); return; }
@@ -330,7 +330,7 @@ export async function documentEverything(): Promise<void> {
 const scopeText = (id: string | null) => { const n = id && state.model ? state.model.get(id) : null; return n ? `${n.kind} ${n.id}` : 'the whole repository'; };
 /** Is an AI provider set? Otherwise point the user to Settings. */
 const needAi = (): boolean => {
-  if (state.settings.aiProvider) return true;
+  if (aiReady()) return true;
   toast('Set up an AI provider in Settings ▸ AI assistant');
   void actions.openSettings('ai');
   return false;

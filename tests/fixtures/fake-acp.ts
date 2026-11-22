@@ -1,0 +1,85 @@
+/*
+ * A scripted ACP agent for tests: it speaks the Agent Client Protocol on stdio,
+ * starts the MCP server the client passes in session/new (Code Atlas's tools)
+ * and, for each session/prompt, plays the next turn of FAKE_ACP_SCRIPT (a JSON
+ * file): say text, call an MCP tool, write a file through the client, write a
+ * file directly (for git checkpoints) or ask for a permission.
+ */
+import * as fs from 'fs';
+import * as path from 'path';
+import * as readline from 'readline';
+import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Action = { say: string } | { mcp: { name: string; arguments: Record<string, unknown> } } | { write: { path: string; content: string } }
+  | { direct: { path: string; content: string } } | { permission: { kind: string; title: string } };
+
+const script: Action[][] = JSON.parse(fs.readFileSync(String(process.env.FAKE_ACP_SCRIPT), 'utf8'));
+let turn = 0, seq = 0, cwd = process.cwd(), sessionId = 'fake-1', mode = 'default';
+const pending = new Map<number, (r: any) => void>();
+const send = (m: unknown) => process.stdout.write(JSON.stringify(m) + '\n');
+const request = (method: string, params: unknown) => new Promise<any>((resolve) => { const id = ++seq + 1000; pending.set(id, resolve); send({ jsonrpc: '2.0', id, method, params }); });
+const update = (u: unknown) => send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId, update: u } });
+const say = (text: string) => update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } });
+
+// ---- MCP client for the server the client gave us
+let mcp: ChildProcessWithoutNullStreams | null = null;
+const mcpPending = new Map<number, (r: any) => void>();
+let mcpSeq = 0;
+function mcpCall(method: string, params: unknown): Promise<any> {
+  return new Promise((resolve) => { const id = ++mcpSeq; mcpPending.set(id, resolve); mcp!.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
+}
+async function startMcp(s: { command: string; args: string[]; env: { name: string; value: string }[] }): Promise<void> {
+  mcp = spawn(s.command, s.args, { cwd, env: { ...process.env, ...Object.fromEntries(s.env.map((e) => [e.name, e.value])) } });
+  readline.createInterface({ input: mcp.stdout }).on('line', (l) => { try { const m = JSON.parse(l); const r = mcpPending.get(m.id); if (r) { mcpPending.delete(m.id); r(m.result || { content: [{ type: 'text', text: m.error && m.error.message }], isError: true }); } } catch { /* ignore */ } });
+  await mcpCall('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'fake', version: '1' } });
+}
+
+async function play(actions: Action[]): Promise<void> {
+  let n = 0;
+  for (const a of actions) {
+    const id = `t${turn}-${n++}`;
+    if ('say' in a) say(a.say);
+    else if ('mcp' in a) {
+      update({ sessionUpdate: 'tool_call', toolCallId: id, title: `mcp__codeatlas__${a.mcp.name}`, kind: 'other', status: 'in_progress', rawInput: a.mcp.arguments });
+      const r = await mcpCall('tools/call', { name: a.mcp.name, arguments: a.mcp.arguments });
+      update({ sessionUpdate: 'tool_call_update', toolCallId: id, status: r.isError ? 'failed' : 'completed', content: (r.content || []).map((c: any) => ({ type: 'content', content: c })) });
+    } else if ('write' in a) {
+      update({ sessionUpdate: 'tool_call', toolCallId: id, title: `Write ${a.write.path}`, kind: 'edit', status: 'in_progress' });
+      const r = await request('fs/write_text_file', { sessionId, path: path.join(cwd, a.write.path), content: a.write.content });
+      update({ sessionUpdate: 'tool_call_update', toolCallId: id, status: r && r.error ? 'failed' : 'completed', content: [{ type: 'content', content: { type: 'text', text: r && r.error ? `write refused: ${r.error.message}` : 'written' } }] });
+      if (r && r.error) say(`[write refused] ${r.error.message}`);
+    } else if ('direct' in a) {
+      fs.mkdirSync(path.dirname(path.join(cwd, a.direct.path)), { recursive: true });
+      fs.writeFileSync(path.join(cwd, a.direct.path), a.direct.content);
+    } else if ('permission' in a) {
+      const r = await request('session/request_permission', { sessionId, toolCall: { toolCallId: id, title: a.permission.title, kind: a.permission.kind },
+        options: [{ optionId: 'yes', name: 'Allow', kind: 'allow_once' }, { optionId: 'no', name: 'Reject', kind: 'reject_once' }] });
+      say(`[permission ${a.permission.kind}] ${r && r.outcome && r.outcome.optionId}`);
+    }
+  }
+}
+
+const rl = readline.createInterface({ input: process.stdin });
+rl.on('close', () => { if (mcp) mcp.kill(); process.exit(0); });
+rl.on('line', (line) => {
+  let m: any;
+  try { m = JSON.parse(line); } catch { return; }
+  if (!m.method) { const r = pending.get(m.id); if (r) { pending.delete(m.id); r(m.error ? { error: m.error } : m.result); } return; }
+  const reply = (result: unknown) => send({ jsonrpc: '2.0', id: m.id, result });
+  switch (m.method) {
+    case 'initialize': reply({ protocolVersion: 1, agentCapabilities: { loadSession: false }, authMethods: [] }); return;
+    case 'session/new':
+      cwd = m.params.cwd;
+      void startMcp(m.params.mcpServers[0]).then(() => reply({ sessionId, modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }, { id: 'acceptEdits', name: 'Accept edits' }, { id: 'plan', name: 'Plan' }] } }));
+      return;
+    case 'session/set_mode': mode = m.params.modeId; reply(null); return;
+    case 'session/prompt': {
+      const actions = script[turn++] || [{ say: 'Done.' }];
+      say(`[mode ${mode}] `);
+      void play(actions).then(() => reply({ stopReason: 'end_turn' }));
+      return;
+    }
+    default: if (m.id !== undefined) send({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'nope' } });
+  }
+});

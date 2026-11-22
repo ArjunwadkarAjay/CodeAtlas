@@ -20,5 +20,10 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | AIA-012 | Event-driven | When "Document Everything Missing…" is confirmed, the system shall work through folders, then files, then symbols in Auto mode in batches, re-index between batches, stop when nothing is missing, no progress is made or the user stops it. | e2e: Folder docs |
 | AIA-013 | Ubiquitous | The assistant shall have a read-only query session (no edit or shell tools) whose only answer is `atlas_submit_query`, accepted only when the query parses and runs on the repository. | query.test; e2e: Describe a search |
 | AIA-014 | Ubiquitous | The assistant shall load the `codeatlas-docs` skill (house doc standard and a reference per language) and call `atlas_doc_check` before finishing code changes. | skills.test |
+| AIA-015 | Optional | Where the engine is Claude Code, Gemini CLI or OpenCode, the system shall run every AI feature (assistant, docs, design review, code search) through that CLI over ACP with its own login, and ask for no key. | acp.test; e2e: AI engines |
+| AIA-016 | Ubiquitous | The system shall give every engine the same Code Atlas tools, as an MCP server started per session with the session's root, mode and output folder. | acp.test |
+| AIA-017 | State-driven | While a CLI engine runs in Plan or query mode, the system shall refuse edit and shell permissions and reject file writes; in Auto mode it shall allow edits and still refuse shell commands. | acp.test; e2e: AI engines |
+| AIA-018 | Event-driven | When a CLI engine changes files in Auto mode (through the app or directly on disk), the system shall snapshot each file's previous content so the diff and revert work. | acp.test; e2e: AI engines |
+| AIA-019 | Unwanted | If the chosen CLI is not installed or not signed in, the system shall say how to install it or sign in, and offer the built-in engine with an API key. | manual |
 
 Back to [terms](../terms.md) · flow: [app-flows/ai-agent.md](../app-flows/ai-agent.md)

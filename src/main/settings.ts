@@ -17,6 +17,7 @@ export const DEFAULTS: AppSettings = {
   theme: 'light',
   workspaceMode: 'auto',
   autoSync: false,
+  aiEngine: 'pi',
   aiProvider: '',
   aiModel: '',
   aiBaseUrl: '',

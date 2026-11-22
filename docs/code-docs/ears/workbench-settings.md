@@ -20,5 +20,6 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | WBS-012 | Ubiquitous | The system shall not show tool names (the wiki CLI, the structural-search engine, the agent) in UI text; they appear only in About ▸ Credits. | branding.test; e2e: Settings tabs |
 | WBS-013 | Event-driven | When "Reset Graph View" is used, the system shall fit the level, clear selection, heat, highlights and review, and keep filters. | e2e: Modern components |
 | WBS-014 | Ubiquitous | The system shall keep every panel tab's content reachable by scrolling in both areas at any width. | e2e: Modern components |
+| WBS-015 | Event-driven | When Settings ▸ AI assistant opens, the system shall show the engine choice with which CLIs are installed, and show provider, base URL and token only for the built-in engine. | e2e: AI engines |
 
 Back to [terms](../terms.md) · flow: [app-flows/workbench-settings.md](../app-flows/workbench-settings.md)

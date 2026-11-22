@@ -6,6 +6,7 @@
  */
 import * as path from 'path';
 import * as fs from 'fs';
+import * as os from 'os';
 import assert from 'assert';
 import { runSuite, MOD, ROOT, SAMPLE, type Spec, type Any } from './harness.js';
 import { startFakeLlm } from '../fixtures/fake-llm.js';
@@ -797,5 +798,58 @@ if (process.env.CODEATLAS_PI) {
     },
   });
 }
+
+// ------------------------------------------------------------ local CLI engines (ACP), with a scripted fake agent
+const ACP_SCRIPT = path.join(os.tmpdir(), `atlas-acp-script-${process.pid}.json`);
+process.env.CODEATLAS_ACP_CLAUDE = path.join(__dirname, '..', 'fixtures', 'fake-acp.js');
+process.env.FAKE_ACP_SCRIPT = ACP_SCRIPT;
+specs.push({
+  name: 'AI engines: a local CLI (ACP) runs the assistant, edits and code search',
+  async run(c) {
+    const script = (turns: unknown[][]) => fs.writeFileSync(ACP_SCRIPT, JSON.stringify(turns));
+    await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiEngine: 'claude', aiProvider: '', aiModel: '', aiBaseUrl: '' }).then((st: Any) => { window.CA.app.state.settings = st; window.CA.patterns.refreshAsk(); }));
+    await c.palette('AI Assistant: Engine');
+    await c.win.waitForFunction(() => /Found/.test(document.querySelector('#aiEngineState').textContent) && [...document.querySelectorAll('#settingsDialog .api-only')].every((r: Any) => r.hidden), undefined, { timeout: 20000 });
+    await c.win.evaluate(() => (document.querySelector('#settingsDialog') as Any).close());
+    c.step('Settings ▸ AI assistant: engine "Claude Code" is detected; provider, base URL and token rows are hidden (its own login is used)');
+    // Plan: the agent uses Code Atlas tools over MCP and submits a proposal
+    const proposal = { id: 'acp-p', title: 'ACP proposal', plan: { summary: 's', steps: [{ id: 's1', title: 't', changes: ['c1'] }] }, changes: [{ id: 'c1', op: 'modify_node', step: 's1', target: 'web/lib/money.ts::formatMoney', patch: { doc: 'x' }, rationale: 'r' }] };
+    script([[{ mcp: { name: 'atlas_guide', arguments: { name: 'codeatlas' } } }, { permission: { kind: 'edit', title: 'Edit web/lib/money.ts' } }, { mcp: { name: 'atlas_propose', arguments: { proposal: JSON.stringify(proposal) } } }, { say: 'Proposed via ACP.' }]]);
+    await c.win.evaluate(() => window.CA.dock.select('ai'));
+    await c.win.click('#aiModePlan');
+    await c.win.evaluate(() => { (document.querySelector('#aiInput') as Any).value = 'Propose docs'; });
+    await c.win.click('#aiSend');
+    await c.win.waitForFunction(() => window.CA.app.state.proposals.some((p: Any) => p.id === 'acp-p'), undefined, { timeout: 60000 });
+    const log = await c.win.evaluate(() => document.querySelector('#aiLog').textContent as string);
+    assert.match(log, /Claude Code started in Plan/);
+    assert.match(log, /\[permission edit\] no/, 'plan mode refuses edits');
+    assert.match(log, /atlas_propose/);
+    c.step('Plan mode on the CLI engine: Code Atlas tools over MCP, edits refused, the proposal is drawn on the graph');
+    // Auto: edits are snapshotted (client write + direct write via git checkpoint) and revertible
+    await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    script([[{ write: { path: 'web/lib/ACP_NOTES.md', content: '# notes\n' } }, { direct: { path: 'web/lib/money.ts', content: '// replaced by the agent\n' } }, { say: 'Edited.' }]]);
+    await c.win.click('#aiModeAuto');
+    await c.win.evaluate(() => { (document.querySelector('#aiInput') as Any).value = 'Edit files'; });
+    await c.win.click('#aiSend');
+    await c.win.waitForFunction(() => document.querySelectorAll('#aiReview pre.diff').length >= 2, undefined, { timeout: 60000 });
+    assert.ok(fs.existsSync(path.join(c.repo, 'web/lib/ACP_NOTES.md')));
+    await c.win.evaluate(() => [...document.querySelectorAll('#aiReview button')].find((e: Any) => e.textContent === 'Revert all').click());
+    await c.win.waitForFunction(() => !document.querySelector('#aiReview pre.diff'), undefined, { timeout: 30000 });
+    assert.ok(!fs.existsSync(path.join(c.repo, 'web/lib/ACP_NOTES.md')));
+    assert.match(fs.readFileSync(path.join(c.repo, 'web/lib/money.ts'), 'utf8'), /formatMoney/);
+    c.step('Auto mode: the agent\'s writes (through the app and directly on disk) show as diffs and revert');
+    await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    // Code search in English through the same engine (no API key set)
+    script([[{ mcp: { name: 'atlas_submit_query', arguments: { kind: 'pattern', lang: 'TypeScript', pattern: 'formatMoney($$$ARGS)', explanation: 'Calls to formatMoney.' } } }]]);
+    await c.palette('Find Code by Description');
+    await c.win.waitForFunction(() => !(document.querySelector('#patAsk') as Any).disabled, undefined, { timeout: 10000 });
+    await c.win.fill('#patAsk', 'calls that format money');
+    await c.win.click('#patGenerate');
+    await c.win.waitForFunction(() => /formatMoney/.test((document.querySelector('#patInput') as Any).value), undefined, { timeout: 60000 });
+    c.step('code search in English runs on the CLI engine without any API key');
+    c.git('checkout', '--', '.');
+    await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiEngine: 'pi' }).then((st: Any) => { window.CA.app.state.settings = st; }));
+  },
+});
 
 void runSuite(specs).then((ok) => { process.exit(ok ? 0 : 1); }, (e) => { console.error(e); process.exit(1); });

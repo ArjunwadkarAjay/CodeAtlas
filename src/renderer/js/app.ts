@@ -545,7 +545,7 @@ async function toggleTheme(): Promise<void> {
 }
 
 /** Names of the settings form fields. */
-type SettingField = 'rulesDir' | 'docsRules' | 'showHidden' | 'docsSync' | 'docsAddMode' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
+type SettingField = 'rulesDir' | 'docsRules' | 'showHidden' | 'docsSync' | 'docsAddMode' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
 /** Open-source components, listed in Settings ▸ About (licenses). */
 const CREDITS: [string, string, string][] = [
@@ -584,7 +584,7 @@ async function openSettings(tab?: string): Promise<void> {
   prov.textContent = '';
   prov.appendChild(h('option', { value: '' }, 'Use the configuration already on this computer'));
   for (const p of st.providers) prov.appendChild(h('option', { value: p.id }, p.label));
-  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
   (field('showHidden') as HTMLInputElement).checked = !!s.showHidden;
   (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
   const tokenInput = form.elements.namedItem('aiToken') as HTMLInputElement;
@@ -599,6 +599,24 @@ async function openSettings(tab?: string): Promise<void> {
     ($('#aiTokenClear') as HTMLButtonElement).hidden = !st.aiTokenSet || clearToken;
   };
   prov.onchange = tokenState;
+  // Engine: a local CLI with its own login, or the built-in agent with a provider and token.
+  const eng = field('aiEngine') as HTMLSelectElement;
+  if (!eng.value) eng.value = 'pi';
+  let engines: Awaited<ReturnType<typeof window.atlas.aiEngines>> = [];
+  const engineState = () => {
+    for (const r of dlg.querySelectorAll<HTMLElement>('.api-only')) r.hidden = eng.value !== 'pi';
+    const info = engines.find((x) => x.id === eng.value);
+    const box = $('#aiEngineState');
+    box.textContent = !info ? '' : eng.value === 'pi' ? info.detail : `${info.installed ? '✓ ' + info.detail : '✗ ' + info.detail} ${info.login}`;
+    box.classList.toggle('warn', !!info && !info.installed);
+  };
+  eng.addEventListener('change', engineState);
+  engineState();
+  void window.atlas.aiEngines().then((list) => {
+    engines = list;
+    for (const o of eng.options) { const i = list.find((x) => x.id === o.value); if (i && o.value !== 'pi' && o.value !== 'pi-cli') o.dataset.desc = `${i.installed ? 'Installed' : 'Not installed'} — ${o.dataset.desc || ''}`.replace(/ — $/, ''); }
+    engineState();
+  }).catch(() => undefined);
   ($('#aiTokenClear') as HTMLButtonElement).onclick = (e) => { e.preventDefault(); clearToken = true; tokenState(); };
   tokenState();
 
@@ -630,6 +648,7 @@ async function openSettings(tab?: string): Promise<void> {
         impactDepth: Math.max(1, Math.min(8, parseInt(field('impactDepth').value, 10) || 3)),
         workspaceMode: field('workspaceMode').value as AppSettings['workspaceMode'],
         autoSync: (field('autoSync') as HTMLInputElement).checked,
+        aiEngine: (field('aiEngine').value || 'pi') as AppSettings['aiEngine'],
         aiProvider: field('aiProvider').value,
         aiModel: field('aiModel').value.trim(),
         aiBaseUrl: field('aiBaseUrl').value.trim(),
@@ -763,7 +782,7 @@ function registerCommands(): void {
     C('set.autosync', 'Settings', 'Toggle Auto Sync on File Changes', () => setSetting({ autoSync: !state.settings.autoSync }, `Auto sync ${!state.settings.autoSync ? 'on' : 'off'} — re-open the repository to apply`)),
     ...(['on', 'public', 'off'] as const).map((m) => C(`set.docs.${m}`, 'Settings', `Docs Rules: ${m === 'on' ? 'every symbol' : m === 'public' ? 'public API only' : 'off'}`, () => setSetting({ docsRules: m }, `Docs rules: ${m} — re-index to apply`))),
     ...(['auto', 'multi', 'single'] as const).map((m) => C(`set.ws.${m}`, 'Settings', `Folders of Projects: ${m === 'auto' ? 'auto-detect' : m === 'multi' ? 'always separate' : 'one project'}`, () => setSetting({ workspaceMode: m }, `Workspace mode: ${m} — re-index to apply`))),
-    C('set.ai', 'Settings', 'AI Assistant: Provider, Model and Token…', () => openSettings('ai'), undefined, { keywords: 'openai anthropic key api token model' }),
+    C('set.ai', 'Settings', 'AI Assistant: Engine, Provider and Token…', () => openSettings('ai'), undefined, { keywords: 'openai anthropic key api token model engine claude gemini opencode cli' }),
   ]);
 }
 

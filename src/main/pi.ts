@@ -51,7 +51,7 @@ export const TOOLS: Record<PiMode, string[]> = {
 export interface PiCommand { file: string; args: string[]; via: 'env' | 'path' | 'local' | 'npx' }
 
 /** Find an executable on the PATH. */
-function which(cmd: string): Promise<string | null> {
+export function which(cmd: string): Promise<string | null> {
   return new Promise((resolve) => execFile(process.platform === 'win32' ? 'where' : 'which', [cmd], { timeout: 5000 }, (err, out) => resolve(err ? null : String(out).trim().split(/\r?\n/)[0] || null)));
 }
 
@@ -249,24 +249,46 @@ export class PiSession {
 
   // ---- outputs written by the extension
 
-  proposals(): { file: string; data: unknown }[] {
-    const dir = path.join(this.outDir, 'proposals');
-    if (!fs.existsSync(dir)) return [];
-    return fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => {
-      const file = path.join(dir, f);
-      try { return { file, data: JSON.parse(fs.readFileSync(file, 'utf8')) as unknown }; } catch { return { file, data: null }; }
-    });
-  }
+  proposals(): { file: string; data: unknown }[] { return readProposals(this.outDir); }
 
   /** Cross-repo links the agent suggested. */
-  links(): unknown[] {
-    try { return JSON.parse(fs.readFileSync(path.join(this.outDir, 'links.json'), 'utf8')) as unknown[]; } catch { return []; }
-  }
+  links(): unknown[] { return readLinks(this.outDir); }
 
   /** Files the agent changed (auto mode): unified diff against the snapshot. */
   changes(): FileChange[] { return listChanges(this.cwd, this.outDir); }
   /** Restore one file, or all, to the snapshot taken before the agent edited it. */
   revert(file?: string): string[] { return revertChanges(this.cwd, this.outDir, file); }
+}
+
+/** Proposals a session's agent submitted (atlas_propose writes them to <out>/proposals). */
+export function readProposals(outDir: string): { file: string; data: unknown }[] {
+  const dir = path.join(outDir, 'proposals');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => {
+    const file = path.join(dir, f);
+    try { return { file, data: JSON.parse(fs.readFileSync(file, 'utf8')) as unknown }; } catch { return { file, data: null }; }
+  });
+}
+
+/** Cross-repo links a session's agent suggested (atlas_propose_links). */
+export function readLinks(outDir: string): unknown[] {
+  try { return JSON.parse(fs.readFileSync(path.join(outDir, 'links.json'), 'utf8')) as unknown[]; } catch { return []; }
+}
+
+/** What the app needs from any agent session (pi over RPC, or an ACP agent). */
+export interface AgentSession {
+  readonly mode: PiMode;
+  readonly outDir: string;
+  readonly cwd: string;
+  readonly running: boolean;
+  start(): Promise<void>;
+  prompt(message: string): void;
+  abort(): void;
+  stop(): void;
+  proposals(): { file: string; data: unknown }[];
+  links(): unknown[];
+  changes(): FileChange[];
+  revert(file?: string): string[];
 }
 
 /** A file the agent changed with its diff. */

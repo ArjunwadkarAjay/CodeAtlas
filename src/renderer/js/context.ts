@@ -109,3 +109,9 @@ export const actions: Actions = {
   showImpact: notReady, saveReviewedProposal: async () => notReady(), renderLevel: notReady,
   highlight: notReady, reindex: async () => notReady(), openSettings: async () => notReady(), addProposal: () => notReady(),
 };
+
+/** Can the AI features run? A local CLI engine uses its own login; the built-in agent needs a provider. */
+export function aiReady(): boolean {
+  const s = state.settings;
+  return !!s && ((!!s.aiEngine && s.aiEngine !== 'pi') || !!s.aiProvider);
+}

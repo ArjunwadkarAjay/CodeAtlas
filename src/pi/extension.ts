@@ -16,7 +16,6 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import * as crypto from 'crypto';
 import { loadScope, search, describe, resolveId, impact, impactMarkdown } from '../cli/query.js';
 import * as ast from '../cli/ast.js';
 import { validate } from '../shared/proposal.js';
@@ -25,10 +24,21 @@ import { checkChanges, formatDocsCheck } from '../main/docscheck.js';
 import { validateQuery } from '../main/query.js';
 import { analyzeDesign, designMarkdown } from '../shared/design.js';
 import { planTests, runJobs } from '../main/tests/runner.js';
+import { snapshotFile } from '../main/snapshots.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports */
-// pi maps `typebox` to its own copy for extensions.
-const { Type } = require('typebox') as { Type: any };
+// pi maps `typebox` to its own copy for extensions. Served over MCP (agent-mcp.ts) there is no
+// typebox: a tiny shim builds the same JSON Schema.
+const OPTIONAL = Symbol('optional');
+const shim = {
+  String: (o: object = {}) => ({ type: 'string', ...o }),
+  Number: (o: object = {}) => ({ type: 'number', ...o }),
+  Boolean: (o: object = {}) => ({ type: 'boolean', ...o }),
+  Array: (items: object, o: object = {}) => ({ type: 'array', items, ...o }),
+  Optional: (s: object) => ({ ...s, [OPTIONAL]: true }),
+  Object: (props: Record<string, any>, o: object = {}) => ({ type: 'object', properties: props, required: Object.keys(props).filter((k) => !props[k][OPTIONAL]), ...o }),
+};
+const Type: any = (() => { try { return (require('typebox') as { Type: any }).Type; } catch { return shim; } })();
 
 /** Result of a tool call. */
 interface ToolResult { content: { type: 'text'; text: string }[]; details: Record<string, unknown>; isError?: boolean }
@@ -53,18 +63,7 @@ const MAX = 24000;
 const cap = (t: string) => (t.length > MAX ? t.slice(0, MAX) + `\n… (${t.length - MAX} more characters)` : t);
 
 /** Copy a file's original content once, before the agent first changes it. */
-export function snapshot(file: string): void {
-  const abs = path.resolve(ROOT, file);
-  if (!abs.startsWith(ROOT + path.sep)) return;
-  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
-  const dir = path.join(OUT, 'snapshots');
-  const key = crypto.createHash('sha1').update(rel).digest('hex').slice(0, 16);
-  const meta = path.join(dir, key + '.json');
-  if (fs.existsSync(meta)) return;
-  fs.mkdirSync(dir, { recursive: true });
-  const existed = fs.existsSync(abs);
-  fs.writeFileSync(meta, JSON.stringify({ file: rel, existed, content: existed ? fs.readFileSync(abs, 'utf8') : null }));
-}
+export function snapshot(file: string): void { snapshotFile(ROOT, OUT, file); }
 
 /** Run a tool body and turn a thrown error into a failed result. */
 const guard = async (fn: () => Promise<ToolResult> | ToolResult): Promise<ToolResult> => {
@@ -156,6 +155,28 @@ export default function codeAtlas(pi: ExtensionAPI): void {
     description: 'Run an ast-grep pattern or YAML rule against a code snippet; or with tree=true print the snippet\'s syntax tree (node kinds, fields).',
     parameters: Type.Object({ lang: S(), snippet: S(), pattern: O(S()), rule: O(S()), rewrite: O(S()), tree: O(Type.Boolean()) }),
     execute: (_id, p) => guard(() => (p.tree ? ok(cap(ast.syntaxTree(p.lang, p.snippet))) : ok(cap(JSON.stringify(ast.testRule(p.lang, p.snippet, { pattern: p.pattern, rule: p.rule, rewrite: p.rewrite }), null, 2))))),
+  });
+
+  pi.registerTool({
+    name: 'atlas_guide',
+    label: 'Code Atlas guide',
+    description: 'Read the Code Atlas working guides: "codeatlas" (how to use these tools, proposals, queries, design reviews), "docs" (the house documentation standard and workflow), "docs-standard", "folder-readme", or a language reference such as "lang:python" / "lang:typescript" for documentation conventions.',
+    promptGuidelines: ['Read atlas_guide "codeatlas" once at the start; read "docs" and the matching "lang:<language>" reference before writing documentation.'],
+    parameters: Type.Object({ name: S({ description: 'codeatlas | docs | docs-standard | folder-readme | lang:<language>' }) }),
+    execute: (_id, p) => guard(() => {
+      const skills = path.resolve(__dirname, '..', '..', '..', 'skills');
+      const n = String(p.name || 'codeatlas').trim();
+      const file = n === 'codeatlas' ? path.join(skills, 'codeatlas', 'SKILL.md')
+        : n === 'docs' ? path.join(skills, 'codeatlas-docs', 'SKILL.md')
+          : n === 'docs-standard' ? path.join(skills, 'codeatlas-docs', 'references', 'doc-standard.md')
+            : n === 'folder-readme' ? path.join(skills, 'codeatlas-docs', 'references', 'folder-readme.md')
+              : n.startsWith('lang:') ? path.join(skills, 'codeatlas-docs', 'references', 'languages', `${n.slice(5).toLowerCase().replace(/[^a-z+#]/g, '').replace('tsx', 'typescript').replace('javascript', 'typescript').replace('c#', 'csharp').replace('c++', 'cpp')}.md`) : '';
+      if (!file || !fs.existsSync(file)) {
+        const langs = fs.existsSync(path.join(skills, 'codeatlas-docs', 'references', 'languages')) ? fs.readdirSync(path.join(skills, 'codeatlas-docs', 'references', 'languages')).map((f) => 'lang:' + f.replace(/\.md$/, '')) : [];
+        return fail(`Unknown guide "${n}". Available: codeatlas, docs, docs-standard, folder-readme, ${langs.join(', ')}`);
+      }
+      return ok(cap(fs.readFileSync(file, 'utf8')));
+    }),
   });
 
   pi.registerTool({

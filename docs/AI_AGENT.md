@@ -25,6 +25,26 @@ pi --mode rpc --no-session -e dist/node/pi/extension.js --skill skills/codeatlas
     `apiKey: "$OPENAI_COMPATIBLE_API_KEY"`, so the key never lands on disk.
   - With no provider set, pi uses its own login and configuration.
 
+## Engines
+
+Settings ▸ AI assistant ▸ **Engine** picks what runs every AI feature:
+
+| Engine | How it runs | Login |
+| --- | --- | --- |
+| Built-in assistant | bundled agent over JSON-lines RPC | provider + token in Settings |
+| pi CLI | the bundled (or installed) pi with its own configuration | your pi login and models (`pi`, then `/login`) |
+| Claude Code | `claude-agent-acp` (npx `@agentclientprotocol/claude-agent-acp` unless installed), using your installed `claude` | your Claude Code login (plan or API key) |
+| Gemini CLI | `gemini --acp` | your Gemini CLI login (Google account or key) |
+| OpenCode | `opencode acp` | the providers you signed in to in OpenCode |
+
+CLI engines get the same tools as the built-in agent: the app starts an MCP server (`agent-mcp.js`)
+for each session. Plan and code-search sessions are read-only (the app refuses edit and shell
+permissions and file writes); Auto allows edits but never shell commands. Every change an engine
+makes in Auto mode is snapshotted (writes through the app, and a git checkpoint around each turn for
+direct writes), so the diff and revert work the same. Install the CLI and sign in once in a
+terminal (`claude`, `gemini`, `opencode auth login`); Settings shows which are found.
+`CODEATLAS_ACP_CLAUDE` / `_GEMINI` / `_OPENCODE` override an engine's command.
+
 ## Tools
 
 | Tool | Mode | What it does |
@@ -35,6 +55,7 @@ pi --mode rpc --no-session -e dist/node/pi/extension.js --skill skills/codeatlas
 | `atlas_wiki` | both | OpenWiki pages: search by words, read a page, or pages citing a file |
 | `atlas_propose` | both | Submit a `codeatlas.proposal/v1` proposal, validated and drawn on the graph |
 | `atlas_propose_links` | both | Submit cross-repo links for the open workspace |
+| `atlas_guide` | both | The working guides (how to use the tools, the docs standard, language references) — how CLI engines get the skills |
 | `atlas_design` | both | Architecture health: cycles, layer violations, coupling per folder, hotspots, design patterns (optionally for one folder) |
 | `atlas_doc_check` | both | Did the docs of every changed symbol change too? Verdicts: docs required, docs updated, no logical change (leave the docs alone) |
 | `atlas_submit_query` | query session only | Submit a pattern or rule written from an English description; accepted only if it parses and runs |

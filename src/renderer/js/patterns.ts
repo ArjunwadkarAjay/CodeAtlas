@@ -5,7 +5,7 @@
  *   the syntax tree when writing a rule.
  */
 import { $, h, diffHtml, toast, plural } from './util.js';
-import { state, actions } from './context.js';
+import { state, actions, aiReady } from './context.js';
 import { openFile } from './dock.js';
 import { select as selectTab } from './dock.js';
 import type { PatternResultIpc, QueryDraftIpc } from '../../shared/ipc.js';
@@ -170,7 +170,7 @@ let lastExplanation = '';
 
 /** Enable the Ask line only when an AI provider is configured. */
 export function refreshAsk(): void {
-  const ok = !!state.settings.aiProvider;
+  const ok = aiReady();
   const note = $('#patAskNote');
   ($('#patAsk') as HTMLInputElement).disabled = !ok;
   ($('#patGenerate') as HTMLButtonElement).disabled = !ok;
@@ -188,7 +188,7 @@ export function focusAsk(): void {
 /** Generate (or refine) a query from the description. */
 async function ask(refine: boolean): Promise<void> {
   if (!state.root) { toast('Open a repository first', 'error'); return; }
-  if (!state.settings.aiProvider) { refreshAsk(); return; }
+  if (!aiReady()) { refreshAsk(); return; }
   const text = ($('#patAsk') as HTMLInputElement).value.trim();
   if (!text) { toast('Describe what you want to find', 'error'); return; }
   const note = $('#patAskNote');

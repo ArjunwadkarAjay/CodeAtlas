@@ -35,3 +35,4 @@ All of typecheck, unit tests and e2e must pass before a commit. `examples/sample
 - Commit to `dev`; no PR unless asked.
 - On macOS, `npm start` patches the dev Electron bundle (name, icon) via `scripts/brand-electron.mjs`; the app name is also set with `app.setName`.
 - Docs: every symbol, file and folder follows `skills/codeatlas-docs/`; run `codeatlas docs-check` (or the app's "Check Docs for Uncommitted Changes") before committing.
+- AI engines: `settings.aiEngine` picks the built-in agent (pi, API key) or a local CLI over ACP (`src/main/acp.ts`); tools reach every engine via `src/cli/agent-mcp.ts`. Add new agent tools in `src/pi/extension.ts` only.

@@ -50,6 +50,8 @@ export interface AppSettings {
   /** keep the opened repository's index in sync while files change */
   autoSync: boolean;
   /** AI provider for OpenWiki and the pi agent (OpenWiki provider id; '' = OpenWiki's own config) */
+  /** which agent runs the AI features: the built-in one (API key) or a local CLI with its own login */
+  aiEngine: 'pi' | 'pi-cli' | 'claude' | 'gemini' | 'opencode';
   aiProvider: string;
   aiModel: string;
   /** optional base URL (required for openai-compatible) */
@@ -109,7 +111,9 @@ export interface QueryResultIpc { kind: 'pattern' | 'rule'; lang?: string; patte
 /** The current query in the editor (pattern or rule). */
 export interface QueryDraftIpc { pattern?: string; rule?: string; lang?: string; rewrite?: string }
 /** Information about a started AI session. */
-export interface AiSessionInfo { id: number; mode: AiMode; cwd: string; workspace?: string }
+export interface AiSessionInfo { id: number; mode: AiMode; cwd: string; workspace?: string; engine?: string }
+/** An AI engine and whether it is installed here. */
+export interface EngineInfoIpc { id: 'pi' | 'pi-cli' | 'claude' | 'gemini' | 'opencode'; label: string; installed: boolean; version?: string; detail: string; login: string }
 
 /** App state sent to the renderer at startup. */
 export interface AppState {
@@ -202,6 +206,8 @@ export interface AtlasApi {
   aiAbort(): Promise<void>;
   aiStop(): Promise<void>;
   aiChanges(): Promise<AiFileChange[]>;
+  /** The AI engines and which are installed (Claude Code, Gemini CLI, OpenCode, built-in). */
+  aiEngines(): Promise<EngineInfoIpc[]>;
   /** Plain English → a tested pattern or rule (short read-only assistant session). `current` makes it a follow-up. */
   queryAsk(root: string, description: string, current?: QueryDraftIpc): Promise<QueryResultIpc>;
   /** Plain-English explanation of a pattern or rule. */
@@ -265,6 +271,7 @@ export const CHANNELS = {
   aiAbort: 'ai:abort',
   aiStop: 'ai:stop',
   aiChanges: 'ai:changes',
+  aiEngines: 'ai:engines',
   docsCheck: 'docs:check',
   designConfigSave: 'design:configSave',
   queryAsk: 'query:ask',

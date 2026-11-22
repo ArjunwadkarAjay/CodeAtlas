@@ -828,3 +828,4 @@ dialog.settings-dlg[open] { display: flex; }
 .ed-code { font-size: 11px; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ed-cert { color: var(--faint); font-size: 10px; margin-top: 2px; }
 .hc-link { font-size: 11px; overflow-wrap: anywhere; }
+.setting-row[hidden] { display: none; }

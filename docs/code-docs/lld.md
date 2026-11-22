@@ -64,6 +64,9 @@ After the rule scan, `attachDesign` loads codeatlas/design.yml (`loadDesignConfi
 ## Edge descriptions (`describeEdge` in shared/aggregate.ts)
 Relation verb + target doc as purpose (imperative summaries become "to …", noun phrases are quoted) + caller doc as context + call arguments parsed from the code line + certainty from confidence. The Inspector reads each source file once to add the code line; the CLI and `atlas_read` print an "In words" section.
 
+## AI engines (`acp.ts`, `agent-mcp.ts`, `checkpoint.ts`)
+`makeSession` (ipc.ts) builds a `PiSession` (built-in, RPC) or an `AcpSession` from `settings.aiEngine`; both satisfy `AgentSession`. `resolveEngine` finds the command (`claude-agent-acp` with `CLAUDE_CODE_EXECUTABLE`, `gemini --acp`, `opencode acp`; `CODEATLAS_ACP_<ENGINE>` overrides, used by tests). `AcpSession`: initialize (client fs capabilities), session/new with the `codeatlas` MCP server (`agent-mcp.js`, env CODEATLAS_ROOT/MODE/OUT), set_mode (plan / acceptEdits), set_model when listed; prompts are queued; the first carries a preamble pointing to `atlas_guide`. Permissions follow `allowed(mode, kind, title)`; fs reads and writes are confined to the repository and writes are snapshotted; auto turns are wrapped in `beginTurn` / `endTurn`. `agent-mcp.ts` loads `pi/extension.ts` with a typebox shim and serves its tools over MCP stdio.
+
 ## Heat and proposals
 `state.impact` carries `source`; `pruneHeat(active)` runs in every `recompute` and drops proposal-sourced impact, impact with missing seeds and dead highlight ids; `applyHeat` paints.
 

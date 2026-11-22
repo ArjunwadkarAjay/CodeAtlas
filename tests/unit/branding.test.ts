@@ -11,7 +11,7 @@ import * as ts from 'typescript';
 
 const ROOT = path.resolve(__dirname, '..', '..', '..', '..');
 const BRANDS = /open\s?wiki|ast-?grep|\bpi\b(?!\s*[=<>])|\.openwiki|--init|--update/i;
-const ALLOWED = (text: string) => /^(ast-grep|OpenWiki|pi coding agent)$/.test(text); // the credits table names
+const ALLOWED = (text: string) => /^(ast-grep|OpenWiki|pi coding agent|pi|pi-cli)$/.test(text); // credits names; engine ids
 
 function stringsIn(file: string): { text: string; line: number }[] {
   const src = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.ES2022, true);
@@ -31,7 +31,8 @@ test('no tool names in user-visible UI text', () => {
   const bad: string[] = [];
   for (const f of files) for (const s of stringsIn(f)) if (BRANDS.test(s.text) && !ALLOWED(s.text)) bad.push(`${path.relative(ROOT, f)}:${s.line}  ${s.text.slice(0, 90)}`);
   const html = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/<script[\s\S]*?<\/script>/g, '');
-  html.split('\n').forEach((l, i) => { if (BRANDS.test(l.replace(/<[^>]+>/g, (t) => (/(title|placeholder|aria-label|alt)=/.test(t) ? t : '')))) bad.push(`index.html:${i + 1}  ${l.trim().slice(0, 90)}`); });
+  // The AI engine picker names the CLIs the user chooses between (like Claude Code or Gemini CLI).
+  html.split('\n').forEach((l, i) => { if (!/name="aiEngine"/.test(l) && BRANDS.test(l.replace(/<[^>]+>/g, (t) => (/(title|placeholder|aria-label|alt)=/.test(t) ? t : '')))) bad.push(`index.html:${i + 1}  ${l.trim().slice(0, 90)}`); });
   assert.deepEqual(bad, [], 'branded strings in the UI:\n' + bad.join('\n'));
 });
 
