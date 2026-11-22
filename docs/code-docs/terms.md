@@ -53,3 +53,12 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | `seq` | Optional positive integer on a proposal change: its place in the review order. | `ProposalChange.seq`, `orderedChanges` (proposal.ts) |
 | Review stepper | Bar and keys (Alt+←/→, `[` `]`, A, X) that walk a proposal's changes in `seq` order. | `stepTo`, `decide`, `renderReviewBar` (app.ts) |
 | Hover card | Floating description of a node or edge after a short hover. | `hovercard.ts`, `describeNode` (aggregate.ts) |
+| House doc template | The documentation every symbol, file and folder gets: summary, purpose, how (1-3 lines), inputs, output, errors, side effects, example. | `skills/codeatlas-docs/references/doc-standard.md` |
+| Docs drift check | Comparison of a changed symbol's signature, logic fingerprint and doc before/after. Verdicts: docs-required, docs-updated, no-logic-change, removed. | `docscheck.ts` |
+| `docs-stale` | A symbol whose code changed but whose documentation did not (docs-required verdict); offers "Update documentation". | `state.docsStale`, `ai.ts` |
+| Folder docs | A folder's README or language package doc, attached as `doc` to dir/package/repository nodes. | `dirdoc.ts`, `build.ts` |
+| `docs-folder-missing` | Built-in finding for source folders without folder docs. | `attach.ts` |
+| Docs coverage | Documented / total by level (repositories, folders, files, symbols). | `docsCoverage` (aggregate.ts) |
+| Query session | Short read-only assistant session that turns an English description into a tested pattern or rule via `atlas_submit_query`. | `query.ts`, `ipc.ts` |
+| Custom select | Body-level popup that replaces a native dropdown; the native element stays hidden and in sync. | `select.ts` |
+| Credits | List of open-source components in Settings ▸ About; the only place tool names appear in the UI. | `index.html` |

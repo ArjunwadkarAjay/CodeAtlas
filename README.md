@@ -36,7 +36,15 @@ CLI keeps a documentation wiki and links repositories into workspaces.
 
   Add your own in `codeatlas/rules/`: findings with `fix`, custom graph relations, or link
   sites. Findings show as ⚑ / ✎ counts on boxes, with severity, category and rule chips.
-- **Patterns tab.** Structural search with ast-grep patterns or full YAML rules, with
+- **Docs that stay in sync.** Every symbol, file and folder is documented in one house
+  template (summary, purpose, how, inputs, output, errors, side effects, example), with a
+  reference per language in `skills/codeatlas-docs/`. **Add documentation** (Inspector) and
+  *Document Everything Missing…* write it with the AI; the docs check compares changed
+  code with its docs (after AI edits or for uncommitted changes) and says when a change
+  needs no doc edit. Folders are documented by README or package doc and shown on hover.
+- **Describe it in English.** Code search turns a description into a tested pattern or
+  rule; save it as a project rule.
+- **Code search tab.** Structural search with ast-grep patterns or full YAML rules, with
   rewrite preview and apply. It includes a rule lab (test a rule on a snippet, show the
   syntax tree). Matches light up on the graph.
 - **AI tab (pi agent).**
@@ -101,6 +109,7 @@ npx codeatlas impact roundCents
 npx codeatlas grep 'fetch($URL, $$$)' --lang ts
 npx codeatlas rewrite '($A / $B).toFixed($N)' --to 'formatCents($A)' --lang ts [--apply]
 npx codeatlas scan --category docs       # findings (missing docs, project rules)
+npx codeatlas docs-check --base HEAD    # did the docs change with the code?
 npx codeatlas init-rules                 # codeatlas/rules/example.yml
 npx codeatlas wiki --update              # → openwiki --update
 npx codeatlas link                       # → openwiki link

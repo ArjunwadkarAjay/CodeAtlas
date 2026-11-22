@@ -15,5 +15,10 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | AIA-007 | Event-driven | When the agent suggests cross-repo links, the system shall persist only the links the user accepts and draw them as `ai` edges. | openwiki.test: AI cross-repo links; e2e: OpenWiki |
 | AIA-008 | Unwanted | If the provider fails, the system shall show the error in the AI tab. | e2e: AI |
 | AIA-009 | Ubiquitous | The system shall never include the token in events, argv or logs. | pi.test |
+| AIA-010 | Event-driven | When a symbol, file or folder has no docs, the Inspector shall offer "Add documentation" (and "Update documentation" when the docs check found them stale), running the assistant in the configured Add-docs mode; without a provider it shall open Settings ▸ AI assistant. | e2e: Folder docs, Docs check |
+| AIA-011 | Event-driven | When an Auto run settles and docs sync is not off, the system shall run the docs check on the run's snapshots and show a Docs check card ("Update docs" per required item; a note for no-logic-change); with "autofix" it shall ask the assistant to update them. | docscheck.test; e2e: Docs check |
+| AIA-012 | Event-driven | When "Document Everything Missing…" is confirmed, the system shall work through folders, then files, then symbols in Auto mode in batches, re-index between batches, stop when nothing is missing, no progress is made or the user stops it. | e2e: Folder docs |
+| AIA-013 | Ubiquitous | The assistant shall have a read-only query session (no edit or shell tools) whose only answer is `atlas_submit_query`, accepted only when the query parses and runs on the repository. | query.test; e2e: Describe a search |
+| AIA-014 | Ubiquitous | The assistant shall load the `codeatlas-docs` skill (house doc standard and a reference per language) and call `atlas_doc_check` before finishing code changes. | skills.test |
 
 Back to [terms](../terms.md) · flow: [app-flows/ai-agent.md](../app-flows/ai-agent.md)

@@ -46,6 +46,18 @@ Channels are listed once in `CHANNELS`/`EVENTS` and mirrored in the preload (san
 ## Hover cards
 `graphview.ts` emits `onHover`/`onHoverEnd` (node box or edge midpoint in canvas pixels; also on viewport/drag/grab). `hovercard.ts` delays 350 ms, builds the card from `describeNode` (shared, pure) or the edge's underlying links, positions it inside the canvas, never takes pointer events, and also hides on any mouse move outside `#cy`.
 
+## Custom select and settings tabs
+`select.ts` hides each native `<select>`, patches its `value` setter, observes option changes and draws a trigger plus a listbox on `document.body` (fixed, flips, keyboard and type-ahead). `search.ts` uses the same body-level layer. Settings is one dialog with a tab list (`settingsTab` remembered); `openSettings(tab)` deep-links.
+
+## Docs drift check (`docscheck.ts`)
+`digestSource` parses a file with the language pack and, per documentable symbol, keeps the normalized signature, a logic fingerprint (tokens without comments, whitespace and docstrings; local identifiers renumbered; callees, members and types kept) and the doc text. `compareSources` matches symbols by qualified name. Bases: AI-edit snapshots (`<session>/snapshots`) or `git show <rev>:<file>`. Surfaces: IPC `docsCheck`, an `ai:event` of type `docs` after an Auto run, the `atlas_doc_check` tool, CLI `docs-check`, MCP `codeatlas_docs_check`. Reordering statements counts as a logic change.
+
+## Folder docs (`shared/dirdoc.ts`)
+`dirDoc(dir, read)` tries README names, then package docs by language. `buildIndex` attaches the result to every `dir` node (`doc.source` names the file); `mergeIndexes` does it for repositories from their root README. `folderDocFindings` (attach.ts) emits `docs-folder-missing`. `docsCoverage` (aggregate.ts) counts by level.
+
+## Query sessions (`query.ts`, `ipc.ts`)
+`queryAsk` starts a throw-away `PiSession` in mode `query` (tools: read, grep, find, ls, atlas_search/read/grep/rule_search/test_rule/submit_query). `atlas_submit_query` calls `validateQuery` (pattern must parse; rule YAML must parse; the query must run) and writes `query.json`; the handler returns it. `ruleSave` writes `codeatlas/rules/<id>.yml` without overwriting.
+
 ## Heat and proposals
 `state.impact` carries `source`; `pruneHeat(active)` runs in every `recompute` and drops proposal-sourced impact, impact with missing seeds and dead highlight ids; `applyHeat` paints.
 

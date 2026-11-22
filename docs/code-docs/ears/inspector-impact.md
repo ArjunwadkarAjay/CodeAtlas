@@ -13,5 +13,6 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | INS-005 | Event-driven | When the user runs affected tests, the system shall plan commands from test paths and settings (never from proposal content) and stream output. | runtime.test; e2e: Inspector |
 | INS-006 | Event-driven | When "View file" is used, the system shall open the file in the viewer with the symbol's lines highlighted. | e2e: Inspector |
 | INS-007 | Event-driven | When impact was started from a proposal that is no longer active, the system shall clear its heat. | e2e: Proposals |
+| INS-008 | Event-driven | When a folder, package or repository is selected or hovered, the system shall show its documentation summary and source, or "No documentation — click to add". | e2e: Folder docs |
 
 Back to [terms](../terms.md) · flow: [app-flows/inspector-impact.md](../app-flows/inspector-impact.md)

@@ -15,5 +15,10 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | WBS-007 | Ubiquitous | The system shall encrypt the AI token with the OS keychain and refuse to store it when only obfuscation is available. | openwiki.test: secrets; e2e: Settings |
 | WBS-008 | Ubiquitous | The system shall never send the token to the renderer, write it to a repository, or put it on a command line. | openwiki.test; pi.test |
 | WBS-009 | Ubiquitous | The system shall expose Node only through the allow-listed `window.atlas` bridge with a strict CSP. | e2e: no console errors |
+| WBS-010 | Ubiquitous | The system shall replace every native dropdown with a custom popup attached to the page body (never clipped), keeping the native select in sync for code and keyboard use. | e2e: Modern components |
+| WBS-011 | Ubiquitous | The system shall show Settings in tabs (Indexing & rules, Documentation, AI assistant, Editor & terminal, About) and remember the last tab; commands can open a tab directly. | e2e: Settings tabs |
+| WBS-012 | Ubiquitous | The system shall not show tool names (the wiki CLI, the structural-search engine, the agent) in UI text; they appear only in About ▸ Credits. | branding.test; e2e: Settings tabs |
+| WBS-013 | Event-driven | When "Reset Graph View" is used, the system shall fit the level, clear selection, heat, highlights and review, and keep filters. | e2e: Modern components |
+| WBS-014 | Ubiquitous | The system shall keep every panel tab's content reachable by scrolling in both areas at any width. | e2e: Modern components |
 
 Back to [terms](../terms.md) · flow: [app-flows/workbench-settings.md](../app-flows/workbench-settings.md)

@@ -54,6 +54,14 @@ Public API only means:
 - elsewhere: no `private`, `protected` or `internal` modifier;
 - the fallback: not `_`-prefixed and not nested in a function.
 
+**Folders.** `docs-folder-missing` flags every folder with source files and no folder docs:
+a `README.md`, or the language's package doc (Go `doc.go`, Java `package-info.java`, Python
+`__init__.py` docstring, Rust `mod.rs`/`lib.rs` `//!`, TS/JS `index.*` header, Scala
+`package.scala`). It follows the docs mode (public: top-level source folders only; off:
+nothing) and skips dotfolders, tests and generated or vendored folders. The folder's first
+paragraph is its summary on hover and in the Inspector. The status bar shows docs coverage
+by level (repositories, folders, files, symbols).
+
 Findings show under the **Docs** chip and as ✎ counts on boxes. **Document missing** in
 the inspector hands them to the [AI agent](AI_AGENT.md).
 

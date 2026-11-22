@@ -33,3 +33,5 @@ All of typecheck, unit tests and e2e must pass before a commit. `examples/sample
 - Write nothing into the user's repository except on an explicit user action.
 - Renderer is sandboxed: add a channel to `src/shared/ipc.ts`, `src/preload/preload.ts` and `src/main/ipc.ts` together.
 - Commit to `dev`; no PR unless asked.
+- On macOS, `npm start` patches the dev Electron bundle (name, icon) via `scripts/brand-electron.mjs`; the app name is also set with `app.setName`.
+- Docs: every symbol, file and folder follows `skills/codeatlas-docs/`; run `codeatlas docs-check` (or the app's "Check Docs for Uncommitted Changes") before committing.

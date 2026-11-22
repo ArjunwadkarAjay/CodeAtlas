@@ -35,6 +35,8 @@ pi --mode rpc --no-session -e dist/node/pi/extension.js --skill skills/codeatlas
 | `atlas_wiki` | both | OpenWiki pages: search by words, read a page, or pages citing a file |
 | `atlas_propose` | both | Submit a `codeatlas.proposal/v1` proposal, validated and drawn on the graph |
 | `atlas_propose_links` | both | Submit cross-repo links for the open workspace |
+| `atlas_doc_check` | both | Did the docs of every changed symbol change too? Verdicts: docs required, docs updated, no logical change (leave the docs alone) |
+| `atlas_submit_query` | query session only | Submit a pattern or rule written from an English description; accepted only if it parses and runs |
 | `atlas_run_tests` | auto | Run test files with the detected runner |
 | `atlas_rewrite` | auto | Apply an ast-grep rewrite across files |
 | `read`, `grep`, `find`, `ls` | both | pi built-ins |
@@ -65,6 +67,32 @@ Docs rules (see [RULES.md](RULES.md)) flag symbols without documentation.
    the node itself and **Document missing (N)** for everything below it.
 2. Either button sends those findings to the agent with the language's doc conventions,
    in the current mode: a proposal in Plan, direct edits in Auto.
+
+**Add documentation.** A symbol, file or folder without docs shows **Add documentation** in
+the Inspector (and the hover card says "click to add"). It runs in the Add-docs mode from
+Settings ▸ Documentation: *Write it now* (Auto) or *Propose it first* (Plan). Folders get a
+`README.md` (or the language's package doc). **Update documentation** appears when the docs
+check found the docs stale. Palette commands: *Document Selected Symbol* (Mod+Alt+D),
+*Document Missing Under Selection*, *Document Everything Missing…* (folders, then files,
+then symbols, in batches, with a Stop button) and *Check Docs for Uncommitted Changes*.
+
+**Docs stay in step.** The agent follows the `codeatlas-docs` skill
+(`skills/codeatlas-docs/`: the house template and a reference per language). After an Auto
+run settles, the app runs the docs check on the run's snapshots and shows a **Docs check**
+card (Settings ▸ Documentation: *Check and tell me*, *Check and fix*, *Off*). Verdicts:
+- **docs required**: new symbol without docs, or signature/logic changed and the doc did not;
+- **docs updated**: the doc changed with the code;
+- **no logical change**: formatting, comments or local renames only; no docs edit is needed.
+
+The same engine serves `codeatlas docs-check [--base HEAD]`, the MCP tool
+`codeatlas_docs_check` and uncommitted changes in the app. It is a heuristic: reordering
+statements counts as a logic change, and files without a grammar are skipped.
+
+**Describe a search in English.** Code search ▸ *Describe…* (or *Find Code by
+Description…*) starts a short read-only session (no edit or shell tools). The agent tests a
+query and submits it with `atlas_submit_query`; the editor is filled, an explanation and
+the match count appear, and *Refine*, *Explain* and *Save as project rule…* follow.
+Saving writes `codeatlas/rules/<id>.yml` only after you confirm.
 
 ## Cross-repo links
 
