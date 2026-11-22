@@ -24,8 +24,10 @@ import { parse, kind as kindId, type NapiConfig, type SgNode } from '@ast-grep/n
 import YAML from 'yaml';
 import { ensureLanguages, LANGUAGES } from './langs.js';
 
+/** What a language-pack rule emits: a symbol, reference, import, base type or type hint. */
 export type Emit = 'symbol' | 'reference' | 'import' | 'base' | 'typehint';
 
+/** A rule of a language pack. */
 export interface PackRule {
   id: string;
   emit: Emit;
@@ -38,14 +40,21 @@ export interface PackRule {
   utils?: NapiConfig['utils'];
 }
 
+/** A language pack: its languages and extraction rules. */
 export interface Pack { name: string; languages: string[]; rules: PackRule[]; source: string }
 
+/** A symbol found in a file. */
 export interface SymbolFact { name: string; kind: string; line: number; endLine: number; col: number; signature: string; receiver?: string; rule: string }
+/** A reference (call, use) found in a file. */
 export interface RefFact { name: string; relation: string; line: number; col: number; receiver?: string; rule: string }
+/** An import found in a file. */
 export interface ImportFact { source: string; name: string; alias?: string; line: number; text: string }
+/** A base type (extends, implements) found in a file. */
 export interface BaseFact { name: string; relation: string; line: number; col: number }
+/** A variable's declared type. */
 export interface TypeHintFact { variable: string; type: string; line: number }
 
+/** Everything extracted from one file. */
 export interface FileFacts {
   lang: string;
   symbols: SymbolFact[];
@@ -56,6 +65,7 @@ export interface FileFacts {
   errors?: string[];
 }
 
+/** A rule as written in a pack's YAML. */
 interface RawRule extends Partial<PackRule> { metadata?: { codeatlas?: { emit?: Emit; kind?: string; relation?: string } } }
 
 /** Load packs from directories (later directories override rule ids of earlier ones). */
@@ -87,15 +97,18 @@ export function loadPacks(dirs: string[]): Map<string, Pack> {
   return packs;
 }
 
+/** First line of a string. */
 const firstLine = (s: string) => {
   const l = s.split('\n')[0].trim();
   return l.length > 200 ? l.slice(0, 199) + '…' : l;
 };
+/** Strip quotes and string prefixes from a captured literal. */
 const unquote = (s: string) => s.replace(/^[rRbBuUfF]*(['"`])([\s\S]*)\1$/, '$2').replace(/^<(.*)>$/, '$1');
 
 // ------------------------------------------------------------ portability
 
 const kindCache = new Map<string, boolean>();
+/** Is a node kind valid for a language's grammar? */
 function validKind(lang: string, k: string): boolean {
   const key = lang + '\u0000' + k;
   let ok = kindCache.get(key);
@@ -107,6 +120,7 @@ function validKind(lang: string, k: string): boolean {
   return ok;
 }
 
+/** A rule object as parsed from YAML. */
 type RuleObj = Record<string, unknown>;
 
 /**
@@ -149,6 +163,7 @@ export function sanitizeRule(lang: string, rule: unknown): unknown {
 }
 
 const compiled = new Map<string, NapiConfig | null>();
+/** Build the matcher config of a pack rule for one language, or null when invalid. */
 function configFor(lang: string, r: PackRule): NapiConfig | null {
   const key = `${lang}:${r.id}`;
   if (compiled.has(key)) return compiled.get(key)!;
@@ -161,6 +176,7 @@ function configFor(lang: string, r: PackRule): NapiConfig | null {
 
 /** Rules that fail to compile for a grammar (unknown kind etc.) are remembered and skipped. */
 const badRules = new Map<string, string>();
+/** Rules that failed to load, with the reason. */
 export function ruleErrors(): Record<string, string> { return Object.fromEntries(badRules); }
 
 /** Run a pack over source text. */
@@ -235,6 +251,7 @@ export function extract(lang: string, source: string, pack: Pack): FileFacts {
   return facts;
 }
 
+/** The pack that handles a language, or null. */
 export function packForLang(packs: Map<string, Pack>, lang: string): Pack | null {
   const name = LANGUAGES[lang] ? LANGUAGES[lang].pack : null;
   return name ? packs.get(name) || null : null;

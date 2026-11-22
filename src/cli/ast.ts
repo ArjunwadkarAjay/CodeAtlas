@@ -14,6 +14,7 @@ import type { Finding } from '../shared/types.js';
 
 export { testRule, syntaxTree };
 
+/** Format search matches (and rewrite diffs) as markdown for the CLI and the agent. */
 export function matchesMarkdown(res: PatternResult, root: string, rewrite: boolean): string {
   const L: string[] = [];
   for (const m of res.matches) {
@@ -27,11 +28,13 @@ export function matchesMarkdown(res: PatternResult, root: string, rewrite: boole
   return L.join('\n') + '\n';
 }
 
+/** Structural search (and optional rewrite) over a repository. */
 export function grep(root: string, q: PatternQuery, apply = false): Promise<PatternResult> {
   if (!q.pattern && !q.rule) throw new Error('give a pattern (e.g. "fetch($URL, $$$)") or --rule <file.yml>');
   return searchProject(root, q, { apply });
 }
 
+/** Filters for listing findings. */
 export interface FindingsQuery { rule?: string; category?: string; severity?: string; path?: string; node?: string; limit?: number; fresh?: boolean; docs?: DocsMode }
 
 /** Findings of the stored index (or a fresh scan), filtered. */
@@ -62,6 +65,7 @@ export async function findings(root: string, q: FindingsQuery): Promise<{ findin
   return { findings: sel.slice(0, q.limit || 200), total: sel.length, source, errors };
 }
 
+/** Format findings as text lines (file:line, severity, rule, message) for the CLI. */
 export function findingsMarkdown(r: { findings: Finding[]; total: number; source: string; errors: string[] }): string {
   const L = r.findings.map((f) => `${f.file}:${f.line}  ${f.severity.padEnd(7)} ${f.rule}  ${f.message}${f.node ? `  [${f.node}]` : ''}${f.fix != null ? `\n    fix: ${f.fix.split('\n')[0]}` : ''}`);
   L.push(`(${r.total} findings${r.total > r.findings.length ? `, ${r.findings.length} shown` : ''} · from ${r.source})`);

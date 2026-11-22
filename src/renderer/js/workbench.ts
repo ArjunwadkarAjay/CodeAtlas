@@ -15,6 +15,7 @@ import { $ } from './util.js';
 import * as layout from './layout.js';
 import * as dock from './dock.js';
 
+/** The side views of the activity bar. */
 export type SideView = 'project' | 'graph' | 'findings' | 'proposals' | 'wiki';
 const TITLES: Record<SideView, string> = { project: 'Project', graph: 'Graph filters', findings: 'Findings', proposals: 'Proposals', wiki: 'Docs wiki' };
 let current: SideView | null = 'graph';
@@ -23,11 +24,13 @@ const viewHooks: Partial<Record<SideView, () => void>> = {};
 /** Run something whenever a side view is shown (e.g. render the wiki view). */
 export function onView(v: SideView, fn: () => void): void { viewHooks[v] = fn; }
 
+/** Resize the graph after a layout change. */
 const resizeGraph = () => {
   const cy = (window.CA as { graph?: { cy?: { resize(): void } } } | undefined)?.graph?.cy;
   if (cy) requestAnimationFrame(() => cy.resize());
 };
 
+/** Show a side view, or hide the side bar with null. */
 export function showView(v: SideView | null): void {
   current = v;
   document.body.classList.toggle('no-side', !v);
@@ -41,10 +44,13 @@ export function showView(v: SideView | null): void {
 
 /** Show a view, or hide the side bar when it is already showing. */
 export function toggleView(v: SideView): void { showView(current === v ? null : v); }
+/** Toggle the side bar, reopening the last view. */
 export function toggleSide(): void { showView(current ? null : ((layout.get().side as SideView) || lastView)); }
 let lastView: SideView = 'graph';
+/** The current side view. */
 export const currentView = () => current;
 
+/** Show or hide the right panel. */
 export function showRight(show: boolean): void {
   document.body.classList.toggle('no-right', !show);
   $('#toggleRight').classList.toggle('on', show);
@@ -52,13 +58,16 @@ export function showRight(show: boolean): void {
   dock.syncButtons();
   resizeGraph();
 }
+/** Is the right panel open? */
 export const rightOpen = () => !document.body.classList.contains('no-right');
 
+/** Set a panel width CSS variable. */
 function setWidth(name: '--side-w' | '--right-w', px: number): void {
   $('.layout').style.setProperty(name, `${Math.round(px)}px`);
   resizeGraph();
 }
 
+/** Make a handle draggable: report horizontal movement until release. */
 function dragResize(handle: HTMLElement, onMove: (dx: number) => void, onEnd: () => void): void {
   handle.addEventListener('mousedown', (e) => {
     e.preventDefault();
@@ -98,6 +107,7 @@ function setupActivityDrag(): void {
   });
 }
 
+/** Wire up the collapsible sections of the side views. */
 function setupSections(): void {
   const collapsed = new Set(layout.get().collapsed || []);
   for (const sec of document.querySelectorAll<HTMLElement>('#side .side-sec')) {

@@ -9,9 +9,12 @@ import type { LayoutState } from '../../shared/ipc.js';
 let cur: LayoutState = {};
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+/** Load the saved layout. */
 export function load(l: LayoutState | undefined): LayoutState { cur = { ...(l || {}) }; return cur; }
+/** The current layout. */
 export function get(): LayoutState { return cur; }
 
+/** Merge a patch into the layout and persist it. */
 export function save(patch: Partial<LayoutState>): void {
   Object.assign(cur, patch);
   clearTimeout(timer);

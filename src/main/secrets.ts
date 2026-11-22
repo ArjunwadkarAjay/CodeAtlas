@@ -9,27 +9,33 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
+/** Encrypts and decrypts strings (Electron safeStorage, or a test double). */
 export interface Cipher {
   isEncryptionAvailable(): boolean;
   encryptString(s: string): Buffer;
   decryptString(b: Buffer): string;
 }
 
+/** Names of stored secrets. */
 export type SecretName = 'aiToken';
 
+/** Encrypted secret storage in the user data folder; values never leave the main process. */
 export class Secrets {
   private readonly file: string;
   constructor(dir: string, private readonly cipher: Cipher) { this.file = path.join(dir, 'secrets.json'); }
 
+  /** Read the secrets file. */
   private read(): Record<string, string> {
     try { return JSON.parse(fs.readFileSync(this.file, 'utf8')) as Record<string, string>; } catch { return {}; }
   }
+  /** Write the secrets file. */
   private write(data: Record<string, string>): void {
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     fs.writeFileSync(this.file, JSON.stringify(data), { mode: 0o600 });
     try { fs.chmodSync(this.file, 0o600); } catch { /* not supported */ }
   }
 
+  /** Is encryption available on this system? */
   available(): boolean {
     try { return this.cipher.isEncryptionAvailable(); } catch { return false; }
   }
@@ -45,6 +51,7 @@ export class Secrets {
     this.write(data);
   }
 
+  /** Is a secret stored? */
   has(name: SecretName): boolean { return !!this.read()[name]; }
 
   /** Decrypted value, main process only. */

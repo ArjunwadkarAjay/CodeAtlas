@@ -50,6 +50,11 @@ message: "Missing file header comment"
 rule:
   kind: program
   has: { stopBy: neighbor, kind: import_statement }
-  not: { has: { nthChild: 1, kind: comment } }
+  not:
+    any:
+      - has: { nthChild: 1, kind: comment }
+      - all:
+          - has: { nthChild: 1, kind: hash_bang_line }
+          - has: { nthChild: 2, kind: comment }
 metadata:
   codeatlas: { kind: finding, category: docs, scope: file }

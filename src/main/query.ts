@@ -9,7 +9,9 @@ import { parse } from '@ast-grep/napi';
 import { searchProject, parseRuleYaml, normalizeLang, type PatternQuery } from './patterns.js';
 import { ensureLanguages } from './indexer/langs.js';
 
+/** A query written from an English description: a pattern or a rule, optional rewrite and a plain-English explanation. */
 export interface QuerySubmission { kind: 'pattern' | 'rule'; lang?: string; pattern?: string; rule?: string; rewrite?: string; explanation: string }
+/** Result of validating a query: match counts, or why it was rejected. */
 export type QueryCheck = { ok: true; matches: number; files: number } | { ok: false; error: string };
 
 /** Does the submitted query parse and run? Returns the match count, or why it failed. */

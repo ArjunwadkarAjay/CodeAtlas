@@ -7,6 +7,7 @@ import type { IndexNode } from '../../shared/types.js';
 /** Focus the search box (command: Go to symbol). */
 export function focus(): void { const i = document.getElementById('search') as HTMLInputElement | null; if (i) { i.focus(); i.select(); } }
 
+/** Wire the symbol search box: results popup, keys and picking. */
 export function init(getModel: () => Model | null, onPick: (id: string) => void): void {
   const input = $<HTMLInputElement>('#search');
   const box = $('#searchResults');

@@ -26,14 +26,18 @@ document.addEventListener('mousemove', (e) => {
 }, true);
 document.addEventListener('mouseleave', () => hide());
 
+/** Are hover cards enabled? */
 export const enabled = () => on;
+/** Enable or disable hover cards. */
 export function setEnabled(v: boolean): void { on = v; if (!v) hide(); }
 
+/** Hide the hover card. */
 export function hide(): void {
   clearTimeout(timer);
   if (card) { card.remove(); card = null; }
 }
 
+/** Where a card is anchored in the canvas. */
 export interface Anchor { x: number; y: number; w: number; h: number }
 
 /** Show `build()` next to `anchor` (canvas pixel box) after the hover delay. */
@@ -57,10 +61,14 @@ export function schedule(anchor: Anchor, build: () => HTMLElement | null): void 
   }, DELAY);
 }
 
+/** A tag with the colour dot of a kind. */
 const tag = (kind: string) => h('span.kind-tag', h('span.dot', { style: { background: kindColor(kind) } }), kind.replace('_', ' '));
+/** A labelled row of the card. */
 const row = (label: string, value: string | HTMLElement | null) => (value ? h('div.hc-row', h('span.hc-k', label), h('span.hc-v', value)) : null);
+/** Format relation counts. */
 const counts = (list: [string, number][]) => list.slice(0, 5).map(([r, n]) => `${r.replace('_', ' ')} ${n}`).join(' · ');
 
+/** Build the hover card of a node. */
 export function nodeCard(id: string): HTMLElement | null {
   const model = state.model;
   if (!model) return null;
@@ -87,6 +95,7 @@ export function nodeCard(id: string): HTMLElement | null {
     h('div.hc-hint', 'click: inspect · double-click: open'));
 }
 
+/** Build the hover card of a link. */
 export function edgeCard(link: LevelLink): HTMLElement | null {
   const model = state.model;
   if (!model || !link) return null;

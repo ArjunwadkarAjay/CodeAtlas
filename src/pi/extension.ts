@@ -29,7 +29,9 @@ import { planTests, runJobs } from '../main/tests/runner.js';
 // pi maps `typebox` to its own copy for extensions.
 const { Type } = require('typebox') as { Type: any };
 
+/** Result of a tool call. */
 interface ToolResult { content: { type: 'text'; text: string }[]; details: Record<string, unknown>; isError?: boolean }
+/** The part of the agent's extension API the tools use. */
 interface ExtensionAPI {
   registerTool(def: { name: string; label: string; description: string; promptSnippet?: string; promptGuidelines?: string[]; parameters: unknown;
     execute(id: string, params: any, signal?: AbortSignal): Promise<ToolResult> }): void;
@@ -41,9 +43,12 @@ const WORKSPACE = process.env.CODEATLAS_WORKSPACE || undefined;
 const MODE = process.env.CODEATLAS_MODE === 'auto' ? 'auto' : process.env.CODEATLAS_MODE === 'query' ? 'query' : 'plan';
 const OUT = process.env.CODEATLAS_OUT || path.join(ROOT, '.codeatlas-ai');
 
+/** Build a successful tool result. */
 const ok = (text: string, details: Record<string, unknown> = {}): ToolResult => ({ content: [{ type: 'text', text }], details });
+/** Build a failed tool result. */
 const fail = (text: string): ToolResult => ({ content: [{ type: 'text', text }], details: {}, isError: true });
 const MAX = 24000;
+/** Cap long tool output. */
 const cap = (t: string) => (t.length > MAX ? t.slice(0, MAX) + `\n… (${t.length - MAX} more characters)` : t);
 
 /** Copy a file's original content once, before the agent first changes it. */
@@ -60,10 +65,12 @@ export function snapshot(file: string): void {
   fs.writeFileSync(meta, JSON.stringify({ file: rel, existed, content: existed ? fs.readFileSync(abs, 'utf8') : null }));
 }
 
+/** Run a tool body and turn a thrown error into a failed result. */
 const guard = async (fn: () => Promise<ToolResult> | ToolResult): Promise<ToolResult> => {
   try { return await fn(); } catch (e) { return fail((e as Error).message); }
 };
 
+/** Register the Code Atlas tools with the agent. */
 export default function codeAtlas(pi: ExtensionAPI): void {
   const S = Type.String, O = Type.Optional, N = Type.Number;
 

@@ -17,7 +17,9 @@ import type { WikiAction, WorkspaceSummary } from '../../shared/ipc.js';
 
 const HOSTS = ['claude', 'codex', 'cursor', 'opencode', 'copilot', 'kiro', 'omp', 'antigravity', 'bob'];
 
+/** Opens a workspace (set at startup). */
 let openWorkspace: (name: string, sync?: boolean) => Promise<void> = async () => undefined;
+/** Called when the workspace list changes (set at startup). */
 let onWorkspacesChanged: (list: WorkspaceSummary[]) => void = () => undefined;
 
 /** Run an OpenWiki command in a terminal tab. */
@@ -32,6 +34,7 @@ export async function run(action: WikiAction, arg?: string): Promise<void> {
   await runInTerminal(() => window.atlas.wikiRun(state.root, action, arg), (code) => { void after(action, code); });
 }
 
+/** Follow up a finished wiki command. */
 async function after(action: WikiAction, code: number | null): Promise<void> {
   if (action === 'link') {
     const list = await window.atlas.listWorkspaces();
@@ -80,6 +83,7 @@ export async function renderView(): Promise<void> {
   host.appendChild(menu);
 }
 
+/** Run a workspace command (use, current, clear). */
 async function workspaceCmd(sub: 'use' | 'current' | 'clear', name?: string): Promise<void> {
   if (!state.root) return;
   try {
@@ -87,6 +91,7 @@ async function workspaceCmd(sub: 'use' | 'current' | 'clear', name?: string): Pr
     toast(r.output || (r.code ? 'The wiki command failed' : 'done'), r.code ? 'error' : undefined);
   } catch (e) { toast((e as Error).message, 'error'); }
 }
+/** Use a workspace for this repository. */
 const useWorkspace = (name: string) => workspaceCmd('use', name);
 
 /** Inspector: OpenWiki pages documenting `id` (its file, or files below a folder). */
@@ -109,6 +114,7 @@ export async function section(id: string): Promise<void> {
   box.appendChild(h('div.sec', h('h4', `Wiki · ${pages.length}`), ul));
 }
 
+/** Wire up the docs wiki view. */
 export function init(hooks: { openWorkspace: typeof openWorkspace; onWorkspacesChanged: typeof onWorkspacesChanged }): void {
   openWorkspace = hooks.openWorkspace;
   onWorkspacesChanged = hooks.onWorkspacesChanged;

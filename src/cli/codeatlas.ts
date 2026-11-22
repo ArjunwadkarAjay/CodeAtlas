@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/** The `codeatlas` command line: sync, search, read, impact, grep, rewrite, scan, docs-check, wiki, workspace and MCP. */
 /*
  * codeatlas — command-line companion of the Code Atlas app.
  *
@@ -67,8 +68,10 @@ Structural search & rules (ast-grep; scope: this repo)
 Global: --cwd <dir>   run as if started in <dir>
 `;
 
+/** Parsed command-line arguments. */
 interface Args { _: string[]; flags: Record<string, string | boolean> }
 
+/** Split argv into positional arguments and flags. */
 function parse(argv: string[]): Args {
   const res: Args = { _: [], flags: {} };
   const valued = new Set(['out', 'mode', 'name', 'kind', 'limit', 'workspace', 'depth', 'cwd', 'lang', 'path', 'rule', 'to', 'category', 'severity', 'docs', 'base']);
@@ -85,9 +88,12 @@ function parse(argv: string[]): Args {
   return res;
 }
 
+/** Print a progress line to stderr. */
 const log = (m: string) => process.stderr.write(`· ${m}\n`);
+/** A flag value if it is a string, else undefined. */
 const str = (v: string | boolean | undefined) => (typeof v === 'string' ? v : undefined);
 
+/** Run the command given on the command line and return its exit code. */
 async function main(): Promise<number> {
   const { _: pos, flags } = parse(process.argv.slice(2));
   const cmd = pos.shift() || 'help';

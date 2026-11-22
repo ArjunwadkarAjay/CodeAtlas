@@ -1,12 +1,16 @@
 /* Code Atlas renderer — small DOM / text helpers. */
 
 export const $ = <T extends Element = HTMLElement>(sel: string, root?: ParentNode): T => (root || document).querySelector(sel) as T;
+/** Select all matching elements. */
 export const $$ = <T extends Element = HTMLElement>(sel: string, root?: ParentNode): T[] => [...(root || document).querySelectorAll<T>(sel)];
 
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/** Escape HTML. */
 export const esc = (s: unknown) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC[c]);
 
+/** Something that can be a child of an element. */
 export type Child = Node | string | number | null | undefined | false | Child[];
+/** Attributes for an element. */
 export type Attrs = Record<string, unknown> & { style?: Partial<CSSStyleDeclaration>; html?: string };
 
 /** h('div.cls#id', {attr}, ...children) — tiny element builder. */
@@ -35,12 +39,15 @@ export function h(tag: string, attrs?: Attrs | Child, ...kids: Child[]): HTMLEle
   return el;
 }
 
+/** Delay calls until none arrives for `ms`. */
 export function debounce<A extends unknown[]>(fn: (...a: A) => void, ms: number): (...a: A) => void {
   let t: ReturnType<typeof setTimeout> | undefined;
   return (...a: A) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
 }
 
+/** Count with a plural noun. */
 export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+/** Shorten text with an ellipsis. */
 export const short = (s: string | undefined, n: number) => (s && s.length > n ? s.slice(0, n - 1) + '…' : s || '');
 
 /** Minimal, safe Markdown (escape first, then format). */
@@ -83,6 +90,7 @@ export const diffHtml = (diff: string | undefined) => String(diff || '').split('
 }).join('');
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
+/** Show a toast message. */
 export function toast(msg: string, kind?: 'error' | 'info', ms?: number): void {
   const t = $('#toast');
   t.textContent = msg;
@@ -92,4 +100,5 @@ export function toast(msg: string, kind?: 'error' | 'info', ms?: number): void {
   toastTimer = setTimeout(() => { t.hidden = true; }, ms || (kind === 'error' ? 7000 : 3500));
 }
 
+/** Read a CSS variable of the root. */
 export const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();

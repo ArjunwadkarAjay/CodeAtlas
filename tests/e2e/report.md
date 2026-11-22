@@ -1,21 +1,21 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-22T07:02:09.277Z · linux · Electron (Playwright)
+Run: 2026-11-22T07:07:35.179Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
-| Launch, logo, theme | ✅ pass | 3 checks | 1.8s |
+| Launch, logo, theme | ✅ pass | 3 checks | 1.9s |
 | Activity bar, side views, command palette | ✅ pass | 4 checks | 0.8s |
 | Settings dialog | ✅ pass | 2 checks | 0.1s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
 | Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 1.5s |
-| Graph navigation and filters | ✅ pass | 5 checks | 9.0s |
+| Graph navigation and filters | ✅ pass | 5 checks | 9.3s |
 | Inspector, impact and tests | ✅ pass | 4 checks | 0.4s |
-| Findings and docs rules | ✅ pass | 4 checks | 1.6s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 0.8s |
+| Findings and docs rules | ✅ pass | 4 checks | 1.7s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 0.7s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.3s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.2s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 11.4s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.0s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 20.6s |
 | Settings tabs and native wording | ✅ pass | 4 checks | 0.7s |
 | Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.3s |
 | Terminal | ✅ pass | 2 checks | 0.3s |
@@ -23,7 +23,7 @@ Run: 2026-11-22T07:02:09.277Z · linux · Electron (Playwright)
 | OpenWiki and workspaces | ✅ pass | 3 checks | 0.6s |
 | AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 1.2s |
 | Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.0s |
-| Describe a search in English (Code search) | ✅ pass | 3 checks | 1.3s |
+| Describe a search in English (Code search) | ✅ pass | 3 checks | 1.4s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |

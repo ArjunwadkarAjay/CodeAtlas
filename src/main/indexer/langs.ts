@@ -103,10 +103,12 @@ export function isSourceFile(p: string): boolean {
   return byExt.has(ext) && ext !== 'html' && ext !== 'htm' && ext !== 'css' || Object.prototype.hasOwnProperty.call(TEXT_EXTENSIONS, ext) || /\.(vue|svelte)$/.test(p);
 }
 
+/** Languages with a working grammar and those that failed to load. */
 export function languageStatus(): { available: string[]; failed: Record<string, string> } {
   return { available: [...ensureLanguages()].sort(), failed: { ...failures } };
 }
 
+/** Name of the language pack that handles a language. */
 export function packFor(lang: string): string {
   return LANGUAGES[lang] ? LANGUAGES[lang].pack : 'none';
 }

@@ -22,10 +22,14 @@ const LEVEL_TINT: Record<string, [string, string]> = {
   type: ['#e6ebf8', '#232a3d'], callable: ['#e4f3ec', '#1f3029'], value: ['#f7efe1', '#33291b'],
 };
 
+/** Look up an own property, or undefined. */
 const own = <T>(o: Record<string, T>, k: string): T | undefined => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 
+/** Colour of a node kind. */
 export const kindColor = (k: string) => own(KIND, k) || '#9aa0aa';
+/** Colour of a relation. */
 export const relColor = (r: string) => own(REL, r) || '#9aa3b2';
+/** A tint of a kind colour for the current theme. */
 export function kindTint(k: string, dark: boolean): string {
   const info = own(KIND_INFO, k);
   const t = LEVEL_TINT[info ? info.level : 'file'] || LEVEL_TINT.file;

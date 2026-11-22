@@ -12,6 +12,7 @@
 import { $, h, toast } from './util.js';
 import { state } from './context.js';
 
+/** A command of the palette. */
 export interface Command {
   id: string;
   title: string;
@@ -29,8 +30,11 @@ const commands = new Map<string, Command>();
 const KEY_SEP = /,\s+/;
 export const isMac = navigator.platform.toUpperCase().includes('MAC');
 
+/** Register commands. */
 export function register(list: Command[]): void { for (const c of list) commands.set(c.id, c); }
+/** All registered commands. */
 export function all(): Command[] { return [...commands.values()]; }
+/** Run a command by id. */
 export function run(id: string): void {
   const c = commands.get(id);
   if (!c) return;
@@ -41,6 +45,7 @@ export function run(id: string): void {
 // ------------------------------------------------------------ keybindings
 
 const overrides = (): Record<string, string> => (state.settings.keybindings || {}) as Record<string, string>;
+/** The key combos of a command (user override or default). */
 export function keysOf(c: Command): string { const o = overrides(); return Object.prototype.hasOwnProperty.call(o, c.id) ? o[c.id] : c.keys || ''; }
 
 const CODE_KEYS: Record<string, string> = { Backquote: '`', Comma: ',', Period: '.', Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Minus: '-', Equal: '=', Space: 'Space' };
@@ -65,8 +70,10 @@ export function pretty(combo: string): string {
   return combo.split('+').map((p) => ({ Mod: '⌘', Ctrl: '⌃', Alt: '⌥', Shift: '⇧', ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓' } as Record<string, string>)[p] || p).join('');
 }
 
+/** Is the element a text input? */
 const editable = (el: Element | null) => !!el && (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || (el as HTMLElement).isContentEditable || !!el.closest('.xterm'));
 
+/** Handle a key press: run the command bound to it. */
 function onKey(e: KeyboardEvent): void {
   if (capturing) return;
   const combo = comboOf(e);
@@ -103,6 +110,7 @@ function score(q: string, text: string): number {
 
 const recent: string[] = [];
 
+/** Open the command palette. */
 export function openPalette(prefill = ''): void {
   closePalette();
   const input = h('input', { type: 'text', placeholder: 'Type a command or setting…  (↑↓ to choose, Enter to run, Esc to close)', spellcheck: 'false', 'aria-label': 'Command palette' }) as HTMLInputElement;
@@ -151,12 +159,14 @@ export function openPalette(prefill = ''): void {
   input.focus();
 }
 
+/** Close the command palette. */
 export function closePalette(): void { const b = document.getElementById('paletteBack'); if (b) b.remove(); }
 
 // ------------------------------------------------------------ shortcuts editor
 
 let capturing = false;
 
+/** Open the shortcuts editor. */
 export function openShortcuts(save: (k: Record<string, string>) => Promise<void>): void {
   const dlg = $('#shortcutsDialog') as HTMLDialogElement;
   const filter = $('#shortcutsFilter') as HTMLInputElement;
@@ -209,6 +219,7 @@ export function openShortcuts(save: (k: Record<string, string>) => Promise<void>
   filter.focus();
 }
 
+/** Wire up key handling. */
 export function init(): void {
   window.addEventListener('keydown', onKey, true);
 }

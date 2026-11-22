@@ -33,6 +33,7 @@ function activeProposals(): LoadedProposal[] {
   return state.proposals.filter((p) => p.id === state.activeId);
 }
 
+/** Recompute the model from the base graph and proposals, then redraw. */
 function recompute(keepViewport?: boolean): void {
   if (!state.base) return;
   const active = activeProposals();
@@ -52,6 +53,7 @@ function recompute(keepViewport?: boolean): void {
   renderReviewBar();
 }
 
+/** Draw the current level of the graph. */
 function renderLevel(keepViewport?: boolean): void {
   const model = state.model;
   if (!model || !state.overlay) return;
@@ -70,6 +72,7 @@ function renderLevel(keepViewport?: boolean): void {
   filters.render(state, () => renderLevel(true));
 }
 
+/** Render the breadcrumb of the current container. */
 function renderCrumbs(): void {
   const c = $('#crumbs');
   c.textContent = '';
@@ -84,6 +87,7 @@ function renderCrumbs(): void {
   });
 }
 
+/** Render the status line with index counts and docs coverage. */
 function renderIndexLine(): void {
   const el = $('#indexLine');
   el.textContent = '';
@@ -114,6 +118,7 @@ function openContainer(id: string): void {
   if (id) sidebar.showNode(id); else sidebar.clear();
 }
 
+/** Select a node. */
 function select(id: string | null): void {
   state.selected = id;
   graph.select(id);
@@ -122,6 +127,7 @@ function select(id: string | null): void {
   if (id) dock.reveal('inspector');
 }
 
+/** Open the container of a node and select it. */
 function reveal(id: string): void {
   const model = state.model;
   if (!model) return;
@@ -149,6 +155,7 @@ function reviewList(): Step[] {
   return activeProposals().flatMap((p) => orderedChanges(p).map((c) => ({ p, c })));
 }
 
+/** Keep the review index within the list. */
 function clampReview(): void {
   const list = reviewList();
   if (!list.length) { state.reviewIndex = -1; state.reviewKey = null; return; }
@@ -183,6 +190,7 @@ function stepTo(i: number): void {
   renderReviewBar();
 }
 
+/** Step the review by an offset, wrapping at the ends. */
 const stepBy = (d: number) => { const n = reviewList().length; if (n) stepTo(state.reviewIndex < 0 ? (d > 0 ? 0 : n - 1) : state.reviewIndex + d); };
 
 /** Accept / reject the current change and move on to the next one. */
@@ -211,6 +219,7 @@ function resetView(): void {
   renderReviewBar();
 }
 
+/** Leave review mode. */
 function exitReview(): void {
   state.reviewIndex = -1;
   state.reviewKey = null;
@@ -218,6 +227,7 @@ function exitReview(): void {
   renderReviewBar();
 }
 
+/** Render the review bar. */
 function renderReviewBar(): void {
   const bar = $('#reviewBar');
   const list = reviewList();
@@ -240,12 +250,14 @@ function renderReviewBar(): void {
   bar.appendChild(h('button.tiny', { title: 'Leave review mode', onclick: exitReview }, 'Exit'));
 }
 
+/** Reveal and select the node or edge of a change. */
 function focusChange(p: LoadedProposal, c: ProposalChange): void {
   const id = c.target || (c.node && c.node.id) || (c.edge && c.edge.from);
   if (id && state.model && state.model.get(id)) reveal(id);
   sidebar.showChange(p, c);
 }
 
+/** Accept or reject a change (or clear the decision). */
 function setReview(key: string, value: ReviewDecision | null): void {
   if (value) state.review[key] = value; else delete state.review[key];
   recompute(true);
@@ -279,11 +291,13 @@ function pruneHeat(active: LoadedProposal[]): void {
 }
 
 
+/** Show an impact result as heat on the graph. */
 function showImpact(result: ImpactResult | null): void {
   state.impact = result;
   applyHeat();
 }
 
+/** Paint heat and highlights on the graph. */
 function applyHeat(): void {
   const r = state.impact;
   const hl = state.highlight;
@@ -298,11 +312,13 @@ function applyHeat(): void {
   graph.setHeat(vis);
 }
 
+/** Highlight a set of nodes. */
 function highlight(ids: Set<string> | null): void {
   state.highlight = ids && ids.size ? ids : null;
   applyHeat();
 }
 
+/** Re-index the open repository. */
 async function reindex(): Promise<void> {
   if (state.repo) await openRepo(state.repo, { incremental: true });
   else if (state.workspace) await openWorkspace(state.workspace, true);
@@ -311,12 +327,16 @@ async function reindex(): Promise<void> {
 // ------------------------------------------------------------ loading
 
 const progress = {
+  /** Show the progress line. */
   show(msg: string) { $('#progress').hidden = false; $('#progressText').textContent = msg; },
+  /** Hide the progress line. */
   hide() { $('#progress').hidden = true; },
 };
 
+/** Is a path absolute? */
 function isAbsolute(p: string | undefined): boolean { return !!p && /^([A-Za-z]:)?[\\/]/.test(p); }
 
+/** Use an index as the base graph. */
 function setIndex(index: CodeAtlasIndex, opts?: { keepView?: boolean }): void {
   if (!index || index.format !== INDEX_FORMAT) { toast(`Not a Code Atlas index (expected format ${INDEX_FORMAT})`, 'error'); return; }
   const keep = opts && opts.keepView ? { container: state.container, selected: state.selected } : null;
@@ -341,6 +361,7 @@ function setIndex(index: CodeAtlasIndex, opts?: { keepView?: boolean }): void {
   } else sidebar.clear();
 }
 
+/** Open a repository and index it. */
 async function openRepo(repo: string, opts?: { incremental?: boolean; sync?: boolean }): Promise<void> {
   if (!repo) return;
   const keepView = state.repo === repo;
@@ -367,6 +388,7 @@ async function openRepo(repo: string, opts?: { incremental?: boolean; sync?: boo
   }
 }
 
+/** Open a workspace graph. */
 async function openWorkspace(name: string, sync?: boolean): Promise<void> {
   progress.show(`Opening workspace ${name}…`);
   const off = window.atlas.onProgress((p) => progress.show(p.message));
@@ -386,13 +408,16 @@ async function openWorkspace(name: string, sync?: boolean): Promise<void> {
   }
 }
 
+/** Open the wiki's link command. */
 const linkWorkspace = () => wiki.run('link');
 
+/** Choose a folder and open it. */
 async function chooseAndOpenRepo(): Promise<void> {
   const repo = await window.atlas.chooseRepo();
   if (repo) { state.base = null; void openRepo(repo); }
 }
 
+/** Load an index file chosen by the user. */
 async function loadIndexFile(): Promise<void> {
   const res = await window.atlas.openIndexFile();
   if (!res) return;
@@ -401,6 +426,7 @@ async function loadIndexFile(): Promise<void> {
   setIndex(res.index);
 }
 
+/** Validate and add a proposal. */
 function addProposal(data: unknown, source: string): LoadedProposal | null {
   const v = validate(data);
   if (v.errors.length && !(data && typeof data === 'object' && Array.isArray((data as { changes?: unknown }).changes))) {
@@ -415,6 +441,7 @@ function addProposal(data: unknown, source: string): LoadedProposal | null {
   return p;
 }
 
+/** Refresh the proposal picker. */
 function refreshProposalSelect(): void {
   const sel = $('#proposalSelect') as HTMLSelectElement;
   sel.textContent = '';
@@ -434,6 +461,7 @@ function unloadProposal(id: string): void {
   recompute(true);
 }
 
+/** Make a proposal the active one. */
 function activate(p: LoadedProposal): void {
   state.activeId = p.id;
   state.reviewKey = null;
@@ -442,6 +470,7 @@ function activate(p: LoadedProposal): void {
   stepTo(0); // loading starts the review at change 1
 }
 
+/** Load proposal files chosen by the user. */
 async function loadProposals(): Promise<void> {
   let last: LoadedProposal | null = null;
   for (const f of await window.atlas.openProposalFiles()) {
@@ -454,6 +483,7 @@ async function loadProposals(): Promise<void> {
   toast(`Loaded "${last.title}" — ${plural(last.changes.length, 'change')}${v.errors.length ? ` · ${v.errors.length} error(s)` : ''}${state.base ? '' : ' · open a repository to see it on the graph'}`);
 }
 
+/** Export the merged graph. */
 async function exportMerged(): Promise<void> {
   if (!state.base || !state.overlay) return;
   const data = { ...state.overlay.index, review: state.review, warnings: state.overlay.warnings };
@@ -462,6 +492,7 @@ async function exportMerged(): Promise<void> {
   if (p) toast(`Saved ${p}`);
 }
 
+/** Save a proposal with its review decisions. */
 async function saveReviewedProposal(p: LoadedProposal): Promise<void> {
   const { _validation, _source, ...copy } = JSON.parse(JSON.stringify(p)) as LoadedProposal;
   for (const c of copy.changes) {
@@ -503,12 +534,14 @@ function applyTheme(theme: string | undefined): void {
   if (state.model) renderLevel(true);
 }
 
+/** Toggle light and dark themes. */
 async function toggleTheme(): Promise<void> {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   applyTheme(next);
   state.settings = await window.atlas.setSettings({ theme: next });
 }
 
+/** Names of the settings form fields. */
 type SettingField = 'rulesDir' | 'docsRules' | 'showHidden' | 'docsSync' | 'docsAddMode' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
 /** Open-source components, listed in Settings ▸ About (licenses). */
@@ -525,6 +558,7 @@ const CREDITS: [string, string, string][] = [
 
 const SETTINGS_TABS = ['indexing', 'docs', 'ai', 'editor', 'about'];
 
+/** Open the settings dialog, on a tab. */
 async function openSettings(tab?: string): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
@@ -610,6 +644,7 @@ async function openSettings(tab?: string): Promise<void> {
   };
 }
 
+/** Show the help dialog. */
 function showHelp(): void {
   $('#helpExample').textContent = JSON.stringify({
     format: 'codeatlas.proposal/v1', id: 'add-free-shipping', title: 'Free shipping over $50', status: 'draft',
@@ -622,6 +657,7 @@ function showHelp(): void {
   ($('#helpDialog') as HTMLDialogElement).showModal();
 }
 
+/** Render the empty state with recent repositories and workspaces. */
 function renderEmptyState(recent: string[], workspaces: { name: string; repos: string[] }[]): void {
   for (const box of [$('#recentList'), $('#sideRecent')]) {
     box.textContent = '';
@@ -641,11 +677,13 @@ function renderEmptyState(recent: string[], workspaces: { name: string; repos: s
 
 function goUp(): void { if (state.container && state.model) openContainer(state.model.get(state.container)!.parent || ''); }
 
+/** Change a setting and show a note. */
 async function setSetting(patch: Partial<AppSettings>, note: string): Promise<void> {
   state.settings = await window.atlas.setSettings(patch);
   toast(note);
 }
 
+/** Register every command of the palette. */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -724,6 +762,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
+/** Start the app: load settings, build the UI and open the last repository. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -819,7 +858,8 @@ window.CA = {
     state, reveal, openContainer, openRepo, setIndex,
     addProposal: (data: unknown, src: string) => { const p = addProposal(data, src); if (p) activate(p); return p && p.id; },
   },
-  graph: { get cy() { return graph.instance(); } },
+  /** The graph (for tests). */
+  graph: { /** The Cytoscape instance. */ get cy() { return graph.instance(); } },
   dock: { openFile: dock.openFile, openTerminal: dock.openTerminal, moveTab: dock.moveTab, select: dock.select },
   commands: { run: commands.run, all: () => commands.all().map((c) => ({ id: c.id, title: c.title, keys: commands.keysOf(c) })) },
   wiki: { run: wiki.run },

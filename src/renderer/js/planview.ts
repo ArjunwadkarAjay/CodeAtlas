@@ -5,12 +5,14 @@ import { runImpact } from './sidebar.js';
 import { describe as describeChange, impactSeeds, orderedChanges } from '../../shared/proposal.js';
 import type { ProposalPlan } from '../../shared/types.js';
 
+/** A titled block of the plan document. */
 function mdBlock(title: string, value: string | string[] | undefined): HTMLElement | null {
   if (!value || (Array.isArray(value) && !value.length)) return null;
   const body = Array.isArray(value) ? value.map((t) => '- ' + (typeof t === 'string' ? t : JSON.stringify(t))).join('\n') : String(value);
   return h('div', h('h4', title), h('div.md', { html: md(body) }));
 }
 
+/** Render the plan document of the active proposal. */
 export function render(): void {
   const panel = $('#planPanel');
   const active = actions.activeProposals();
@@ -62,6 +64,7 @@ export function render(): void {
   }
 }
 
+/** Show, hide or toggle the plan document. */
 export function toggle(force?: boolean): void {
   const panel = $('#planPanel');
   const show = force == null ? panel.hidden : force;
@@ -70,4 +73,5 @@ export function toggle(force?: boolean): void {
   if (show) render();
 }
 
+/** Is the plan document open? */
 export const isOpen = () => !$('#planPanel').hidden;

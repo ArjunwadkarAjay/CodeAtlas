@@ -53,7 +53,9 @@ export function pathMatch(a: string, b: string): 0 | 1 | 2 {
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options'];
 
+/** An HTTP route found in code. */
 export interface FoundRoute { method: string | null; path: string; raw: string; handler: string | null }
+/** An HTTP call found in code. */
 export interface FoundCall { method: string | null; path: string; raw: string }
 
 /** Route definitions on one source line. */
@@ -165,6 +167,7 @@ export function findClientCalls(line: string): FoundCall[] {
 const TOPIC_STOP = new Set(['click', 'change', 'data', 'error', 'message', 'close', 'open', 'end', 'connect', 'connection', 'ready', 'load', 'input',
   'submit', 'exit', 'finish', 'drain', 'timeout', 'request', 'response', 'disconnect', 'resize', 'keydown', 'keyup', 'mount', 'update']);
 
+/** Find message topics a line produces. */
 export function findProduces(line: string): string[] {
   const out: string[] = [];
   let m: RegExpExecArray | null;
@@ -177,6 +180,7 @@ export function findProduces(line: string): string[] {
   return [...new Set(out)].filter((t) => !TOPIC_STOP.has(t.toLowerCase()));
 }
 
+/** Find message topics a line consumes and the handler. */
 export function findConsumes(line: string): { topic: string; handler: string | null }[] {
   const out = new Map<string, string | null>();
   let m: RegExpExecArray | null;
@@ -194,6 +198,7 @@ export function findConsumes(line: string): { topic: string; handler: string | n
 
 export interface Manifest { name: string | null; deps: string[]; nameKey: string | null; depKeys: string[] }
 
+/** Normalize a package name for comparison. */
 const normPkg = (s: string) => String(s).toLowerCase().replace(/_/g, '-');
 
 /** Package name + dependency names declared by a manifest. */

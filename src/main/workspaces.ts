@@ -24,13 +24,16 @@ import type { Progress } from './indexer/project.js';
 import type { DocsMode } from './rules.js';
 import type { CodeAtlasIndex, IndexEdge } from '../shared/types.js';
 
+/** A cross-repository link suggested by the assistant and accepted by the user. */
 export interface AiLink { from: string; to: string; relation: string; evidence: string[]; rationale: string }
 
 const LINK_RELATIONS = new Set(['http_calls', 'messages', 'depends_on', 'calls', 'imports', 'uses']);
+/** Path of the file holding a workspace's accepted AI links. */
 function linksFile(id: string): string {
   return path.join(process.env.CODEATLAS_HOME || path.join(os.homedir(), '.codeatlas'), 'links', `${safe(id)}.json`);
 }
 
+/** Read the accepted AI links of a workspace. */
 export function readAiLinks(key: string): AiLink[] {
   const ws = ow.findWorkspace(ow.readRegistry(), key);
   return ws ? store.readJSON<AiLink[]>(linksFile(ws.id), []) : [];
@@ -65,8 +68,10 @@ export function applyAiLinks(index: CodeAtlasIndex, links: AiLink[]): number {
   return added;
 }
 
+/** A workspace as listed in the app: its repos, how many are missing and whether its graph is built. */
 export interface WorkspaceSummary { id: string; name: string; repos: string[]; missing: number; indexed: boolean; hasWiki: boolean[] }
 
+/** List the registered workspaces with their build state. */
 export function list(reg = ow.readRegistry()): WorkspaceSummary[] {
   return reg.workspaces.map((w) => ({
     id: w.id, name: w.name, repos: w.wikis.map((x) => x.root), missing: w.missing.length,
@@ -74,8 +79,11 @@ export function list(reg = ow.readRegistry()): WorkspaceSummary[] {
   }));
 }
 
+/** Turn a workspace id into a safe file name. */
 const safe = (id: string) => id.replace(/[^\w.-]/g, '_');
+/** Cache folder of one workspace. */
 export function workspaceDir(id: string): string { return path.join(store.cacheBase(), 'workspaces', safe(id)); }
+/** Path of a workspace's merged index file. */
 const indexFile = (id: string) => path.join(workspaceDir(id), 'index.json');
 
 /** Walk up to the nearest folder with .git or a project manifest. */
@@ -96,12 +104,14 @@ export function findRepoRoot(dir: string): string {
   }
 }
 
+/** Find a workspace in the registry by name or id; throws when unknown. */
 function resolve(key: string, reg = ow.readRegistry()): ow.OwWorkspace {
   const ws = ow.findWorkspace(reg, key);
   if (!ws) throw new Error(`No OpenWiki workspace "${key}". Create one with "Link repositories…" (openwiki link).`);
   return ws;
 }
 
+/** Options for building a workspace graph. */
 export interface BuildOptions { sync?: boolean; packDirs?: string[]; rulesDirs?: string[]; docs?: DocsMode; onProgress?: Progress }
 
 /** Build (or refresh) a workspace's merged, cross-linked code graph. */
@@ -141,6 +151,7 @@ export async function buildWorkspace(key: string, opts?: BuildOptions): Promise<
   return { index: merged, dir, workspace: ws };
 }
 
+/** Load a workspace's cached merged index, or null when it is not built. */
 export function loadWorkspaceIndex(key: string): CodeAtlasIndex | null {
   const ws = ow.findWorkspace(ow.readRegistry(), key);
   const index = ws ? store.readJSON<CodeAtlasIndex | null>(indexFile(ws.id), null) : null;

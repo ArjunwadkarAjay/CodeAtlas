@@ -11,6 +11,7 @@ import { ensureLanguages, langForPath, LANGUAGES } from './indexer/langs.js';
 import { listFiles } from './indexer/project.js';
 import { unifiedDiff } from '../shared/diff.js';
 
+/** A structural search: a pattern or YAML rule, language, optional rewrite and path scope. */
 export interface PatternQuery {
   /** ast-grep pattern, e.g. `fetch($URL, $$$)` */
   pattern?: string;
@@ -25,6 +26,7 @@ export interface PatternQuery {
   limit?: number;
 }
 
+/** One match of a structural search with its captured variables. */
 export interface PatternMatch {
   file: string;
   line: number;
@@ -35,8 +37,10 @@ export interface PatternMatch {
   replacement?: string;
 }
 
+/** A rewritten file with its diff. */
 export interface FileRewrite { file: string; before: string; after: string; diff: string; edits: number }
 
+/** Result of a structural search: matches, rewrites, counts and per-file errors. */
 export interface PatternResult { matches: PatternMatch[]; files: number; scanned: number; truncated: boolean; errors: string[]; rewrites?: FileRewrite[] }
 
 const LANG_ALIASES: Record<string, string> = {
@@ -59,8 +63,10 @@ function langFamily(lang: string): string[] {
   return [lang];
 }
 
+/** A parsed rule: napi config, language and fix template. */
 interface ParsedRule { config: NapiConfig; lang?: string; fix?: string }
 
+/** Parse a YAML rule into a config; throws when it has no `rule:` section. */
 export function parseRuleYaml(text: string): ParsedRule {
   const doc = YAML.parse(text) as { language?: string; rule?: unknown; constraints?: unknown; utils?: unknown; transform?: unknown; fix?: unknown } | null;
   if (!doc || typeof doc !== 'object' || !doc.rule) throw new Error('A rule needs a `rule:` section');
@@ -80,6 +86,7 @@ export function applyTemplate(tpl: string, node: SgNode): string {
   });
 }
 
+/** Collect the metavariable captures of a match that the template refers to. */
 function captures(node: SgNode, template: string): Record<string, string> {
   const vars: Record<string, string> = {};
   for (const m of template.matchAll(/\$\$\$([A-Z_][A-Z0-9_]*)|\$([A-Z_][A-Z0-9_]*)/g)) {

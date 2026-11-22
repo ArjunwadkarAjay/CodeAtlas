@@ -20,8 +20,10 @@ const SELF = new Set(['this', 'self', 'cls', '@', '$this', 'super']);
 const PACKAGE_SCOPED = new Set(['go', 'java', 'kotlin', 'csharp', 'swift', 'scala', 'dart', 'rust', 'cpp', 'c']);
 const MAX_AMBIGUOUS = 3;
 
+/** Facts extracted from one file. */
 export interface FileInput { path: string; facts: FileFacts }
 
+/** A symbol with its parent, file and end line while resolving references. */
 interface Sym extends RawSymbol { parent: Sym | null; filePath: string; endLine: number; receiverName?: string }
 
 /** Python relative module → path spec understood by resolveImport ('.stock' → './stock'). */
@@ -44,6 +46,7 @@ function importSpec(lang: string, src: string): string {
   return src;
 }
 
+/** Statistics of reference resolution by confidence. */
 export interface ResolveStats { referencesSeen: number; referencesLinked: number; byConfidence: Record<string, number> }
 
 /** Turn per-file facts into the raw rows buildIndex() consumes. */

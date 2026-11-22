@@ -22,15 +22,20 @@ const MANIFESTS = ['package.json', 'go.mod', 'pyproject.toml', 'setup.py', 'Carg
 /** Dependency / vendored folders contain manifests but are never projects of their own. */
 const NEVER_PROJECTS = new Set(['node_modules', 'vendor', 'Pods', 'site-packages', '__pycache__']);
 
+/** How a folder is indexed: automatically, as one project, or as several. */
 export type WorkspaceMode = 'auto' | 'single' | 'multi';
 
+/** Facts about a project folder: git repository and manifest. */
 export interface ProjectInfo { git: boolean; manifest: string | null }
+/** A project found under a folder. */
 export interface DetectedProject extends ProjectInfo { dir: string; rel: string }
 
+/** Does a folder directly hold a file with an extension? */
 function hasExt(dir: string, ext: string): boolean {
   try { return fs.readdirSync(dir).some((f) => f.endsWith(ext)); } catch { return false; }
 }
 
+/** Detect whether a folder is a git repository or has a package manifest. */
 export function projectInfo(dir: string): ProjectInfo {
   const git = fs.existsSync(path.join(dir, '.git'));
   const manifest = MANIFESTS.find((m) => fs.existsSync(path.join(dir, m))) ||
@@ -70,6 +75,7 @@ export async function detectProjects(root: string, maxDepth = 3): Promise<Detect
   return res;
 }
 
+/** The decision to index a folder as one project or several, with its reason. */
 export interface WorkspacePlan { mode: 'single' | 'multi'; reason: string; projects: DetectedProject[]; rootInfo: ProjectInfo }
 
 /** Decide between indexing `root` as one project or as a workspace. */
@@ -100,10 +106,13 @@ export function prefixIndex(index: CodeAtlasIndex, prefix: string): Pick<CodeAtl
   return { nodes, edges, findings, sites };
 }
 
+/** Options for indexing a folder of projects. */
 export interface FolderIndexOptions extends IndexOptions { workspaceMode?: WorkspaceMode }
 
+/** One project's index and metadata to merge into a workspace graph. */
 export interface MergeEntry { prefix: string; index?: CodeAtlasIndex; root?: string; git?: boolean; manifest?: string | null; error?: string }
 
+/** Read a file up to a size limit, or null. */
 function readFileCapped(abs: string): string | null {
   try { if (fs.statSync(abs).size > 4 * 1024 * 1024) return null; return fs.readFileSync(abs, 'utf8'); } catch { return null; }
 }
@@ -155,6 +164,7 @@ function rootDoc(dir: string): DocInfo | null {
   return dirDoc('', (rel) => { try { const f = path.join(dir, rel); return fs.statSync(f).size > 512 * 1024 ? null : fs.readFileSync(f, 'utf8'); } catch { return null; } });
 }
 
+/** Merge per-project indexes into one graph under repository nodes and link them across projects. */
 export function mergeIndexes(entries: MergeEntry[], info: { root?: string; name: string; reason?: string; progress?: Progress; tree?: { files: string[]; dirs: string[] } }): CodeAtlasIndex {
   const progress: Progress = info.progress || (() => undefined);
   const merged: CodeAtlasIndex = { format: M.INDEX_FORMAT, meta: {}, nodes: [], edges: [] };

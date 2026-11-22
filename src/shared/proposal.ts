@@ -17,6 +17,7 @@ export const OP_KIND: Record<ChangeOp, ChangeStatus> = {
   add_node: 'added', remove_node: 'removed', modify_node: 'modified', move_node: 'modified', add_edge: 'added', remove_edge: 'removed',
 };
 
+/** Validation outcome: errors and warnings. */
 export interface Validation { errors: string[]; warnings: string[] }
 
 /** Validate a proposal object (untrusted JSON). */
@@ -73,6 +74,7 @@ export function normalize(input: unknown): Proposal {
   return q;
 }
 
+/** The parent id of a node id (file for symbols, folder for files). */
 export function parentFromId(id: string): string | null {
   const i = id.indexOf('::');
   if (i >= 0) {
@@ -85,23 +87,27 @@ export function parentFromId(id: string): string | null {
   return s >= 0 ? id.slice(0, s) : null;
 }
 
+/** The display name encoded in a node id. */
 function nameFromId(id: string): string {
   const i = id.indexOf('::');
   if (i >= 0) { const q = id.slice(i + 2); return q.slice(q.lastIndexOf('.') + 1).replace(/@\d+$/, ''); }
   return id.slice(id.lastIndexOf('/') + 1);
 }
 
+/** Guess a node kind from its id. */
 function guessKind(id: string): string {
   if (id.includes('::')) return 'function';
   return /\.[A-Za-z0-9]+$/.test(id.slice(id.lastIndexOf('/') + 1)) ? 'file' : 'dir';
 }
 
+/** Accept a docstring as text or structured and return structured docs. */
 function toDoc(d: string | DocInfo | undefined): DocInfo | undefined {
   if (d == null) return undefined;
   if (typeof d !== 'string') return d;
   return { text: d, summary: d.split(/\n\s*\n/)[0].replace(/\s+/g, ' '), description: d, params: [], returns: [], throws: [], tags: [] };
 }
 
+/** Find a node by a loosely written id (case, separators). */
 function relaxedFind(nodes: Map<string, IndexNode>, id: string | undefined): string | null {
   if (!id) return null;
   if (nodes.has(id)) return id;
@@ -111,12 +117,14 @@ function relaxedFind(nodes: Map<string, IndexNode>, id: string | undefined): str
   return null;
 }
 
+/** Copy only the listed keys of an object. */
 function pick<T extends object, K extends keyof T>(o: T, keys: K[]): Partial<T> {
   const r: Partial<T> = {};
   for (const k of keys) if (o[k] !== undefined) r[k] = o[k];
   return r;
 }
 
+/** A proposal applied to the base graph: nodes, edges and warnings. */
 export interface Overlay {
   index: CodeAtlasIndex;
   warnings: OverlayWarning[];

@@ -5,6 +5,7 @@ import type { CodeAtlasIndex, Confidence, IndexEdge, IndexMeta, IndexNode } from
 
 export const INDEX_FORMAT = 'codeatlas.index/v1' as const;
 
+/** How a relation kind is shown: group, label and whether it is drawn. */
 export interface RelationInfo { group: 'flow' | 'service' | 'type' | 'data' | 'meta' | 'structure' | 'test'; impact: boolean; desc: string }
 
 /**
@@ -38,7 +39,9 @@ export const RELATIONS = Object.keys(RELATION_INFO);
 export const IMPACT_RELATIONS = RELATIONS.filter((r) => RELATION_INFO[r].impact);
 export const CONFIDENCES: Confidence[] = ['typed', 'unique', 'ambiguous'];
 
+/** The level a node kind belongs to in the drill-down. */
 export type KindLevel = 'folder' | 'module' | 'file' | 'type' | 'callable' | 'value';
+/** Level, container flag and description of a node kind. */
 export interface KindInfo { level: KindLevel; container: boolean; desc: string }
 
 /** Kind catalogue, from the outermost scope to the innermost. */
@@ -103,17 +106,20 @@ export function isTestPath(p: string | undefined | null): boolean {
     /\.t$/.test(p);
 }
 
+/** The file part of a node id. */
 export function fileOfId(id: string): string {
   const i = id.indexOf('::');
   return i < 0 ? id : id.slice(0, i);
 }
 
+/** Counts of a model. */
 export interface ModelStats {
   kinds: Record<string, number>;
   relations: Record<string, number>;
   confidences: Record<string, number>;
 }
 
+/** The in-memory graph model: nodes, edges and lookups. */
 export interface Model {
   index: CodeAtlasIndex;
   meta: IndexMeta;
@@ -165,6 +171,7 @@ export function createModel(index: CodeAtlasIndex): Model {
   }
 
   const depthCache = new Map<string, number>();
+  /** Depth of a node in the tree. */
   function depth(id: string): number {
     const cached = depthCache.get(id);
     if (cached !== undefined) return cached;
@@ -174,6 +181,7 @@ export function createModel(index: CodeAtlasIndex): Model {
     return d;
   }
 
+  /** Ancestors of a node, nearest first. */
   function ancestors(id: string): string[] {
     const res: string[] = [];
     let n = nodes.get(id);
@@ -184,6 +192,7 @@ export function createModel(index: CodeAtlasIndex): Model {
     return res;
   }
 
+  /** The ancestor of a node directly under a container. */
   function ancestorUnder(id: string, container: string | null): string | null {
     const key = container || '';
     let cur = id;
@@ -200,6 +209,7 @@ export function createModel(index: CodeAtlasIndex): Model {
 
   const childrenOf = (id: string | null | undefined) => children.get(id || '') || [];
 
+  /** All descendants of a node. */
   function descendants(id: string): string[] {
     const res: string[] = [];
     const stack = [...childrenOf(id)];
@@ -211,6 +221,7 @@ export function createModel(index: CodeAtlasIndex): Model {
     return res;
   }
 
+  /** Counts nodes, edges and kinds of the model. */
   function stats(): ModelStats {
     const kinds: Record<string, number> = Object.create(null);
     const relations: Record<string, number> = Object.create(null);

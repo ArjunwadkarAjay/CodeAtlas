@@ -35,8 +35,10 @@ const KEY_ENV: Record<string, string> = {
   fireworks: 'FIREWORKS_API_KEY', baseten: 'BASETEN_API_KEY', nvidia: 'NVIDIA_API_KEY', 'openai-compatible': 'OPENAI_COMPATIBLE_API_KEY',
 };
 
+/** AI run modes: plan (read-only, proposes) or auto (edits files). */
 export type AiMode = 'plan' | 'auto';
 const ATLAS_READ = ['atlas_search', 'atlas_read', 'atlas_impact', 'atlas_findings', 'atlas_grep', 'atlas_rule_search', 'atlas_test_rule', 'atlas_wiki', 'atlas_propose', 'atlas_propose_links'];
+/** Modes of an agent session, including the read-only query session. */
 export type PiMode = AiMode | 'query';
 export const TOOLS: Record<PiMode, string[]> = {
   /** English → query: read-only, no edit/shell tools; the answer goes through atlas_submit_query */
@@ -45,12 +47,15 @@ export const TOOLS: Record<PiMode, string[]> = {
   auto: ['read', 'grep', 'find', 'ls', 'edit', 'write', ...ATLAS_READ, 'atlas_rewrite', 'atlas_run_tests'],
 };
 
+/** How to launch the agent CLI. */
 export interface PiCommand { file: string; args: string[]; via: 'env' | 'path' | 'local' | 'npx' }
 
+/** Find an executable on the PATH. */
 function which(cmd: string): Promise<string | null> {
   return new Promise((resolve) => execFile(process.platform === 'win32' ? 'where' : 'which', [cmd], { timeout: 5000 }, (err, out) => resolve(err ? null : String(out).trim().split(/\r?\n/)[0] || null)));
 }
 
+/** The agent CLI installed in this repository's node_modules, or null. */
 function localCli(): string | null {
   for (let d = APP_ROOT; ; d = path.dirname(d)) {
     const f = path.join(d.replace(/app\.asar$/, 'app.asar.unpacked'), 'node_modules', '@earendil-works', 'pi-coding-agent', 'dist', 'bundle', 'cli.js');
@@ -176,6 +181,7 @@ export interface SessionOptions {
   redact?: (s: string) => string;
 }
 
+/** One agent process driven over JSON lines: prompts, aborts and the files it writes. */
 export class PiSession {
   private child: ChildProcessWithoutNullStreams | null = null;
   private seq = 0;
@@ -185,6 +191,7 @@ export class PiSession {
 
   constructor(private readonly o: SessionOptions) { this.mode = o.mode; this.outDir = o.outDir; this.cwd = o.cwd; }
 
+  /** Launch the agent with the extension, skills and tool set of its mode. */
   async start(): Promise<void> {
     const cmd = this.o.command || await resolvePi();
     if (!cmd) throw new Error(PI_MISSING);
@@ -218,16 +225,21 @@ export class PiSession {
     child.on('close', (code) => { this.child = null; this.o.onEvent({ type: 'status', state: 'exited', detail: code == null ? undefined : `exit ${code}` }); });
   }
 
+  /** Is the agent process running? */
   get running(): boolean { return !!this.child; }
 
+  /** Send a command to the agent; throws when it is not running. */
   private send(cmd: Record<string, unknown>): void {
     if (!this.child || this.child.stdin.destroyed) throw new Error('The agent is not running.');
     this.child.stdin.write(JSON.stringify({ id: `ca-${++this.seq}`, ...cmd }) + '\n');
   }
 
+  /** Send a prompt (queued as a follow-up when the agent is busy). */
   prompt(message: string): void { this.send({ type: 'prompt', message, streamingBehavior: 'followUp' }); }
+  /** Ask the agent to stop its current turn. */
   abort(): void { try { this.send({ type: 'abort' }); } catch { /* not running */ } }
 
+  /** Close the agent, killing it after a short grace period. */
   stop(): void {
     const c = this.child;
     if (!c) return;
@@ -246,19 +258,24 @@ export class PiSession {
     });
   }
 
+  /** Cross-repo links the agent suggested. */
   links(): unknown[] {
     try { return JSON.parse(fs.readFileSync(path.join(this.outDir, 'links.json'), 'utf8')) as unknown[]; } catch { return []; }
   }
 
   /** Files the agent changed (auto mode): unified diff against the snapshot. */
   changes(): FileChange[] { return listChanges(this.cwd, this.outDir); }
+  /** Restore one file, or all, to the snapshot taken before the agent edited it. */
   revert(file?: string): string[] { return revertChanges(this.cwd, this.outDir, file); }
 }
 
+/** A file the agent changed with its diff. */
 export interface FileChange { file: string; diff: string; created: boolean; deleted: boolean }
 
+/** A snapshot of a file before the agent's first edit. */
 interface Snap { file: string; existed: boolean; content: string | null }
 
+/** Read the snapshots of a session. */
 function snaps(outDir: string): { meta: string; snap: Snap }[] {
   const dir = path.join(outDir, 'snapshots');
   if (!fs.existsSync(dir)) return [];
@@ -268,6 +285,7 @@ function snaps(outDir: string): { meta: string; snap: Snap }[] {
   });
 }
 
+/** Diffs of every file the agent changed against its snapshot. */
 export function listChanges(root: string, outDir: string): FileChange[] {
   const out: FileChange[] = [];
   for (const { snap } of snaps(outDir)) {
@@ -294,6 +312,7 @@ export function revertChanges(root: string, outDir: string, file?: string): stri
   return done;
 }
 
+/** Create a fresh session folder under a base folder. */
 export function sessionDir(base: string): string {
   return fs.mkdtempSync(path.join(base || os.tmpdir(), 'ai-'));
 }

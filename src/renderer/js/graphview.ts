@@ -6,6 +6,7 @@ import type { Model } from '../../shared/model.js';
 import type { Badge, FindingBadge, Level, LevelLink } from '../../shared/aggregate.js';
 import type { IndexNode } from '../../shared/types.js';
 
+/** Callbacks the graph reports to. */
 export interface GraphHandlers {
   onSelect(id: string | null): void;
   onOpen(id: string): void;
@@ -20,6 +21,7 @@ let handlers: GraphHandlers | null = null;
 let measureCtx: CanvasRenderingContext2D | null = null;
 let lastLevelKey: string | null = null;
 
+/** Width of text at the node font. */
 function textWidth(s: string, bold?: boolean): number {
   if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
   if (!measureCtx) return s.length * 7;
@@ -27,8 +29,10 @@ function textWidth(s: string, bold?: boolean): number {
   return measureCtx.measureText(s).width;
 }
 
+/** Is the dark theme active? */
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 
+/** The graph stylesheet for the current theme. */
 function style(): StylesheetStyle[] {
   const v = css;
   const heat = (cls: string, color: string, pad: number, op: number) =>
@@ -97,6 +101,7 @@ function style(): StylesheetStyle[] {
   ] as unknown as StylesheetStyle[];
 }
 
+/** Create the graph in a container. */
 export function init(container: HTMLElement, h: GraphHandlers): Core {
   handlers = h;
   cy = cytoscape({ container, style: style(), wheelSensitivity: 0.25, minZoom: 0.08, maxZoom: 3, boxSelectionEnabled: false, selectionType: 'single' });
@@ -121,6 +126,7 @@ export function init(container: HTMLElement, h: GraphHandlers): Core {
   return cy;
 }
 
+/** Element data of a box. */
 function nodeData(n: IndexNode, model: Model, badge: Badge | undefined, fb?: FindingBadge): Record<string, unknown> {
   const kids = model.childrenOf(n.id).length;
   const name = n.name || n.id;
@@ -155,6 +161,7 @@ function nodeData(n: IndexNode, model: Model, badge: Badge | undefined, fb?: Fin
   };
 }
 
+/** Element data of a link. */
 function edgeData(l: LevelLink): Record<string, unknown> {
   const w = 1.2 + Math.min(4, Math.log2(1 + l.count) * 0.9);
   return {
@@ -166,6 +173,7 @@ function edgeData(l: LevelLink): Record<string, unknown> {
   };
 }
 
+/** Layout options for a level. */
 function layoutOptions(name: string, nodes: number, links: number): LayoutOptions {
   const base = { animate: false, fit: true, padding: 40 };
   const sortKey = (n: NodeSingular) => ({ repository: 0, package: 1, dir: 1, module: 2, namespace: 2, file: 3 } as Record<string, number>)[n.data('kind') as string] ?? 5;
@@ -178,6 +186,7 @@ function layoutOptions(name: string, nodes: number, links: number): LayoutOption
   return { ...base, name: 'dagre', rankDir: name === 'layered' ? 'TB' : 'LR', nodeSep: 18, rankSep: 90, edgeSep: 8, ranker: 'network-simplex' } as unknown as LayoutOptions;
 }
 
+/** Draw a level in the graph. */
 export function render(level: Level, model: Model, opts: { badges?: Map<string, Badge>; findings?: Map<string, FindingBadge>; layout?: string; keepViewport?: boolean }): void {
   if (!cy) return;
   const c = cy;
@@ -203,6 +212,7 @@ export function render(level: Level, model: Model, opts: { badges?: Map<string, 
   lastLevelKey = key;
 }
 
+/** Select a box in the graph. */
 export function select(id: string | null): void {
   if (!cy) return;
   cy.elements().removeClass('faded');
@@ -235,17 +245,23 @@ export function fitTo(ids: string[]): void {
   if (cy.zoom() > 1.25) { cy.zoom(1.25); cy.center(eles); }
 }
 
+/** Re-apply styles (after a theme change). */
 export function restyle(): void { if (cy) cy.style(style()); }
+/** Fit the graph in the window. */
 export function fit(): void { if (cy) cy.fit(undefined, 40); }
+/** Zoom by a factor. */
 export function zoomBy(f: number): void {
   if (!cy) return;
   const z = Math.max(cy.minZoom(), Math.min(cy.maxZoom(), cy.zoom() * f));
   cy.animate({ zoom: { level: z, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } }, duration: 120 });
 }
+/** Is a node drawn at this level? */
 export function has(id: string): boolean { return !!cy && !cy.getElementById(id).empty(); }
+/** Center the view on a node. */
 export function center(id: string): void {
   if (!cy) return;
   const n = cy.getElementById(id);
   if (!n.empty()) cy.animate({ center: { eles: n }, duration: 200 });
 }
+/** The Cytoscape instance. */
 export function instance(): Core | null { return cy; }

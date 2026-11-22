@@ -16,10 +16,12 @@ const CONF_DESC: Record<string, string> = {
   ambiguous: 'Several candidates — drawn as dashed grey edges',
 };
 
+/** Does an object have an own property? */
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
 let showAbsent = false;
 
+/** Render a group of filter chips. */
 function chipGroup(box: HTMLElement, groups: Record<string, string>, members: Record<string, string[]>,
   counts: Record<string, number>, hidden: Set<string>, color: (k: string) => string, desc: (k: string) => string, onChange: () => void) {
   for (const g of Object.keys(groups)) {
@@ -40,6 +42,7 @@ function chipGroup(box: HTMLElement, groups: Record<string, string>, members: Re
   }
 }
 
+/** Render all filter chips. */
 export function render(st: AppStateRenderer, onChange: () => void): void {
   const stats = st.model ? st.model.stats() : { kinds: {}, relations: {}, confidences: {} } as ReturnType<NonNullable<AppStateRenderer['model']>['stats']>;
   const f = st.filters;
@@ -81,6 +84,7 @@ export function render(st: AppStateRenderer, onChange: () => void): void {
   renderFindings(st, onChange);
 }
 
+/** Render one filter chip. */
 function toggleChip(box: HTMLElement, label: string, n: number, off: boolean, color: string, title: string, onclick: () => void): void {
   const chip = h('button.chip', { title, onclick }, h('span.dot', { style: { background: color } }), label, h('span.n', String(n)));
   chip.classList.add(n ? 'present' : 'absent');

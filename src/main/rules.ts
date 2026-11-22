@@ -26,6 +26,7 @@ import { sanitizeRule } from './indexer/astgrep.js';
 import { ensureLanguages, LANGUAGES } from './indexer/langs.js';
 import type { Finding, LinkSite } from '../shared/types.js';
 
+/** One raw match reported by the structural scan. */
 export interface ScanMatch {
   ruleId: string;
   severity: string;
@@ -42,13 +43,16 @@ export interface ScanMatch {
   vars: Record<string, string>;
 }
 
+/** A graph relation produced by a relation rule. */
 export interface CustomRelation { ruleId: string; relation: string; target: string; file: string; line: number }
 
 /** Missing-documentation checks: all symbols, only public ones, or none. */
 export type DocsMode = 'on' | 'public' | 'off';
 
+/** Everything a rule scan returns: findings, custom relations, link sites and rule summaries. */
 export interface ScanResult { findings: Finding[]; relations: CustomRelation[]; sites: LinkSite[]; rules: RuleInfo[]; errors: string[] }
 
+/** Summary of one loaded rule and how often it matched. */
 export interface RuleInfo { id: string; kind: string; category?: string; severity: string; message: string; languages: string[]; source: string }
 
 const CLI_PKG: Record<string, string> = {
@@ -85,6 +89,7 @@ export function ruleSources(root: string, extraDirs?: string[], docs: DocsMode =
   return { ruleDirs: ruleDirs.filter((d) => fs.existsSync(d)), utilDirs: utilDirs.filter((d) => fs.existsSync(d)) };
 }
 
+/** List the YAML files in a rules folder (recursive). */
 function yamlFiles(dir: string): string[] {
   const out: string[] = [];
   const walk = (d: string) => {
@@ -99,6 +104,7 @@ function yamlFiles(dir: string): string[] {
   return out.sort();
 }
 
+/** One rule document as written in YAML, including Code Atlas metadata. */
 interface RuleDoc { id?: string; language?: string; languages?: string[]; severity?: string; message?: string; metadata?: { codeatlas?: Record<string, unknown> } }
 
 /** Expand rule files into a temp sgconfig project. Returns its config path and the rule list. */
@@ -146,6 +152,7 @@ export function prepareRules(root: string, extraDirs?: string[], docs: DocsMode 
   return { config, rules, errors };
 }
 
+/** One JSON match from the scan CLI. */
 interface CliMatch {
   text: string; file: string; ruleId: string; severity: string; message: string; note?: string; language?: string; replacement?: string;
   range: { start: { line: number; column: number }; end: { line: number; column: number } };
@@ -211,12 +218,14 @@ function isPublic(m: ScanMatch): boolean {
 }
 
 const HTTP = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']);
+/** Normalize an HTTP method captured by a link rule (upper case, or undefined). */
 function httpMethod(v: string | undefined): string | undefined {
   if (!v) return undefined;
   const m = unquote(v).toUpperCase().replace(/MAPPING$/, '');
   return HTTP.has(m) ? m : undefined;
 }
 
+/** Strip quotes and string prefixes from a captured string literal. */
 const unquote = (s: string) => s.trim().replace(/^[rRbBuUfF]*(['"`])([\s\S]*)\1$/, '$2');
 
 /** `$VAR` → captured text (values that are not metavariables are literals). */

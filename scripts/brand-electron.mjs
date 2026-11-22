@@ -21,6 +21,7 @@ export function patchPlist(text, name = NAME) {
   return out;
 }
 
+/** Patch the dev Electron bundle (name, icon, plist) so the dock and app switcher show Code Atlas on macOS. */
 function main() {
   if (process.platform !== 'darwin' || process.env.CODEATLAS_SKIP_BRAND) return;
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');

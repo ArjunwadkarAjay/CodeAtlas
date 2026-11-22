@@ -4,6 +4,7 @@
  */
 const NS = 'http://www.w3.org/2000/svg';
 
+/** Names of the inline icons. */
 export type IconName = 'chevron-right' | 'chevron-left' | 'chevron-down' | 'arrow-right' | 'arrow-left' | 'skip-start' | 'skip-end'
   | 'check' | 'x' | 'home' | 'fit' | 'reset' | 'zoom-in' | 'zoom-out' | 'search' | 'sparkle' | 'plus' | 'folder' | 'file';
 

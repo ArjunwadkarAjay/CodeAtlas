@@ -46,6 +46,7 @@ export const PROVIDERS: ProviderInfo[] = [
   { id: 'openai-chatgpt', label: 'OpenAI (ChatGPT login, no token)', note: 'sign in from `openwiki --init`' },
 ];
 
+/** The AI provider, model and base URL passed to child tools. */
 export interface AiConfig { provider: string; model: string; baseUrl: string }
 
 /**
@@ -74,6 +75,7 @@ export function redact(text: string, secrets: (string | null | undefined)[]): st
 
 export interface Command { file: string; args: string[]; via: 'bundled' | 'path' | 'npx'; node?: string }
 
+/** Run a command and capture its output, with a timeout. */
 function run(file: string, args: string[], opts: { cwd?: string; env?: NodeJS.ProcessEnv; timeout?: number } = {}): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
     execFile(file, args, { cwd: opts.cwd, env: opts.env, timeout: opts.timeout || 0, maxBuffer: 32 * 1024 * 1024, windowsHide: true }, (err, stdout, stderr) => {
@@ -83,6 +85,7 @@ function run(file: string, args: string[], opts: { cwd?: string; env?: NodeJS.Pr
   });
 }
 
+/** Is a CLI version string at least the supported minimum? */
 const versionOk = (v: string) => {
   const m = /v?(\d+)\.(\d+)/.exec(v);
   return !!m && (Number(m[1]) > MIN_NODE[0] || (Number(m[1]) === MIN_NODE[0] && Number(m[2]) >= MIN_NODE[1]));
@@ -100,6 +103,7 @@ export async function findNode(): Promise<{ path: string; version: string } | nu
   return null;
 }
 
+/** Path of the bundled wiki CLI, or null. */
 function bundledCli(): string | null {
   for (let d = APP_ROOT; ; d = path.dirname(d)) {
     const f = path.join(d.replace(/app\.asar$/, 'app.asar.unpacked'), 'node_modules', 'openwiki', 'dist', 'cli', 'cli.js');
@@ -162,8 +166,11 @@ export function configDir(): string {
   return process.env.OPENWIKI_CONFIG_DIR ? path.resolve(process.env.OPENWIKI_CONFIG_DIR) : path.join(os.homedir(), '.openwiki');
 }
 
+/** A wiki registered with the wiki tool. */
 export interface OwWiki { id: string; name: string; root: string }
+/** A named workspace of wikis. */
 export interface OwWorkspace { id: string; name: string; wikis: OwWiki[]; missing: string[] }
+/** The wiki registry: wikis, workspaces and the active selection. */
 export interface OwRegistry { file: string; wikis: OwWiki[]; workspaces: OwWorkspace[]; active: { wiki: string; workspace: string }[] }
 
 /** Read OpenWiki's workspace registry (`openwiki link`). Missing or unknown formats read as empty. */
@@ -202,6 +209,7 @@ export function wikiFor(reg: OwRegistry, dir: string): OwWiki | undefined {
   return best;
 }
 
+/** Where a wiki command looks: a repository, a workspace or a path. */
 export type Scope =
   | { type: 'self'; repo: string }
   | { type: 'workspace'; workspace: OwWorkspace }
@@ -238,6 +246,7 @@ export function resourcePath(resource: string): string | null {
   try { return m[1].split('/').map(decodeURIComponent).join('/'); } catch { return null; }
 }
 
+/** Parse the front matter of a wiki page. */
 function frontMatter(text: string): Record<string, unknown> | null {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
   if (!m) return null;

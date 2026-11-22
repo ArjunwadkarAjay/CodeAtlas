@@ -6,8 +6,10 @@
  */
 
 export type Confidence = 'typed' | 'unique' | 'ambiguous';
+/** How a proposal changes a node or edge. */
 export type ChangeStatus = 'added' | 'removed' | 'modified';
 
+/** One tag of a parsed docstring (name and description). */
 export interface DocTag {
   name: string;
   description: string;
@@ -27,18 +29,21 @@ export interface DocInfo {
   source?: string;
 }
 
+/** An HTTP route a node handles. */
 export interface RouteInfo {
   method: string | null;
   path: string;
   line: number;
 }
 
+/** A link that could not be resolved to one target, with its candidates. */
 export interface AmbiguousLink {
   relation: string;
   detail: string;
   candidates: string[];
 }
 
+/** A node of the graph: a folder, file or symbol with location, docs, relations metadata and review state. */
 export interface IndexNode {
   id: string;
   kind: string;
@@ -100,8 +105,10 @@ export interface LinkSite {
   handler?: string;
 }
 
+/** Summary of a rule in the index. */
 export interface RuleSummary { id: string; kind: string; category?: string; severity: string; message: string; languages: string[]; source: string; matches: number }
 
+/** A relation between two nodes with confidence, count and evidence. */
 export interface IndexEdge {
   from: string;
   to: string;
@@ -120,6 +127,7 @@ export interface IndexEdge {
   rationale?: string;
 }
 
+/** One project inside a workspace graph. */
 export interface WorkspaceProject {
   path: string;
   root?: string;
@@ -134,6 +142,7 @@ export interface WorkspaceProject {
   error?: string;
 }
 
+/** Counts stored with an index (nodes, edges, docs coverage). */
 export interface IndexCounts {
   nodes: number;
   symbols: number;
@@ -151,6 +160,7 @@ export interface IndexCounts {
   folders?: number;
 }
 
+/** Statistics of cross-project linking. */
 export interface LinkStats {
   units: number;
   http: number;
@@ -163,6 +173,7 @@ export interface LinkStats {
   clientCalls: number;
 }
 
+/** Metadata of an index: root, revision, counts, engine and workspace info. */
 export interface IndexMeta {
   generatedAt?: string;
   generator?: string;
@@ -192,6 +203,7 @@ export interface IndexMeta {
   ruleErrors?: string[];
 }
 
+/** The index: nodes, edges, findings, link sites and rules. */
 export interface CodeAtlasIndex {
   format: 'codeatlas.index/v1';
   meta: IndexMeta;
@@ -207,11 +219,13 @@ export interface CodeAtlasIndex {
 
 export type ChangeOp = 'add_node' | 'modify_node' | 'remove_node' | 'move_node' | 'add_edge' | 'remove_edge';
 
+/** What a proposal is based on (index revision). */
 export interface ProposalBase {
   index_rev?: string;
   branch?: string;
 }
 
+/** One step of a proposal's plan. */
 export interface PlanStep {
   id: string;
   title?: string;
@@ -219,6 +233,7 @@ export interface PlanStep {
   changes?: string[];
 }
 
+/** The plan of a proposal: summary and steps. */
 export interface ProposalPlan {
   summary?: string;
   motivation?: string;
@@ -232,6 +247,7 @@ export interface ProposalPlan {
   alternatives?: string[];
 }
 
+/** A before/after code snippet of a change. */
 export interface CodeSnippet {
   language?: string;
   before?: string;
@@ -239,6 +255,7 @@ export interface CodeSnippet {
   diff?: string;
 }
 
+/** A node a proposal adds or modifies. */
 export interface ProposedNode {
   id: string;
   kind?: string;
@@ -252,6 +269,7 @@ export interface ProposedNode {
   test?: boolean;
 }
 
+/** An edge a proposal adds or removes. */
 export interface ProposedEdge {
   from: string;
   to: string;
@@ -260,6 +278,7 @@ export interface ProposedEdge {
   count?: number;
 }
 
+/** One reviewable change of a proposal (add, remove or modify a node or edge) with its order. */
 export interface ProposalChange {
   id: string;
   op: ChangeOp;
@@ -276,8 +295,10 @@ export interface ProposalChange {
   review?: ReviewDecision;
 }
 
+/** A reviewer's decision on a change. */
 export type ReviewDecision = 'accepted' | 'rejected';
 
+/** A change proposal: plan, changes and metadata. */
 export interface Proposal {
   format: 'codeatlas.proposal/v1';
   id: string;
@@ -290,12 +311,14 @@ export interface Proposal {
   changes: ProposalChange[];
 }
 
+/** A problem found while overlaying a proposal on the graph. */
 export interface OverlayWarning {
   proposal: string;
   change: string | null;
   message: string;
 }
 
+/** Where in the graph a change attaches. */
 export interface ChangeAnchor {
   id: string;
   kind: ChangeStatus;

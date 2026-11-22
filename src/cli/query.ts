@@ -10,8 +10,10 @@ import { createModel, type Model } from '../shared/model.js';
 import { compute as computeImpact } from '../shared/impact.js';
 import type { CodeAtlasIndex, IndexNode } from '../shared/types.js';
 
+/** A loaded index with its model, scope and repositories. */
 export interface Loaded { index: CodeAtlasIndex; model: Model; scope: string; repos: string[] }
 
+/** Error for an unknown or ambiguous scope. */
 export class ScopeError extends Error {
   constructor(message: string, readonly code: string, readonly details?: unknown) { super(message); }
 }
@@ -40,10 +42,13 @@ export async function loadScope(cwd: string, workspace?: string, opts?: { build?
   return { index, model: createModel(index), scope: `repo:${scope.repo}`, repos: [scope.repo] };
 }
 
+/** Readable location of a node (path and lines). */
 const loc = (n: IndexNode) => (n.path ? `${n.path}${n.line && n.kind !== 'file' ? `:${n.line}${n.endLine && n.endLine !== n.line ? '-' + n.endLine : ''}` : ''}` : '');
 
+/** One search result. */
 export interface SearchHit { id: string; kind: string; name: string; location: string; summary?: string; signature?: string; routes?: string[]; test?: boolean }
 
+/** Search nodes by words (names, signatures, docs, paths) with optional kind filter. */
 export function search(model: Model, query: string, opts?: { limit?: number; kind?: string; includeTests?: boolean }): SearchHit[] {
   const o = opts || {};
   const hits = model.search(query, (o.limit || 20) * 3)
@@ -70,8 +75,10 @@ export function resolveId(model: Model, ref: string): { id?: string; candidates?
   return { candidates: cands.length ? cands.slice(0, 20) : model.search(ref, 10).map((n) => n.id) };
 }
 
+/** The relations of one kind and direction for a node. */
 export interface RelationList { relation: string; direction: 'out' | 'in'; items: { id: string; count: number; confidence: string; detail?: string }[] }
 
+/** List a node's relations in and out, grouped by kind. */
 export function relations(model: Model, id: string): RelationList[] {
   const out: RelationList[] = [];
   const add = (dir: 'out' | 'in') => {
@@ -132,12 +139,14 @@ export function describe(model: Model, id: string): string {
   return L.join('\n').trimEnd() + '\n';
 }
 
+/** Impact analysis summarised for the CLI and agent. */
 export interface ImpactSummary {
   seed: string; depth: number; risk: string; score: number;
   impacted: { id: string; depth: number; relation: string | null; via: string | null }[];
   files: string[]; tests: { path: string; tests: string[] }[]; ambiguousHops: number;
 }
 
+/** Summarise the impact of changing a node, down to a depth. */
 export function impact(model: Model, id: string, depth = 3): ImpactSummary {
   const r = computeImpact(model, [id], { depth });
   return {
@@ -149,6 +158,7 @@ export function impact(model: Model, id: string, depth = 3): ImpactSummary {
   };
 }
 
+/** Format an impact summary as markdown. */
 export function impactMarkdown(s: ImpactSummary): string {
   const L = [`# Impact of \`${s.seed}\` (≤ ${s.depth} hops) — ${s.risk} risk (${s.score})`, ''];
   for (let d = 1; d <= s.depth; d++) {

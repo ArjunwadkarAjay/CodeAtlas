@@ -24,6 +24,7 @@ fix: logger.debug($X)
 #   codeatlas: { kind: relation, relation: emits_event, target: $X }
 `;
 
+/** Read the query from the editor. */
 function query() {
   const lang = ($('#patLang') as HTMLSelectElement).value;
   const text = ($('#patInput') as HTMLTextAreaElement).value;
@@ -51,6 +52,7 @@ function nodeAt(file: string, line: number): string | null {
   return best ? best.id : model.get(file) ? file : null;
 }
 
+/** Render a search result with its rewrites and matches. */
 function render(res: PatternResultIpc): void {
   const out = $('#patResults');
   out.textContent = '';
@@ -86,6 +88,7 @@ function render(res: PatternResultIpc): void {
   actions.highlight(ids.size ? ids : null);
 }
 
+/** Run the search. */
 async function run(): Promise<void> {
   if (!state.root) { toast('Open a repository first', 'error'); return; }
   const q = query();
@@ -100,6 +103,7 @@ async function run(): Promise<void> {
   }
 }
 
+/** Apply the previewed rewrite to the files. */
 async function apply(): Promise<void> {
   if (!state.root || !last || !last.rewrites) return;
   if (!window.confirm(`Rewrite ${plural(last.rewrites.length, 'file')} on disk?`)) return;
@@ -111,6 +115,7 @@ async function apply(): Promise<void> {
   } catch (e) { toast((e as Error).message, 'error'); }
 }
 
+/** Test the query on the snippet. */
 async function test(): Promise<void> {
   const lang = ($('#patLang') as HTMLSelectElement).value;
   const snippet = ($('#patSnippet') as HTMLTextAreaElement).value;
@@ -123,6 +128,7 @@ async function test(): Promise<void> {
   } catch (e) { out.textContent = (e as Error).message; }
 }
 
+/** Show the syntax tree of the snippet. */
 async function tree(): Promise<void> {
   const snippet = ($('#patSnippet') as HTMLTextAreaElement).value;
   const lang = ($('#patLang') as HTMLSelectElement).value || guessLang(snippet);
@@ -138,6 +144,7 @@ function guessLang(snippet: string): string {
   return 'TypeScript';
 }
 
+/** Switch between pattern and rule editing. */
 function setMode(m: 'pattern' | 'rule'): void {
   mode = m;
   $('#patModePattern').classList.toggle('on', m === 'pattern');
@@ -178,6 +185,7 @@ export function focusAsk(): void {
   setTimeout(() => ($('#patAsk') as HTMLInputElement).focus(), 50);
 }
 
+/** Generate (or refine) a query from the description. */
 async function ask(refine: boolean): Promise<void> {
   if (!state.root) { toast('Open a repository first', 'error'); return; }
   if (!state.settings.aiProvider) { refreshAsk(); return; }
@@ -201,6 +209,7 @@ async function ask(refine: boolean): Promise<void> {
   finally { gen.disabled = false; }
 }
 
+/** Explain the current query in plain English. */
 async function explain(): Promise<void> {
   if (!state.root) return;
   const ex = $('#patExplain');
@@ -209,6 +218,7 @@ async function explain(): Promise<void> {
   try { lastExplanation = await window.atlas.queryExplain(state.root, draft()); ex.textContent = lastExplanation; } catch (e) { ex.textContent = (e as Error).message; }
 }
 
+/** Save the current query as a project rule after confirmation. */
 async function saveRule(): Promise<void> {
   if (!state.root) return;
   const q = draft();
@@ -223,6 +233,7 @@ async function saveRule(): Promise<void> {
   } catch (e) { toast((e as Error).message, 'error'); }
 }
 
+/** Wire up the Code search tab. */
 export async function init(): Promise<void> {
   $('#patGenerate').onclick = () => { void ask(false); };
   $('#patRefine').onclick = () => { void ask(true); };

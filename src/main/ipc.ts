@@ -28,6 +28,7 @@ import type { DocsMode } from './rules.js';
 import { CHANNELS, EVENTS, type AppState, type DirEntry, type IndexRequest, type PlannedJob, type TestEvent } from '../shared/ipc.js';
 import type { CodeAtlasIndex } from '../shared/types.js';
 
+/** Cache file of an index for a repository. */
 function cacheFile(root: string): string {
   const h = crypto.createHash('sha1').update(path.resolve(root)).digest('hex').slice(0, 16);
   return path.join(app.getPath('userData'), 'indexes', `${h}.json`);
@@ -49,12 +50,14 @@ class Roots {
   private readonly single = new Set<string>();
   private readonly multi = new Map<string, Record<string, string>>();
 
+  /** Store the latest index of a repository and return its key. */
   remember(index: CodeAtlasIndex, key?: string): string | null {
     if (index.meta.roots && key) { this.multi.set(key, index.meta.roots); return key; }
     const r = index.meta.root;
     if (r && path.isAbsolute(r) && fs.existsSync(r)) { this.single.add(path.resolve(r)); return path.resolve(r); }
     return null;
   }
+  /** Allow a folder as a single repository root. */
   add(root: string): void { this.single.add(path.resolve(root)); }
 
   /** Resolve to { repoRoot, rel within that repo, abs }. Throws if unknown / outside. */
@@ -112,6 +115,7 @@ class Roots {
     return [{ root: this.resolve(key, '.').repoRoot, prefix: '' }];
   }
 
+  /** The repository folder for a key (path or workspace). */
   repoFor(key: string): string {
     const roots = this.multi.get(key);
     if (roots) return Object.values(roots)[0];
@@ -119,6 +123,7 @@ class Roots {
   }
 }
 
+/** Everything the IPC layer needs from the app. */
 export interface IpcContext {
   settings: Settings;
   secrets: Secrets;
@@ -127,6 +132,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
+/** Register every IPC handler between the renderer and the main process. */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();

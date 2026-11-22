@@ -12,6 +12,7 @@ import type { Model } from './model.js';
 export const DEFAULT_RELATIONS = ['http_calls', 'messages', 'calls', 'renders', 'instantiates', 'injects', 'extends', 'implements', 'overrides',
   'uses_type', 'reads', 'writes', 'throws', 'decorated_by', 'uses', 'imports', 'exports', 'depends_on'];
 
+/** Options for an impact analysis: depth and which relations to follow. */
 export interface ImpactOptions {
   depth?: number;
   includeAmbiguous?: boolean;
@@ -19,6 +20,7 @@ export interface ImpactOptions {
   includeMembers?: boolean;
 }
 
+/** A node reached by an impact analysis with its depth and path. */
 export interface Reached {
   id: string;
   depth: number;
@@ -27,9 +29,12 @@ export interface Reached {
   confidence: Confidence;
 }
 
+/** A file affected by a change. */
 export interface ImpactFile { path: string; depth: number; symbols: number; test: boolean }
+/** A test file affected by a change, with the tests it holds. */
 export interface ImpactTestFile { path: string; tests: string[]; depth: number }
 
+/** Result of an impact analysis: reached nodes, files and tests to run. */
 export interface ImpactResult {
   seeds: string[];
   seedRoots?: string[];
@@ -46,6 +51,7 @@ export interface ImpactResult {
   heat: Map<string, number>;
 }
 
+/** Follow dependents of the seed nodes to the given depth and collect affected files and tests. */
 export function compute(model: Model, seedIds: string[], opts?: ImpactOptions): ImpactResult {
   const o = opts || {};
   const maxDepth = o.depth == null ? 3 : o.depth;

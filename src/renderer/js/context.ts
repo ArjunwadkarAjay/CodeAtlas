@@ -9,8 +9,10 @@ import type { Validation } from '../../shared/proposal.js';
 import type { CodeAtlasIndex, Proposal, ProposalChange, ReviewDecision } from '../../shared/types.js';
 import type { AppSettings } from '../../shared/ipc.js';
 
+/** A proposal with its validation and source. */
 export interface LoadedProposal extends Proposal { _validation?: Validation; _source?: string }
 
+/** The graph filters in effect. */
 export interface Filters {
   hiddenKinds: Set<string>; hiddenRelations: Set<string>; hiddenConfidences: Set<string>; showTests: boolean;
   hiddenSeverities: Set<string>; hiddenCategories: Set<string>; hiddenRules: Set<string>;
@@ -20,6 +22,7 @@ export interface Filters {
   showAbsent: boolean;
 }
 
+/** The renderer's shared state. */
 export interface AppStateRenderer {
   base: CodeAtlasIndex | null;
   proposals: LoadedProposal[];
@@ -77,6 +80,7 @@ export const state: AppStateRenderer = {
   settings: {},
 };
 
+/** Actions the modules call on the app (filled in at startup). */
 export interface Actions {
   activeProposals(): LoadedProposal[];
   reveal(id: string): void;
@@ -97,6 +101,7 @@ export interface Actions {
   addProposal(data: unknown, source: string): LoadedProposal | null;
 }
 
+/** Placeholder action that throws until the app has started. */
 const notReady = () => { throw new Error('app not initialised'); };
 export const actions: Actions = {
   activeProposals: () => [],

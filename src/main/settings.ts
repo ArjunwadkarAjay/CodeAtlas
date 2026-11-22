@@ -26,6 +26,7 @@ export const DEFAULTS: AppSettings = {
   keybindings: {},
 };
 
+/** Persistent app settings stored as JSON in the user data folder. */
 export class Settings {
   private readonly file: string;
   private data: AppSettings;
@@ -39,8 +40,10 @@ export class Settings {
     } catch { /* first run */ }
   }
 
+  /** A copy of the current settings. */
   get(): AppSettings { return { ...this.data, recentRepos: [...this.data.recentRepos] }; }
 
+  /** Merge a patch into the settings, persist it and return the result. */
   set(patch: Partial<AppSettings>): AppSettings {
     const allowed = Object.keys(DEFAULTS) as (keyof AppSettings)[];
     for (const k of Object.keys(patch || {}) as (keyof AppSettings)[]) {
@@ -50,11 +53,13 @@ export class Settings {
     return this.get();
   }
 
+  /** Remember a repository as recently opened. */
   addRecent(repo: string): void {
     this.data.recentRepos = [repo, ...this.data.recentRepos.filter((r) => r !== repo)].slice(0, 10);
     this.save();
   }
 
+  /** Write the settings file. */
   private save(): void {
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });

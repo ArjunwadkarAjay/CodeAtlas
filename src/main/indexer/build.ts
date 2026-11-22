@@ -16,19 +16,25 @@ import type { CodeAtlasIndex, Confidence, IndexEdge, IndexMeta, IndexNode } from
 // ------------------------------------------------------------ raw rows (resolve.ts)
 
 export interface RawFile { id: number; path: string; root_path?: string }
+/** A symbol row from the extractor. */
 export interface RawSymbol {
   id: number; file_id: number; name: string; qualified_name?: string | null; kind: string;
   line: number; end_line?: number | null; parent_id?: number | null; signature?: string | null;
 }
+/** A relation row between two symbols. */
 export interface RawEdge {
   source_id: number; target_id: number; confidence: number | string; candidates?: number; ref_count?: number; line?: number;
   /** relation already known from the syntax tree (ast-grep); otherwise classified from the source line */
   relation?: string;
 }
+/** An inheritance row: a child symbol and the name of its parent. */
 export interface RawInheritance { child_id: number; parent_name: string; kind: string }
+/** A module (package) row. */
 export interface RawModule { id: number; name: string; path: string; kind?: string | null }
+/** A dependency between two modules. */
 export interface RawModuleDep { module_id: number; dep_module_id: number; dep_kind?: string | null }
 
+/** Raw extractor output that buildIndex turns into the index. */
 export interface RawIndex {
   files: RawFile[];
   symbols: RawSymbol[];
@@ -44,6 +50,7 @@ export interface RawIndex {
   meta?: Partial<IndexMeta>;
 }
 
+/** Reads a file's text by repository-relative path, or returns null. */
 export type ReadSource = (relPath: string) => string | null;
 
 /** Raw kinds that are not graph nodes (imports become file→file edges). */
@@ -73,11 +80,13 @@ const KIND_ALIASES: Record<string, string> = {
   attribute: 'field', member: 'field', module_attribute: 'constant', macro_rules: 'macro',
 };
 
+/** File extension of a path, lower case. */
 function extOf(p: string): string {
   const m = /\.([^./]+)$/.exec(p);
   return m ? m[1].toLowerCase() : '';
 }
 
+/** Escape a string for use in a regular expression. */
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Normalize a raw kind given its signature, name, container and file. */
@@ -158,6 +167,7 @@ export function classifyReference(lineText: string | null | undefined, targetNam
   return 'uses';
 }
 
+/** Length of the common prefix of two strings. */
 function commonPrefix(a: string, b: string): number {
   let i = 0;
   while (i < a.length && i < b.length && a[i] === b[i]) i++;
@@ -206,7 +216,9 @@ export function resolveImport(spec: string, fromFile: string, filesSet: Set<stri
   return null;
 }
 
+/** Optional fields of an edge besides its ends and relation. */
 type EdgeExtra = Partial<Omit<IndexEdge, 'from' | 'to' | 'relation'>>;
+/** An index node with its qualified name while building. */
 interface WorkNode extends IndexNode { qual?: string }
 
 /** Build the normalized index from raw rows. */

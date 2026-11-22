@@ -11,6 +11,7 @@ import { CONF_RANK, type Model } from './model.js';
 export const REL_PRIORITY = ['http_calls', 'messages', 'calls', 'renders', 'extends', 'implements', 'overrides', 'instantiates', 'injects', 'throws',
   'uses_type', 'writes', 'reads', 'decorated_by', 'uses', 'imports', 'exports', 'depends_on', 'tested_by', 'member'];
 
+/** Filters applied when computing a level of the graph. */
 export interface LevelFilters {
   hiddenKinds?: Set<string>;
   hiddenRelations?: Set<string>;
@@ -20,6 +21,7 @@ export interface LevelFilters {
   showRemoved?: boolean;
 }
 
+/** A link between two boxes of a level with its rolled-up counts. */
 export interface LevelLink {
   id: string;
   from: string;
@@ -34,6 +36,7 @@ export interface LevelLink {
   cross?: boolean;
 }
 
+/** One level of the graph: the boxes and links visible inside a container. */
 export interface Level {
   container: string;
   nodes: IndexNode[];
@@ -42,6 +45,7 @@ export interface Level {
   totalUnderlying: number;
 }
 
+/** Compute the boxes and rolled-up links shown inside a container. */
 export function computeLevel(model: Model, container: string | null, f?: LevelFilters): Level {
   const filters = f || {};
   const hiddenKinds = filters.hiddenKinds || new Set<string>();
@@ -120,6 +124,7 @@ export function computeLevel(model: Model, container: string | null, f?: LevelFi
   return { container: key, nodes: visible, links, totalLinks, totalUnderlying };
 }
 
+/** Is link `a` stronger than link `b` (changes, count, relation priority)? */
 function better(a: LevelLink, b: LevelLink): boolean {
   // Proposal changes always win so they stay visible.
   const sa = a.status ? 1 : 0, sb = b.status ? 1 : 0;
@@ -128,6 +133,7 @@ function better(a: LevelLink, b: LevelLink): boolean {
   return REL_PRIORITY.indexOf(a.relation) < REL_PRIORITY.indexOf(b.relation);
 }
 
+/** Counts of proposal changes on a box. */
 export interface Badge { added: number; removed: number; modified: number; total: number }
 
 /** Proposal badge counts per visible node: changes anchored in its subtree. */
@@ -155,11 +161,13 @@ export function changeBadges(model: Model, visibleIds: string[], anchors?: Pick<
 // ------------------------------------------------------------ findings
 
 export interface FindingFilters { hiddenSeverities?: Set<string>; hiddenCategories?: Set<string>; hiddenRules?: Set<string> }
+/** Counts of findings on a box by severity. */
 export interface FindingBadge { total: number; docs: number; error: number; warning: number; info: number; hint: number }
 
 /** 'docs' for missing-docs rules, otherwise the rule's category or 'rules'. */
 export const findingCategory = (f: Finding): string => f.category || 'rules';
 
+/** Apply severity, category and rule filters to findings. */
 export function filterFindings(findings: Finding[] | undefined, f?: FindingFilters): Finding[] {
   const ff = f || {};
   return (findings || []).filter((x) => !(ff.hiddenSeverities && ff.hiddenSeverities.has(x.severity))

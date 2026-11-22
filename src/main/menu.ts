@@ -1,11 +1,14 @@
+/** Native application menu: file, edit, view, go, window and help entries that send actions to the renderer. */
 import { Menu, app, shell, type MenuItemConstructorOptions } from 'electron';
 
+/** Actions the menu can send to the renderer. */
 export type MenuAction =
   | 'openRepo' | 'openRecent' | 'reindex' | 'sync' | 'loadIndex' | 'loadProposal' | 'exportMerged' | 'settings'
   | 'toggleTheme' | 'togglePlan' | 'toggleTerminal' | 'toggleFiles' | 'up' | 'fit' | 'help' | 'openWorkspace' | 'linkWorkspace'
   | 'wikiInit' | 'wikiUpdate' | 'wikiVisualize' | 'wikiIntegrations' | 'wikiChat' | 'togglePatterns'
   | 'palette' | 'shortcuts' | 'toggleSide' | 'toggleBottom' | 'toggleRight' | 'resetLayout' | 'toggleAI';
 
+/** Build the application menu from the recent repositories and workspaces; `send` forwards a chosen action. */
 export function buildMenu(send: (action: MenuAction, arg?: string) => void, recent: string[], workspaces: string[]): void {
   const isMac = process.platform === 'darwin';
   const action = (name: MenuAction, arg?: string) => () => send(name, arg);

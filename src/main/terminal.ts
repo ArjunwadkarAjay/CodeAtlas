@@ -15,8 +15,10 @@ import * as os from 'os';
 import * as path from 'path';
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'child_process';
 
+/** How a terminal gets its pseudo-terminal: node-pty, python, script(1) or plain pipes. */
 export type TerminalBackend = 'pty' | 'python' | 'script' | 'pipe';
 
+/** A running terminal: write, resize, kill and receive output. */
 export interface TerminalSession {
   id: number;
   backend: TerminalBackend;
@@ -28,6 +30,7 @@ export interface TerminalSession {
   kill(): void;
 }
 
+/** The subset of a node-pty process the terminal uses. */
 interface PtyProcess {
   onData(cb: (d: string) => void): void;
   onExit(cb: (e: { exitCode: number }) => void): void;
@@ -35,6 +38,7 @@ interface PtyProcess {
   resize(c: number, r: number): void;
   kill(): void;
 }
+/** The subset of the node-pty module the terminal uses. */
 interface PtyModule { spawn(file: string, args: string[], opts: Record<string, unknown>): PtyProcess }
 
 let ptyModule: PtyModule | null | undefined;
@@ -46,6 +50,7 @@ function ptyBinary(dir: string): string | null {
   return cands.find((f) => fs.existsSync(f)) || null;
 }
 
+/** Load node-pty (a built or prebuilt binary) or return null when it is unavailable. */
 function loadPty(): PtyModule | null {
   if (ptyModule !== undefined) return ptyModule;
   try {
@@ -66,6 +71,7 @@ function loadPty(): PtyModule | null {
 }
 
 let python: string | null | undefined;
+/** Find a python3 executable for the pty fallback, or null. */
 function findPython(): string | null {
   if (python !== undefined) return python;
   python = null;
@@ -75,6 +81,7 @@ function findPython(): string | null {
   return python;
 }
 
+/** The shell to run: the user's setting, else $SHELL, else the platform default. */
 export function defaultShell(setting?: string): string {
   if (setting) return setting;
   if (process.platform === 'win32') return process.env.COMSPEC && /powershell|pwsh/i.test(process.env.COMSPEC) ? process.env.COMSPEC : 'powershell.exe';
@@ -215,7 +222,8 @@ export function createSession(opts: {
   const first = current;
   // Delegate to whichever backend is live (a fast failure may have switched it).
   return {
-    id, get backend() { return (current || first).backend; }, shell: first.shell, cwd, title,
+    /** The terminal session object; its backend is whichever backend is currently running. */
+    id, /** The backend currently running (it changes when a backend fails early). */ get backend() { return (current || first).backend; }, shell: first.shell, cwd, title,
     write: (d) => (current || first).write(d),
     resize: (c, r) => (current || first).resize(c, r),
     kill: () => (current || first).kill(),

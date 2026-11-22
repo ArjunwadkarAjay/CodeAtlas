@@ -65,6 +65,7 @@ export function folderDocFindings(index: CodeAtlasIndex, mode: DocsMode = 'on'):
   return out;
 }
 
+/** Attach a rule scan to a built index: findings to their nodes, custom relations to edges, link sites, and docs findings. */
 export function attachScan(index: CodeAtlasIndex, scan: ScanResult, opts?: { docs?: DocsMode }): void {
   const byFile = new Map<string, IndexNode[]>();
   const byName = new Map<string, IndexNode[]>();

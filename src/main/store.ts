@@ -25,30 +25,38 @@ import type { CodeAtlasIndex } from '../shared/types.js';
 export const GENERATOR = `code-atlas/${appVersion()}`;
 const SKIP = new Set(['node_modules', '.git', 'dist', 'build', 'out', 'target', '.venv', 'venv', '__pycache__', '.next', 'coverage', 'vendor', '.gradle', 'DerivedData', 'Pods']);
 
+/** Base folder for cached indexes (CODEATLAS_CACHE_DIR or ~/.cache/codeatlas). */
 export function cacheBase(): string { return process.env.CODEATLAS_CACHE_DIR || path.join(os.homedir(), '.cache', 'codeatlas'); }
+/** Cache folder of one repository. */
 export function repoCacheDir(root: string): string {
   return path.join(cacheBase(), crypto.createHash('sha1').update(path.resolve(root)).digest('hex').slice(0, 16));
 }
 
+/** Paths of a repository's stored index and sync state. */
 export interface StorePaths { dir: string; index: string; state: string }
 
+/** Resolve the store paths for a repository. */
 export function paths(root: string): StorePaths {
   const dir = repoCacheDir(root);
   return { dir, index: path.join(dir, 'index.json'), state: path.join(dir, 'state.json') };
 }
 
+/** Read a JSON file, or return the fallback when it is missing or invalid. */
 export function readJSON<T>(f: string, fallback: T): T {
   try { return JSON.parse(fs.readFileSync(f, 'utf8')) as T; } catch { return fallback; }
 }
+/** Write a JSON file, creating its folder. */
 export function writeJSON(f: string, data: unknown, pretty?: boolean): void {
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, JSON.stringify(data, null, pretty ? 2 : 0) + (pretty ? '\n' : ''));
 }
 
+/** Run git in a folder and return stdout, or null on failure. */
 function git(cwd: string, args: string[]): Promise<string | null> {
   return new Promise((resolve) => execFile('git', args, { cwd, maxBuffer: 64 * 1024 * 1024, windowsHide: true }, (err, out) => resolve(err ? null : String(out))));
 }
 
+/** A cheap fingerprint of a working tree (git revision and status, or file stats) used to decide whether to re-index. */
 export interface Fingerprint { value: string; rev: string | null; vcs: 'git' | 'files' }
 
 /** Content fingerprint of the working tree. */
@@ -107,8 +115,10 @@ export interface SyncOptions {
   showHidden?: boolean;
   onProgress?: Progress;
 }
+/** Outcome of a sync: whether the index changed, why, and the index itself. */
 export interface SyncResult { changed: boolean; reason: 'clean' | 'incremental' | 'full'; index: CodeAtlasIndex | null }
 
+/** Persisted sync state: fingerprint, revision and the options the index was built with. */
 interface SyncState { root?: string; fingerprint?: string; rev?: string | null; vcs?: string; indexedAt?: string; generatorVersion?: string; workspaceMode?: string; docs?: string; showHidden?: boolean }
 
 /** Bring a repository's stored index up to date. */
@@ -139,6 +149,7 @@ export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult
   return { changed: true, reason: incremental ? 'incremental' : 'full', index };
 }
 
+/** A file watcher that can be closed or triggered manually. */
 export interface Watcher { close(): void; trigger(): void }
 
 /** Watch a repository and sync on changes (debounced). */
@@ -160,5 +171,6 @@ export function watch(root: string, opts: SyncOptions & { debounceMs?: number },
     if (/(^|\/)(\.git|node_modules|__pycache__|\.venv|dist|build|target|\.next)(\/|$)/.test(f)) return;
     schedule();
   });
-  return { close() { if (timer) clearTimeout(timer); watcher.close(); }, trigger: schedule };
+  /** The watcher object returned to callers. */
+  return { /** Stop watching. */ close() { if (timer) clearTimeout(timer); watcher.close(); }, trigger: schedule };
 }

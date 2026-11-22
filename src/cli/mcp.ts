@@ -24,6 +24,7 @@ import { appVersion } from '../main/paths.js';
 import { loadScope, search, describe, resolveId, impact, impactMarkdown, ScopeError } from './query.js';
 import * as ast from './ast.js';
 
+/** A JSON-RPC request received over MCP. */
 interface RpcRequest { jsonrpc: '2.0'; id?: number | string | null; method: string; params?: Record<string, unknown> }
 
 const TOOLS = [
@@ -102,8 +103,10 @@ const TOOLS = [
   },
 ];
 
+/** Wrap text as an MCP tool result. */
 const text = (t: string, isError?: boolean) => ({ content: [{ type: 'text', text: t }], isError: !!isError });
 
+/** Run one MCP tool and return its result. */
 async function callTool(cwd: string, name: string, args: Record<string, unknown>) {
   const ws = typeof args.workspace === 'string' ? args.workspace : undefined;
   try {

@@ -15,6 +15,7 @@ import { icon } from './icons.js';
 let pop: HTMLElement | null = null;
 let openFor: { wrap: HTMLElement; close(): void } | null = null;
 
+/** Close the open dropdown popup. */
 function closePopup(): void {
   if (pop) { pop.remove(); pop = null; }
   if (openFor) { openFor.wrap.classList.remove('open'); openFor = null; }
@@ -49,7 +50,8 @@ export function enhance(sel: HTMLSelectElement): void {
   };
   // Programmatic `.value = …` must update the label too.
   const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!;
-  Object.defineProperty(sel, 'value', { configurable: true, get() { return d.get!.call(sel); }, set(v: string) { d.set!.call(sel, v); refresh(); } });
+  /** Keep the native select's value setter in sync with the custom control. */
+  Object.defineProperty(sel, 'value', { configurable: true, /** The native value. */ get() { return d.get!.call(sel); }, /** Set the native value and refresh the custom control. */ set(v: string) { d.set!.call(sel, v); refresh(); } });
   sel.addEventListener('change', refresh);
   new MutationObserver(refresh).observe(sel, { childList: true, subtree: true, attributes: true, characterData: true });
   refresh();

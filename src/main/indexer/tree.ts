@@ -16,7 +16,9 @@ import * as path from 'path';
 import { spawn, execFile } from 'child_process';
 import ignore, { type Ignore } from 'ignore';
 
+/** The files and folders of a project after ignore rules. */
 export interface Tree { files: string[]; dirs: string[]; truncated: boolean }
+/** Options for listing the tree. */
 export interface TreeOptions { /** include dotfiles / dot-folders (default false) */ showHidden?: boolean }
 
 /** Is a path component hidden (dotfile)? */
@@ -27,6 +29,7 @@ function real(p: string): string { try { return fs.realpathSync.native(p); } cat
 
 const MAX_ENTRIES = 200000;
 
+/** Top-level folder of the git repository containing a path, or null. */
 function gitTopLevel(root: string): Promise<string | null> {
   return new Promise((resolve) => execFile('git', ['rev-parse', '--show-toplevel'], { cwd: root, windowsHide: true }, (err, out) => resolve(err ? null : real(String(out).trim()))));
 }

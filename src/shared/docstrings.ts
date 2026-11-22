@@ -15,6 +15,7 @@
  */
 import type { DocInfo, DocTag } from './types.js';
 
+/** A language id used to pick comment conventions. */
 export type Lang = string;
 
 /** A comment / docstring found in the source: first line index, cleaned lines, style. */
@@ -67,13 +68,16 @@ const BLOCKS: Record<string, [string, string][]> = {
   unknown: [['/*', '*/']],
 };
 
+/** The docstring language of a file path. */
 export function langOf(path: string): Lang {
   const m = /\.([A-Za-z0-9]+)$/.exec(path || '');
   if (!m) return 'unknown';
   return EXT_LANG[m[1]] || EXT_LANG[m[1].toLowerCase()] || 'unknown';
 }
 
+/** Number of leading whitespace characters. */
 const indentOf = (s: string): number => s.length - s.replace(/^\s+/, '').length;
+/** Is a line blank? */
 const isBlank = (s: string) => /^\s*$/.test(s);
 
 /** Decorators / annotations / attributes that may sit between doc and symbol. */
@@ -101,6 +105,7 @@ function stripLinePrefix(line: string, prefixes: string[]): string | null {
   return null;
 }
 
+/** Remove the common indentation of lines. */
 function dedent(lines: string[]): string[] {
   let min = Infinity;
   for (const l of lines) {
@@ -112,6 +117,7 @@ function dedent(lines: string[]): string[] {
   return lines.map((l) => l.slice(min));
 }
 
+/** Remove blank lines at both ends. */
 function trimBlankEdges(lines: string[]): string[] {
   let a = 0, b = lines.length;
   while (a < b && isBlank(lines[a])) a++;

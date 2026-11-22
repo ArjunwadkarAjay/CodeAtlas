@@ -4,6 +4,7 @@
  */
 import type { CodeAtlasIndex } from './types.js';
 
+/** How a folder with several projects is indexed. */
 export type WorkspaceModeSetting = 'auto' | 'single' | 'multi';
 
 /** Persisted workbench layout (renderer). */
@@ -26,6 +27,7 @@ export interface LayoutState {
   settingsTab?: string;
 }
 
+/** The persisted app settings. */
 export interface AppSettings {
   /** extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules) */
   rulesDir: string;
@@ -63,16 +65,23 @@ export interface AppSettings {
 /** An OpenWiki workspace (`openwiki link`) and whether its merged code graph is built. */
 export interface WorkspaceSummary { id: string; name: string; repos: string[]; missing: number; indexed: boolean; hasWiki: boolean[] }
 
+/** An AI provider choice for the settings. */
 export interface ProviderInfo { id: string; label: string; keyEnv?: string; baseUrlEnv?: string; needsBaseUrl?: boolean; note?: string }
 
+/** Whether the wiki tool is available and how it is run. */
 export interface OpenWikiStatus { available: boolean; via?: 'bundled' | 'path' | 'npx'; node?: string; error?: string; configDir: string }
 
+/** Wiki commands the app can run. */
 export type WikiAction = 'init' | 'update' | 'link' | 'visualize' | 'integrations' | 'chat';
 
+/** A wiki page reference. */
 export interface WikiPageRef { page: string; title: string; summary?: string }
 
+/** AI run modes: plan (read-only, proposes) or auto (edits files). */
 export type AiMode = 'plan' | 'auto';
+/** A cross-repo link suggested by the assistant. */
 export interface AiLink { from: string; to: string; relation: string; evidence: string[]; rationale: string }
+/** A file the assistant changed, with its diff. */
 export interface AiFileChange { file: string; diff: string; created: boolean; deleted: boolean }
 /** Agent events streamed to the renderer (from main/pi.ts plus app-level results). */
 export type AiEventIpc =
@@ -89,13 +98,20 @@ export type AiEventIpc =
   | { type: 'links'; links: AiLink[] }
   | { type: 'changes'; changes: AiFileChange[] }
   | { type: 'docs'; result: DocsCheckIpc; autofix: boolean };
+/** Verdict of a docs check. */
 export type DocsVerdict = 'docs-required' | 'docs-updated' | 'no-logic-change' | 'removed';
+/** One symbol's docs check result. */
 export interface DocsCheckItemIpc { file: string; symbol: string; kind: string; line: number; verdict: DocsVerdict; reason: string }
+/** A docs check result. */
 export interface DocsCheckIpc { items: DocsCheckItemIpc[]; files: number; counts: Record<DocsVerdict, number>; base: string; skipped: string[] }
+/** A tested query produced from a description. */
 export interface QueryResultIpc { kind: 'pattern' | 'rule'; lang?: string; pattern?: string; rule?: string; rewrite?: string; explanation: string; matches: number; files: number }
+/** The current query in the editor (pattern or rule). */
 export interface QueryDraftIpc { pattern?: string; rule?: string; lang?: string; rewrite?: string }
+/** Information about a started AI session. */
 export interface AiSessionInfo { id: number; mode: AiMode; cwd: string; workspace?: string }
 
+/** App state sent to the renderer at startup. */
 export interface AppState {
   version: string;
   platform: string;
@@ -113,30 +129,46 @@ export interface AppState {
   about: { languages: string[]; unavailable: number; cacheDir: string; dataDir: string };
 }
 
+/** Options of an index request. */
 export interface IndexRequest { incremental?: boolean; sync?: boolean }
+/** A slice of a source file. */
 export interface SourceSlice { text: string | null; from?: number; to?: number; total?: number; tooLarge?: boolean }
+/** A test file and the tests it holds. */
 export interface TestFileRef { path: string; tests?: string[] }
+/** A planned test job. */
 export interface PlannedJob { cwd: string; framework: string; display: string; files: string[]; error?: string }
 
+/** A structural search sent from the renderer. */
 export interface PatternQueryIpc { pattern?: string; rule?: string; lang?: string; rewrite?: string; paths?: string[]; limit?: number }
+/** A search match sent to the renderer. */
 export interface PatternMatchIpc { file: string; line: number; endLine: number; column: number; text: string; vars: Record<string, string>; replacement?: string }
+/** A search result sent to the renderer. */
 export interface PatternResultIpc { matches: PatternMatchIpc[]; files: number; scanned: number; truncated: boolean; errors: string[]; rewrites?: { file: string; diff: string; edits: number }[]; applied?: boolean }
 
+/** An entry of the file explorer. */
 export interface DirEntry { name: string; path: string; dir: boolean; size?: number; indexed?: boolean }
+/** Information about a terminal session. */
 export interface TerminalInfo { id: number; backend: 'pty' | 'python' | 'script' | 'pipe'; shell: string; cwd: string; title?: string }
+/** Output of a terminal. */
 export interface TerminalData { id: number; data: string }
+/** A terminal's exit. */
 export interface TerminalExit { id: number; code: number | null }
 
+/** Events of a test run. */
 export type TestEvent =
   | { runId: number; type: 'start'; job: number; display: string; cwd: string }
   | { runId: number; type: 'output'; job: number; stream: 'stdout' | 'stderr'; chunk: string }
   | { runId: number; type: 'jobDone'; job: number; exitCode: number | null; durationMs?: number }
   | { runId: number; type: 'done'; results: { index: number; exitCode: number | null }[] };
 
+/** A menu action sent to the renderer. */
 export interface MenuEvent { action: string; arg?: string }
+/** A progress message during indexing. */
 export interface ProgressEvent { repo: string; message: string }
+/** An updated index pushed to the renderer. */
 export interface IndexUpdatedEvent { repo: string; index: CodeAtlasIndex; reason: string }
 
+/** The typed API exposed as `window.atlas`. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;

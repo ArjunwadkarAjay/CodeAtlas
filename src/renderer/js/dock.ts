@@ -16,11 +16,13 @@ import { icon } from './icons.js';
 import type { DirEntry, TerminalInfo } from '../../shared/ipc.js';
 import type { ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 
+/** A terminal tab. */
 interface TermTab { kind: 'terminal'; info: TerminalInfo; term: XTerm; fit: { fit(): void } & ITerminalAddon; pane: HTMLElement; tab: HTMLElement; exited: boolean; onExit?: (code: number | null) => void }
 
 const terms = new Map<number, TermTab>();
 /** 'files' | 'patterns' | 'ai' or a terminal id */
 type Tab = 'files' | 'patterns' | 'ai' | 'inspector' | number;
+/** A panel area. */
 type Area = 'bottom' | 'right';
 const PANES: Record<string, string> = { files: '#filesPane', patterns: '#patternsPane', ai: '#aiPane', inspector: '#inspectorPane' };
 const TAB_EL: Record<string, string> = { files: '#filesTab', patterns: '#patternsTab', ai: '#aiTab', inspector: '#inspectorTab' };
@@ -33,7 +35,9 @@ let currentFile: { path: string; from?: number; to?: number } | null = null;
 const expanded = new Set<string>();
 let rootLoadedFor: string | null = null;
 
+/** The dock element. */
 const dock = () => $('#dock');
+/** Is the dock open? */
 const isOpen = () => !dock().hidden;
 
 const LANG_BY_EXT: Record<string, string> = {
@@ -44,6 +48,7 @@ const LANG_BY_EXT: Record<string, string> = {
   groovy: 'groovy', gradle: 'groovy', json: 'json', yml: 'yaml', yaml: 'yaml', toml: 'ini', ini: 'ini', md: 'markdown', xml: 'xml',
   html: 'xml', vue: 'xml', svelte: 'xml', css: 'css', scss: 'scss', less: 'less', proto: 'protobuf', dockerfile: 'dockerfile', makefile: 'makefile',
 };
+/** Syntax-highlight language of a path. */
 const langOf = (p: string) => {
   const base = p.split('/').pop() || '';
   if (/^dockerfile$/i.test(base)) return 'dockerfile';
@@ -58,18 +63,25 @@ const AREA = {
   bottom: { tabs: () => $('#dockTabs'), body: () => $('#dockBody'), anchor: () => $('#newTerm') },
   right: { tabs: () => $('#rightTabs'), body: () => $('#rightBody'), anchor: () => $('#rightTabs .spacer') },
 };
+/** The tab button of a tab. */
 const tabEl = (tab: Tab): HTMLElement | null => (typeof tab === 'number' ? (terms.get(tab) || { tab: null }).tab : document.querySelector<HTMLElement>(TAB_EL[tab]));
+/** The pane element of a tab. */
 const paneEl = (tab: Tab): HTMLElement | null => (typeof tab === 'number' ? (terms.get(tab) || { pane: null }).pane : document.querySelector<HTMLElement>(PANES[tab]));
+/** The storage key of a tab. */
 const keyOf = (tab: Tab) => String(tab);
+/** The tab of a storage key. */
 const tabOf = (key: string): Tab => (/^\d+$/.test(key) ? Number(key) : key as Tab);
+/** The area a tab is in. */
 export function areaOf(tab: Tab): Area {
   const el = tabEl(tab);
   return el && el.closest('#rightTabs') ? 'right' : 'bottom';
 }
+/** Is the right panel visible? */
 const rightVisible = () => !document.body.classList.contains('no-right');
 /** Hook set by the workbench to show / hide the right panel. */
 export const hooks: { showRight(show: boolean): void } = { showRight: () => undefined };
 
+/** The tabs of an area in order. */
 function tabsIn(area: Area): Tab[] {
   return [...AREA[area].tabs().querySelectorAll<HTMLElement>('.dtab')].map((e) => tabOf(e.dataset.tab || ''));
 }
@@ -91,6 +103,7 @@ export function moveTab(tab: Tab, area: Area, before?: HTMLElement | null): void
   persistTabs();
 }
 
+/** Persist the tab placement. */
 function persistTabs(): void {
   const named = (area: Area) => tabsIn(area).filter((t) => typeof t !== 'number').map(keyOf);
   layout.save({ areas: { bottom: named('bottom'), right: named('right') }, active: { bottom: keyOf(active), right: keyOf(rightActive) } });
@@ -167,6 +180,7 @@ export function restore(): void {
   if (l.dockOpen) toggle(true); else applyHeight();
 }
 
+/** Apply the saved panel height. */
 function applyHeight(): void {
   const open = isOpen();
   dock().style.height = `${height}px`;
@@ -180,6 +194,7 @@ function applyHeight(): void {
   if (typeof active === 'number') fitTerm(active);
 }
 
+/** Show, hide or toggle the bottom panel. */
 export function toggle(force?: boolean): void {
   const show = force == null ? !isOpen() : force;
   dock().hidden = !show;
@@ -194,6 +209,7 @@ function showing(tab: Tab): boolean {
   return areaOf(tab) === 'bottom' ? isOpen() && active === tab : rightVisible() && rightActive === tab;
 }
 
+/** Update the toggle buttons. */
 export function syncButtons(): void {
   $('#btnFiles').classList.toggle('on', showing('files'));
   $('#btnPatterns').classList.toggle('on', showing('patterns'));
@@ -225,6 +241,7 @@ export function select(tab: Tab): void {
 let lastPointer: { el: Element | null; t: number } = { el: null, t: 0 };
 document.addEventListener('pointerdown', (e) => { lastPointer = { el: e.target as Element, t: Date.now() }; }, true);
 
+/** Show a tab in its area. */
 export function reveal(tab: Tab): void {
   const area = areaOf(tab);
   if (area === 'bottom' ? !isOpen() : !rightVisible()) return;
@@ -239,6 +256,7 @@ export function toggleTab(tab: 'files' | 'patterns' | 'ai' | 'inspector'): void 
   select(tab);
 }
 
+/** Wire the panel resize handles. */
 function setupResize(): void {
   const handle = $('#dockResize');
   handle.addEventListener('mousedown', (e) => {
@@ -272,6 +290,7 @@ async function ensureExplorer(): Promise<void> {
   tree.appendChild(await dirList(''));
 }
 
+/** List a folder in the file explorer. */
 async function dirList(rel: string): Promise<HTMLElement> {
   const ul = h('ul.tree');
   let entries: DirEntry[] = [];
@@ -327,6 +346,7 @@ export async function openFile(rel: string, from?: number, to?: number): Promise
   }
 }
 
+/** Render highlighted code with line numbers. */
 function renderCode(body: HTMLElement, text: string, rel: string, from?: number, to?: number): void {
   const lang = langOf(rel);
   let html: string;
@@ -371,6 +391,7 @@ function fitTerm(id: number): void {
   } catch { /* not visible yet */ }
 }
 
+/** Terminal colours for the current theme. */
 function termTheme(): Record<string, string> {
   const dark = document.documentElement.dataset.theme === 'dark';
   return dark
@@ -378,6 +399,7 @@ function termTheme(): Record<string, string> {
     : { background: '#fbfbfc', foreground: '#22262d', cursor: '#3b4f9a', selectionBackground: '#cfd8f3' };
 }
 
+/** Re-apply the theme to all terminals. */
 export function retheme(): void {
   for (const t of terms.values()) t.term.options.theme = termTheme();
 }
@@ -439,6 +461,7 @@ export async function runInTerminal(start: (size: { cols: number; rows: number }
   return info;
 }
 
+/** Close a terminal tab and end its process. */
 function closeTerminal(id: number): void {
   const t = terms.get(id);
   if (!t) return;

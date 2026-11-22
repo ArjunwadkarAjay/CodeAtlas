@@ -24,8 +24,10 @@ import { scanProject, type DocsMode } from '../rules.js';
 import { attachScan } from './attach.js';
 import type { CodeAtlasIndex } from '../../shared/types.js';
 
+/** A progress callback. */
 export type Progress = (message: string) => void;
 
+/** Options for indexing a project. */
 export interface IndexOptions {
   /** reuse cached facts for unchanged files (default true) */
   incremental?: boolean;
@@ -47,6 +49,7 @@ export const MANIFESTS = ['package.json', 'pyproject.toml', 'setup.py', 'go.mod'
 const MAX_FILE = 2 * 1024 * 1024;
 const CACHE_VERSION = 3;
 
+/** Run git in a folder and return stdout, or null on failure. */
 function git(cwd: string, args: string[]): Promise<string | null> {
   return new Promise((resolve) => execFile('git', args, { cwd, maxBuffer: 256 * 1024 * 1024, windowsHide: true }, (err, out) => resolve(err ? null : String(out))));
 }
@@ -59,22 +62,28 @@ export async function listFiles(root: string, opts?: { showHidden?: boolean }): 
 // ------------------------------------------------------------ fact cache
 
 interface CacheEntry { hash: string; size: number; mtimeMs: number; facts: FileFacts }
+/** The parse cache file: per-file facts keyed by content. */
 interface CacheFile { version: number; packHash: string; files: Record<string, CacheEntry> }
 
+/** Base folder of parse caches. */
 function cacheDir(): string { return process.env.CODEATLAS_CACHE_DIR || path.join(os.homedir(), '.cache', 'codeatlas'); }
+/** Cache file path of a repository. */
 function cachePath(root: string): string {
   return path.join(cacheDir(), crypto.createHash('sha1').update(path.resolve(root)).digest('hex').slice(0, 16), 'facts.json');
 }
+/** Hash of the language packs, so a pack change invalidates the cache. */
 function packsHash(packs: Map<string, Pack>): string {
   const h = crypto.createHash('sha1');
   for (const p of [...packs.values()].sort((a, b) => a.name.localeCompare(b.name))) h.update(p.name + JSON.stringify(p.rules));
   return h.digest('hex').slice(0, 16);
 }
 
+/** Folders searched for language packs: bundled plus extras. */
 export function packDirsFor(root: string, extra?: string[]): string[] {
   return [path.join(APP_ROOT, 'rules', 'lang'), path.join(root, 'codeatlas', 'languages'), ...(extra || [])];
 }
 
+/** Read the git revision, status and branch of a folder. */
 function git3(root: string) {
   return Promise.all([
     git(root, ['rev-parse', '--short', 'HEAD']),

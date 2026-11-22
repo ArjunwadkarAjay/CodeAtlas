@@ -55,6 +55,7 @@ const E: typeof EVENTS = { progress: 'index:progress', testEvent: 'tests:event',
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (ch: string) => (...args: unknown[]): Promise<any> => ipcRenderer.invoke(ch, ...args);
+/** Build a subscribe function for one event channel that returns its unsubscribe. */
 const subscribe = <T>(ch: string) => (cb: (payload: T) => void) => {
   const fn = (_e: IpcRendererEvent, payload: T) => cb(payload);
   ipcRenderer.on(ch, fn);

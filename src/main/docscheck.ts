@@ -32,16 +32,22 @@ import { DOCUMENTABLE } from './indexer/attach.js';
 import { APP_ROOT } from './paths.js';
 import * as docstrings from '../shared/docstrings.js';
 
+/** Result for one symbol: docs required, docs updated, no logical change or removed. */
 export type Verdict = 'docs-required' | 'docs-updated' | 'no-logic-change' | 'removed';
 
+/** One symbol's docs check result. */
 export interface DocsCheckItem { file: string; symbol: string; kind: string; line: number; verdict: Verdict; reason: string }
+/** All results of a docs check with counts per verdict and the base used. */
 export interface DocsCheckResult { items: DocsCheckItem[]; files: number; counts: Record<Verdict, number>; base: string; skipped: string[] }
 
 let packs: Map<string, Pack> | null = null;
+/** Language packs for the docs check (loaded once). */
 const getPacks = () => (packs ||= loadPacks([path.join(APP_ROOT, 'rules', 'lang')]));
 
+/** Collapse whitespace and trim; empty for null. */
 const norm = (s: string | null | undefined) => (s || '').replace(/\s+/g, ' ').trim();
 
+/** Signature, logic fingerprint and doc of one symbol. */
 interface Digest { key: string; name: string; kind: string; line: number; signature: string; logic: string; doc: string | null; raw: string }
 
 /** Smallest-start node covering exactly the symbol's lines (outermost match). */
@@ -160,8 +166,10 @@ function git(cwd: string, args: string[]): Promise<string | null> {
   return new Promise((resolve) => execFile('git', args, { cwd, maxBuffer: 64 * 1024 * 1024, windowsHide: true }, (err, out) => resolve(err ? null : String(out))));
 }
 
+/** What to compare against: a git revision or the AI-edit snapshots of a session. */
 export type Base = { git: string } | { snapshots: string };
 
+/** Pair every changed file with its text at the base (null when it did not exist). */
 async function pairs(root: string, base: Base, only?: string[]): Promise<{ file: string; before: string | null }[]> {
   if ('snapshots' in base) {
     const dir = path.join(base.snapshots, 'snapshots');

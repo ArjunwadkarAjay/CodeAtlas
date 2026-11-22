@@ -32,16 +32,20 @@ let settleWaiter: (() => void) | null = null;
 let everythingRunning = false;
 let stopEverything = false;
 
+/** The AI log element. */
 const log = () => $('#aiLog');
 
+/** Show or clear the busy state of the AI tab. */
 function setBusy(b: boolean, label?: string): void {
   busy = b;
   $('#aiStatus').textContent = label || (b ? 'working…' : session ? `ready · ${session.mode}` : 'not started');
   ($('#aiSend') as HTMLButtonElement).textContent = b ? 'Stop' : 'Send';
 }
 
+/** Scroll the AI log to the end. */
 function scroll(): void { const l = log(); l.scrollTop = l.scrollHeight; }
 
+/** Append a message to the AI log. */
 function addMsg(role: 'user' | 'assistant' | 'note' | 'error', text: string): HTMLElement {
   const el = h(`div.ai-msg.${role}`);
   if (role === 'assistant') el.innerHTML = md(text); else el.textContent = text;
@@ -64,12 +68,14 @@ function idsOf(v: unknown): string[] {
   return out;
 }
 
+/** Node ids of files the agent touched. */
 function fileIds(files: unknown): string[] {
   const model = state.model;
   if (!model || !Array.isArray(files)) return [];
   return (files as string[]).map((f) => String(f)).filter((f) => model.get(f));
 }
 
+/** Light up nodes the agent read or edited. */
 function light(ids: string[]): void {
   if (!ids.length) return;
   for (const id of ids) touched.add(id);
@@ -77,6 +83,7 @@ function light(ids: string[]): void {
   actions.highlight(new Set(touched));
 }
 
+/** Handle one event streamed from the agent. */
 function onEvent(e: AiEventIpc): void {
   switch (e.type) {
     case 'status':
@@ -153,6 +160,7 @@ function onEvent(e: AiEventIpc): void {
   }
 }
 
+/** Start an agent session in a mode if none is running. */
 async function ensureSession(m: AiMode): Promise<boolean> {
   if (!state.root) { toast('Open a repository first', 'error'); return false; }
   if (session && session.mode === m && session.root === state.root) return true;
@@ -183,6 +191,7 @@ function context(): string {
   return bits.length ? `\n\n[Code Atlas context]\n${bits.join('\n')}` : '';
 }
 
+/** Send a prompt with the current context to the agent. */
 export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boolean }): Promise<void> {
   if (!text.trim()) return;
   if (!(await ensureSession(m))) return;
@@ -193,6 +202,7 @@ export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boole
   try { await window.atlas.aiPrompt(text + context() + instructions); setBusy(true); } catch (e) { addMsg('error', (e as Error).message); }
 }
 
+/** Ask the agent in Auto mode to implement the accepted changes of a proposal. */
 async function applyProposal(p: LoadedProposal): Promise<void> {
   const accepted = p.changes.filter((c) => (state.review[`${p.id}/${c.id}`] || c.review) !== 'rejected');
   if (!accepted.length) { toast('Every change is rejected', 'error'); return; }
@@ -204,6 +214,7 @@ async function applyProposal(p: LoadedProposal): Promise<void> {
 
 /** "Document this" / "Document missing (N)" from the inspector. */
 export const documentMissing = (nodeId: string, findings: Finding[]): void => documentFindings(nodeId, findings);
+/** Ask the agent to document the symbols of docs findings. */
 function documentFindings(nodeId: string, findings: Finding[]): void {
   open();
   const list = findings.slice(0, 80).map((f) => `- ${f.file}:${f.line} ${f.message}${f.node ? ` [${f.node}]` : ''}`).join('\n');
@@ -246,6 +257,7 @@ export function showDocsCheck(r: DocsCheckIpc, autofix = false): void {
   if (need.length && autofix && !busy) updateDocs(need);
 }
 
+/** Ask the agent to update the docs of changed symbols. */
 function updateDocs(items: DocsCheckItemIpc[]): void {
   if (!state.settings.aiProvider) { toast('Set up an AI provider in Settings ▸ AI assistant'); actions.openSettings('ai'); return; }
   const list = items.slice(0, 60).map((i) => `- ${i.file}:${i.line} ${i.kind} ${i.symbol} — ${i.reason}`).join('\n');
@@ -265,6 +277,7 @@ function docGaps(): { phase: 'folders' | 'files' | 'symbols'; findings: Finding[
   return [{ phase: 'folders' as const, findings: folders }, { phase: 'files' as const, findings: files }, { phase: 'symbols' as const, findings: symbols }].filter((g) => g.findings.length);
 }
 
+/** A promise that resolves when the assistant next settles. */
 const waitSettled = (): Promise<void> => new Promise((res) => { settleWaiter = res; });
 
 /** Command: write every missing doc — folders first, then files, then symbols — in Auto mode, batch by batch. */
@@ -337,6 +350,7 @@ async function suggestLinks(): Promise<void> {
   await ask(`Find cross-repository links in this workspace that the rule-based linker missed: HTTP clients → route handlers (method + normalized path, base URLs from config/env), message producers → consumers (topic names, constants), package/library dependencies. Verify each with atlas_read / read / atlas_grep and submit them with atlas_propose_links (node ids from this workspace graph, evidence "repo/file:line" on both sides). Do not repeat existing links.\n\nLink sites:\n${sites.join('\n')}\n\nAmbiguous matches (not drawn):\n${ambiguous.join('\n') || '(none)'}\n\nUnresolved imports:\n${unresolved.join('\n') || '(none)'}\n\nExisting cross-repo links:\n${existing.join('\n') || '(none)'}`, 'plan', { quiet: true });
 }
 
+/** Render the suggested cross-repo links for review. */
 function renderLinks(): void {
   const box = $('#aiReview');
   box.textContent = '';
@@ -365,8 +379,10 @@ function renderLinks(): void {
       h('button.tiny', { onclick: () => { pendingLinks = []; box.textContent = ''; } }, 'Discard'))));
 }
 
+/** Reopens a workspace (set at startup). */
 let reopenWorkspace: (name: string) => Promise<void> = async () => undefined;
 
+/** Render the files the agent changed with diffs. */
 function renderChanges(changes: AiFileChange[]): void {
   const box = $('#aiReview');
   box.textContent = '';
@@ -384,6 +400,7 @@ function renderChanges(changes: AiFileChange[]): void {
   light(changes.map((c) => c.file).filter((f) => state.model && state.model.get(f)));
 }
 
+/** Revert one file or all agent edits. */
 async function revert(file?: string): Promise<void> {
   if (!window.confirm(file ? `Revert ${file} to its state before the agent changed it?` : 'Revert every file the agent changed?')) return;
   const done = await window.atlas.aiRevert(file);
@@ -392,18 +409,22 @@ async function revert(file?: string): Promise<void> {
   await actions.reindex();
 }
 
+/** Set the AI mode (plan or auto) and its buttons. */
 function setMode(m: AiMode): void {
   mode = m;
   $('#aiModePlan').classList.toggle('on', m === 'plan');
   $('#aiModeAuto').classList.toggle('on', m === 'auto');
 }
 
+/** Bring the AI tab forward. */
 function open(): void { selectTab('ai'); }
 
+/** Refresh the AI tab after the index changed. */
 export function onIndexChanged(): void {
   ($('#aiLinks') as HTMLButtonElement).hidden = !state.workspace;
 }
 
+/** Wire up the AI tab. */
 export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }): void {
   reopenWorkspace = hooks.reopenWorkspace;
   const pane = $('#aiPane');
@@ -430,6 +451,7 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   findingActions.addDocs = addDocs;
 }
 
+/** Send the text in the composer. */
 async function submit(): Promise<void> {
   if (busy) { await window.atlas.aiAbort(); return; }
   const ta = $('#aiInput') as HTMLTextAreaElement;
@@ -438,4 +460,5 @@ async function submit(): Promise<void> {
   await ask(text, mode);
 }
 
-export const _test = { get lastProposal() { return lastProposal; } };
+/** Test hook exposing the last proposal. */
+export const _test = { /** The last proposal the assistant produced. */ get lastProposal() { return lastProposal; } };

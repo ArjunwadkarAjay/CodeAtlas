@@ -14,11 +14,16 @@ import type { TestEvent } from '../../shared/ipc.js';
 
 const CONTAINERISH = new Set(['repository', 'package', 'dir', 'module', 'namespace', 'file']);
 
+/** A tag with the colour dot of a kind. */
 const kindTag = (kind: string) => h('span.kind-tag', h('span.dot', { style: { background: kindColor(kind) } }), String(kind).replace('_', ' '));
+/** A badge with a confidence tier. */
 const confBadge = (c?: string) => h('span.badge.' + (c || 'typed'), c || 'typed');
+/** A titled section. */
 const section = (title: Child, ...kids: Child[]) => h('div.sec', h('h4', title), ...kids);
+/** A tag with a change status. */
 const statusTag = (s: string) => h('span.status-tag.status-' + s, s);
 
+/** A readable label for a node id. */
 export function nodeLabel(model: Model | null, id: string): string {
   const n = model && model.get(id);
   if (!n) return id;
@@ -30,6 +35,7 @@ export function nodeLabel(model: Model | null, id: string): string {
 // ------------------------------------------------------------ relations
 
 interface RelItem { id: string; count: number; confidence: Confidence; status: string | null; detail: string | null; via: string[] }
+/** Relations grouped by relation and target. */
 type RelMap = Map<string, Map<string, RelItem>>;
 
 /** Edges crossing the boundary of `id`'s subtree (or the node's own edges for leaves). */
@@ -78,6 +84,7 @@ const IN_LABEL: Record<string, string> = {
   depends_on: 'Depended on by', http_calls: 'HTTP callers', messages: 'Consumes from', tested_by: 'Tests', member: 'Member of',
 };
 
+/** Render grouped relations as lists. */
 function relGroups(model: Model, map: RelMap, labels: Record<string, string>, title: string): HTMLElement | null {
   if (!map.size) return null;
   const wrap = h('div.sec', h('h4', title));
@@ -125,6 +132,7 @@ function docBlock(doc: DocInfo | undefined): HTMLElement | null {
   return wrap;
 }
 
+/** Render before/after code or a diff. */
 function codeBlock(code: CodeSnippet | undefined): HTMLElement | null {
   if (!code) return null;
   const box = h('div.code-pair');
@@ -134,6 +142,7 @@ function codeBlock(code: CodeSnippet | undefined): HTMLElement | null {
   return box.children.length ? box : null;
 }
 
+/** Find a change of the loaded proposals by key. */
 function findChange(key: string): { p: LoadedProposal; c: ProposalChange } | null {
   const i = key.indexOf('/');
   const p = state.proposals.find((x) => x.id === key.slice(0, i));
@@ -141,6 +150,7 @@ function findChange(key: string): { p: LoadedProposal; c: ProposalChange } | nul
   return p && c ? { p, c } : null;
 }
 
+/** Render the detail of one proposed change. */
 function changeDetail(key: string): HTMLElement | null {
   const found = findChange(key);
   if (!found) return null;
@@ -161,6 +171,7 @@ export function clear(): void {
   $('#inspector').innerHTML = '<p class="muted">Click a node to inspect it.</p>';
 }
 
+/** Show a node in the Inspector. */
 export function showNode(id: string): void {
   const model = state.model;
   const n = model && model.get(id);
@@ -268,6 +279,7 @@ export function refreshFindings(id: string): void {
   box.appendChild(sec);
 }
 
+/** Render one finding. */
 function findingItem(f: Finding): HTMLElement {
   const model = state.model!;
   const where = `${f.file}:${f.line}`;
@@ -290,6 +302,7 @@ function findingItem(f: Finding): HTMLElement {
   return li;
 }
 
+/** Show a node's source in the Inspector. */
 async function showSource(n: IndexNode): Promise<void> {
   const el = $('#sourceBox');
   el.textContent = 'Loading…';
@@ -309,6 +322,7 @@ async function showSource(n: IndexNode): Promise<void> {
   }
 }
 
+/** Show a link (rolled-up edge) in the Inspector. */
 export function showLink(link: LevelLink): void {
   const model = state.model;
   if (!model) return;
@@ -344,6 +358,7 @@ export async function runImpact(seedIds: string[], label: string, opts?: { targe
   renderImpact(target, result, label);
 }
 
+/** Render an impact analysis result. */
 function renderImpact(target: HTMLElement, result: ImpactResult, label: string): void {
   const model = state.model!;
   target.textContent = '';
@@ -402,6 +417,7 @@ function renderImpact(target: HTMLElement, result: ImpactResult, label: string):
 
 let currentRun: number | null = null;
 
+/** Run the given test files and stream the output. */
 async function runTests(files: { path: string; tests: string[] }[], out: HTMLElement, btn: HTMLElement): Promise<void> {
   if (currentRun != null) { await window.atlas.cancelTests(currentRun); return; }
   out.textContent = '';
@@ -490,6 +506,7 @@ export function renderChanges(): void {
   }
 }
 
+/** Show a proposed change in the Inspector. */
 export function showChange(p: LoadedProposal, c: ProposalChange): void {
   const box = $('#inspector');
   box.textContent = '';

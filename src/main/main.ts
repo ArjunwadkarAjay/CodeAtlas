@@ -36,6 +36,7 @@ function repoFromArgv(argv: string[]): string | null {
   return rest.length ? path.resolve(rest[rest.length - 1]) : null;
 }
 
+/** Create the main window with the saved size, theme and icon, and load the renderer. */
 function createWindow(settings: Settings): BrowserWindow {
   win = new BrowserWindow({
     ...(fs.existsSync(APP_ICON) ? { icon: APP_ICON } : {}),
