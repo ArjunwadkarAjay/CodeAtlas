@@ -10,6 +10,25 @@ export function focus(): void { const i = document.getElementById('search') as H
 export function init(getModel: () => Model | null, onPick: (id: string) => void): void {
   const input = $<HTMLInputElement>('#search');
   const box = $('#searchResults');
+  // The popup lives on <body> so no ancestor's overflow can clip it or cover it.
+  document.body.appendChild(box);
+  const place = () => {
+    const r = input.getBoundingClientRect();
+    const w = Math.min(Math.max(r.width, 520), window.innerWidth - 16);
+    box.style.width = `${w}px`;
+    box.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px`;
+    box.style.top = `${r.bottom + 6}px`;
+  };
+  window.addEventListener('resize', () => { if (!box.hidden) place(); });
+  /** Bold the first occurrence of each query word. */
+  const mark = (text: string, q: string): (Node | string)[] => {
+    const words = q.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+    const i = words.length ? text.toLowerCase().indexOf(words[0]) : -1;
+    if (i < 0) return [text];
+    const m = document.createElement('mark');
+    m.textContent = text.slice(i, i + words[0].length);
+    return [text.slice(0, i), m, text.slice(i + words[0].length)];
+  };
   let items: IndexNode[] = [];
   let active = 0;
 
@@ -23,18 +42,25 @@ export function init(getModel: () => Model | null, onPick: (id: string) => void)
   };
   const draw = () => {
     box.textContent = '';
-    if (!items.length) { close(); return; }
+    if (!items.length) {
+      if (!input.value.trim()) { close(); return; }
+      box.appendChild(h('div.empty-row', `No matches for “${input.value.trim()}”`));
+      place();
+      box.hidden = false;
+      return;
+    }
     items.forEach((n, i) => {
       const el = h('div.item', { onmousedown: (e: MouseEvent) => { e.preventDefault(); pick(i); } },
         h('span.kind-tag', h('span.dot', { style: { background: kindColor(n.kind) } }), n.kind),
         h('div', { style: { minWidth: '0', flex: '1' } },
-          h('div', h('b', n.name), n.status ? h('span.status-tag.status-' + n.status, n.status) : null),
+          h('div', h('b', ...mark(n.name, input.value)), n.status ? h('span.status-tag.status-' + n.status, n.status) : null),
           h('div.path', n.id),
           n.doc && n.doc.summary ? h('div.doc', short(n.doc.summary, 110)) : null,
           n.routes ? h('div.doc', n.routes.map((r) => `${r.method || 'ANY'} ${r.path}`).join(', ')) : null));
       if (i === active) el.classList.add('active');
       box.appendChild(el);
     });
+    place();
     box.hidden = false;
   };
   const run = debounce(() => {

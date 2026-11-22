@@ -10,6 +10,27 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M8 4.5v15a1 1 0 0 0 1.55.83l11-7.5a1 1 0 0 0 0-1.66l-11-7.5A1 1 0 0 0 8 4.5z" fill="currentColor"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M16 4.5v15a1 1 0 0 1-1.55.83l-11-7.5a1 1 0 0 1 0-1.66l11-7.5A1 1 0 0 1 16 4.5z" fill="currentColor"/></symbol>
+    <symbol id="i-skip-start" viewBox="0 0 24 24"><path d="M6 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19 5.4v13.2a.9.9 0 0 1-1.4.75l-8.6-6.6a.9.9 0 0 1 0-1.5l8.6-6.6A.9.9 0 0 1 19 5.4z" fill="currentColor"/></symbol>
+    <symbol id="i-skip-end" viewBox="0 0 24 24"><path d="M18 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M5 5.4v13.2a.9.9 0 0 0 1.4.75l8.6-6.6a.9.9 0 0 0 0-1.5L6.4 4.65A.9.9 0 0 0 5 5.4z" fill="currentColor"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-zoom-in" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-zoom-out" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z" fill="currentColor"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  </defs></svg>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ca-mark" viewBox="160 30 320 320"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="320" cy="190" r="112"/>
     <path d="M320 42v35 M320 303v35 M172 190h35 M433 190h35"/>
@@ -186,6 +207,12 @@
           <p class="muted small" id="binaryInfo"></p>
         </div>
       </div>
+      <div class="canvas-controls" id="canvasControls" role="toolbar" aria-label="Graph view">
+        <button id="cvZoomIn" class="cc" title="Zoom in"><svg class="ico"><use href="#i-zoom-in"/></svg></button>
+        <button id="cvZoomOut" class="cc" title="Zoom out"><svg class="ico"><use href="#i-zoom-out"/></svg></button>
+        <button id="cvFit" class="cc" title="Fit to window (Mod+0)"><svg class="ico"><use href="#i-fit"/></svg></button>
+        <button id="cvReset" class="cc" title="Reset view: fit, re-layout, clear selection and highlights (Mod+Alt+0)"><svg class="ico"><use href="#i-reset"/></svg></button>
+      </div>
       <div id="reviewBar" class="review-bar" hidden></div>
       <div id="progress" class="progress" hidden><span class="spinner"></span><span id="progressText">Indexing…</span></div>
       <aside id="planPanel" class="plan-panel" hidden></aside>
@@ -205,8 +232,7 @@
           <div id="patternsPane" class="patterns-pane" hidden>
             <div class="pat-editor">
               <div class="row">
-                <button id="patModePattern" class="tiny on">Pattern</button>
-                <button id="patModeRule" class="tiny">YAML rule</button>
+                <div class="seg"><button id="patModePattern" class="on">Pattern</button><button id="patModeRule">Rule</button></div>
                 <select id="patLang" title="Language"></select>
                 <input id="patScope" placeholder="paths (optional): web/lib services" title="Limit to paths or folders">
               </div>

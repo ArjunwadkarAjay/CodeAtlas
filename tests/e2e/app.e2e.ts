@@ -372,6 +372,71 @@ const specs: Spec[] = [
     },
   },
   {
+    name: 'Modern components: select, search popup, overflow, reset view, icons',
+    async run(c) {
+      // custom select: opens, keyboard picks, native value + change event stay in sync
+      await c.win.click('.sel[data-for="layout"] .sel-btn');
+      await c.win.waitForSelector('.sel-pop .sel-opt');
+      const opts = await c.win.evaluate(() => [...document.querySelectorAll('.sel-pop .sel-opt')].map((e: Any) => e.textContent.trim()) as string[]);
+      assert.deepEqual(opts.map((o) => o.replace(/\s.*/, '')), ['Auto', 'Layered', 'Grid', 'Concentric', 'Circle']);
+      await c.win.keyboard.press('ArrowDown');
+      await c.win.keyboard.press('Enter');
+      assert.equal(await c.win.evaluate(() => document.querySelector('#layout').value), 'layered');
+      assert.equal(await c.win.evaluate(() => window.CA.app.state.layout), 'layered', 'change event reached the app');
+      assert.match(await c.win.textContent('.sel[data-for="layout"] .sel-label') || '', /Layered/);
+      await c.palette('Layout: Auto');
+      assert.match(await c.win.textContent('.sel[data-for="layout"] .sel-label') || '', /Auto/, 'programmatic value updates the label');
+      assert.ok(await c.win.evaluate(() => !document.querySelector('.sel-pop')), 'popup closed after picking');
+      c.step('custom dropdown: opens on body, keyboard picks, native value and change event stay in sync');
+      // search popup: fully on screen and not covered by another element
+      await c.win.click('#search');
+      await c.win.fill('#search', 'pric');
+      await c.win.waitForSelector('#searchResults:not([hidden]) .item');
+      const hit = await c.win.evaluate(() => { const it = document.querySelector('#searchResults .item'); const r = it.getBoundingClientRect(); const e = document.elementFromPoint(r.left + 24, r.top + r.height / 2); return { covered: !it.contains(e), inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth }; });
+      assert.deepEqual(hit, { covered: false, inView: true });
+      await c.win.keyboard.press('Escape');
+      await c.win.keyboard.press('Escape');
+      c.step('search results are visible above every panel (not clipped by the top bar)');
+      // overflow: every pane in both areas, narrow and wide, has no clipped content
+      const rows: string[] = [];
+      for (const area of ['bottom', 'right']) for (const tab of ['files', 'patterns', 'ai', 'inspector']) {
+        await c.win.evaluate(([t, a]: string[]) => { window.CA.dock.moveTab(t, a); window.CA.dock.select(t); }, [tab, area]);
+        for (const w of [330, 700]) {
+          await c.win.evaluate((x: number) => document.querySelector('.layout').style.setProperty('--right-w', x + 'px'), w);
+          await c.win.waitForTimeout(80);
+          const bad = await c.win.evaluate((t: string) => {
+            const el = document.querySelector({ files: '#filesPane', patterns: '#patternsPane', ai: '#aiPane', inspector: '#inspectorPane' }[t] as string);
+            const r = el.getBoundingClientRect(); const out: string[] = [];
+            for (const d of el.querySelectorAll('*')) {
+              const b = d.getBoundingClientRect(); if (!b.width) continue;
+              if (b.right > r.right + 1 || b.left < r.left - 1) { let p = d.parentElement, scroll = false; while (p && p !== el.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p !== d) { scroll = true; break; } p = p.parentElement; } if (!scroll) out.push(String(d.id || d.className || d.tagName)); }
+            }
+            return out.slice(0, 3);
+          }, tab);
+          if (bad.length) rows.push(`${area}/${tab}@${w}: ${bad.join(',')}`);
+        }
+      }
+      await c.win.evaluate(() => { window.CA.dock.moveTab('files', 'bottom'); window.CA.dock.moveTab('patterns', 'bottom'); window.CA.dock.moveTab('ai', 'bottom'); window.CA.dock.select('inspector'); document.querySelector('.layout').style.setProperty('--right-w', '360px'); });
+      assert.deepEqual(rows, [], 'no clipped content');
+      c.step('Files, Patterns, AI and Inspector tabs never clip content in the bottom or right panel (narrow and wide)');
+      // icons instead of text arrows
+      const arrows = await c.win.evaluate(() => ({ crumb: document.querySelectorAll('#crumbs .sep svg').length, text: (document.querySelector('#crumbs').textContent || '').includes('>') }));
+      assert.equal(arrows.text, false, 'breadcrumb separators are icons, not ">"');
+      c.step('breadcrumbs use chevron icons');
+      // reset view: clears selection, heat and highlights, fits
+      await c.win.evaluate(async (id: string) => window.CA.app.reveal(id), 'web/lib/pricing.ts::quote');
+      await c.win.evaluate(() => window.CA.graph.cy.zoom(2.2));
+      await c.win.click('#cvReset');
+      const st = await c.win.evaluate(() => ({ sel: window.CA.app.state.selected, heat: window.CA.graph.cy.nodes('.heat-0, .heat-1, .heat-2, .heat-3').length, zoom: window.CA.graph.cy.zoom() }));
+      assert.equal(st.sel, null);
+      assert.equal(st.heat, 0);
+      assert.ok(st.zoom < 2.2, 'view was fitted');
+      await c.palette('Reset Graph View');
+      c.step('Reset view clears selection and heat and fits the graph (button and command)');
+      await c.shot('21-modern-components.png');
+    },
+  },
+  {
     name: 'Terminal',
     async run(c) {
       await c.win.keyboard.press(`${MOD}+\``);

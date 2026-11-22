@@ -104,6 +104,7 @@ export function init(container: HTMLElement, h: GraphHandlers): Core {
   cy.on('dbltap', 'node', (e) => handlers && handlers.onOpen(e.target.id()));
   cy.on('tap', 'edge', (e) => handlers && handlers.onEdge(e.target.data('link') as LevelLink));
   cy.on('tap', (e) => { if (e.target === cy && handlers) handlers.onSelect(null); });
+  cy.on('dbltap', (e) => { if (cy && e.target === cy) cy.fit(undefined, 40); });
   cy.on('mouseover', 'edge', (e) => {
     e.target.addClass('hover');
     const m = e.target.renderedMidpoint();
@@ -236,6 +237,11 @@ export function fitTo(ids: string[]): void {
 
 export function restyle(): void { if (cy) cy.style(style()); }
 export function fit(): void { if (cy) cy.fit(undefined, 40); }
+export function zoomBy(f: number): void {
+  if (!cy) return;
+  const z = Math.max(cy.minZoom(), Math.min(cy.maxZoom(), cy.zoom() * f));
+  cy.animate({ zoom: { level: z, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } }, duration: 120 });
+}
 export function has(id: string): boolean { return !!cy && !cy.getElementById(id).empty(); }
 export function center(id: string): void {
   if (!cy) return;

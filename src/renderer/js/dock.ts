@@ -12,6 +12,7 @@
 import { $, h, toast } from './util.js';
 import { state, actions } from './context.js';
 import * as layout from './layout.js';
+import { icon } from './icons.js';
 import type { DirEntry, TerminalInfo } from '../../shared/ipc.js';
 import type { ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 
@@ -169,6 +170,8 @@ export function restore(): void {
 function applyHeight(): void {
   const open = isOpen();
   dock().style.height = `${height}px`;
+  document.body.classList.toggle('dock-open', open);
+  document.body.style.setProperty('--dock-h', `${height}px`);
   $('#cy').style.bottom = open ? `${height + 4}px` : '26px';
   $('.hint').style.display = open ? 'none' : '';
   $('#progress').style.bottom = open ? `${height + 14}px` : '36px';
@@ -277,15 +280,15 @@ async function dirList(rel: string): Promise<HTMLElement> {
   for (const e of entries) {
     const known = !!(indexed && indexed.get(e.path));
     const row = h('div.row-item' + (e.dir ? '.dir' : '') + (known ? '.indexed' : ''), { title: e.path + (known ? '\n(in the code graph)' : '') },
-      h('span.twisty', e.dir ? '▸' : ''), h('span.fname', e.name));
+      h('span.twisty', e.dir ? icon('chevron-right') : ''), h('span.fname', e.name));
     const li = h('li', row);
     row.dataset.path = e.path;
     if (e.dir) {
       row.onclick = async () => {
         const open = expanded.has(e.path);
-        if (open) { expanded.delete(e.path); row.querySelector('.twisty')!.textContent = '▸'; li.querySelector('ul')?.remove(); return; }
+        if (open) { expanded.delete(e.path); row.classList.remove('open'); li.querySelector('ul')?.remove(); return; }
         expanded.add(e.path);
-        row.querySelector('.twisty')!.textContent = '▾';
+        row.classList.add('open');
         li.appendChild(await dirList(e.path));
       };
     } else {

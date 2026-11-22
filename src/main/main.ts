@@ -14,6 +14,14 @@ import { PRELOAD, RENDERER_HTML } from './paths.js';
 const APP_ICON = path.join(path.dirname(RENDERER_HTML), 'assets', 'icon.png');
 import { EVENTS } from '../shared/ipc.js';
 
+// Name the app before anything reads it. In development Electron is called "Electron"; keep the
+// profile folder it already uses so settings and layout survive the rename.
+const devUserData = app.getPath('userData');
+app.setName('Code Atlas');
+if (!app.isPackaged) app.setPath('userData', devUserData);
+if (process.platform === 'win32') app.setAppUserModelId('dev.codeatlas.app');
+app.setAboutPanelOptions({ applicationName: 'Code Atlas', applicationVersion: app.getVersion() });
+
 // Allow tests to isolate the profile directory.
 if (process.env.CODEATLAS_USER_DATA) app.setPath('userData', process.env.CODEATLAS_USER_DATA);
 

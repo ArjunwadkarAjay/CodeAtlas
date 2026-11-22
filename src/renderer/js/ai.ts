@@ -290,8 +290,9 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   const pane = $('#aiPane');
   pane.append(
     h('div.ai-head',
-      h('button#aiModePlan.tiny.on', { title: 'Read-only: the agent investigates and returns a proposal drawn on the graph', onclick: () => setMode('plan') }, 'Plan'),
-      h('button#aiModeAuto.tiny', { title: 'The agent edits files (snapshotted; revert per file or all)', onclick: () => setMode('auto') }, 'Auto'),
+      h('div.seg',
+        h('button#aiModePlan.on', { title: 'Read-only: the assistant investigates and returns a proposal drawn on the graph', onclick: () => setMode('plan') }, 'Plan'),
+        h('button#aiModeAuto', { title: 'The assistant edits files (snapshotted; revert per file or all)', onclick: () => setMode('auto') }, 'Auto')),
       h('span#aiStatus.muted.small', 'not started'),
       h('span.grow'),
       h('button#aiLinks.tiny', { hidden: true, title: 'Ask the agent for cross-repo links the rule linker could not make', onclick: () => { void suggestLinks(); } }, 'Suggest cross-repo links'),
@@ -302,6 +303,8 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
     h('div.ai-input',
       h('textarea#aiInput', { rows: 2, placeholder: 'e.g. "Add free shipping over $50" or "Why does checkout call inventory?"  (Ctrl+Enter to send)', spellcheck: 'false' }),
       h('button#aiSend.primary', { onclick: () => { void submit(); } }, 'Send')));
+  const grow = () => { const t = $('#aiInput') as HTMLTextAreaElement; t.style.height = 'auto'; t.style.height = `${Math.min(160, t.scrollHeight)}px`; };
+  ($('#aiInput') as HTMLTextAreaElement).addEventListener('input', grow);
   ($('#aiInput') as HTMLTextAreaElement).addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void submit(); } });
   window.atlas.onAiEvent(({ session: id, event }) => { if (!session || id === session.id) onEvent(event); });
   findingActions.document = documentFindings;

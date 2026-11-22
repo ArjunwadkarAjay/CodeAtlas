@@ -7,6 +7,8 @@ import * as sidebar from './sidebar.js';
 import * as wiki from './wiki.js';
 import * as ai from './ai.js';
 import * as hover from './hovercard.js';
+import { icon } from './icons.js';
+import { enhanceAll } from './select.js';
 import * as workbench from './workbench.js';
 import * as commands from './commands.js';
 import * as layoutStore from './layout.js';
@@ -72,11 +74,11 @@ function renderCrumbs(): void {
   const c = $('#crumbs');
   c.textContent = '';
   const model = state.model!;
-  c.appendChild(h('a', { onclick: () => openContainer('') }, '⌂ Home'));
+  c.appendChild(h('a.crumb-home', { title: 'Top level', onclick: () => openContainer('') }, icon('home'), 'Home'));
   if (!state.container) return;
   const chain = model.ancestors(state.container).concat([state.container]);
   chain.forEach((id, i) => {
-    c.appendChild(h('span.sep', '>'));
+    c.appendChild(h('span.sep', icon('chevron-right')));
     const n = model.get(id)!;
     c.appendChild(i === chain.length - 1 ? h('span.current', n.name) : h('a', { onclick: () => openContainer(id) }, n.name));
   });
@@ -192,6 +194,22 @@ function decide(value: ReviewDecision): void {
   if (cur < list.length - 1) stepTo(cur + 1); else stepTo(cur);
 }
 
+/** Reset view: fit, re-layout, clear selection, heat, highlights and review mode (filters stay). */
+function resetView(): void {
+  if (!state.model) return;
+  state.selected = null;
+  state.impact = null;
+  state.highlight = null;
+  state.reviewIndex = -1;
+  state.reviewKey = null;
+  hover.hide();
+  sidebar.clear();
+  renderLevel(false);
+  graph.fit();
+  sidebar.renderChanges();
+  renderReviewBar();
+}
+
 function exitReview(): void {
   state.reviewIndex = -1;
   state.reviewKey = null;
@@ -208,14 +226,16 @@ function renderReviewBar(): void {
   const i = state.reviewIndex;
   const cur = i >= 0 ? list[i] : null;
   const rv = cur ? state.review[`${cur.p.id}/${cur.c.id}`] : undefined;
-  bar.appendChild(h('button.rv-nav', { title: 'Previous change (Alt+←, [)', disabled: i <= 0 && i !== -1 ? true : null, onclick: () => stepBy(-1) }, '◀'));
+  bar.appendChild(h('button.rv-nav', { title: 'First change (Alt+Shift+←)', disabled: i <= 0 && i !== -1 ? true : null, onclick: () => stepTo(0) }, icon('skip-start')));
+  bar.appendChild(h('button.rv-nav', { title: 'Previous change (Alt+←, [)', disabled: i <= 0 && i !== -1 ? true : null, onclick: () => stepBy(-1) }, icon('arrow-left')));
   bar.appendChild(h('span.rv-pos', { title: 'Review order' }, `${i >= 0 ? i + 1 : '–'} / ${list.length}`));
-  bar.appendChild(h('button.rv-nav', { title: 'Next change (Alt+→, ])', disabled: i >= list.length - 1 ? true : null, onclick: () => stepBy(1) }, '▶'));
+  bar.appendChild(h('button.rv-nav', { title: 'Next change (Alt+→, ])', disabled: i >= list.length - 1 ? true : null, onclick: () => stepBy(1) }, icon('arrow-right')));
+  bar.appendChild(h('button.rv-nav', { title: 'Last change (Alt+Shift+→)', disabled: i >= list.length - 1 ? true : null, onclick: () => stepTo(list.length - 1) }, icon('skip-end')));
   bar.appendChild(h('span.rv-title', cur
     ? [h('b', `#${cur.c.seq ?? i + 1} ${cur.c.op}`), ' ', describeChange(cur.c), cur.c.rationale ? h('span.rv-why', ' — ' + cur.c.rationale) : null]
-    : 'Step through the changes in review order with ◀ ▶ or Alt+← / Alt+→'));
-  bar.appendChild(h('button.rv-ok' + (rv === 'accepted' ? '.on' : ''), { title: 'Accept and go to the next (A)', disabled: cur ? null : true, onclick: () => decide('accepted') }, '✓'));
-  bar.appendChild(h('button.rv-no' + (rv === 'rejected' ? '.on' : ''), { title: 'Reject and go to the next (X)', disabled: cur ? null : true, onclick: () => decide('rejected') }, '✕'));
+    : 'Step through the changes in review order with the arrows or Alt+← / Alt+→'));
+  bar.appendChild(h('button.rv-ok' + (rv === 'accepted' ? '.on' : ''), { title: 'Accept and go to the next (A)', disabled: cur ? null : true, onclick: () => decide('accepted') }, icon('check')));
+  bar.appendChild(h('button.rv-no' + (rv === 'rejected' ? '.on' : ''), { title: 'Reject and go to the next (X)', disabled: cur ? null : true, onclick: () => decide('rejected') }, icon('x')));
   bar.appendChild(h('button.tiny', { title: 'Leave review mode', onclick: exitReview }, 'Exit'));
 }
 
@@ -598,6 +618,7 @@ function registerCommands(): void {
     C('up', 'Go', 'Up One Level', goUp, 'Backspace', { when: has }),
     C('home', 'Go', 'Top Level (Home)', () => openContainer(''), 'Alt+Home', { when: has }),
     C('fit', 'Graph', 'Fit Graph to Window', () => graph.fit(), 'Mod+0', { when: has }),
+    C('view.reset', 'Graph', 'Reset Graph View', resetView, 'Mod+Alt+0', { when: has, keywords: 'fit zoom clear home' }),
     C('hover.toggle', 'Graph', 'Toggle Hover Cards', () => { hover.setEnabled(!hover.enabled()); toast(`Hover cards ${hover.enabled() ? 'on' : 'off'}`); }),
     ...layouts.map(([v, t]) => C(`layout.${v}`, 'Graph', `Layout: ${t}`, () => { state.layout = v; ($('#layout') as HTMLSelectElement).value = v; renderLevel(false); }, undefined, { when: has })),
     C('graph.tests', 'Graph', 'Toggle Show Tests', () => { const cb = $('#showTests') as HTMLInputElement; cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); }, 'Mod+Alt+T', { when: has }),
@@ -654,12 +675,15 @@ function registerCommands(): void {
 
 // ------------------------------------------------------------ boot
 
+const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
+
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex,
     addProposal: (data: unknown, src: string) => { const p = addProposal(data, src); if (p) activate(p); return p; },
   });
 
+  enhanceAll();
   graph.init($('#cy'), {
     onSelect: (id) => select(id),
     onOpen: (id) => { if (state.model && state.model.hasChildren(id)) openContainer(id); else select(id); },
@@ -673,6 +697,10 @@ async function boot(): Promise<void> {
   ai.init({ reopenWorkspace: (name) => openWorkspace(name) });
   wiki.init({ openWorkspace, onWorkspacesChanged: (list) => renderEmptyState(state.settings.recentRepos || [], list) });
 
+  on2('#cvFit', () => graph.fit());
+  on2('#cvReset', resetView);
+  on2('#cvZoomIn', () => graph.zoomBy(1.25));
+  on2('#cvZoomOut', () => graph.zoomBy(0.8));
   const on = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
   on('#btnOpenRepo', chooseAndOpenRepo);
   on('#emptyOpen', chooseAndOpenRepo);
