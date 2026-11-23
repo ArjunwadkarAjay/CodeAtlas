@@ -11,12 +11,13 @@
  * "Document this / Document missing" (inspector findings) and "Suggest
  * cross-repo links" (workspaces) are prompts on the same pipeline.
  */
-import { $, h, plural, toast, diffHtml, md } from './util.js';
+import { $, h, plural, toast, diffHtml, md, askText } from './util.js';
 import { state, actions, aiReady, type LoadedProposal } from './context.js';
 import { select as selectTab } from './dock.js';
 import { findingActions } from './sidebar.js';
 import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
+import { wikiGeneratePrompt, wikiAskPrompt } from '../../shared/prompts.js';
 import type { AiEventIpc, AiFileChange, AiLink, AiMode, DocsCheckIpc, DocsCheckItemIpc } from '../../shared/ipc.js';
 import type { Finding } from '../../shared/types.js';
 
@@ -323,6 +324,26 @@ export async function documentEverything(): Promise<void> {
     gaps = docGaps();
     addMsg('note', stopEverything ? 'Stopped.' : gaps.length ? `Finished with ${gaps.reduce((n, g) => n + g.findings.length, 0)} docs findings left.` : 'Everything is documented.');
   } finally { everythingRunning = false; }
+}
+
+// ------------------------------------------------------------ docs wiki (OpenWiki tools; no OpenWiki model)
+
+/** Generate or update the repository wiki with the selected engine through OpenWiki's page-job lifecycle. */
+export function generateWiki(kind: 'init' | 'update'): void {
+  if (!needAi()) return;
+  open(); setMode('auto');
+  addMsg('user', kind === 'init' ? 'Generate the docs wiki' : 'Update the docs wiki');
+  void ask(wikiGeneratePrompt(kind), 'auto', { quiet: true });
+}
+
+/** Answer a question from the wiki (search, read sections, verify against source). */
+export async function askWiki(question?: string): Promise<void> {
+  if (!needAi()) return;
+  const q = question || await askText('Ask the wiki', { label: 'Answered from this repository\'s wiki, checked against the code.', placeholder: 'e.g. How does checkout compute tax?', ok: 'Ask' });
+  if (!q) return;
+  open(); setMode('plan');
+  addMsg('user', `Ask the wiki: ${q}`);
+  void ask(wikiAskPrompt(q), 'plan', { quiet: true });
 }
 
 // ------------------------------------------------------------ design review

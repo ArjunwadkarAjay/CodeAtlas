@@ -55,6 +55,8 @@ terminal (`claude`, `gemini`, `opencode auth login`); Settings shows which are f
 | `atlas_wiki` | both | OpenWiki pages: search by words, read a page, or pages citing a file |
 | `atlas_propose` | both | Submit a `codeatlas.proposal/v1` proposal, validated and drawn on the graph |
 | `atlas_propose_links` | both | Submit cross-repo links for the open workspace |
+| `openwiki_search`, `openwiki_read`, `openwiki_list_workspaces`, `openwiki_list_wikis` | all | OpenWiki's own wiki search and section reading (from its MCP server) |
+| `openwiki_begin` … `openwiki_finish` | auto | OpenWiki's page-job lifecycle: generate or update the wiki |
 | `atlas_guide` | both | The working guides (how to use the tools, the docs standard, language references) — how CLI engines get the skills |
 | `atlas_design` | both | Architecture health: cycles, layer violations, coupling per folder, hotspots, design patterns (optionally for one folder) |
 | `atlas_doc_check` | both | Did the docs of every changed symbol change too? Verdicts: docs required, docs updated, no logical change (leave the docs alone) |

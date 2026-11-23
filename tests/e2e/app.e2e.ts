@@ -8,6 +8,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
 import assert from 'assert';
+import { execFileSync } from 'child_process';
 import { runSuite, MOD, ROOT, SAMPLE, type Spec, type Any } from './harness.js';
 import { startFakeLlm } from '../fixtures/fake-llm.js';
 
@@ -659,6 +660,26 @@ const specs: Spec[] = [
       await c.shot('17-workspace.png');
       await c.win.evaluate((r: string) => window.CA.app.openRepo(r), c.repo);
       await c.waitIndexed();
+      // Link repositories in the app (no wiki program): both need a generated wiki
+      for (const n of ['shop-web', 'shop-inventory']) {
+        execFileSync('git', ['init', '-q'], { cwd: path.join(base, n) });
+        fs.mkdirSync(path.join(base, n, 'openwiki'), { recursive: true });
+        fs.writeFileSync(path.join(base, n, 'openwiki', '.last-update.json'), '{}');
+      }
+      await c.win.evaluate((r: string) => window.CA.app.openRepo(r), path.join(base, 'shop-web'));
+      await c.waitIndexed();
+      await c.palette('Link Repositories');
+      await c.win.waitForSelector('#linkDialog[open] .link-list label');
+      await c.win.fill('#linkName', 'Storefront');
+      await c.win.evaluate(() => { for (const l of document.querySelectorAll('#linkDialog .link-list label')) { const cb = l.querySelector('input') as Any; if (/shop-(web|inventory)/.test(l.textContent) && !cb.disabled) cb.checked = true; } });
+      await c.win.click('#linkSave');
+      await c.win.waitForFunction(() => !document.querySelector('#linkDialog'), undefined, { timeout: 10000 });
+      const reg2 = JSON.parse(fs.readFileSync(path.join(c.userData, 'openwiki', 'wiki-workspaces.json'), 'utf8'));
+      assert.ok(reg2.workspaces.some((w: Any) => w.name === 'Storefront' && w.wikis.length === 2), JSON.stringify(reg2.workspaces));
+      assert.ok(reg2.workspaces.some((w: Any) => w.name === 'Shop'), 'other workspaces are kept');
+      c.step('"Link Repositories…" creates a workspace in the app, in the wiki registry format (no wiki program)');
+      await c.win.evaluate((r: string) => window.CA.app.openRepo(r), c.repo);
+      await c.waitIndexed();
     },
   },
 ];
@@ -782,12 +803,18 @@ if (process.env.CODEATLAS_PI) {
       c.step('the description became a tested pattern: editor filled, explanation shown, matches listed');
       // saving a rule is an explicit action: declined confirm writes nothing
       const rulePath = path.join(c.repo, 'codeatlas/rules/format-money.yml');
-      await c.win.evaluate(() => { window.prompt = () => 'format-money'; window.confirm = () => false; });
+      await c.win.evaluate(() => { window.confirm = () => false; });
       await c.win.click('#patSaveRule');
+      await c.win.waitForSelector('#askTextDialog[open]');
+      await c.win.fill('#askTextInput', 'format-money');
+      await c.win.click('#askTextOk');
       await new Promise((r) => setTimeout(r, 500));
       assert.ok(!fs.existsSync(rulePath), 'nothing is written before confirming');
       await c.win.evaluate(() => { window.confirm = () => true; });
       await c.win.click('#patSaveRule');
+      await c.win.waitForSelector('#askTextDialog[open]');
+      await c.win.fill('#askTextInput', 'format-money');
+      await c.win.click('#askTextOk');
       for (let i = 0; i < 50 && !fs.existsSync(rulePath); i++) await new Promise((r) => setTimeout(r, 200));
       assert.ok(fs.existsSync(rulePath));
       assert.match(fs.readFileSync(rulePath, 'utf8'), /formatMoney/);
@@ -847,6 +874,20 @@ specs.push({
     await c.win.click('#patGenerate');
     await c.win.waitForFunction(() => /formatMoney/.test((document.querySelector('#patInput') as Any).value), undefined, { timeout: 60000 });
     c.step('code search in English runs on the CLI engine without any API key');
+    // The docs wiki without the wiki program or a key: OpenWiki's own tools through the engine
+    script([[{ mcp: { name: 'openwiki_search', arguments: { query: 'pricing' } } }, { say: 'From the wiki.' }]]);
+    await c.palette('Ask the Wiki');
+    await c.win.waitForSelector('#askTextDialog[open]');
+    await c.win.fill('#askTextInput', 'How are prices computed?');
+    await c.win.click('#askTextOk');
+    await c.win.waitForFunction(() => [...document.querySelectorAll('#aiLog .ai-tool')].some((t: Any) => /openwiki_search/.test(t.textContent) && /results/.test(t.textContent)), undefined, { timeout: 180000 });
+    c.step('"Ask the wiki" runs on the engine and calls OpenWiki\'s own search tool (no wiki program, no key)');
+    await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    script([[{ echo: true }]]);
+    await c.palette('Generate Wiki');
+    await c.win.waitForFunction(() => /openwiki_begin/.test(document.querySelector('#aiLog').textContent) && /\[mode acceptEdits\]/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 60000 });
+    c.step('"Generate wiki" runs the engine in Auto mode through OpenWiki\'s page-job lifecycle');
+    await c.win.evaluate(() => (window as Any).atlas.aiStop());
     c.git('checkout', '--', '.');
     await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiEngine: 'pi' }).then((st: Any) => { window.CA.app.state.settings = st; }));
   },

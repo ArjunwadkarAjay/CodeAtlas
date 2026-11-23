@@ -4,7 +4,7 @@
  *   rewrite as diffs and apply it, test rules against a snippet, and inspect
  *   the syntax tree when writing a rule.
  */
-import { $, h, diffHtml, toast, plural } from './util.js';
+import { $, h, diffHtml, toast, plural, askText } from './util.js';
 import { state, actions, aiReady } from './context.js';
 import { openFile } from './dock.js';
 import { select as selectTab } from './dock.js';
@@ -223,7 +223,7 @@ async function saveRule(): Promise<void> {
   if (!state.root) return;
   const q = draft();
   const fromYaml = q.rule ? /^id:\s*([^\s#]+)/m.exec(q.rule) : null;
-  const id = window.prompt('Rule id (lowercase letters, digits, dashes). It is saved as codeatlas/rules/<id>.yml in this repository:', fromYaml ? fromYaml[1] : '');
+  const id = await askText('Save as project rule', { label: 'Rule id (lowercase letters, digits, dashes). Saved as codeatlas/rules/<id>.yml in this repository.', value: fromYaml ? fromYaml[1] : '', placeholder: 'e.g. fetch-without-catch', ok: 'Continue' });
   if (!id) return;
   if (!window.confirm(`Create codeatlas/rules/${id}.yml in this repository?`)) return;
   try {

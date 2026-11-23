@@ -292,3 +292,138 @@ export function pagesFor(pages: WikiPage[], rel: string): WikiPage[] {
 export function hasWiki(root: string): boolean {
   return fs.existsSync(path.join(root, WIKI_DIR));
 }
+
+// ------------------------------------------------------------ workspace registry (no CLI)
+// Same rules as OpenWiki's linking module (dist/linking/wiki-workspaces.js, 0.9.0): canonical
+// roots, at least two repositories that each have a generated wiki, stable slug ids, private file.
+
+/** A workspace to save: a name and the repository roots in it (id keeps an existing one). */
+export interface WorkspaceDraft { id?: string; name: string; roots: string[] }
+
+/** Lowercase-dash identifier of at most 56 characters. */
+function slugId(value: string, fallback: string): string {
+  const s = value.toLowerCase().replace(/[^a-z0-9]+/gu, '-').replace(/^-+|-+$/gu, '').slice(0, 56).replace(/-+$/u, '');
+  return s || fallback;
+}
+/** The preferred id, or the smallest numeric suffix that makes it unique. */
+function uniqueId(preferred: string, used: Set<string>): string {
+  if (!used.has(preferred)) return preferred;
+  let n = 2;
+  while (used.has(`${preferred}-${n}`)) n++;
+  return `${preferred}-${n}`;
+}
+/** Does a folder hold a git repository with a generated OpenWiki? */
+export function isWikiRepository(root: string): boolean {
+  return fs.existsSync(path.join(root, '.git')) && fs.existsSync(path.join(root, 'openwiki', '.last-update.json'));
+}
+/** The raw registry file (empty when missing or invalid). */
+function rawRegistry(dir: string): { version: 1; wikis: OwWiki[]; workspaces: { id: string; name: string; wikis: string[] }[]; active: { wiki: string; workspace: string }[] } {
+  try {
+    const r = JSON.parse(fs.readFileSync(path.join(dir, 'wiki-workspaces.json'), 'utf8'));
+    if (r && r.version === 1 && Array.isArray(r.wikis) && Array.isArray(r.workspaces)) return { version: 1, wikis: r.wikis, workspaces: r.workspaces, active: Array.isArray(r.active) ? r.active : [] };
+  } catch { /* empty */ }
+  return { version: 1, wikis: [], workspaces: [], active: [] };
+}
+/** Write the registry privately (folder 0700, file 0600), atomically. */
+function writeRegistry(dir: string, reg: ReturnType<typeof rawRegistry>): void {
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  try { fs.chmodSync(dir, 0o700); } catch { /* not supported */ }
+  const file = path.join(dir, 'wiki-workspaces.json');
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(reg, null, 2) + '\n', { mode: 0o600 });
+  fs.renameSync(tmp, file);
+  try { fs.chmodSync(file, 0o600); } catch { /* not supported */ }
+}
+
+/** Replace the full set of workspaces (what `openwiki link` saves). */
+export function saveWorkspaces(drafts: WorkspaceDraft[], dir = configDir()): OwRegistry {
+  const prev = rawRegistry(dir);
+  const names = new Set<string>();
+  for (const d of drafts) {
+    const name = d.name.trim();
+    if (!/^[^\u0000-\u001f\u007f]{1,80}$/u.test(name) || names.has(name.toLowerCase())) throw new Error('Workspace names must be unique, printable, and at most 80 characters.');
+    names.add(name.toLowerCase());
+  }
+  const canonical = drafts.map((d) => {
+    const roots = [...new Set(d.roots.map((r) => { try { return fs.realpathSync(path.resolve(r)); } catch { throw new Error(`Not a folder: ${r}`); } }))].sort((a, b) => a.localeCompare(b));
+    if (roots.length < 2) throw new Error('A workspace needs at least two repositories.');
+    for (const r of roots) if (!isWikiRepository(r)) throw new Error(`${path.basename(r)} has no wiki yet: generate its wiki first (it needs openwiki/.last-update.json).`);
+    return { ...d, name: d.name.trim(), roots };
+  });
+  const allRoots = [...new Set(canonical.flatMap((d) => d.roots))].sort((a, b) => a.localeCompare(b));
+  const prevByRoot = new Map(prev.wikis.map((w) => [w.root, w]));
+  const used = new Set(allRoots.map((r) => prevByRoot.get(r)?.id).filter(Boolean) as string[]);
+  const wikis = allRoots.map((root) => {
+    const kept = prevByRoot.get(root);
+    if (kept) return kept;
+    const id = uniqueId(slugId(path.basename(root), 'wiki'), used);
+    used.add(id);
+    return { id, name: path.basename(root), root };
+  });
+  const idByRoot = new Map(wikis.map((w) => [w.root, w.id]));
+  const prevIds = new Set(prev.workspaces.map((w) => w.id));
+  const usedWs = new Set(canonical.map((d) => d.id).filter((id) => id && prevIds.has(id)) as string[]);
+  const workspaces = canonical.map((d) => {
+    const id = d.id && prevIds.has(d.id) ? d.id : uniqueId(slugId(d.name, 'workspace'), usedWs);
+    usedWs.add(id);
+    return { id, name: d.name, wikis: d.roots.map((r) => idByRoot.get(r)!).sort((a, b) => a.localeCompare(b)) };
+  }).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  const members = new Map(workspaces.map((w) => [w.id, new Set(w.wikis)]));
+  const wikiIds = new Set(wikis.map((w) => w.id));
+  const active = prev.active.filter((a) => wikiIds.has(a.wiki) && members.get(a.workspace)?.has(a.wiki)).sort((a, b) => a.wiki.localeCompare(b.wiki));
+  writeRegistry(dir, { version: 1, wikis, workspaces, active });
+  return readRegistry(dir);
+}
+
+/** Add (or replace by name) one workspace, keeping the others. */
+export function linkWorkspace(name: string, roots: string[], dir = configDir()): OwRegistry {
+  const reg = readRegistry(dir);
+  const others = reg.workspaces.filter((w) => w.name.toLowerCase() !== name.trim().toLowerCase());
+  const same = reg.workspaces.find((w) => w.name.toLowerCase() === name.trim().toLowerCase());
+  return saveWorkspaces([...others.map((w) => ({ id: w.id, name: w.name, roots: w.wikis.map((x) => x.root) })), { id: same?.id, name, roots }], dir);
+}
+
+/** Remove one workspace. */
+export function unlinkWorkspace(key: string, dir = configDir()): OwRegistry {
+  const reg = readRegistry(dir);
+  const ws = findWorkspace(reg, key);
+  if (!ws) throw new Error(`No workspace "${key}".`);
+  return saveWorkspaces(reg.workspaces.filter((w) => w.id !== ws.id).map((w) => ({ id: w.id, name: w.name, roots: w.wikis.map((x) => x.root) })), dir);
+}
+
+/** Make a workspace the active one for the repository at `root` (null clears it). */
+export function setActiveWorkspace(root: string, key: string | null, dir = configDir()): string {
+  const reg = rawRegistry(dir);
+  const full = readRegistry(dir);
+  let real = root;
+  try { real = fs.realpathSync(root); } catch { /* keep */ }
+  const wiki = wikiFor(full, real);
+  if (!wiki) throw new Error('This repository is not in any wiki workspace yet.');
+  const active = reg.active.filter((a) => a.wiki !== wiki.id);
+  if (key) {
+    const ws = findWorkspace(full, key);
+    if (!ws || !ws.wikis.some((w) => w.id === wiki.id)) throw new Error(`"${key}" is not a workspace of this repository.`);
+    active.push({ wiki: wiki.id, workspace: ws.id });
+  }
+  active.sort((a, b) => a.wiki.localeCompare(b.wiki));
+  writeRegistry(dir, { ...reg, active });
+  return key ? `Active workspace: ${key}` : 'Active workspace cleared';
+}
+
+/** Repositories near `start` (itself, siblings, children) that could join a workspace. */
+export function candidateRepositories(start: string, dir = configDir()): { root: string; name: string; hasWiki: boolean }[] {
+  const out = new Map<string, { root: string; name: string; hasWiki: boolean }>();
+  const add = (r: string) => { try { const real = fs.realpathSync(r); if (fs.existsSync(path.join(real, '.git')) && !out.has(real)) out.set(real, { root: real, name: path.basename(real), hasWiki: isWikiRepository(real) }); } catch { /* skip */ } };
+  for (const w of readRegistry(dir).wikis) add(w.root);
+  const scan = (d: string, depth: number) => {
+    let entries: fs.Dirent[] = [];
+    try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (!e.isDirectory() || e.name.startsWith('.') || e.name === 'node_modules') continue;
+      const p = path.join(d, e.name);
+      if (fs.existsSync(path.join(p, '.git'))) add(p); else if (depth > 0) scan(p, depth - 1);
+    }
+  };
+  if (start) { add(start); scan(path.dirname(path.resolve(start)), 1); }
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
+}

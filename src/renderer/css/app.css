@@ -829,3 +829,16 @@ dialog.settings-dlg[open] { display: flex; }
 .ed-cert { color: var(--faint); font-size: 10px; margin-top: 2px; }
 .hc-link { font-size: 11px; overflow-wrap: anywhere; }
 .setting-row[hidden] { display: none; }
+
+/* one-line text dialog (askText) */
+dialog.ask-text { width: min(460px, 92vw); }
+.ask-body { padding: 16px 18px 8px; display: flex; flex-direction: column; gap: 8px; }
+.ask-body h3 { margin: 0; font-size: 14px; }
+.ask-body input { width: 100%; }
+.ask-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 18px 14px; }
+/* link repositories dialog */
+dialog.link-dlg { width: min(560px, 94vw); }
+.link-list { max-height: 300px; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 4px 0; }
+.link-list label { display: flex; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px; }
+.link-list label:hover { background: var(--chip); }
+.link-list .muted { margin-left: auto; }

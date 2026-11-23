@@ -74,3 +74,5 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | ACP | Agent Client Protocol: JSON-RPC over stdio between the app (client) and a coding agent; sessions, prompts, streamed updates, permission requests, file reads and writes. | `AcpSession` (acp.ts) |
 | Agent MCP server | The Code Atlas agent tools served over MCP for any engine. | `src/cli/agent-mcp.ts` |
 | Git checkpoint | Dirty files recorded before an Auto turn; after it, every changed file's previous content is snapshotted for diff and revert. | `checkpoint.ts` |
+| OpenWiki tools | OpenWiki's MCP tools (search, read, page-job lifecycle) proxied into every AI session; the engine writes, OpenWiki keeps state. | `openwiki-tools.ts`, `registerOpenWiki` (extension.ts) |
+| Wiki registry | `wiki-workspaces.json` in the OpenWiki config folder: wikis, workspaces, active selections; written by the app with OpenWiki's rules. | `saveWorkspaces` (openwiki.ts) |

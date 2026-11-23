@@ -84,6 +84,7 @@ const unpacked = (p: string) => p.replace(`app.asar${path.sep}`, `app.asar.unpac
 export const EXTENSION = unpacked(path.join(APP_ROOT, 'dist', 'node', 'pi', 'extension.js'));
 export const SKILL_DIR = unpacked(path.join(APP_ROOT, 'skills', 'codeatlas'));
 export const DOCS_SKILL_DIR = unpacked(path.join(APP_ROOT, 'skills', 'codeatlas-docs'));
+export const OPENWIKI_SKILL_DIR = unpacked(path.join(APP_ROOT, 'skills', 'openwiki'));
 
 /** Env + argv for pi from the AI settings. The token is only ever in env. */
 export function piLaunch(ai: Partial<AiConfig>, token: string | null, opts: { agentDir: string }): { env: Record<string, string>; args: string[] } {
@@ -179,6 +180,10 @@ export interface SessionOptions {
   onEvent: (e: AiEvent) => void;
   /** remove secrets from text before it leaves the main process */
   redact?: (s: string) => string;
+  /** extra environment for the agent's tools (e.g. the OpenWiki tool server) */
+  extraEnv?: Record<string, string>;
+  /** extra tool names to allow (e.g. openwiki_*) */
+  extraTools?: string[];
 }
 
 /** One agent process driven over JSON lines: prompts, aborts and the files it writes. */
@@ -200,9 +205,11 @@ export class PiSession {
     const args = [...cmd.args, '--mode', 'rpc', '--no-session', '-e', EXTENSION,
       ...(fs.existsSync(SKILL_DIR) ? ['--skill', SKILL_DIR] : []),
       ...(fs.existsSync(DOCS_SKILL_DIR) ? ['--skill', DOCS_SKILL_DIR] : []),
-      '--tools', TOOLS[this.o.mode].join(','), ...launch.args];
+      ...(this.o.extraTools && this.o.extraTools.some((t) => t.startsWith('openwiki_')) && fs.existsSync(OPENWIKI_SKILL_DIR) ? ['--skill', OPENWIKI_SKILL_DIR] : []),
+      '--tools', [...TOOLS[this.o.mode], ...(this.o.extraTools || [])].join(','), ...launch.args];
     const env = childEnv({
       ...launch.env,
+      ...(this.o.extraEnv || {}),
       CODEATLAS_ROOT: this.o.cwd, CODEATLAS_MODE: this.o.mode, CODEATLAS_OUT: this.o.outDir,
       ...(this.o.workspace ? { CODEATLAS_WORKSPACE: this.o.workspace } : {}),
     });

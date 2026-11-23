@@ -5,7 +5,7 @@ import { Menu, app, shell, type MenuItemConstructorOptions } from 'electron';
 export type MenuAction =
   | 'openRepo' | 'openRecent' | 'reindex' | 'sync' | 'loadIndex' | 'loadProposal' | 'exportMerged' | 'settings'
   | 'toggleTheme' | 'togglePlan' | 'toggleTerminal' | 'toggleFiles' | 'up' | 'fit' | 'help' | 'openWorkspace' | 'linkWorkspace'
-  | 'wikiInit' | 'wikiUpdate' | 'wikiVisualize' | 'wikiIntegrations' | 'wikiChat' | 'togglePatterns'
+  | 'wikiInit' | 'wikiUpdate' | 'wikiVisualize' | 'wikiChat' | 'togglePatterns'
   | 'palette' | 'shortcuts' | 'toggleSide' | 'toggleBottom' | 'toggleRight' | 'resetLayout' | 'toggleAI';
 
 /** Build the application menu from the recent repositories and workspaces; `send` forwards a chosen action. */
@@ -47,10 +47,9 @@ export function buildMenu(send: (action: MenuAction, arg?: string) => void, rece
         { label: 'Generate Wiki', click: action('wikiInit') },
         { label: 'Update Wiki', click: action('wikiUpdate') },
         { label: 'Ask the Wiki', click: action('wikiChat') },
-        { label: 'Visualize Wiki', click: action('wikiVisualize') },
+        { label: 'Browse Wiki as a Site', click: action('wikiVisualize') },
         { type: 'separator' },
         { label: 'Link Repositories…', click: action('linkWorkspace') },
-        { label: 'Install Agent Integration…', click: action('wikiIntegrations') },
       ],
     },
     {

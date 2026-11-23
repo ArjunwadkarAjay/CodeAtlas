@@ -19,6 +19,7 @@ import * as ow from './openwiki.js';
 import type { Secrets } from './secrets.js';
 import { PiSession, type AgentSession, type AiEvent, type PiMode } from './pi.js';
 import { AcpSession, detectEngines, ENGINE_LABELS } from './acp.js';
+import { openwikiTools, openwikiEnv, openwikiToolNames } from './openwiki-tools.js';
 import type { Settings } from './settings.js';
 import { SAMPLE_REPO } from './paths.js';
 import { checkChanges } from './docscheck.js';
@@ -380,44 +381,46 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     return os.homedir();
   };
 
-  const WIKI_ARGS: Record<string, (arg?: string) => string[]> = {
-    init: () => ['--init'],
-    update: () => ['--update'],
-    chat: () => [],
-    link: () => ['link'],
-    visualize: () => ['visualize'],
-    integrations: (host) => (host ? ['integrations', 'install', host] : ['integrations', 'list']),
-  };
-  const WIKI_TITLES: Record<string, string> = { init: 'wiki init', update: 'wiki update', chat: 'wiki chat', link: 'wiki link', visualize: 'wiki visualize', integrations: 'integrations' };
-
   handle(CHANNELS.wikiRun, async (root: unknown, action: unknown, arg: unknown) => {
     const act = String(action);
-    const mk = WIKI_ARGS[act];
-    if (!mk) throw new Error(`Unknown wiki action ${act}`);
-    const host = typeof arg === 'string' && /^[a-z0-9-]{1,32}$/.test(arg) ? arg : undefined;
-    // `link` starts from the folder that holds the repositories (the finder scans below it).
-    const cwd = act === 'link' ? (typeof root === 'string' && root && !root.startsWith('workspace:') ? path.dirname(repoDir(root)) : os.homedir()) : repoDir(root);
-    const cmd = await ow.command(mk(host));
+    // Only browsing the wiki as a site uses the OpenWiki program; generate / update / ask run on the
+    // AI engine with OpenWiki's tools, and workspaces are written by the app.
+    if (act !== 'visualize') throw new Error(`"${act}" runs on the AI assistant now, not the wiki program.`);
+    void arg;
+    const cmd = await ow.command(['visualize']);
     const t = createSession({
-      cwd, cols: 110, rows: 28, command: cmd, env: aiEnv(), title: WIKI_TITLES[act],
+      cwd: repoDir(root), cols: 110, rows: 28, command: cmd, env: aiEnv(), title: 'wiki site',
       onData: (data) => send(EVENTS.termData, { id: t.id, data: redact(data) }),
-      onExit: (code) => {
-        terms.delete(t.id);
-        send(EVENTS.termExit, { id: t.id, code });
-        if (act === 'link') refreshMenu();
-      },
+      onExit: (code) => { terms.delete(t.id); send(EVENTS.termExit, { id: t.id, code }); },
     });
     terms.set(t.id, t);
     return { id: t.id, backend: t.backend, shell: path.basename(cmd.file), cwd: t.cwd, title: t.title };
   });
 
+  // Workspaces are kept in the wiki registry by the app itself (same format and rules as `openwiki link`).
   handle(CHANNELS.wikiWorkspace, async (root: unknown, sub: unknown, name: unknown) => {
     const sc = String(sub);
     if (!['use', 'current', 'clear'].includes(sc)) throw new Error(`Unknown workspace command ${sc}`);
-    const args = ['workspace', sc, ...(sc === 'use' && typeof name === 'string' && name ? [name] : [])];
-    const r = await ow.runHeadless(args, { cwd: repoDir(root), env: aiEnv() });
-    return { code: r.code, output: redact((r.stdout + r.stderr).trim()) };
+    try {
+      if (sc === 'current') {
+        const reg = ow.readRegistry();
+        const w = ow.wikiFor(reg, repoDir(root));
+        const a = w && reg.active.find((x) => x.wiki === w.id);
+        const ws = a && reg.workspaces.find((x) => x.id === a.workspace);
+        return { code: 0, output: ws ? `Active workspace: ${ws.name}` : 'No active workspace' };
+      }
+      const out = ow.setActiveWorkspace(repoDir(root), sc === 'use' && typeof name === 'string' ? name : null);
+      refreshMenu();
+      return { code: 0, output: out };
+    } catch (e) { return { code: 1, output: (e as Error).message }; }
   });
+  handle(CHANNELS.wikiLink, (name: unknown, roots: unknown) => {
+    ow.linkWorkspace(String(name || ''), Array.isArray(roots) ? roots.map(String) : []);
+    refreshMenu();
+    return workspaces.list();
+  });
+  handle(CHANNELS.wikiUnlink, (name: unknown) => { ow.unlinkWorkspace(String(name || '')); refreshMenu(); return workspaces.list(); });
+  handle(CHANNELS.wikiCandidates, (root: unknown) => ow.candidateRepositories(typeof root === 'string' && root && !root.startsWith('workspace:') ? repoDir(root) : ''));
 
   handle(CHANNELS.wikiPages, (root: unknown, rel: unknown) => {
     const r = roots.resolve(String(root), typeof rel === 'string' && rel ? rel : '.');
@@ -448,14 +451,17 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   let ai: AgentSession | null = null;
   let aiSeq = 0;
   /** A session on the engine chosen in Settings (Claude Code / Gemini CLI / OpenCode use their own login). */
-  const makeSession = (o: { cwd: string; mode: PiMode; workspace?: string; outDir: string; onEvent: (e: AiEvent) => void }): AgentSession => {
+  const makeSession = async (o: { cwd: string; mode: PiMode; workspace?: string; outDir: string; onEvent: (e: AiEvent) => void }): Promise<AgentSession> => {
     const s = settings.get();
-    if (s.aiEngine === 'claude' || s.aiEngine === 'gemini' || s.aiEngine === 'opencode') return new AcpSession({ engine: s.aiEngine, cwd: o.cwd, mode: o.mode, workspace: o.workspace, outDir: o.outDir, model: s.aiModel || undefined, onEvent: o.onEvent, redact });
     const base = path.join(app.getPath('userData'), 'ai');
-    // pi CLI: pi's own login and models (~/.pi), nothing from Code Atlas but the model name.
-    if (s.aiEngine === 'pi-cli') return new PiSession({ cwd: o.cwd, mode: o.mode, workspace: o.workspace, outDir: o.outDir, agentDir: path.join(base, 'pi-agent'), ai: {}, token: null, redact, onEvent: o.onEvent });
+    // OpenWiki's own tools (wiki search / read, page-job lifecycle) for every engine; no OpenWiki model needed.
+    const ow = await openwikiTools(base).catch(() => null);
+    const extraEnv = openwikiEnv(ow), extraTools = openwikiToolNames(ow, o.mode);
+    if (s.aiEngine === 'claude' || s.aiEngine === 'gemini' || s.aiEngine === 'opencode') return new AcpSession({ engine: s.aiEngine, cwd: o.cwd, mode: o.mode, workspace: o.workspace, outDir: o.outDir, model: s.aiModel || undefined, onEvent: o.onEvent, redact, extraEnv });
+    // pi CLI: pi's own login and models (~/.pi), nothing from Code Atlas.
+    if (s.aiEngine === 'pi-cli') return new PiSession({ cwd: o.cwd, mode: o.mode, workspace: o.workspace, outDir: o.outDir, agentDir: path.join(base, 'pi-agent'), ai: {}, token: null, redact, onEvent: o.onEvent, extraEnv, extraTools });
     return new PiSession({ cwd: o.cwd, mode: o.mode, workspace: o.workspace, outDir: o.outDir, agentDir: path.join(base, 'pi-agent'),
-      ai: { provider: s.aiProvider, model: s.aiModel, baseUrl: s.aiBaseUrl }, token: secrets.get('aiToken'), redact, onEvent: o.onEvent });
+      ai: { provider: s.aiProvider, model: s.aiModel, baseUrl: s.aiBaseUrl }, token: secrets.get('aiToken'), redact, onEvent: o.onEvent, extraEnv, extraTools });
   };
   handle(CHANNELS.aiEngines, () => detectEngines());
   handle(CHANNELS.aiStart, async (root: unknown, mode: unknown) => {
@@ -471,7 +477,7 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     const outDir = fs.mkdtempSync(path.join(base, `session-${id}-`));
     const emit = (event: unknown) => send(EVENTS.aiEvent, { session: id, event });
     const shown = new Set<string>();
-    const session: AgentSession = makeSession({
+    const session: AgentSession = await makeSession({
       cwd, mode: m, workspace, outDir,
       onEvent: (e: AiEvent) => {
         emit(e);
@@ -516,7 +522,7 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
       if (err) reject(err); else resolve({ text, outDir });
     };
     const timer = setTimeout(() => finish(new Error('The assistant took too long. Try a shorter description.')), 180000);
-    session = makeSession({
+    makeSession({
       cwd, mode: 'query', outDir,
       onEvent: (e: AiEvent) => {
         if (e.type === 'text') text += e.delta;
@@ -524,8 +530,7 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
         if (e.type === 'settled') finish();
         if (e.type === 'status' && e.state === 'exited') finish(new Error('The assistant stopped before answering.'));
       },
-    });
-    session.start().then(() => session!.prompt(prompt)).catch((e: Error) => finish(e));
+    }).then((made) => { session = made; if (done) { made.stop(); return; } return made.start().then(() => made.prompt(prompt)); }).catch((e: Error) => finish(e));
   });
   const draftText = (q: unknown): string => {
     const d = (q || {}) as Record<string, string | undefined>;

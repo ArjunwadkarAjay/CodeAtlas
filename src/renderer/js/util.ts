@@ -102,3 +102,22 @@ export function toast(msg: string, kind?: 'error' | 'info', ms?: number): void {
 
 /** Read a CSS variable of the root. */
 export const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/**
+ * Ask for one line of text in a small modal dialog (Electron has no window.prompt).
+ * Resolves to the trimmed text, or null when cancelled or empty.
+ */
+export function askText(title: string, opts: { label?: string; value?: string; placeholder?: string; ok?: string } = {}): Promise<string | null> {
+  return new Promise((resolve) => {
+    const input = h('input#askTextInput', { type: 'text', value: opts.value || '', placeholder: opts.placeholder || '', spellcheck: 'false' }) as HTMLInputElement;
+    const dlg = h('dialog.ask-text#askTextDialog',
+      h('form', { method: 'dialog' },
+        h('div.ask-body', h('h3', title), opts.label ? h('label.small', opts.label) : null, input),
+        h('div.ask-actions', h('button', { value: 'cancel', type: 'submit' }, 'Cancel'), h('button.primary#askTextOk', { value: 'ok', type: 'submit' }, opts.ok || 'OK')))) as HTMLDialogElement;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('close', () => { const v = dlg.returnValue === 'ok' ? input.value.trim() : ''; dlg.remove(); resolve(v || null); });
+    dlg.showModal();
+    input.focus();
+    input.select();
+  });
+}

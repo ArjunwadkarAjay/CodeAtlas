@@ -70,9 +70,10 @@ CLI keeps a documentation wiki and links repositories into workspaces.
   - **Document missing (N)** sends the docs findings of a subtree to the agent.
   - In workspaces, **Suggest cross-repo links** proposes service links the rule linker
     could not make. Accepted links are kept.
-- **Wiki and workspaces (OpenWiki CLI).** The Wiki ▾ menu runs `openwiki --init`,
-  `--update`, the chat, `visualize`, `link` and `integrations` in terminal tabs. A
-  workspace created with `openwiki link` opens as one merged, cross-linked graph.
+- **Docs wiki and workspaces.** Generate, update and ask the repository wiki (OpenWiki
+  format) with your AI engine through OpenWiki's own tools — no separate wiki key; only
+  *Browse as a site* runs the OpenWiki program. Link repositories into workspaces in the
+  app; a workspace opens as one merged, cross-linked graph.
 - **Folders of services.** A folder with several projects (git repos or manifests) is
   indexed project by project and merged. HTTP calls, message topics and package
   dependencies are linked across projects, but only on unique matches.

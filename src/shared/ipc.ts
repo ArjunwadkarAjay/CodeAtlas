@@ -198,6 +198,12 @@ export interface AtlasApi {
   wikiRun(root: string | null, action: WikiAction, arg?: string): Promise<TerminalInfo>;
   /** `openwiki workspace use|current|clear` in the repository (headless). */
   wikiWorkspace(root: string, sub: 'use' | 'current' | 'clear', name?: string): Promise<{ code: number; output: string }>;
+  /** Create or replace a wiki workspace of repositories (written to the wiki registry; no CLI). */
+  wikiLink(name: string, roots: string[]): Promise<WorkspaceSummary[]>;
+  /** Remove a wiki workspace. */
+  wikiUnlink(name: string): Promise<WorkspaceSummary[]>;
+  /** Repositories near the open one that could join a workspace (and whether their wiki exists). */
+  wikiCandidates(root: string | null): Promise<{ root: string; name: string; hasWiki: boolean }[]>;
   /** OpenWiki pages whose sources cite `rel` (file or folder). */
   wikiPages(root: string, rel: string): Promise<WikiPageRef[]>;
   /** Start the pi agent (replacing a running one) in the repository / workspace behind `root`. */
@@ -265,6 +271,9 @@ export const CHANNELS = {
   openwikiStatus: 'openwiki:status',
   wikiRun: 'openwiki:run',
   wikiWorkspace: 'openwiki:workspace',
+  wikiLink: 'openwiki:link',
+  wikiUnlink: 'openwiki:unlink',
+  wikiCandidates: 'openwiki:candidates',
   wikiPages: 'openwiki:pages',
   aiStart: 'ai:start',
   aiPrompt: 'ai:prompt',

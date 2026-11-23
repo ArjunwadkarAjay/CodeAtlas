@@ -114,6 +114,8 @@ export interface AcpOptions {
   launch?: EngineLaunch;
   onEvent: (e: AiEvent) => void;
   redact?: (s: string) => string;
+  /** extra environment for the Code Atlas tool server (e.g. the OpenWiki tools) */
+  extraEnv?: Record<string, string>;
 }
 
 const READ_KINDS = new Set(['read', 'search', 'fetch', 'think', 'switch_mode']);
@@ -219,7 +221,7 @@ export class AcpSession implements AgentSession {
     });
     void init;
     const node = await findNode();
-    const env = { CODEATLAS_ROOT: this.cwd, CODEATLAS_MODE: this.mode, CODEATLAS_OUT: this.outDir, ...(this.o.workspace ? { CODEATLAS_WORKSPACE: this.o.workspace } : {}), ...(node ? {} : { ELECTRON_RUN_AS_NODE: '1' }) };
+    const env = { ...(this.o.extraEnv || {}), CODEATLAS_ROOT: this.cwd, CODEATLAS_MODE: this.mode, CODEATLAS_OUT: this.outDir, ...(this.o.workspace ? { CODEATLAS_WORKSPACE: this.o.workspace } : {}), ...(node ? {} : { ELECTRON_RUN_AS_NODE: '1' }) };
     let s: any;
     try {
       s = await this.request('session/new', {

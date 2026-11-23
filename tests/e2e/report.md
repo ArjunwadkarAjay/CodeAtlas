@@ -1,31 +1,31 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-22T13:29:28.329Z · linux · Electron (Playwright)
+Run: 2026-11-23T17:56:09.905Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
-| Launch, logo, theme | ✅ pass | 3 checks | 1.8s |
-| Activity bar, side views, command palette | ✅ pass | 4 checks | 0.9s |
+| Launch, logo, theme | ✅ pass | 3 checks | 1.9s |
+| Activity bar, side views, command palette | ✅ pass | 4 checks | 1.1s |
 | Settings dialog | ✅ pass | 2 checks | 0.1s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 1.7s |
-| Graph navigation and filters | ✅ pass | 5 checks | 9.2s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 1.6s |
-| Findings and docs rules | ✅ pass | 4 checks | 1.5s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.1s |
+| Graph navigation and filters | ✅ pass | 5 checks | 10.4s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 1.8s |
+| Findings and docs rules | ✅ pass | 4 checks | 1.7s |
 | Patterns (ast-grep) | ✅ pass | 4 checks | 0.9s |
-| Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.3s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.1s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 21.1s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 0.8s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 6 checks | 1.7s |
-| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
-| Terminal | ✅ pass | 2 checks | 0.3s |
-| Movable panels and layout persistence | ✅ pass | 3 checks | 0.9s |
-| OpenWiki and workspaces | ✅ pass | 3 checks | 0.7s |
-| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 1.2s |
-| Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.0s |
-| Describe a search in English (Code search) | ✅ pass | 3 checks | 1.2s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 4 checks | 1.2s |
+| Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.4s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.2s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 10.1s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 0.9s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 6 checks | 2.0s |
+| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.9s |
+| Terminal | ✅ pass | 2 checks | 0.4s |
+| Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
+| OpenWiki and workspaces | ✅ pass | 4 checks | 1.7s |
+| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 3.3s |
+| Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.8s |
+| Describe a search in English (Code search) | ✅ pass | 3 checks | 1.7s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 6 checks | 3.7s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -40,7 +40,7 @@ Run: 2026-11-22T13:29:28.329Z · linux · Electron (Playwright)
 ### Activity bar, side views, command palette
 - each activity item opens its side-bar view
 - side bar hides via the active item and toggles with Mod+B
-- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 83 commands
+- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 82 commands
 - a rebound shortcut is saved to settings and works; reset restores defaults
 
 ### Settings dialog
@@ -136,6 +136,7 @@ Run: 2026-11-22T13:29:28.329Z · linux · Electron (Playwright)
 - OpenWiki view offers generate / update / chat / visualize / link
 - workspace from the OpenWiki registry opens as one graph with 1 cross-repo links
 - an accepted AI link is saved and drawn (resolution "ai") when the workspace loads
+- "Link Repositories…" creates a workspace in the app, in the wiki registry format (no wiki program)
 
 ### AI agent (pi): plan, apply, revert, errors
 - "Document missing" → pi uses atlas tools → proposal drawn on the graph
@@ -158,6 +159,8 @@ Run: 2026-11-22T13:29:28.329Z · linux · Electron (Playwright)
 - Plan mode on the CLI engine: Code Atlas tools over MCP, edits refused, the proposal is drawn on the graph
 - Auto mode: the agent's writes (through the app and directly on disk) show as diffs and revert
 - code search in English runs on the CLI engine without any API key
+- "Ask the wiki" runs on the engine and calls OpenWiki's own search tool (no wiki program, no key)
+- "Generate wiki" runs the engine in Auto mode through OpenWiki's page-job lifecycle
 
 ### no console errors (repo)
 

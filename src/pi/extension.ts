@@ -25,6 +25,9 @@ import { validateQuery } from '../main/query.js';
 import { analyzeDesign, designMarkdown } from '../shared/design.js';
 import { planTests, runJobs } from '../main/tests/runner.js';
 import { snapshotFile } from '../main/snapshots.js';
+import { McpClient, type McpLaunch, type McpTool } from '../main/mcp-client.js';
+import { OPENWIKI_RETRIEVAL } from '../main/openwiki-tools.js';
+import { execFileSync } from 'child_process';
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports */
 // pi maps `typebox` to its own copy for extensions. Served over MCP (agent-mcp.ts) there is no
@@ -157,23 +160,27 @@ export default function codeAtlas(pi: ExtensionAPI): void {
     execute: (_id, p) => guard(() => (p.tree ? ok(cap(ast.syntaxTree(p.lang, p.snippet))) : ok(cap(JSON.stringify(ast.testRule(p.lang, p.snippet, { pattern: p.pattern, rule: p.rule, rewrite: p.rewrite }), null, 2))))),
   });
 
+  // OpenWiki's own tools (search, read, page-job lifecycle) from its MCP server, when the app passed it.
+  registerOpenWiki(pi);
+
   pi.registerTool({
     name: 'atlas_guide',
     label: 'Code Atlas guide',
-    description: 'Read the Code Atlas working guides: "codeatlas" (how to use these tools, proposals, queries, design reviews), "docs" (the house documentation standard and workflow), "docs-standard", "folder-readme", or a language reference such as "lang:python" / "lang:typescript" for documentation conventions.',
+    description: 'Read the Code Atlas working guides: "codeatlas" (how to use these tools, proposals, queries, design reviews), "openwiki" (searching, reading and generating / updating the repository wiki with the openwiki_* tools), "docs" (the house documentation standard and workflow), "docs-standard", "folder-readme", or a language reference such as "lang:python" / "lang:typescript" for documentation conventions.',
     promptGuidelines: ['Read atlas_guide "codeatlas" once at the start; read "docs" and the matching "lang:<language>" reference before writing documentation.'],
     parameters: Type.Object({ name: S({ description: 'codeatlas | docs | docs-standard | folder-readme | lang:<language>' }) }),
     execute: (_id, p) => guard(() => {
       const skills = path.resolve(__dirname, '..', '..', '..', 'skills');
       const n = String(p.name || 'codeatlas').trim();
       const file = n === 'codeatlas' ? path.join(skills, 'codeatlas', 'SKILL.md')
+        : n === 'openwiki' || n === 'wiki' ? path.join(skills, 'openwiki', 'SKILL.md')
         : n === 'docs' ? path.join(skills, 'codeatlas-docs', 'SKILL.md')
           : n === 'docs-standard' ? path.join(skills, 'codeatlas-docs', 'references', 'doc-standard.md')
             : n === 'folder-readme' ? path.join(skills, 'codeatlas-docs', 'references', 'folder-readme.md')
               : n.startsWith('lang:') ? path.join(skills, 'codeatlas-docs', 'references', 'languages', `${n.slice(5).toLowerCase().replace(/[^a-z+#]/g, '').replace('tsx', 'typescript').replace('javascript', 'typescript').replace('c#', 'csharp').replace('c++', 'cpp')}.md`) : '';
       if (!file || !fs.existsSync(file)) {
         const langs = fs.existsSync(path.join(skills, 'codeatlas-docs', 'references', 'languages')) ? fs.readdirSync(path.join(skills, 'codeatlas-docs', 'references', 'languages')).map((f) => 'lang:' + f.replace(/\.md$/, '')) : [];
-        return fail(`Unknown guide "${n}". Available: codeatlas, docs, docs-standard, folder-readme, ${langs.join(', ')}`);
+        return fail(`Unknown guide "${n}". Available: codeatlas, openwiki, docs, docs-standard, folder-readme, ${langs.join(', ')}`);
       }
       return ok(cap(fs.readFileSync(file, 'utf8')));
     }),
@@ -333,3 +340,54 @@ export default function codeAtlas(pi: ExtensionAPI): void {
     return undefined;
   });
 }
+
+// ------------------------------------------------------------ OpenWiki tools (proxied)
+
+let owClient: McpClient | null = null;
+let gitTop: string | null = null;
+
+/** The repository's git top-level (OpenWiki tools need it as `root`). */
+function repoTop(): string {
+  if (gitTop) return gitTop;
+  try { gitTop = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { gitTop = ROOT; }
+  return gitTop;
+}
+
+/**
+ * Register OpenWiki's MCP tools (listed by the app into CODEATLAS_OPENWIKI_TOOLS) as
+ * agent tools that forward to one `openwiki mcp` server per session. Read-only
+ * tools in every mode; the page-job lifecycle only in auto mode (it writes pages).
+ */
+function registerOpenWiki(pi: ExtensionAPI): void {
+  const launchJson = process.env.CODEATLAS_OPENWIKI_MCP, list = process.env.CODEATLAS_OPENWIKI_TOOLS;
+  if (!launchJson || !list) return;
+  let tools: McpTool[] = [];
+  let launch: McpLaunch;
+  try { tools = JSON.parse(fs.readFileSync(list, 'utf8')) as McpTool[]; launch = JSON.parse(launchJson) as McpLaunch; } catch { return; }
+  for (const t of tools) {
+    if (MODE !== 'auto' && !OPENWIKI_RETRIEVAL.has(t.name)) continue;
+    pi.registerTool({
+      name: t.name,
+      label: t.name.replace('openwiki_', 'Wiki ').replace(/_/g, ' '),
+      description: `${t.description || t.name} (root defaults to this repository).`,
+      parameters: withoutRequiredRoot(t.inputSchema),
+      execute: (_id, p) => guard(async () => {
+        if (!owClient) owClient = new McpClient({ ...launch, cwd: repoTop() });
+        const args = { ...(p || {}) } as Record<string, unknown>;
+        if (!args.root) args.root = repoTop();
+        const r = await owClient.call(t.name, args);
+        const text = (r.content || []).map((c) => c.text || '').join('\n');
+        return r.isError ? fail(cap(text || 'OpenWiki tool failed')) : ok(cap(text), {});
+      }),
+    });
+  }
+  process.on('exit', () => { if (owClient) owClient.close(); });
+}
+
+/** The tool schema with `root` optional (the tool fills it in). */
+function withoutRequiredRoot(schema: unknown): unknown {
+  const s = (schema && typeof schema === 'object' ? JSON.parse(JSON.stringify(schema)) : { type: 'object', properties: {} }) as { required?: string[] };
+  if (Array.isArray(s.required)) s.required = s.required.filter((r) => r !== 'root');
+  return s;
+}
+

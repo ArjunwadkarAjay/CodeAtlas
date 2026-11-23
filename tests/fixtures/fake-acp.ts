@@ -12,10 +12,10 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Action = { say: string } | { mcp: { name: string; arguments: Record<string, unknown> } } | { write: { path: string; content: string } }
-  | { direct: { path: string; content: string } } | { permission: { kind: string; title: string } };
+  | { direct: { path: string; content: string } } | { permission: { kind: string; title: string } } | { echo: true };
 
 const script: Action[][] = JSON.parse(fs.readFileSync(String(process.env.FAKE_ACP_SCRIPT), 'utf8'));
-let turn = 0, seq = 0, cwd = process.cwd(), sessionId = 'fake-1', mode = 'default';
+let turn = 0, seq = 0, cwd = process.cwd(), sessionId = 'fake-1', mode = 'default', lastPrompt = '';
 const pending = new Map<number, (r: any) => void>();
 const send = (m: unknown) => process.stdout.write(JSON.stringify(m) + '\n');
 const request = (method: string, params: unknown) => new Promise<any>((resolve) => { const id = ++seq + 1000; pending.set(id, resolve); send({ jsonrpc: '2.0', id, method, params }); });
@@ -40,6 +40,7 @@ async function play(actions: Action[]): Promise<void> {
   for (const a of actions) {
     const id = `t${turn}-${n++}`;
     if ('say' in a) say(a.say);
+    else if ('echo' in a) say(`[prompt] ${lastPrompt.slice(-1500)}`);
     else if ('mcp' in a) {
       update({ sessionUpdate: 'tool_call', toolCallId: id, title: `mcp__codeatlas__${a.mcp.name}`, kind: 'other', status: 'in_progress', rawInput: a.mcp.arguments });
       const r = await mcpCall('tools/call', { name: a.mcp.name, arguments: a.mcp.arguments });
@@ -75,6 +76,7 @@ rl.on('line', (line) => {
       return;
     case 'session/set_mode': mode = m.params.modeId; reply(null); return;
     case 'session/prompt': {
+      lastPrompt = ((m.params.prompt || []) as { text?: string }[]).map((p) => p.text || '').join('\n');
       const actions = script[turn++] || [{ say: 'Done.' }];
       say(`[mode ${mode}] `);
       void play(actions).then(() => reply({ stopReason: 'end_turn' }));
