@@ -912,6 +912,16 @@ specs.push({
     await c.win.waitForFunction(() => /openwiki_begin/.test(document.querySelector('#aiLog').textContent) && /\[mode acceptEdits\]/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 60000 });
     c.step('"Generate wiki" runs the engine in Auto mode through OpenWiki\'s page-job lifecycle');
     await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    // Fix findings with AI
+    const withFinding = await c.win.evaluate(() => { const f = (window.CA.app.state.base.findings || []).find((x: Any) => x.category !== 'docs' && x.node && window.CA.app.state.model.get(x.node)); return f ? f.node : null; });
+    assert.ok(withFinding, 'the sample has a rule or design finding');
+    script([[{ echo: true }]]);
+    await c.win.evaluate((id: string) => window.CA.app.reveal(id), withFinding);
+    await c.win.waitForSelector('#inspector button.fix-ai', { timeout: 10000 });
+    await c.win.click('#inspector button.fix-ai');
+    await c.win.waitForFunction(() => /Fix these code findings/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 60000 });
+    c.step('"Fix with AI" on a finding sends it (rule, message, location, suggested fix) to the engine');
+    await c.win.evaluate(() => (window as Any).atlas.aiStop());
     c.git('checkout', '--', '.');
     await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiEngine: 'pi' }).then((st: Any) => { window.CA.app.state.settings = st; }));
   },

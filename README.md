@@ -70,6 +70,14 @@ CLI keeps a documentation wiki and links repositories into workspaces.
   - **Document missing (N)** sends the docs findings of a subtree to the agent.
   - In workspaces, **Suggest cross-repo links** proposes service links the rule linker
     could not make. Accepted links are kept.
+- **Fix findings with AI.** Any rule or design finding can be fixed by the AI engine: one
+  finding, everything under a node, or every finding the Findings filters show.
+- **Chats with history.** Every AI chat is saved per repository; start several, switch between
+  them, reopen one from History and continue, rename or delete it, and pick the model per chat.
+- **All files visible.** Dotfiles and git-ignored files are shown by default (ignored ones are not
+  parsed); Settings can hide git-ignored files, files in other ignore files and dotfiles.
+- **Panels anywhere.** Files, Code search, AI, Terminal and Inspector can sit at the bottom, on the
+  right, or in the center next to the graph (drag the tab, or right-click it ▸ Move to).
 - **Docs wiki and workspaces.** Generate, update and ask the repository wiki (OpenWiki
   format) with your AI engine through OpenWiki's own tools — no separate wiki key; only
   *Browse as a site* runs the OpenWiki program. Link repositories into workspaces in the

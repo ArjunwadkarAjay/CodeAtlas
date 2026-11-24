@@ -1,31 +1,31 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-24T09:33:38.983Z · linux · Electron (Playwright)
+Run: 2026-11-24T09:36:45.743Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
 | Launch, logo, theme | ✅ pass | 3 checks | 1.8s |
 | Activity bar, side views, command palette | ✅ pass | 4 checks | 0.9s |
-| Settings dialog | ✅ pass | 2 checks | 0.1s |
+| Settings dialog | ✅ pass | 2 checks | 0.2s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.6s |
-| Graph navigation and filters | ✅ pass | 5 checks | 9.4s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 1.7s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.7s |
+| Graph navigation and filters | ✅ pass | 5 checks | 9.5s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 1.6s |
 | Findings and docs rules | ✅ pass | 4 checks | 1.5s |
 | Patterns (ast-grep) | ✅ pass | 4 checks | 0.8s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.3s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.0s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 21.5s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.1s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 22.4s |
 | Settings tabs and native wording | ✅ pass | 4 checks | 0.9s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 6 checks | 1.9s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 6 checks | 1.7s |
 | Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
-| Terminal | ✅ pass | 2 checks | 0.4s |
+| Terminal | ✅ pass | 2 checks | 0.3s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
-| OpenWiki and workspaces | ✅ pass | 4 checks | 1.5s |
-| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 3.2s |
-| Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.3s |
-| Describe a search in English (Code search) | ✅ pass | 3 checks | 1.4s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 8 checks | 3.5s |
+| OpenWiki and workspaces | ✅ pass | 4 checks | 1.3s |
+| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 2.8s |
+| Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.4s |
+| Describe a search in English (Code search) | ✅ pass | 3 checks | 1.7s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 9 checks | 3.7s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -40,7 +40,7 @@ Run: 2026-11-24T09:33:38.983Z · linux · Electron (Playwright)
 ### Activity bar, side views, command palette
 - each activity item opens its side-bar view
 - side bar hides via the active item and toggles with Mod+B
-- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 96 commands
+- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 98 commands
 - a rebound shortcut is saved to settings and works; reset restores defaults
 
 ### Settings dialog
@@ -163,6 +163,7 @@ Run: 2026-11-24T09:33:38.983Z · linux · Electron (Playwright)
 - code search in English runs on the CLI engine without any API key
 - "Ask the wiki" runs on the engine and calls OpenWiki's own search tool (no wiki program, no key)
 - "Generate wiki" runs the engine in Auto mode through OpenWiki's page-job lifecycle
+- "Fix with AI" on a finding sends it (rule, message, location, suggested fix) to the engine
 
 ### no console errors (repo)
 

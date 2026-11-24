@@ -70,6 +70,12 @@ Relation verb + target doc as purpose (imperative summaries become "to …", nou
 ## Docs wiki without the OpenWiki CLI (`openwiki-tools.ts`, `mcp-client.ts`)
 `makeSession` awaits `openwikiTools()`: the `openwiki mcp --host code-atlas` command (via `ow.command`) and its tool list, cached per OpenWiki version in the app's ai folder. The session gets `CODEATLAS_OPENWIKI_MCP` / `CODEATLAS_OPENWIKI_TOOLS`; the extension's `registerOpenWiki` registers those tools (lifecycle only in auto) and forwards calls through one `McpClient` per agent process, filling `root` with the git top-level. pi also gets `--skill skills/openwiki` and the tool names in `--tools`. Wiki view actions: generate / update / ask call `ai.generateWiki` / `ai.askWiki` (prompts in `shared/prompts.ts`); `wikiRun` only runs `visualize`; linking and the active workspace use `saveWorkspaces` / `setActiveWorkspace` (port of OpenWiki's registry rules).
 
+## Chats (`chats.ts`, ipc `ai*`, renderer `ai.ts`)
+Main keeps one `LiveChat` per chat id (session, root, recorded history) and records every finished assistant message, tool call, error, proposal and change set with `appendChat`. `aiPrompt(text, chat, display)` records the user's words, and the first prompt of a fresh agent on an older chat is prefixed with `chatContext`. Events carry `chat`; the renderer renders only the shown chat and marks others unseen. Models: `AgentSession.models()` / `setModel()` (pi RPC `get_available_models` / `set_model`, ACP `session/new` models and `session/set_model`), last list cached per engine for Settings suggestions.
+
+## File visibility and the center area
+`listTree(root, { showHidden, hideGitIgnored, hideOtherIgnored, ignoreFiles })` returns `ignored` (shown but ignored: not parsed, folders not expanded); `visibilityKey` is part of the sync state. `dock.ts` has a third area `center` (`#centerTabs` with the fixed Graph tab, `#centerBody` over the canvas); `syncCenter` shows the strip when the center holds panels or a tab is dragged.
+
 ## Heat and proposals
 `state.impact` carries `source`; `pruneHeat(active)` runs in every `recompute` and drops proposal-sourced impact, impact with missing seeds and dead highlight ids; `applyHeat` paints.
 

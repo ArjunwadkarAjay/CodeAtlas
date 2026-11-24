@@ -255,7 +255,7 @@ export function showNode(id: string): void {
 }
 
 /** Hook for the AI side panel ("Document this" / "Document missing"); set by the AI module. */
-export const findingActions: { document?: (nodeId: string, findings: Finding[]) => void; addDocs?: (nodeId: string, update: boolean) => void } = {};
+export const findingActions: { document?: (nodeId: string, findings: Finding[]) => void; addDocs?: (nodeId: string, update: boolean) => void; fix?: (findings: Finding[], label: string) => void } = {};
 
 const MAX_FINDINGS = 60;
 
@@ -277,6 +277,13 @@ export function refreshFindings(id: string): void {
       self.length ? h('button', { title: 'Ask the AI to write the missing documentation for this symbol', onclick: () => findingActions.document!(id, self) }, 'Document this') : null,
       docs.length > self.length ? h('button', { title: 'Ask the AI to document everything missing below this node', onclick: () => findingActions.document!(id, docs) }, `Document missing (${docs.length})`) : null));
   }
+  const fixable = list.filter((f) => findingCategory(f) !== 'docs');
+  if (fixable.length && findingActions.fix) {
+    const self = fixable.filter((f) => f.node === id);
+    sec.appendChild(h('div.actions',
+      self.length ? h('button', { title: 'Ask the assistant to fix the findings of this symbol (Settings ▸ Documentation: write now or propose first)', onclick: () => findingActions.fix!(self, nodeLabel(model, id)) }, `Fix with AI (${self.length})`) : null,
+      fixable.length > self.length ? h('button', { title: 'Ask the assistant to fix every finding below this node', onclick: () => findingActions.fix!(fixable, nodeLabel(model, id)) }, `Fix all with AI (${fixable.length})`) : null));
+  }
   const ul = h('ul.findings');
   for (const f of list.slice(0, MAX_FINDINGS)) ul.appendChild(findingItem(f));
   sec.appendChild(ul);
@@ -296,6 +303,8 @@ function findingItem(f: Finding): HTMLElement {
     f.note ? h('div.muted.small', f.note) : null);
   if (findingCategory(f) === 'docs' && f.node && findingActions.addDocs) {
     li.appendChild(h('div.small', h('button.link', { title: 'Ask the assistant to write this documentation', onclick: () => findingActions.addDocs!(f.node!, false) }, 'Add docs')));
+  } else if (findingActions.fix) {
+    li.appendChild(h('div.small', h('button.link.fix-ai', { title: 'Ask the assistant to fix this finding', onclick: () => findingActions.fix!([f], `${f.file}:${f.line}`) }, 'Fix with AI')));
   }
   if (f.fix != null && f.text != null) {
     const pre = h('pre.diff');

@@ -17,7 +17,7 @@ import { select as selectTab } from './dock.js';
 import { findingActions } from './sidebar.js';
 import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
-import { wikiGeneratePrompt, wikiAskPrompt } from '../../shared/prompts.js';
+import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt } from '../../shared/prompts.js';
 import type { AiEventIpc, AiFileChange, AiLink, AiMode, DocsCheckIpc, DocsCheckItemIpc } from '../../shared/ipc.js';
 import type { Finding } from '../../shared/types.js';
 
@@ -350,6 +350,21 @@ export async function documentEverything(): Promise<void> {
   } finally { everythingRunning = false; }
 }
 
+// ------------------------------------------------------------ fix findings
+
+/** Fix findings with the AI engine: Auto edits (diff, revert) or a proposal first, as set in Settings. */
+export function fixFindings(findings: Finding[], label: string): void {
+  if (!needAi()) return;
+  const items = findings.filter((f) => f.category !== 'docs');
+  if (!items.length) { toast('No findings to fix here (missing docs use "Add documentation")'); return; }
+  open();
+  const m: AiMode = state.settings.docsAddMode === 'plan' ? 'plan' : 'auto';
+  setMode(m);
+  addMsg('user', `Fix ${plural(items.length, 'finding')}${label ? ' in ' + label : ''}`);
+  const first = items.slice(0, 40).map((f) => ({ rule: f.rule, severity: f.severity, message: f.message, note: f.note, file: f.file, line: f.line, node: f.node, fix: f.fix }));
+  void ask(fixFindingsPrompt(first, items.length), m, { quiet: true });
+}
+
 // ------------------------------------------------------------ docs wiki (OpenWiki tools; no OpenWiki model)
 
 /** Generate or update the repository wiki with the selected engine through OpenWiki's page-job lifecycle. */
@@ -663,6 +678,7 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   void refreshChats();
   findingActions.document = documentFindings;
   findingActions.addDocs = addDocs;
+  findingActions.fix = fixFindings;
   design.setAi({ explain: explainDesign, refactor: suggestRefactoring, adr: draftAdr });
 }
 

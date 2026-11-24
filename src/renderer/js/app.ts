@@ -537,6 +537,14 @@ function applyTheme(theme: string | undefined): void {
   if (state.model) renderLevel(true);
 }
 
+/** Fix every finding the Findings filters show (docs excluded), after confirmation. */
+function fixShown(): void {
+  const list = filterFindings((state.base && state.base.findings) || [], state.filters).filter((f) => f.category !== 'docs');
+  if (!list.length) { toast('No findings to fix with the current filters'); return; }
+  if (!window.confirm(`Ask the assistant to fix ${list.length} finding${list.length === 1 ? '' : 's'}${list.length > 40 ? ' (40 at a time)' : ''}? Edits can be reviewed and reverted.`)) return;
+  ai.fixFindings(list, '');
+}
+
 /** Toggle light and dark themes. */
 async function toggleTheme(): Promise<void> {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -735,6 +743,8 @@ function registerCommands(): void {
     C('design.refactor', 'Design', 'Suggest Refactoring for Selection', () => ai.suggestRefactoring(state.selected || state.container || null), undefined, { when: has, keywords: 'refactor improve design ai proposal' }),
     C('design.adr', 'Design', 'Draft ADR for Selection', () => ai.draftAdr(state.selected || state.container || null), undefined, { when: has, keywords: 'architecture decision record ai' }),
     C('design.config', 'Design', 'Create design.yml from the Structure…', () => { void design.createConfig(); }, undefined, { when: has, keywords: 'layers architecture rules' }),
+    C('findings.fixShown', 'Findings', 'Fix Shown Findings with AI…', () => fixShown(), undefined, { when: has, keywords: 'fix findings ai rules design smells' }),
+    C('findings.fixSelection', 'Findings', 'Fix Findings of Selection with AI', () => { const id = state.selected || state.container || ''; const list = ((state.base && state.base.findings) || []).filter((f) => f.category !== 'docs' && (!id || f.node === id || (f.node || '').startsWith(id + '/') || (f.node || '').startsWith(id + '::'))); if (!list.length) { toast('No findings to fix here'); return; } ai.fixFindings(filterFindings(list, state.filters), id); }, undefined, { when: has, keywords: 'fix findings ai' }),
     C('docs.add', 'Documentation', 'Document Selected Symbol', () => { if (state.selected) ai.addDocs(state.selected); else toast('Select a symbol, file or folder first'); }, 'Mod+Alt+D', { when: has, keywords: 'docs documentation docstring add write' }),
     C('docs.missing', 'Documentation', 'Document Missing Under Selection', () => { const id = state.selected || state.container || ''; const docs = ((state.base && state.base.findings) || []).filter((f) => f.category === 'docs' && (!id || (f.node || '').startsWith(id))); if (!docs.length) { toast('Nothing undocumented here'); return; } ai.documentMissing(id, docs); }, undefined, { when: has, keywords: 'docs documentation missing' }),
     C('docs.all', 'Documentation', 'Document Everything Missing…', () => { void ai.documentEverything(); }, undefined, { when: has, keywords: 'docs documentation all folders files symbols' }),
@@ -837,6 +847,7 @@ async function boot(): Promise<void> {
   on2('#cvZoomOut', () => graph.zoomBy(0.8));
   const on = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
   on('#btnOpenRepo', chooseAndOpenRepo);
+  on('#fixShown', fixShown);
   on('#emptyOpen', chooseAndOpenRepo);
   on('#btnReindex', () => state.repo && openRepo(state.repo, { incremental: true }));
   on('#btnLoadIndex', loadIndexFile);

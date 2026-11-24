@@ -95,6 +95,16 @@ thresholds: { functionLines: 60, params: 5, classMembers: 25, fileSymbols: 40, f
 ignore: [scripts/**]
 ```
 
+## Fixing findings with AI
+
+Every finding that is not a missing doc has **Fix with AI** in the Inspector. A node has
+**Fix with AI (N)** for its own findings and **Fix all with AI (N)** for everything below it,
+and the Findings view has **Fix shown findings with AI…**, which respects the current filters.
+The assistant gets each finding's rule, message, reason, location and suggested `fix`. It
+makes the smallest change, applies design refactorings by name, runs the affected tests and
+checks the findings are gone. Settings ▸ Documentation decides whether it edits right away
+(review the diff, revert) or proposes first.
+
 ## Examples
 
 ```yaml

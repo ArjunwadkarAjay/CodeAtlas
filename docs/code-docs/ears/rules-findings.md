@@ -20,5 +20,6 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | RUL-012 | State-driven | While docs mode is "on", the system shall report `docs-folder-missing` for every folder with source files and no folder docs; in "public" mode only top-level source folders; in "off" mode none; never dotfolders, test, generated or vendored folders. | dirdoc.test; e2e: Folder docs |
 | RUL-013 | Event-driven | When code changes, the system shall compare each changed symbol's signature, logic fingerprint and doc against its base (AI-edit snapshots or git HEAD) and report docs-required, docs-updated, no-logic-change or removed. | docscheck.test; e2e: Docs check |
 | RUL-014 | Ubiquitous | The system shall show docs coverage by level (repositories, folders, files, symbols) in the status bar. | e2e: Folder docs |
+| RUL-015 | Event-driven | When the user chooses "Fix with AI" on a finding, "Fix with AI" / "Fix all with AI" on a node, "Fix shown findings with AI…" in Findings or the palette commands, the system shall send those findings (rule, message, why, location, suggested fix; docs excluded) to the AI engine, which edits (reviewable, revertible) or proposes first per Settings, runs affected tests and re-checks the findings. | e2e: AI engines |
 
 Back to [terms](../terms.md) · flow: [app-flows/rules-findings.md](../app-flows/rules-findings.md)
