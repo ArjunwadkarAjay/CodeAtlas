@@ -8,7 +8,10 @@ export type { AppSettings };
 export const DEFAULTS: AppSettings = {
   rulesDir: '',
   docsRules: 'on',
-  showHidden: false,
+  hideDotfiles: false,
+  hideGitIgnored: false,
+  hideOtherIgnored: false,
+  otherIgnoreFiles: '.ignore, .dockerignore',
   docsSync: 'notify',
   docsAddMode: 'auto',
   testCommand: '',

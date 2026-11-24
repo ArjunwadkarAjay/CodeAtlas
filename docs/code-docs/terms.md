@@ -76,3 +76,6 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Git checkpoint | Dirty files recorded before an Auto turn; after it, every changed file's previous content is snapshotted for diff and revert. | `checkpoint.ts` |
 | OpenWiki tools | OpenWiki's MCP tools (search, read, page-job lifecycle) proxied into every AI session; the engine writes, OpenWiki keeps state. | `openwiki-tools.ts`, `registerOpenWiki` (extension.ts) |
 | Wiki registry | `wiki-workspaces.json` in the OpenWiki config folder: wikis, workspaces, active selections; written by the app with OpenWiki's rules. | `saveWorkspaces` (openwiki.ts) |
+| Center area | The area of the graph: a Graph tab plus any panel placed next to it. | `dock.ts` (AREA.center) |
+| Chat | One saved conversation with an AI engine (JSON lines in `<app data>/ai/chats/<repo hash>/<id>.jsonl`); several can run at once. | `chats.ts`, `ai.ts` |
+| File visibility | What the tree shows: everything by default; git-ignored, other-ignored and dotfiles can be hidden. Ignored-but-shown files are not parsed. | `tree.ts` (`TreeOptions`) |

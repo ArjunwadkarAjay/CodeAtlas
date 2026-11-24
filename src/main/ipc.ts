@@ -10,7 +10,7 @@ import * as crypto from 'crypto';
 import { execFile } from 'child_process';
 import { ipcMain, dialog, app, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { languageStatus } from './indexer/langs.js';
-import { ignoredPaths, isHiddenName } from './indexer/tree.js';
+import { ignoredPaths, isHiddenName, OtherIgnores, DEFAULT_IGNORE_FILES } from './indexer/tree.js';
 import { indexFolder } from './indexer/workspace.js';
 import { planTests, runJobs, type TestFile } from './tests/runner.js';
 import * as store from './store.js';
@@ -20,6 +20,7 @@ import type { Secrets } from './secrets.js';
 import { PiSession, type AgentSession, type AiEvent, type PiMode } from './pi.js';
 import { AcpSession, detectEngines, ENGINE_LABELS } from './acp.js';
 import { openwikiTools, openwikiEnv, openwikiToolNames } from './openwiki-tools.js';
+import { appendChat, loadChat, listChats, deleteChat, newChatId, chatContext, type ChatEntry } from './chats.js';
 import type { Settings } from './settings.js';
 import { SAMPLE_REPO } from './paths.js';
 import { checkChanges } from './docscheck.js';
@@ -143,7 +144,9 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   let watcher: store.Watcher | null = null;
 
   /** Settings → extra rules directory: <dir>/*.yml scan rules, <dir>/languages/*.yml language packs. */
-  const ruleOpts = (): { packDirs?: string[]; rulesDirs?: string[]; docs?: DocsMode; showHidden?: boolean } => { const s = settings.get(); const d = s.rulesDir; return { docs: s.docsRules || 'on', showHidden: !!s.showHidden, ...(d ? { packDirs: [path.join(d, 'languages')], rulesDirs: [d] } : {}) }; };
+  /** What the user chose to see (Settings ▸ Indexing): dotfiles, git-ignored and other-ignored files. */
+  const visibility = () => { const s = settings.get(); return { showHidden: !s.hideDotfiles, hideGitIgnored: !!s.hideGitIgnored, hideOtherIgnored: !!s.hideOtherIgnored, ignoreFiles: String(s.otherIgnoreFiles || '').split(/[\s,]+/).filter(Boolean) }; };
+  const ruleOpts = (): { packDirs?: string[]; rulesDirs?: string[]; docs?: DocsMode; showHidden?: boolean; hideGitIgnored?: boolean; hideOtherIgnored?: boolean; ignoreFiles?: string[] } => { const s = settings.get(); const d = s.rulesDir; return { docs: s.docsRules || 'on', ...visibility(), ...(d ? { packDirs: [path.join(d, 'languages')], rulesDirs: [d] } : {}) }; };
   const engineDescription = () => {
     const st = languageStatus();
     let v = '?';
@@ -437,74 +440,136 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
 
   handle(CHANNELS.listDir, async (root: unknown, rel: unknown) => {
     const all = roots.list(String(root), typeof rel === 'string' ? rel : '');
-    const entries = settings.get().showHidden ? all : all.filter((e) => !isHiddenName(e.name));
-    // Hide what .gitignore hides (resolved against the repository that owns `rel`).
+    const v = visibility();
+    const entries = v.showHidden ? all : all.filter((e) => !isHiddenName(e.name));
+    // Hide (or mark) what .gitignore and the other ignore files list, resolved in the repository that owns `rel`.
     try {
       const r = roots.resolve(String(root), (typeof rel === 'string' && rel) || '.');
       const inner = (e: DirEntry) => (r.rel && r.rel !== '.' ? `${r.rel.replace(/\/+$/, '')}/${e.name}` : e.name);
       const ignored = await ignoredPaths(r.repoRoot, entries.map((e) => ({ rel: inner(e), dir: e.dir })));
-      return entries.filter((e) => !ignored.has(inner(e)));
+      const other = v.hideOtherIgnored ? new OtherIgnores(r.repoRoot, v.ignoreFiles.length ? v.ignoreFiles : DEFAULT_IGNORE_FILES) : null;
+      return entries
+        .filter((e) => !(other && other.ignores(inner(e), e.dir)))
+        .filter((e) => !(v.hideGitIgnored && ignored.has(inner(e))))
+        .map((e) => (ignored.has(inner(e)) ? { ...e, ignored: true } : e));
     } catch { return entries; }
   });
 
   // ---- AI agent (one session at a time): the built-in agent, or a local CLI over ACP
-  let ai: AgentSession | null = null;
   let aiSeq = 0;
   /** A session on the engine chosen in Settings (Claude Code / Gemini CLI / OpenCode use their own login). */
-  const makeSession = async (o: { cwd: string; mode: PiMode; workspace?: string; outDir: string; onEvent: (e: AiEvent) => void }): Promise<AgentSession> => {
+  const makeSession = async (o: { cwd: string; mode: PiMode; workspace?: string; outDir: string; model?: string; onEvent: (e: AiEvent) => void }): Promise<AgentSession> => {
     const s = settings.get();
     const base = path.join(app.getPath('userData'), 'ai');
     // OpenWiki's own tools (wiki search / read, page-job lifecycle) for every engine; no OpenWiki model needed.
     const ow = await openwikiTools(base).catch(() => null);
     const extraEnv = openwikiEnv(ow), extraTools = openwikiToolNames(ow, o.mode);
-    if (s.aiEngine === 'claude' || s.aiEngine === 'gemini' || s.aiEngine === 'opencode') return new AcpSession({ engine: s.aiEngine, cwd: o.cwd, mode: o.mode, workspace: o.workspace, outDir: o.outDir, model: s.aiModel || undefined, onEvent: o.onEvent, redact, extraEnv });
+    if (s.aiEngine === 'claude' || s.aiEngine === 'gemini' || s.aiEngine === 'opencode') return new AcpSession({ engine: s.aiEngine, cwd: o.cwd, mode: o.mode, workspace: o.workspace, outDir: o.outDir, model: o.model || s.aiModel || undefined, onEvent: o.onEvent, redact, extraEnv });
     // pi CLI: pi's own login and models (~/.pi), nothing from Code Atlas.
     if (s.aiEngine === 'pi-cli') return new PiSession({ cwd: o.cwd, mode: o.mode, workspace: o.workspace, outDir: o.outDir, agentDir: path.join(base, 'pi-agent'), ai: {}, token: null, redact, onEvent: o.onEvent, extraEnv, extraTools });
     return new PiSession({ cwd: o.cwd, mode: o.mode, workspace: o.workspace, outDir: o.outDir, agentDir: path.join(base, 'pi-agent'),
       ai: { provider: s.aiProvider, model: s.aiModel, baseUrl: s.aiBaseUrl }, token: secrets.get('aiToken'), redact, onEvent: o.onEvent, extraEnv, extraTools });
   };
   handle(CHANNELS.aiEngines, () => detectEngines());
-  handle(CHANNELS.aiStart, async (root: unknown, mode: unknown) => {
-    if (ai) { ai.stop(); ai = null; }
+  // One live agent session per chat; every chat is recorded to disk (chats.ts) as it happens.
+  interface LiveChat { session: AgentSession; id: number; root: string; primed: boolean; history: ChatEntry[]; text: string; tools: Map<string, { name: string; args: string }> }
+  const live = new Map<string, LiveChat>();
+  let lastChat: string | null = null;
+  const aiBase = () => path.join(app.getPath('userData'), 'ai');
+  const record = (root: string, chat: string, entries: Omit<ChatEntry, 'at'>[]) => { try { appendChat(aiBase(), root, chat, entries); } catch { /* history is best effort */ } };
+  const chatOf = (chat: unknown): string | null => (typeof chat === 'string' && chat ? chat : lastChat);
+  const liveOf = (chat: unknown): LiveChat | undefined => { const c = chatOf(chat); return c ? live.get(c) : undefined; };
+  handle(CHANNELS.aiStart, async (root: unknown, mode: unknown, chat: unknown, model: unknown) => {
     const key = String(root || '');
+    const chatId = typeof chat === 'string' && /^[a-z0-9-]{6,64}$/i.test(chat) ? chat : newChatId();
+    const prev = live.get(chatId);
+    if (prev) { prev.session.stop(); live.delete(chatId); }
     const m = mode === 'auto' ? 'auto' : 'plan';
     const workspace = key.startsWith('workspace:') ? key.slice('workspace:'.length) : undefined;
     const cwd = repoDir(key);
     const id = ++aiSeq;
     const s = settings.get();
-    const base = path.join(app.getPath('userData'), 'ai');
+    const base = aiBase();
     fs.mkdirSync(base, { recursive: true });
     const outDir = fs.mkdtempSync(path.join(base, `session-${id}-`));
-    const emit = (event: unknown) => send(EVENTS.aiEvent, { session: id, event });
+    const emit = (event: unknown) => send(EVENTS.aiEvent, { session: id, chat: chatId, event });
     const shown = new Set<string>();
+    const engineLabel = s.aiEngine && s.aiEngine !== 'pi' && ENGINE_LABELS[s.aiEngine] ? ENGINE_LABELS[s.aiEngine] : undefined;
+    const wantModel = typeof model === 'string' && model ? model : s.aiModel || undefined;
+    const entry: LiveChat = { session: null as unknown as AgentSession, id, root: key, primed: false, history: loadChat(base, key, chatId), text: '', tools: new Map() };
     const session: AgentSession = await makeSession({
-      cwd, mode: m, workspace, outDir,
+      cwd, mode: m, workspace, outDir, model: wantModel,
       onEvent: (e: AiEvent) => {
         emit(e);
+        // History: final assistant text, tool calls, errors.
+        if (e.type === 'text') entry.text += e.delta;
+        if (e.type === 'message_end') { const t = (e.text || entry.text).trim(); entry.text = ''; if (t) record(key, chatId, [{ t: 'assistant', text: t }]); }
+        if (e.type === 'tool_start') entry.tools.set(e.id, { name: e.name, args: JSON.stringify(e.args ?? {}).slice(0, 400) });
+        if (e.type === 'tool_end') { const t = entry.tools.get(e.id); record(key, chatId, [{ t: 'tool', name: e.name, args: t ? t.args : '', ok: !e.isError, text: e.text.slice(0, 600) }]); }
+        if (e.type === 'error') record(key, chatId, [{ t: 'error', text: e.message }]);
         // New proposals (any engine: the tool writes them to the session folder).
         if ((e.type === 'tool_end' && !e.isError && e.name === 'atlas_propose') || e.type === 'settled') {
-          for (const hit of session.proposals()) if (hit.data && !shown.has(hit.file)) { shown.add(hit.file); emit({ type: 'proposal', data: hit.data, file: hit.file }); }
+          for (const hit of session.proposals()) if (hit.data && !shown.has(hit.file)) {
+            shown.add(hit.file);
+            emit({ type: 'proposal', data: hit.data, file: hit.file });
+            record(key, chatId, [{ t: 'proposal', text: String((hit.data as { title?: string }).title || 'proposal') }]);
+          }
         }
         if (e.type === 'tool_end' && !e.isError && e.name === 'atlas_propose_links') emit({ type: 'links', links: session.links() });
         if (e.type === 'settled' && session.mode === 'auto') {
-          emit({ type: 'changes', changes: session.changes() });
+          const changes = session.changes();
+          emit({ type: 'changes', changes });
+          if (changes.length) record(key, chatId, [{ t: 'changes', text: changes.map((c) => c.file).join(', ') }]);
           const sync = settings.get().docsSync;
           if (sync !== 'off' && !e.aborted) {
             void checkChanges(cwd, { snapshots: outDir }).then((result) => { if (result.items.length) emit({ type: 'docs', result, autofix: sync === 'autofix' }); }).catch(() => undefined);
           }
         }
-        if (e.type === 'status' && e.state === 'exited' && ai === session) ai = null;
+        if (e.type === 'status' && e.state === 'exited' && live.get(chatId) === entry) live.delete(chatId);
       },
     });
-    ai = session;
+    entry.session = session;
+    live.set(chatId, entry);
+    lastChat = chatId;
     await session.start();
-    return { id, mode: m, cwd, workspace, engine: s.aiEngine && s.aiEngine !== 'pi' && ENGINE_LABELS[s.aiEngine] ? ENGINE_LABELS[s.aiEngine] : undefined };
+    if (wantModel) { try { const ml = await session.models(); if (ml.current !== wantModel && ml.models.some((x) => x.id === wantModel)) await session.setModel(wantModel); } catch { /* optional */ } }
+    record(key, chatId, [{ t: 'meta', mode: m, engine: engineLabel || 'Built-in assistant', model: wantModel, root: key }]);
+    return { id, mode: m, cwd, workspace, engine: engineLabel, chat: chatId };
   });
-  const needAi = (): AgentSession => { if (!ai || !ai.running) throw new Error('Start the agent first.'); return ai; };
-  handle(CHANNELS.aiPrompt, (text: unknown) => { needAi().prompt(String(text || '')); });
-  handle(CHANNELS.aiAbort, () => { if (ai) ai.abort(); });
-  handle(CHANNELS.aiStop, () => { if (ai) { ai.stop(); ai = null; } });
-  handle(CHANNELS.aiChanges, () => (ai ? ai.changes() : []));
+  const needAi = (chat?: unknown): LiveChat => { const l = liveOf(chat); if (!l || !l.session.running) throw new Error('Start the agent first.'); return l; };
+  handle(CHANNELS.aiPrompt, (text: unknown, chat: unknown, display: unknown) => {
+    const l = needAi(chat);
+    const c = chatOf(chat)!;
+    record(l.root, c, [{ t: 'user', text: String(display || text || '').slice(0, 4000) }]);
+    // An agent that starts on an older chat gets the earlier conversation once.
+    const prefix = !l.primed ? chatContext(l.history) : '';
+    l.primed = true;
+    l.session.prompt(prefix + String(text || ''));
+  });
+  handle(CHANNELS.aiAbort, (chat: unknown) => { const l = liveOf(chat); if (l) l.session.abort(); });
+  handle(CHANNELS.aiStop, (chat: unknown) => {
+    if (typeof chat === 'string' && chat) { const l = live.get(chat); if (l) { l.session.stop(); live.delete(chat); } return; }
+    for (const l of live.values()) l.session.stop();
+    live.clear();
+  });
+  handle(CHANNELS.aiChanges, (chat: unknown) => { const l = liveOf(chat); return l ? l.session.changes() : []; });
+  handle(CHANNELS.aiChats, (root: unknown) => listChats(aiBase(), String(root || '')).map((c) => ({ ...c, live: live.has(c.id), busy: false })));
+  handle(CHANNELS.aiChatLoad, (root: unknown, chat: unknown) => loadChat(aiBase(), String(root || ''), String(chat || '')));
+  handle(CHANNELS.aiChatDelete, (root: unknown, chat: unknown) => { const c = String(chat || ''); const l = live.get(c); if (l) { l.session.stop(); live.delete(c); } deleteChat(aiBase(), String(root || ''), c); });
+  handle(CHANNELS.aiChatRename, (root: unknown, chat: unknown, title: unknown) => { record(String(root || ''), String(chat || ''), [{ t: 'meta', title: String(title || '').slice(0, 120) }]); });
+  handle(CHANNELS.aiModels, async (chat: unknown) => {
+    const l = liveOf(chat);
+    if (!l) return { models: [], current: settings.get().aiModel || undefined };
+    const ml = await l.session.models().catch(() => ({ models: [] as { id: string; label: string }[], current: undefined as string | undefined }));
+    if (ml.models.length) { try { fs.writeFileSync(path.join(aiBase(), `models-${settings.get().aiEngine || 'pi'}.json`), JSON.stringify(ml.models)); } catch { /* cache only */ } }
+    return ml;
+  });
+  handle(CHANNELS.aiSetModel, async (model: unknown, chat: unknown) => {
+    const l = needAi(chat);
+    await l.session.setModel(String(model || ''));
+    record(l.root, chatOf(chat)!, [{ t: 'meta', model: String(model || '') }]);
+  });
+  handle(CHANNELS.aiKnownModels, (engine: unknown) => { try { return JSON.parse(fs.readFileSync(path.join(aiBase(), `models-${String(engine || 'pi').replace(/[^a-z-]/g, '')}.json`), 'utf8')); } catch { return []; } });
   /** One short, read-only assistant session; resolves when the model settles (or after 3 minutes). */
   const querySession = (root: unknown, prompt: string): Promise<{ text: string; outDir: string }> => new Promise((resolve, reject) => {
     const cwd = repoDir(root);
@@ -556,12 +621,13 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   handle(CHANNELS.designConfigSave, (root: unknown, text: unknown) => saveDesignConfig(repoDir(root), String(text || '')));
   handle(CHANNELS.docsCheck, (root: unknown, base: unknown) => {
     const dir = repoDir(root);
-    return checkChanges(dir, base === 'ai' && ai ? { snapshots: ai.outDir } : { git: 'HEAD' });
+    const l = liveOf(null);
+    return checkChanges(dir, base === 'ai' && l ? { snapshots: l.session.outDir } : { git: 'HEAD' });
   });
-  handle(CHANNELS.aiRevert, (file: unknown) => (ai ? ai.revert(typeof file === 'string' && file ? file : undefined) : []));
+  handle(CHANNELS.aiRevert, (file: unknown, chat: unknown) => { const l = liveOf(chat); return l ? l.session.revert(typeof file === 'string' && file ? file : undefined) : []; });
   handle(CHANNELS.aiLinksSave, (ws: unknown, links: unknown) => workspaces.saveAiLinks(String(ws), Array.isArray(links) ? links as workspaces.AiLink[] : []).length);
   handle(CHANNELS.aiLinksGet, (ws: unknown) => workspaces.readAiLinks(String(ws)));
-  app.on('before-quit', () => { if (ai) ai.stop(); });
+  app.on('before-quit', () => { for (const l of live.values()) l.session.stop(); });
 
   // ---- ast-grep patterns
   handle(CHANNELS.patternSearch, async (root: unknown, query: unknown, opts: unknown) => {

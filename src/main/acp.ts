@@ -18,7 +18,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'child_process';
 import { findNode, childEnv } from './openwiki.js';
-import { which, lineSplitter, readProposals, readLinks, listChanges, revertChanges, type AgentSession, type AiEvent, type FileChange, type PiMode } from './pi.js';
+import { which, lineSplitter, readProposals, readLinks, listChanges, revertChanges, type AgentSession, type AiEvent, type FileChange, type ModelList, type PiMode } from './pi.js';
 import { APP_ROOT } from './paths.js';
 import { snapshotFile } from './snapshots.js';
 import { beginTurn, endTurn, type Turn } from './checkpoint.js';
@@ -162,6 +162,7 @@ export class AcpSession implements AgentSession {
   private text = '';
   private tools = new Map<string, { name: string; ended: boolean }>();
   private turn: Turn | null = null;
+  private modelList: ModelList = { models: [] };
 
   constructor(private readonly o: AcpOptions) { this.mode = o.mode; this.outDir = o.outDir; this.cwd = path.resolve(o.cwd); }
 
@@ -240,8 +241,9 @@ export class AcpSession implements AgentSession {
     if (pick && (!s.modes.currentModeId || s.modes.currentModeId !== pick.id)) { try { await this.request('session/set_mode', { sessionId: this.sessionId, modeId: pick.id }); } catch { /* optional */ } }
     // Model: when the agent lists models and one matches the setting.
     const models: { modelId: string; name?: string }[] = (s.models && s.models.availableModels) || [];
+    this.modelList = { models: models.map((x) => ({ id: x.modelId, label: x.name || x.modelId })), current: s.models && s.models.currentModelId };
     const m = this.o.model && models.find((x) => x.modelId === this.o.model || x.name === this.o.model);
-    if (m) { try { await this.request('session/set_model', { sessionId: this.sessionId, modelId: m.modelId }); } catch { /* optional */ } }
+    if (m) { try { await this.request('session/set_model', { sessionId: this.sessionId, modelId: m.modelId }); this.modelList.current = m.modelId; } catch { /* optional */ } }
     this.emit({ type: 'status', state: 'idle' });
   }
 
@@ -288,6 +290,17 @@ export class AcpSession implements AgentSession {
     if (!c) return;
     try { c.stdin.end(); } catch { /* closed */ }
     setTimeout(() => { if (this.child === c) { try { c.kill(); } catch { /* gone */ } } }, 3000);
+  }
+
+  /** Proposals the agent submitted. */
+  /** The models the agent listed when the session opened. */
+  async models(): Promise<ModelList> { return this.modelList; }
+
+  /** Switch the model (when the agent supports choosing one). */
+  async setModel(id: string): Promise<void> {
+    if (!this.sessionId) throw new Error('The agent is not running.');
+    await this.request('session/set_model', { sessionId: this.sessionId, modelId: id });
+    this.modelList.current = id;
   }
 
   /** Proposals the agent submitted. */

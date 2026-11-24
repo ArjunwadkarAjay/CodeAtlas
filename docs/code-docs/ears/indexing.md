@@ -16,5 +16,7 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | IDX-008 | Event-driven | When git HEAD, the working tree status, the generator version, the workspace mode, the docs mode and the hidden-files setting are unchanged, `sync` shall do nothing. | openwiki.test: index store |
 | IDX-009 | Unwanted | If a file has no grammar or exceeds 2 MB, the system shall list it as a node without parsing it. | build.test |
 | IDX-010 | Ubiquitous | The system shall write nothing into the indexed repository; the index and cache live in the user cache directory. | openwiki.test: index store writes nothing |
+| IDX-011 | Ubiquitous | By default the system shall show every file and folder except `.git`; git-ignored files are listed but not parsed and git-ignored folders are not expanded in the graph. | rules.test; e2e: Indexing |
+| IDX-012 | Optional | Where the user turns on "Hide files ignored by git", "Hide files in other ignore files" (named in Settings, default `.ignore`, `.dockerignore`) or "Hide dotfiles", the system shall leave those out and re-index on request. | rules.test; e2e: Indexing |
 
 Back to [terms](../terms.md) · flow: [app-flows/indexing.md](../app-flows/indexing.md)

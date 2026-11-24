@@ -23,6 +23,17 @@ import type { Finding } from '../../shared/types.js';
 
 let mode: AiMode = 'plan';
 let session: { id: number; mode: AiMode; root: string } | null = null;
+/** The chat shown in the tab (null: a new chat not started yet). */
+let chatId: string | null = null;
+/** Running agent per chat (several chats can run at once). */
+const sessions = new Map<string, { id: number; mode: AiMode; root: string }>();
+/** Chats whose agent is busy, and chats with news since they were last shown. */
+const busyChats = new Set<string>();
+const unseen = new Set<string>();
+/** Model chosen for the shown chat ('' = the default from Settings). */
+let chatModel = '';
+/** The label the history shows for the next quiet prompt. */
+let pendingLabel = '';
 let busy = false;
 let current: HTMLElement | null = null; // assistant message being streamed
 let currentText = '';
@@ -45,14 +56,20 @@ function setBusy(b: boolean, label?: string): void {
 }
 
 /** Scroll the AI log to the end. */
-function scroll(): void { const l = log(); l.scrollTop = l.scrollHeight; }
+function scroll(): void { const l = log(); l.scrollTop = l.scrollHeight; syncJump(); }
+/** Is the log scrolled to (near) the end? New text only follows the end then. */
+function nearBottom(): boolean { const l = log(); return l.scrollHeight - l.scrollTop - l.clientHeight < 80; }
+/** Show the "jump to latest" button when the log is scrolled up. */
+function syncJump(): void { const b = document.getElementById('aiJump'); if (b) b.hidden = nearBottom(); }
 
 /** Append a message to the AI log. */
 function addMsg(role: 'user' | 'assistant' | 'note' | 'error', text: string): HTMLElement {
   const el = h(`div.ai-msg.${role}`);
   if (role === 'assistant') el.innerHTML = md(text); else el.textContent = text;
+  if (role === 'user') pendingLabel = text;
+  const stick = nearBottom();
   log().appendChild(el);
-  scroll();
+  if (stick || role === 'user') scroll();
   return el;
 }
 
@@ -92,7 +109,7 @@ function onEvent(e: AiEventIpc): void {
       if (e.state === 'running') setBusy(true);
       if (e.state === 'idle') setBusy(false);
       if (e.state === 'starting') setBusy(true, `starting the assistant${e.detail ? ' (' + e.detail + ')' : ''}…`);
-      if (e.state === 'exited') { session = null; setBusy(false, `stopped${e.detail ? ' · ' + e.detail : ''}`); }
+      if (e.state === 'exited') { if (chatId) sessions.delete(chatId); session = null; setBusy(false, `stopped${e.detail ? ' · ' + e.detail : ''}`); }
       break;
     case 'text':
       if (!current) { current = addMsg('assistant', ''); currentText = ''; }
@@ -165,11 +182,16 @@ function onEvent(e: AiEventIpc): void {
 /** Start an agent session in a mode if none is running. */
 async function ensureSession(m: AiMode): Promise<boolean> {
   if (!state.root) { toast('Open a repository first', 'error'); return false; }
-  if (session && session.mode === m && session.root === state.root) return true;
+  const cur = chatId ? sessions.get(chatId) : undefined;
+  if (cur && cur.mode === m && cur.root === state.root) { session = cur; return true; }
   try {
     setBusy(true, 'starting the assistant…');
-    const info = await window.atlas.aiStart(state.root, m);
+    const info = await window.atlas.aiStart(state.root, m, chatId || undefined, chatModel || undefined);
+    chatId = info.chat || chatId;
     session = { id: info.id, mode: m, root: state.root };
+    if (chatId) sessions.set(chatId, session);
+    void refreshChats();
+    void loadModels();
     addMsg('note', `${info.engine ? info.engine : 'Agent'} started in ${m === 'plan' ? 'Plan (read-only → proposal)' : 'Auto (edits files, revertible)'} mode in ${info.workspace ? 'workspace ' + info.workspace : info.cwd}.`);
     setBusy(false);
     return true;
@@ -201,7 +223,9 @@ export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boole
   const instructions = m === 'plan'
     ? '\n\n(Plan mode: investigate with the atlas_* tools and read; do not modify files. Finish by calling atlas_propose with a codeatlas.proposal/v1 proposal.)'
     : '\n\n(Auto mode: make the change with edit / write / atlas_rewrite, run the affected tests with atlas_run_tests, then summarize.)';
-  try { await window.atlas.aiPrompt(text + context() + instructions); setBusy(true); } catch (e) { addMsg('error', (e as Error).message); }
+  const label = !opts || !opts.quiet ? text : (pendingLabel || text.slice(0, 200));
+  pendingLabel = '';
+  try { await window.atlas.aiPrompt(text + context() + instructions, chatId || undefined, label); setBusy(true); if (chatId) busyChats.add(chatId); } catch (e) { addMsg('error', (e as Error).message); }
 }
 
 /** Ask the agent in Auto mode to implement the accepted changes of a proposal. */
@@ -297,7 +321,7 @@ export async function documentEverything(): Promise<void> {
   const status = h('div.sec.docs-all', h('h4', 'Documenting everything'));
   const lines = new Map<string, HTMLElement>();
   for (const p of ['folders', 'files', 'symbols']) { const li = h('div.small', `${p}: waiting`); lines.set(p, li); status.appendChild(li); }
-  status.appendChild(h('div.ai-actions', h('button.tiny', { onclick: () => { stopEverything = true; void window.atlas.aiAbort(); } }, 'Stop')));
+  status.appendChild(h('div.ai-actions', h('button.tiny', { onclick: () => { stopEverything = true; void window.atlas.aiAbort(chatId || undefined); } }, 'Stop')));
   log().appendChild(status);
   try {
     for (const phase of ['folders', 'files', 'symbols'] as const) {
@@ -438,6 +462,8 @@ function renderLinks(): void {
 
 /** Reopens a workspace (set at startup). */
 let reopenWorkspace: (name: string) => Promise<void> = async () => undefined;
+/** The repository whose chats are listed. */
+let shownRoot: string | null = null;
 
 /** Render the files the agent changed with diffs. */
 function renderChanges(changes: AiFileChange[]): void {
@@ -460,9 +486,9 @@ function renderChanges(changes: AiFileChange[]): void {
 /** Revert one file or all agent edits. */
 async function revert(file?: string): Promise<void> {
   if (!window.confirm(file ? `Revert ${file} to its state before the agent changed it?` : 'Revert every file the agent changed?')) return;
-  const done = await window.atlas.aiRevert(file);
+  const done = await window.atlas.aiRevert(file, chatId || undefined);
   toast(`Reverted ${plural(done.length, 'file')}`);
-  renderChanges(await window.atlas.aiChanges());
+  renderChanges(await window.atlas.aiChanges(chatId || undefined));
   await actions.reindex();
 }
 
@@ -479,7 +505,115 @@ function open(): void { selectTab('ai'); }
 /** Refresh the AI tab after the index changed. */
 export function onIndexChanged(): void {
   ($('#aiLinks') as HTMLButtonElement).hidden = !state.workspace;
+  // Another repository: show its chats; this one starts as a new chat.
+  if (state.root !== shownRoot) { shownRoot = state.root || null; if (chatId) void openChat(null); void refreshChats(); }
 }
+
+// ------------------------------------------------------------ chats: history, switching, models
+
+const INTRO = 'Ask about the code or request a change. Plan mode returns a reviewable proposal; Auto mode edits files (revertible). Every chat is saved: reopen it from the chat list or History.';
+let chatList: Awaited<ReturnType<typeof window.atlas.aiChats>> = [];
+
+/** Refresh the chat picker and the history list for the open repository. */
+async function refreshChats(): Promise<void> {
+  if (!state.root) { chatList = []; renderChatPicker(); return; }
+  try { chatList = await window.atlas.aiChats(state.root); } catch { chatList = []; }
+  renderChatPicker();
+  if (!$('#aiHistory').hidden) renderHistoryList();
+}
+
+/** The chat picker in the header: this chat's title, a switch list, and New. */
+function renderChatPicker(): void {
+  const sel = document.getElementById('aiChatSelect') as HTMLSelectElement | null;
+  if (!sel) return;
+  sel.textContent = '';
+  sel.appendChild(h('option', { value: '' }, chatId ? 'Chat' : 'New chat'));
+  for (const c of chatList.slice(0, 40)) {
+    const live = sessions.has(c.id) ? (busyChats.has(c.id) ? ' · working' : ' · open') : '';
+    sel.appendChild(h('option', { value: c.id, 'data-desc': `${new Date(c.updated).toLocaleString()} · ${plural(c.messages, 'message')}${c.engine ? ' · ' + c.engine : ''}${live}` }, `${unseen.has(c.id) ? '● ' : ''}${c.title}`));
+  }
+  sel.value = chatId && chatList.some((c) => c.id === chatId) ? chatId : '';
+}
+
+/** Show the saved entries of a chat in the log. */
+function renderEntries(entries: Awaited<ReturnType<typeof window.atlas.aiChatLoad>>): void {
+  const l = log();
+  l.textContent = '';
+  if (!entries.length) { l.appendChild(h('div.muted.small', INTRO)); return; }
+  for (const e of entries) {
+    if (e.t === 'user' && e.text) l.appendChild(h('div.ai-msg.user', e.text));
+    else if (e.t === 'assistant' && e.text) { const el = h('div.ai-msg.assistant'); el.innerHTML = md(e.text); l.appendChild(el); }
+    else if (e.t === 'error' && e.text) l.appendChild(h('div.ai-msg.error', e.text));
+    else if (e.t === 'tool') l.appendChild(h('details.ai-tool' + (e.ok === false ? '.error' : '.done'), h('summary', h('span.tool-name', e.name || 'tool'), ' ', h('span.muted.small', (e.args || '').slice(0, 90))), e.text ? h('pre.tool-out', e.text) : null));
+    else if (e.t === 'proposal') l.appendChild(h('div.ai-msg.note', `Proposal: ${e.text}`));
+    else if (e.t === 'changes') l.appendChild(h('div.ai-msg.note', `Changed: ${e.text}`));
+    else if (e.t === 'meta' && (e.engine || e.mode)) l.appendChild(h('div.ai-msg.note', `${e.engine || 'Assistant'} · ${e.mode === 'auto' ? 'Auto' : 'Plan'}${e.model ? ' · ' + e.model : ''} · ${new Date(e.at).toLocaleString()}`));
+  }
+  scroll();
+}
+
+/** Open a saved chat (its agent keeps running if it was). */
+export async function openChat(id: string | null): Promise<void> {
+  chatId = id;
+  current = null; currentText = ''; tools.clear();
+  $('#aiReview').textContent = '';
+  if (id) unseen.delete(id);
+  session = id ? sessions.get(id) || null : null;
+  chatModel = '';
+  if (id && state.root) {
+    renderEntries(await window.atlas.aiChatLoad(state.root, id));
+    const meta = chatList.find((c) => c.id === id);
+    if (meta && meta.mode) setMode(meta.mode === 'auto' ? 'auto' : 'plan');
+    if (meta && meta.model) chatModel = meta.model;
+    if (session) renderChanges(await window.atlas.aiChanges(id));
+  } else renderEntries([]);
+  setBusy(id ? busyChats.has(id) : false);
+  renderChatPicker();
+  void loadModels();
+}
+
+/** Start a new chat (other chats keep running). */
+export function newChat(): void { void openChat(null); ($('#aiInput') as HTMLTextAreaElement).focus(); }
+
+/** The History list: every saved chat with open, rename and delete. */
+function renderHistoryList(): void {
+  const box = $('#aiHistory');
+  box.textContent = '';
+  box.appendChild(h('div.ai-hist-head', h('b', 'Chat history'), h('span.muted.small', ` · ${plural(chatList.length, 'chat')} in this repository`), h('span.grow'), h('button.tiny', { onclick: () => { box.hidden = true; } }, 'Close')));
+  if (!chatList.length) { box.appendChild(h('div.muted.small.pad', 'No saved chats yet.')); return; }
+  const ul = h('ul.ai-hist');
+  for (const c of chatList) {
+    ul.appendChild(h('li' + (c.id === chatId ? '.on' : ''),
+      h('button.link.ai-hist-title', { title: 'Open this chat', onclick: () => { box.hidden = true; void openChat(c.id); } }, c.title),
+      h('div.muted.small', `${new Date(c.updated).toLocaleString()} · ${plural(c.messages, 'message')}${c.engine ? ' · ' + c.engine : ''}${c.model ? ' · ' + c.model : ''}${sessions.has(c.id) ? ' · running' : ''}`),
+      h('div.ai-hist-actions',
+        h('button.tiny', { title: 'Rename', onclick: async () => { const t = await askText('Rename chat', { value: c.title }); if (t && state.root) { await window.atlas.aiChatRename(state.root, c.id, t); void refreshChats(); } } }, 'Rename'),
+        h('button.tiny', { title: 'Delete this chat and stop its agent', onclick: async () => { if (!state.root || !window.confirm(`Delete the chat "${c.title}"?`)) return; await window.atlas.aiChatDelete(state.root, c.id); sessions.delete(c.id); if (chatId === c.id) await openChat(null); void refreshChats(); } }, 'Delete'))));
+  }
+  box.appendChild(ul);
+}
+
+/** Fill the model picker: the engine's models for a running chat, else the last ones it listed. */
+async function loadModels(): Promise<void> {
+  const sel = document.getElementById('aiModel') as HTMLSelectElement | null;
+  if (!sel) return;
+  let list: { id: string; label: string }[] = [];
+  let current: string | undefined;
+  try {
+    if (chatId && sessions.has(chatId)) { const r = await window.atlas.aiModels(chatId); list = r.models; current = r.current; }
+    if (!list.length) list = await window.atlas.aiKnownModels(state.settings.aiEngine || 'pi');
+  } catch { /* keep empty */ }
+  const def = state.settings.aiModel || '';
+  sel.textContent = '';
+  sel.appendChild(h('option', { value: '' }, def ? `Default (${def})` : 'Default model'));
+  for (const m of list) sel.appendChild(h('option', { value: m.id, 'data-desc': m.label !== m.id ? m.id : '' }, m.label));
+  const want = chatModel || current || '';
+  if (want && ![...sel.options].some((o) => o.value === want)) sel.appendChild(h('option', { value: want }, want));
+  sel.value = chatModel || (current && current !== def ? current : '');
+}
+
+/** Settings changed (engine or default model): refresh the model picker. */
+export function onSettingsChanged(): void { void loadModels(); }
 
 /** Wire up the AI tab. */
 export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }): void {
@@ -487,15 +621,25 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   const pane = $('#aiPane');
   pane.append(
     h('div.ai-head',
+      h('select#aiChatSelect', { title: 'Switch chat (every chat is saved; several can run at once)', onchange: (e: Event) => { const v = (e.target as HTMLSelectElement).value; if (v !== (chatId || '')) void openChat(v || null); } }),
+      h('button#aiNewChat.tiny', { title: 'New chat (the others keep running)', onclick: () => newChat() }, '+ New'),
+      h('button#aiHistoryBtn.tiny', { title: 'All saved chats of this repository', onclick: () => { const b = $('#aiHistory'); b.hidden = !b.hidden; if (!b.hidden) void refreshChats(); } }, 'History'),
       h('div.seg',
         h('button#aiModePlan.on', { title: 'Read-only: the assistant investigates and returns a proposal drawn on the graph', onclick: () => setMode('plan') }, 'Plan'),
         h('button#aiModeAuto', { title: 'The assistant edits files (snapshotted; revert per file or all)', onclick: () => setMode('auto') }, 'Auto')),
+      h('select#aiModel', { title: 'Model for this chat (default: Settings ▸ AI assistant ▸ Model)', onchange: async (e: Event) => {
+        chatModel = (e.target as HTMLSelectElement).value;
+        if (chatModel && chatId && sessions.has(chatId)) { try { await window.atlas.aiSetModel(chatModel, chatId); addMsg('note', `Model: ${chatModel}`); } catch (x) { addMsg('error', (x as Error).message); } }
+      } }),
       h('span#aiStatus.muted.small', 'not started'),
       h('span.grow'),
       h('button#aiLinks.tiny', { hidden: true, title: 'Ask the agent for cross-repo links the rule linker could not make', onclick: () => { void suggestLinks(); } }, 'Suggest cross-repo links'),
       h('button#aiClear.tiny', { title: 'Clear the conversation and graph highlights', onclick: () => { log().textContent = ''; $('#aiReview').textContent = ''; touched.clear(); actions.highlight(null); } }, 'Clear'),
-      h('button#aiStop.tiny', { title: 'Stop the assistant', onclick: () => { void window.atlas.aiStop(); session = null; setBusy(false, 'stopped'); } }, 'Stop')),
-    h('div#aiLog.ai-log', h('div.muted.small', 'Ask about the code or request a change. Plan mode returns a reviewable proposal; Auto mode edits files (revertible). The assistant uses the code graph, structural search and the docs wiki. Provider and token: Settings ▸ AI assistant.')),
+      h('button#aiStop.tiny', { title: 'Stop this chat\'s assistant', onclick: () => { void window.atlas.aiStop(chatId || undefined); if (chatId) { sessions.delete(chatId); busyChats.delete(chatId); } session = null; setBusy(false, 'stopped'); } }, 'Stop')),
+    h('div#aiHistory.ai-history', { hidden: true }),
+    h('div.ai-log-wrap',
+      h('div#aiLog.ai-log', h('div.muted.small', INTRO)),
+      h('button#aiJump.tiny.ai-jump', { hidden: true, title: 'Jump to the latest message', onclick: () => scroll() }, '↓ Latest')),
     h('div#aiReview.ai-review'),
     h('div.ai-input',
       h('textarea#aiInput', { rows: 2, placeholder: 'e.g. "Add free shipping over $50" or "Why does checkout call inventory?"  (Ctrl+Enter to send)', spellcheck: 'false' }),
@@ -503,7 +647,20 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   const grow = () => { const t = $('#aiInput') as HTMLTextAreaElement; t.style.height = 'auto'; t.style.height = `${Math.min(160, t.scrollHeight)}px`; };
   ($('#aiInput') as HTMLTextAreaElement).addEventListener('input', grow);
   ($('#aiInput') as HTMLTextAreaElement).addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void submit(); } });
-  window.atlas.onAiEvent(({ session: id, event }) => { if (!session || id === session.id) onEvent(event); });
+  log().addEventListener('scroll', syncJump);
+  window.atlas.onAiEvent(({ session: id, chat, event }) => {
+    // Events of other chats only update their badges; their history is on disk.
+    if (chat && chat !== chatId) {
+      if (event.type === 'settled' || event.type === 'error') { busyChats.delete(chat); unseen.add(chat); void refreshChats(); }
+      if (event.type === 'status' && event.state === 'exited') { sessions.delete(chat); busyChats.delete(chat); }
+      return;
+    }
+    if (!session || id === session.id) {
+      if (event.type === 'settled' && chatId) { busyChats.delete(chatId); void refreshChats(); }
+      onEvent(event);
+    }
+  });
+  void refreshChats();
   findingActions.document = documentFindings;
   findingActions.addDocs = addDocs;
   design.setAi({ explain: explainDesign, refactor: suggestRefactoring, adr: draftAdr });
@@ -511,7 +668,7 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
 
 /** Send the text in the composer. */
 async function submit(): Promise<void> {
-  if (busy) { await window.atlas.aiAbort(); return; }
+  if (busy) { await window.atlas.aiAbort(chatId || undefined); return; }
   const ta = $('#aiInput') as HTMLTextAreaElement;
   const text = ta.value;
   ta.value = '';

@@ -134,3 +134,16 @@ test('pattern search and rewrite preview', async () => {
   assert.match(r.rewrites![0].diff, /\+.*formatCents\(c\)/);
   assert.match(fs.readFileSync(path.join(dir, 'm.ts'), 'utf8'), /toFixed/, 'preview does not write');
 });
+
+test('everything can be shown: git-ignored entries are listed (folders not expanded) and other ignore files can hide', { skip: !hasGit }, async () => {
+  const dir = tmp({ '.gitignore': 'dist/\n*.log\n', '.dockerignore': 'docs/\n', 'src/a.ts': 'export {};\n', 'dist/out.js': '//\n', 'debug.log': 'x', 'docs/guide.md': '# g\n' });
+  execFileSync('git', ['init', '-q'], { cwd: dir });
+  const all = await listTree(dir, { showHidden: true, hideGitIgnored: false });
+  for (const f of ['src/a.ts', 'debug.log', '.gitignore', 'docs/guide.md']) assert.ok(all.files.includes(f), f);
+  assert.ok(all.dirs.includes('dist') && !all.files.includes('dist/out.js'), 'ignored folder listed, not expanded');
+  assert.ok(all.ignored.has('dist') && all.ignored.has('debug.log') && !all.ignored.has('src/a.ts'));
+  const other = await listTree(dir, { showHidden: true, hideGitIgnored: false, hideOtherIgnored: true, ignoreFiles: ['.dockerignore'] });
+  assert.ok(!other.files.includes('docs/guide.md') && !other.dirs.includes('docs'), 'other ignore files hide');
+  const git = await listTree(dir, { showHidden: true, hideGitIgnored: true });
+  assert.ok(!git.dirs.includes('dist') && !git.files.includes('debug.log'));
+});

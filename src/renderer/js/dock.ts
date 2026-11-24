@@ -22,14 +22,16 @@ interface TermTab { kind: 'terminal'; info: TerminalInfo; term: XTerm; fit: { fi
 
 const terms = new Map<number, TermTab>();
 /** 'files' | 'patterns' | 'ai' or a terminal id */
-type Tab = 'files' | 'patterns' | 'ai' | 'inspector' | number;
+type Tab = 'files' | 'patterns' | 'ai' | 'inspector' | 'graph' | number;
 /** A panel area. */
-type Area = 'bottom' | 'right';
+type Area = 'bottom' | 'right' | 'center';
 const PANES: Record<string, string> = { files: '#filesPane', patterns: '#patternsPane', ai: '#aiPane', inspector: '#inspectorPane' };
-const TAB_EL: Record<string, string> = { files: '#filesTab', patterns: '#patternsTab', ai: '#aiTab', inspector: '#inspectorTab' };
+const TAB_EL: Record<string, string> = { files: '#filesTab', patterns: '#patternsTab', ai: '#aiTab', inspector: '#inspectorTab', graph: '#graphTab' };
 /** active tab of the bottom area (`active`) and of the right area */
 let active: Tab = 'files';
 let rightActive: Tab = 'inspector';
+/** active tab of the center area: the graph or a panel placed there */
+let centerActive: Tab = 'graph';
 let height = 300;
 let termCount = 0;
 let currentFile: { path: string; from?: number; to?: number } | null = null;
@@ -47,7 +49,9 @@ const isOpen = () => !dock().hidden;
 const AREA = {
   bottom: { tabs: () => $('#dockTabs'), body: () => $('#dockBody'), anchor: () => $('#newTerm') },
   right: { tabs: () => $('#rightTabs'), body: () => $('#rightBody'), anchor: () => $('#rightTabs .spacer') },
+  center: { tabs: () => $('#centerTabs'), body: () => $('#centerBody'), anchor: () => $('#centerTabs .spacer') },
 };
+const AREAS: Area[] = ['bottom', 'right', 'center'];
 /** The tab button of a tab. */
 const tabEl = (tab: Tab): HTMLElement | null => (typeof tab === 'number' ? (terms.get(tab) || { tab: null }).tab : document.querySelector<HTMLElement>(TAB_EL[tab]));
 /** The pane element of a tab. */
@@ -59,7 +63,7 @@ const tabOf = (key: string): Tab => (/^\d+$/.test(key) ? Number(key) : key as Ta
 /** The area a tab is in. */
 export function areaOf(tab: Tab): Area {
   const el = tabEl(tab);
-  return el && el.closest('#rightTabs') ? 'right' : 'bottom';
+  return el && el.closest('#rightTabs') ? 'right' : el && el.closest('#centerTabs') ? 'center' : 'bottom';
 }
 /** Is the right panel visible? */
 const rightVisible = () => !document.body.classList.contains('no-right');
@@ -68,7 +72,17 @@ export const hooks: { showRight(show: boolean): void } = { showRight: () => unde
 
 /** The tabs of an area in order. */
 function tabsIn(area: Area): Tab[] {
-  return [...AREA[area].tabs().querySelectorAll<HTMLElement>('.dtab')].map((e) => tabOf(e.dataset.tab || ''));
+  return [...AREA[area].tabs().querySelectorAll<HTMLElement>('.dtab')].map((e) => tabOf(e.dataset.tab || '')).filter((t) => t !== 'graph');
+}
+
+/** Show the center tab strip when the center holds panels (or while a tab is dragged) and lay out the graph. */
+function syncCenter(): void {
+  const on = tabsIn('center').length > 0;
+  AREA.center.tabs().hidden = !on && !document.body.classList.contains('dragging-tab');
+  document.body.classList.toggle('center-on', on);
+  AREA.center.body().hidden = !on || centerActive === 'graph';
+  const cy = (window.CA as { graph?: { cy?: { resize(): void } } } | undefined)?.graph?.cy;
+  if (cy) requestAnimationFrame(() => cy.resize());
 }
 
 /** Move a tab (and its pane) to an area, before another tab or at the end. */
@@ -83,15 +97,17 @@ export function moveTab(tab: Tab, area: Area, before?: HTMLElement | null): void
     const rest = tabsIn(from);
     if (from === 'bottom' && active === tab) { if (rest.length) select(rest[0]); else toggle(false); }
     if (from === 'right' && rightActive === tab) { if (rest.length) select(rest[0]); else hooks.showRight(false); }
+    if (from === 'center' && centerActive === tab) selectIn('center', rest.length ? rest[0] : 'graph');
   }
   select(tab);
+  syncCenter();
   persistTabs();
 }
 
 /** Persist the tab placement. */
 function persistTabs(): void {
   const named = (area: Area) => tabsIn(area).filter((t) => typeof t !== 'number').map(keyOf);
-  layout.save({ areas: { bottom: named('bottom'), right: named('right') }, active: { bottom: keyOf(active), right: keyOf(rightActive) } });
+  layout.save({ areas: { bottom: named('bottom'), right: named('right'), center: named('center') }, active: { bottom: keyOf(active), right: keyOf(rightActive), center: keyOf(centerActive) } });
 }
 
 /** Drag & drop: reorder tabs in a strip or move them to the other area. */
@@ -102,10 +118,13 @@ function setupDrag(): void {
     const t = (e.target as HTMLElement).closest<HTMLElement>('.area-tabs .dtab');
     if (!t) return;
     dragging = tabOf(t.dataset.tab || '');
+    if (dragging === 'graph') { dragging = null; e.preventDefault(); return; }
+    document.body.classList.add('dragging-tab');
+    syncCenter();
     e.dataTransfer!.effectAllowed = 'move';
     e.dataTransfer!.setData('text/x-codeatlas-tab', t.dataset.tab || '');
   });
-  for (const area of ['bottom', 'right'] as Area[]) {
+  for (const area of AREAS) {
     const strip = AREA[area].tabs();
     strip.addEventListener('dragover', (e) => {
       if (dragging == null) return;
@@ -123,11 +142,27 @@ function setupDrag(): void {
       const t = dragging;
       dragging = null;
       clear();
-      if (area === 'bottom') toggle(true); else hooks.showRight(true);
+      if (area === 'bottom') toggle(true); else if (area === 'right') hooks.showRight(true);
       moveTab(t, area, over && tabOf(over.dataset.tab || '') !== t ? over : null);
     });
   }
-  document.addEventListener('dragend', () => { dragging = null; clear(); });
+  document.addEventListener('dragend', () => { dragging = null; clear(); document.body.classList.remove('dragging-tab'); syncCenter(); });
+  // Right-click a tab: move it to another area without dragging.
+  document.addEventListener('contextmenu', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>('.area-tabs .dtab');
+    if (!t || t.dataset.tab === 'graph') return;
+    e.preventDefault();
+    const tab = tabOf(t.dataset.tab || '');
+    const here = areaOf(tab);
+    document.getElementById('tabMenu')?.remove();
+    const names: Record<Area, string> = { bottom: 'Bottom panel', right: 'Right panel', center: 'Center (next to the graph)' };
+    const menu = h('div.popup-menu.tab-menu#tabMenu', { style: { position: 'fixed', left: `${e.clientX}px`, top: `${e.clientY}px` } },
+      h('div.menu-head', 'Move to'),
+      ...AREAS.filter((a) => a !== here).map((a) => h('button.menu-item', { onclick: () => { menu.remove(); if (a === 'bottom') toggle(true); else if (a === 'right') hooks.showRight(true); moveTab(tab, a); } }, names[a])));
+    document.body.appendChild(menu);
+    const away = (ev: Event) => { if (!menu.contains(ev.target as Node)) { menu.remove(); document.removeEventListener('mousedown', away, true); } };
+    setTimeout(() => document.addEventListener('mousedown', away, true));
+  });
 }
 
 /** Put every tab back in its default area and order (Reset Layout). */
@@ -136,9 +171,12 @@ export function resetTabs(): void {
   for (const id of [...terms.keys()]) { const t = terms.get(id)!; AREA.bottom.tabs().insertBefore(t.tab, AREA.bottom.anchor()); AREA.bottom.body().appendChild(t.pane); }
   const it = tabEl('inspector'), ip = paneEl('inspector');
   if (it && ip) { AREA.right.tabs().insertBefore(it, AREA.right.anchor()); AREA.right.body().appendChild(ip); }
+  centerActive = 'graph';
   height = 300;
   selectIn('right', 'inspector');
   selectIn('bottom', 'files');
+  selectIn('center', 'graph');
+  syncCenter();
   toggle(false);
   persistTabs();
 }
@@ -147,7 +185,7 @@ export function resetTabs(): void {
 export function restore(): void {
   const l = layout.get();
   if (typeof l.dockH === 'number') height = l.dockH;
-  for (const area of ['bottom', 'right'] as Area[]) {
+  for (const area of AREAS) {
     for (const k of (l.areas && l.areas[area]) || []) {
       const t = tabOf(k);
       if (typeof t !== 'number' && tabEl(t) && paneEl(t)) {
@@ -162,6 +200,8 @@ export function restore(): void {
   else { const r = tabsIn('right'); if (r.length) selectIn('right', r[0]); }
   if (act.bottom && tabEl(tabOf(act.bottom)) && areaOf(tabOf(act.bottom)) === 'bottom') selectIn('bottom', tabOf(act.bottom));
   else { const b = tabsIn('bottom'); if (b.length) selectIn('bottom', b[0]); }
+  selectIn('center', act.center && act.center !== 'graph' && tabEl(tabOf(act.center)) && areaOf(tabOf(act.center)) === 'center' ? tabOf(act.center) : 'graph');
+  syncCenter();
   if (l.dockOpen) toggle(true); else applyHeight();
 }
 
@@ -191,7 +231,8 @@ export function toggle(force?: boolean): void {
 
 /** Is this tab currently on screen (its area visible and it is the active tab there)? */
 function showing(tab: Tab): boolean {
-  return areaOf(tab) === 'bottom' ? isOpen() && active === tab : rightVisible() && rightActive === tab;
+  const area = areaOf(tab);
+  return area === 'bottom' ? isOpen() && active === tab : area === 'center' ? centerActive === tab : rightVisible() && rightActive === tab;
 }
 
 /** Update the toggle buttons. */
@@ -206,16 +247,18 @@ export function syncButtons(): void {
 
 /** Make `tab` the active one of its area without changing visibility. */
 function selectIn(area: Area, tab: Tab): void {
-  if (area === 'bottom') active = tab; else rightActive = tab;
+  if (area === 'bottom') active = tab; else if (area === 'right') rightActive = tab; else centerActive = tab;
   for (const el of AREA[area].tabs().querySelectorAll<HTMLElement>('.dtab')) el.classList.toggle('active', el.dataset.tab === String(tab));
   for (const el of [...AREA[area].body().children] as HTMLElement[]) el.hidden = el !== paneEl(tab);
+  if (area === 'center') AREA.center.body().hidden = tab === 'graph' || !tabsIn('center').length;
 }
 
 /** Show a tab ('files', 'patterns', 'ai', 'inspector' or a terminal id) in whichever area holds it. */
 export function select(tab: Tab): void {
   const area = areaOf(tab);
   selectIn(area, tab);
-  if (area === 'bottom') { if (!isOpen()) toggle(true); } else if (!rightVisible()) hooks.showRight(true);
+  if (area === 'bottom') { if (!isOpen()) toggle(true); } else if (area === 'right' && !rightVisible()) hooks.showRight(true);
+  if (area === 'center') syncCenter();
   syncButtons();
   if (typeof tab === 'number') { fitTerm(tab); const t = terms.get(tab); if (t) t.term.focus(); }
   else if (tab === 'files') void ensureExplorer();
@@ -229,15 +272,15 @@ document.addEventListener('pointerdown', (e) => { lastPointer = { el: e.target a
 /** Show a tab in its area. */
 export function reveal(tab: Tab): void {
   const area = areaOf(tab);
-  if (area === 'bottom' ? !isOpen() : !rightVisible()) return;
+  if (area === 'bottom' ? !isOpen() : area === 'right' ? !rightVisible() : false) return;
   // Don't pull the user away from the pane they just clicked in (e.g. a Patterns match).
   if (Date.now() - lastPointer.t < 800 && lastPointer.el && AREA[area].body().contains(lastPointer.el)) return;
-  if ((area === 'bottom' ? active : rightActive) !== tab) select(tab);
+  if ((area === 'bottom' ? active : area === 'right' ? rightActive : centerActive) !== tab) select(tab);
 }
 
 /** Show a tab, or hide its area when that tab is already showing. */
 export function toggleTab(tab: 'files' | 'patterns' | 'ai' | 'inspector'): void {
-  if (showing(tab)) { if (areaOf(tab) === 'bottom') toggle(false); else hooks.showRight(false); return; }
+  if (showing(tab)) { const a = areaOf(tab); if (a === 'bottom') toggle(false); else if (a === 'right') hooks.showRight(false); else select('graph'); return; }
   select(tab);
 }
 
@@ -283,7 +326,7 @@ async function dirList(rel: string): Promise<HTMLElement> {
   const indexed = state.model;
   for (const e of entries) {
     const known = !!(indexed && indexed.get(e.path));
-    const row = h('div.row-item' + (e.dir ? '.dir' : '') + (known ? '.indexed' : ''), { title: e.path + (known ? '\n(in the code graph)' : '') },
+    const row = h('div.row-item' + (e.dir ? '.dir' : '') + (known ? '.indexed' : '') + (e.ignored ? '.ignored' : ''), { title: e.path + (known ? '\n(in the code graph)' : '') + (e.ignored ? '\n(ignored by git)' : '') },
       h('span.twisty', e.dir ? icon('chevron-right') : ''), h('span.fname', e.name));
     const li = h('li', row);
     row.dataset.path = e.path;
@@ -453,6 +496,7 @@ export function init(): void {
   $('#patternsTab').onclick = () => select('patterns');
   $('#aiTab').onclick = () => select('ai');
   $('#inspectorTab').onclick = () => select('inspector');
+  $('#graphTab').onclick = () => select('graph');
   setupDrag();
   $('#newTerm').onclick = () => { void openTerminal(); };
   $('#dockClose').onclick = () => toggle(false);

@@ -17,7 +17,7 @@ import { buildIndex } from './build.js';
 import { isDirDocFile } from '../../shared/dirdoc.js';
 import { extract, loadPacks, packForLang, ruleErrors, type FileFacts, type Pack } from './astgrep.js';
 import { isSourceFile, langForPath, languageLabel, languageStatus } from './langs.js';
-import { listTree } from './tree.js';
+import { listTree, type TreeOptions } from './tree.js';
 import { resolveFacts, type FileInput } from './resolve.js';
 import { APP_ROOT } from '../paths.js';
 import { scanProject, type DocsMode } from '../rules.js';
@@ -43,6 +43,12 @@ export interface IndexOptions {
   docs?: DocsMode;
   /** include dotfiles / dot-folders (default: hidden) */
   showHidden?: boolean;
+  /** hide git-ignored files (default true); shown ignored files are listed, not parsed */
+  hideGitIgnored?: boolean;
+  /** hide files listed in other ignore files (default false) */
+  hideOtherIgnored?: boolean;
+  /** names of the other ignore files */
+  ignoreFiles?: string[];
 }
 
 export const MANIFESTS = ['package.json', 'pyproject.toml', 'setup.py', 'go.mod', 'Cargo.toml', 'pom.xml', 'build.gradle', 'build.gradle.kts',
@@ -56,7 +62,7 @@ function git(cwd: string, args: string[]): Promise<string | null> {
 }
 
 /** Every non-ignored file of a project, relative to `root` (posix separators). */
-export async function listFiles(root: string, opts?: { showHidden?: boolean }): Promise<string[]> {
+export async function listFiles(root: string, opts?: TreeOptions): Promise<string[]> {
   return (await listTree(root, opts)).files;
 }
 
@@ -112,7 +118,7 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
     } catch { /* no cache yet */ }
   }
 
-  const tree = await listTree(root, { showHidden: o.showHidden });
+  const tree = await listTree(root, { showHidden: o.showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles });
   const files = tree.files;
   if (tree.truncated) progress(`Large tree — listing capped at ${files.length + tree.dirs.length} entries`);
   progress(`Parsing ${files.length} files…`);
@@ -125,7 +131,7 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
     let st: fs.Stats;
     try { st = fs.statSync(abs); } catch { continue; }
     if (!st.isFile()) continue;
-    const lang = langForPath(rel);
+    const lang = tree.ignored.has(rel) ? null : langForPath(rel); // ignored files are shown, not parsed
     if (!lang) {
       // Shown in the graph, not parsed (no grammar: docs, images, configs…).
       inputs.push({ path: rel, facts: { lang: 'text', symbols: [], refs: [], imports: [], bases: [], typeHints: [] } });

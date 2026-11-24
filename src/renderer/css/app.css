@@ -842,3 +842,55 @@ dialog.link-dlg { width: min(560px, 94vw); }
 .link-list label { display: flex; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px; }
 .link-list label:hover { background: var(--chip); }
 .link-list .muted { margin-left: auto; }
+.tree .row-item.ignored .fname { opacity: .6; font-style: italic; }
+
+/* ---------- center area: the graph plus any panel placed next to it ---------- */
+.center-tabs { position: absolute; top: 0; left: 0; right: 0; z-index: 16; display: flex; align-items: center; gap: 2px; padding: 3px 8px 0; min-height: 30px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+.center-tabs[hidden] { display: none; }
+body.dragging-tab .center-tabs { display: flex; }
+.center-tabs .spacer { flex: 1; }
+body.center-on #cy { top: 31px; }
+body.center-on .legend-wrap { top: 43px; }
+body.center-on .review-bar { top: 74px; }
+.center-body { position: absolute; left: 0; right: 0; top: 31px; bottom: 0; z-index: 14; background: var(--panel); overflow: hidden; }
+.center-body[hidden] { display: none; }
+body.dock-open .center-body { bottom: calc(var(--dock-h, 300px) + 4px); }
+.center-body > * { position: absolute; inset: 0; min-width: 0; min-height: 0; overflow: auto; }
+.center-body > .term-pane { inset: 4px 6px 4px 10px; overflow: hidden; }
+.center-body > .files-pane, .center-body > .ai-pane { overflow: hidden; }
+.tab-menu { z-index: 400; min-width: 200px; }
+
+/* the start screen scrolls when the window is short */
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow: auto; padding: 24px 16px; box-sizing: border-box; }
+.empty-card { flex: none; }
+.recent { max-height: none; }
+/* no graph yet: the start screen alone, without canvas controls */
+.empty:not([hidden]) ~ .legend-wrap, .empty:not([hidden]) ~ .canvas-controls { display: none; }
+/* short windows: the activity bar scrolls instead of overlapping the status bar */
+.activity { overflow-y: auto; overflow-x: hidden; min-height: 0; scrollbar-width: none; }
+.activity::-webkit-scrollbar { display: none; }
+body.center-on .toast { top: 40px; }
+
+/* ---------- AI chats: picker, history, scrolling ---------- */
+.ai-pane { position: relative; }
+.ai-head { flex-wrap: wrap; row-gap: 4px; flex: none; }
+.ai-head .sel[data-for="aiChatSelect"] { max-width: 220px; min-width: 120px; }
+.ai-head .sel[data-for="aiModel"] { max-width: 200px; min-width: 110px; }
+.ai-log-wrap { position: relative; flex: 1; min-height: 80px; display: flex; flex-direction: column; }
+.ai-log-wrap .ai-log { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scroll-behavior: smooth; }
+.ai-log .ai-msg, .ai-log pre { overflow-wrap: anywhere; }
+.ai-log pre { white-space: pre-wrap; max-height: 320px; overflow: auto; }
+.ai-jump { position: absolute; right: 14px; bottom: 8px; z-index: 2; box-shadow: var(--shadow); background: var(--panel); }
+.ai-jump[hidden] { display: none; }
+.ai-review { flex: none; max-height: 40%; }
+.ai-input { flex: none; }
+.ai-history { position: absolute; left: 0; right: 0; top: 44px; bottom: 0; z-index: 5; background: var(--panel); overflow: auto; padding: 8px 10px; border-top: 1px solid var(--line); }
+.ai-history[hidden] { display: none; }
+.ai-hist-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.ai-hist-head .grow { flex: 1; }
+.ai-hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ai-hist li { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; }
+.ai-hist li.on { border-color: var(--accent); }
+.ai-hist-title { text-align: left; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-hist li > .muted { grid-column: 1; }
+.ai-hist-actions { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 4px; align-items: center; }

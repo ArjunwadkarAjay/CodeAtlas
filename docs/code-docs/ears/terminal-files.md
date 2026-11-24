@@ -11,7 +11,7 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | TRM-003 | Unwanted | If an interactive shell's backend fails at once, the system shall switch to the next backend and show why. | terminal.test |
 | TRM-004 | Ubiquitous | The system shall keep a one-off command's exit code and not retry it. | terminal.test |
 | TRM-005 | Event-driven | When the user opens a file, the system shall show it in the Monaco code viewer (language from the file name, find, folding) with the requested lines highlighted and scrolled into view. | e2e: Inspector |
-| TRM-006 | State-driven | While a path is ignored (or hidden), the explorer shall not list it. | e2e: Indexing |
+| TRM-006 | State-driven | While the user hides git-ignored files, files in other ignore files or dotfiles (Settings ▸ Indexing), the explorer and the graph shall not list them; otherwise every file is listed and git-ignored ones are dimmed. | rules.test; e2e: Indexing |
 | TRM-007 | Ubiquitous | The system shall restrict file access to the opened repositories. | — |
 
 Back to [terms](../terms.md) · flow: [app-flows/terminal-files.md](../app-flows/terminal-files.md)

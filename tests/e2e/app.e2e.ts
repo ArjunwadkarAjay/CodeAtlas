@@ -87,7 +87,7 @@ const specs: Spec[] = [
       assert.ok(p.includes('anthropic') && p.includes('openai-compatible') && p.includes(''));
       const tokenType = await c.win.evaluate(() => document.querySelector('#settingsDialog input[name=aiToken]').type);
       assert.equal(tokenType, 'password');
-      const hasHidden = await c.win.evaluate(() => !!document.querySelector('#settingsDialog input[name=showHidden]'));
+      const hasHidden = await c.win.evaluate(() => !!document.querySelector('#settingsDialog input[name=hideGitIgnored]'));
       assert.ok(hasHidden);
       await c.shot('05-settings.png');
       await c.win.evaluate(() => (document.querySelector('#settingsDialog') as Any).close('cancel'));
@@ -111,18 +111,21 @@ const specs: Spec[] = [
       const ids = await nodeIds(c);
       assert.ok(ids.includes('README.md') && ids.includes('AGENTS.md'), 'non-source files are nodes');
       assert.ok(ids.includes('openwiki/pricing.md'));
-      assert.ok(!ids.some((i) => i.startsWith('dist/')), 'committed-then-ignored dist/ is hidden');
-      assert.ok(!ids.some((i) => /(^|\/)\.[^/]/.test(i)), 'dotfiles hidden by default');
-      c.step('every non-ignored file is a node; committed-then-ignored and dotfiles are hidden');
-      await c.palette('Toggle Show Hidden Files');
+      assert.ok(ids.includes('.gitignore'), 'dotfiles are shown by default');
+      assert.ok(ids.includes('dist') && !ids.includes('dist/old-bundle.js'), 'an ignored folder is shown but not expanded');
+      c.step('every file is visible by default: dotfiles, and git-ignored folders (listed, not parsed or expanded)');
+      await c.palette('Toggle Hide Git-Ignored Files');
       await c.palette('Re-index');
-      await c.waitIndexed();
-      await c.win.waitForFunction(() => window.CA.app.state.model.get('.gitignore'), undefined, { timeout: 120000 });
-      c.step('"Show hidden files" (palette) + re-index shows .gitignore');
-      await c.palette('Toggle Show Hidden Files');
+      await c.win.waitForFunction(() => !window.CA.app.state.model.get('dist'), undefined, { timeout: 120000 });
+      await c.palette('Toggle Hide Dotfiles');
       await c.palette('Re-index');
       await c.win.waitForFunction(() => !window.CA.app.state.model.get('.gitignore'), undefined, { timeout: 120000 });
-      c.step('turning it off hides dotfiles again');
+      c.step('"Hide Git-Ignored Files" and "Hide Dotfiles" (palette) + re-index hide them');
+      await c.palette('Toggle Hide Git-Ignored Files');
+      await c.palette('Toggle Hide Dotfiles');
+      await c.palette('Re-index');
+      await c.win.waitForFunction(() => window.CA.app.state.model.get('.gitignore') && window.CA.app.state.model.get('dist'), undefined, { timeout: 120000 });
+      c.step('turning them off shows everything again');
       fs.appendFileSync(path.join(c.repo, 'web/lib/money.ts'), '\n/** QA probe. */\nexport function qaProbe(): number { return 1; }\n');
       await c.win.keyboard.press(`${MOD}+R`);
       await c.win.waitForFunction(() => window.CA.app.state.model.get('web/lib/money.ts::qaProbe'), undefined, { timeout: 120000 });
@@ -401,7 +404,7 @@ const specs: Spec[] = [
       c.step('search results are visible above every panel (not clipped by the top bar)');
       // overflow: every pane in both areas, narrow and wide, has no clipped content
       const rows: string[] = [];
-      for (const area of ['bottom', 'right']) for (const tab of ['files', 'patterns', 'ai', 'inspector']) {
+      for (const area of ['bottom', 'right', 'center']) for (const tab of ['files', 'patterns', 'ai', 'inspector']) {
         await c.win.evaluate(([t, a]: string[]) => { window.CA.dock.moveTab(t, a); window.CA.dock.select(t); }, [tab, area]);
         for (const w of [330, 700]) {
           await c.win.evaluate((x: number) => document.querySelector('.layout').style.setProperty('--right-w', x + 'px'), w);
@@ -413,14 +416,20 @@ const specs: Spec[] = [
               const b = d.getBoundingClientRect(); if (!b.width || d.closest('.monaco-editor')) continue; // the editor scrolls its own content
               if (b.right > r.right + 1 || b.left < r.left - 1) { let p = d.parentElement, scroll = false; while (p && p !== el.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p !== d) { scroll = true; break; } p = p.parentElement; } if (!scroll) out.push(String(d.id || d.className || d.tagName)); }
             }
+            // vertical: nothing may be cut off by a box that cannot scroll
+            for (const d of [el, ...el.querySelectorAll('*')] as Any[]) {
+              if (d.closest('.monaco-editor, .xterm') || !d.clientHeight) continue;
+              const st = getComputedStyle(d);
+              if (st.overflowY === 'hidden' && d.scrollHeight > d.clientHeight + 4 && !d.hidden) out.push('v:' + String(d.id || d.className || d.tagName));
+            }
             return out.slice(0, 3);
           }, tab);
           if (bad.length) rows.push(`${area}/${tab}@${w}: ${bad.join(',')}`);
         }
       }
-      await c.win.evaluate(() => { window.CA.dock.moveTab('files', 'bottom'); window.CA.dock.moveTab('patterns', 'bottom'); window.CA.dock.moveTab('ai', 'bottom'); window.CA.dock.select('inspector'); document.querySelector('.layout').style.setProperty('--right-w', '360px'); });
+      await c.win.evaluate(() => { window.CA.dock.moveTab('files', 'bottom'); window.CA.dock.moveTab('patterns', 'bottom'); window.CA.dock.moveTab('ai', 'bottom'); window.CA.dock.moveTab('inspector', 'right'); window.CA.dock.select('inspector'); document.querySelector('.layout').style.setProperty('--right-w', '360px'); });
       assert.deepEqual(rows, [], 'no clipped content');
-      c.step('Files, Patterns, AI and Inspector tabs never clip content in the bottom or right panel (narrow and wide)');
+      c.step('Files, Code search, AI and Inspector never clip content (sideways or at the bottom) in the bottom, right or center area, narrow and wide');
       // icons instead of text arrows
       const arrows = await c.win.evaluate(() => ({ crumb: document.querySelectorAll('#crumbs .sep svg').length, text: (document.querySelector('#crumbs').textContent || '').includes('>') }));
       assert.equal(arrows.text, false, 'breadcrumb separators are icons, not ">"');
@@ -450,11 +459,11 @@ const specs: Spec[] = [
       await c.shot('22-settings-ai.png');
       await c.win.click('.set-tabs button[data-tab="indexing"]');
       // the switch rows: label text stays in one block (no wrapped columns), toggling works
-      const row = await c.win.evaluate(() => { const r = document.querySelector('[name="showHidden"]').closest('.setting-row').getBoundingClientRect(); const t = document.querySelector('[name="showHidden"]').closest('.setting-row').querySelector('.setting-text').getBoundingClientRect(); return { rowH: r.height, textW: t.width }; });
+      const row = await c.win.evaluate(() => { const r = document.querySelector('[name="hideDotfiles"]').closest('.setting-row').getBoundingClientRect(); const t = document.querySelector('[name="hideDotfiles"]').closest('.setting-row').querySelector('.setting-text').getBoundingClientRect(); return { rowH: r.height, textW: t.width }; });
       assert.ok(row.rowH < 120 && row.textW > 250, `switch row is laid out as one block: ${JSON.stringify(row)}`);
-      await c.win.evaluate(() => (document.querySelector('[name="showHidden"]') as Any).click());
-      assert.equal(await c.win.evaluate(() => document.querySelector('[name="showHidden"]').checked), true);
-      await c.win.evaluate(() => (document.querySelector('[name="showHidden"]') as Any).click());
+      await c.win.evaluate(() => (document.querySelector('[name="hideDotfiles"]') as Any).click());
+      assert.equal(await c.win.evaluate(() => document.querySelector('[name="hideDotfiles"]').checked), true);
+      await c.win.evaluate(() => (document.querySelector('[name="hideDotfiles"]') as Any).click());
       await c.shot('23-settings-indexing.png');
       c.step('Settings has five tabs, deep-links from the palette, and switch rows lay out cleanly');
       await c.win.click('.set-tabs button[data-tab="docs"]');
@@ -852,6 +861,21 @@ specs.push({
     assert.match(log, /\[permission edit\] no/, 'plan mode refuses edits');
     assert.match(log, /atlas_propose/);
     c.step('Plan mode on the CLI engine: Code Atlas tools over MCP, edits refused, the proposal is drawn on the graph');
+    // Model picker: the engine's models, switched for this chat
+    await c.win.waitForFunction(() => [...(document.querySelector('#aiModel') as Any).options].some((o: Any) => o.value === 'fake-large'), undefined, { timeout: 20000 });
+    await c.win.evaluate(() => { const s = document.querySelector('#aiModel') as Any; s.value = 'fake-large'; s.dispatchEvent(new Event('change')); });
+    await c.win.waitForFunction(() => /Model: fake-large/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 20000 });
+    c.step('the chat\'s model picker lists the engine\'s models and switches the model');
+    // History: a new chat, then reopen the saved one
+    const firstChat = await c.win.evaluate(() => (document.querySelector('#aiChatSelect') as Any).value as string);
+    assert.ok(firstChat, 'the chat was saved and selected');
+    await c.win.click('#aiNewChat');
+    await c.win.waitForFunction(() => !/Proposed via ACP/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 10000 });
+    await c.win.click('#aiHistoryBtn');
+    await c.win.waitForSelector('#aiHistory .ai-hist li', { timeout: 10000 });
+    await c.win.evaluate(() => (document.querySelector('#aiHistory .ai-hist-title') as Any).click());
+    await c.win.waitForFunction(() => /Proposed via ACP/.test(document.querySelector('#aiLog').textContent) && /Propose docs/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 10000 });
+    c.step('chats are saved: "+ New" starts another, History reopens the earlier one with its messages');
     // Auto: edits are snapshotted (client write + direct write via git checkpoint) and revertible
     await c.win.evaluate(() => (window as Any).atlas.aiStop());
     script([[{ write: { path: 'web/lib/ACP_NOTES.md', content: '# notes\n' } }, { direct: { path: 'web/lib/money.ts', content: '// replaced by the agent\n' } }, { say: 'Edited.' }]]);

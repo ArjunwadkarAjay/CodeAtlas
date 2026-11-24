@@ -19,8 +19,8 @@ export interface LayoutState {
   /** activity-bar item order (ids) */
   order?: string[];
   /** tab ids per panel area, in order (terminals are not persisted) */
-  areas?: { bottom?: string[]; right?: string[] };
-  active?: { bottom?: string; right?: string };
+  areas?: { bottom?: string[]; right?: string[]; center?: string[] };
+  active?: { bottom?: string; right?: string; center?: string };
   /** collapsed side-bar sections */
   collapsed?: string[];
   /** last open Settings tab */
@@ -34,7 +34,14 @@ export interface AppSettings {
   /** missing-docs rules: every symbol, public API only, or off */
   docsRules: 'on' | 'public' | 'off';
   /** show dotfiles / dot-folders in the graph and explorer */
-  showHidden: boolean;
+  /** hide dotfiles / dot-folders (default: shown) */
+  hideDotfiles: boolean;
+  /** hide files ignored by git (default: shown, listed but not parsed) */
+  hideGitIgnored: boolean;
+  /** hide files listed in other ignore files (default: shown) */
+  hideOtherIgnored: boolean;
+  /** the other ignore files, comma separated (e.g. .ignore, .dockerignore) */
+  otherIgnoreFiles: string;
   /** after AI edits: check docs of changed code and notify, fix or do nothing */
   docsSync: 'off' | 'notify' | 'autofix';
   /** what the Add documentation button does */
@@ -111,7 +118,11 @@ export interface QueryResultIpc { kind: 'pattern' | 'rule'; lang?: string; patte
 /** The current query in the editor (pattern or rule). */
 export interface QueryDraftIpc { pattern?: string; rule?: string; lang?: string; rewrite?: string }
 /** Information about a started AI session. */
-export interface AiSessionInfo { id: number; mode: AiMode; cwd: string; workspace?: string; engine?: string }
+export interface AiSessionInfo { id: number; mode: AiMode; cwd: string; workspace?: string; engine?: string; chat?: string }
+/** A saved chat as the history lists it. */
+export interface ChatSummaryIpc { id: string; title: string; updated: string; created: string; messages: number; engine?: string; mode?: string; model?: string; live?: boolean }
+/** One saved line of a chat. */
+export interface ChatEntryIpc { t: 'meta' | 'user' | 'assistant' | 'tool' | 'note' | 'error' | 'proposal' | 'changes'; at: string; text?: string; mode?: string; engine?: string; model?: string; title?: string; name?: string; args?: string; ok?: boolean }
 /** An AI engine and whether it is installed here. */
 export interface EngineInfoIpc { id: 'pi' | 'pi-cli' | 'claude' | 'gemini' | 'opencode'; label: string; installed: boolean; version?: string; detail: string; login: string }
 
@@ -150,7 +161,7 @@ export interface PatternMatchIpc { file: string; line: number; endLine: number; 
 export interface PatternResultIpc { matches: PatternMatchIpc[]; files: number; scanned: number; truncated: boolean; errors: string[]; rewrites?: { file: string; diff: string; edits: number }[]; applied?: boolean }
 
 /** An entry of the file explorer. */
-export interface DirEntry { name: string; path: string; dir: boolean; size?: number; indexed?: boolean }
+export interface DirEntry { name: string; path: string; dir: boolean; size?: number; indexed?: boolean; /** matched by .gitignore (shown because the user did not hide ignored files) */ ignored?: boolean }
 /** Information about a terminal session. */
 export interface TerminalInfo { id: number; backend: 'pty' | 'python' | 'script' | 'pipe'; shell: string; cwd: string; title?: string }
 /** Output of a terminal. */
@@ -207,11 +218,25 @@ export interface AtlasApi {
   /** OpenWiki pages whose sources cite `rel` (file or folder). */
   wikiPages(root: string, rel: string): Promise<WikiPageRef[]>;
   /** Start the pi agent (replacing a running one) in the repository / workspace behind `root`. */
-  aiStart(root: string, mode: AiMode): Promise<AiSessionInfo>;
-  aiPrompt(text: string): Promise<void>;
-  aiAbort(): Promise<void>;
-  aiStop(): Promise<void>;
-  aiChanges(): Promise<AiFileChange[]>;
+  /** Start the agent for a chat (a new chat when `chat` is omitted); `model` overrides the default. */
+  aiStart(root: string, mode: AiMode, chat?: string, model?: string): Promise<AiSessionInfo>;
+  /** Send a prompt in a chat; `display` is what the history shows as the user's message. */
+  aiPrompt(text: string, chat?: string, display?: string): Promise<void>;
+  aiAbort(chat?: string): Promise<void>;
+  /** Stop one chat's agent, or every agent without `chat`. */
+  aiStop(chat?: string): Promise<void>;
+  aiChanges(chat?: string): Promise<AiFileChange[]>;
+  /** The saved chats of a repository, newest first. */
+  aiChats(root: string): Promise<ChatSummaryIpc[]>;
+  /** Every saved entry of a chat. */
+  aiChatLoad(root: string, chat: string): Promise<ChatEntryIpc[]>;
+  aiChatDelete(root: string, chat: string): Promise<void>;
+  aiChatRename(root: string, chat: string, title: string): Promise<void>;
+  /** Models of a chat's running engine, and the current one. */
+  aiModels(chat?: string): Promise<{ models: { id: string; label: string }[]; current?: string }>;
+  aiSetModel(model: string, chat?: string): Promise<void>;
+  /** Models an engine listed the last time (for the Settings default model). */
+  aiKnownModels(engine: string): Promise<{ id: string; label: string }[]>;
   /** The AI engines and which are installed (Claude Code, Gemini CLI, OpenCode, built-in). */
   aiEngines(): Promise<EngineInfoIpc[]>;
   /** Plain English → a tested pattern or rule (short read-only assistant session). `current` makes it a follow-up. */
@@ -224,11 +249,11 @@ export interface AtlasApi {
   designConfigSave(root: string, text: string): Promise<string>;
   /** Did the docs of every changed symbol change too? base: git HEAD (uncommitted changes) or the AI edits. */
   docsCheck(root: string, base: 'head' | 'ai'): Promise<DocsCheckIpc>;
-  aiRevert(file?: string): Promise<string[]>;
+  aiRevert(file?: string, chat?: string): Promise<string[]>;
   /** Accepted AI cross-repo links of a workspace (persisted, applied when it opens). */
   aiLinksSave(workspace: string, links: AiLink[]): Promise<number>;
   aiLinksGet(workspace: string): Promise<AiLink[]>;
-  onAiEvent(cb: (e: { session: number; event: AiEventIpc }) => void): () => void;
+  onAiEvent(cb: (e: { session: number; chat?: string; event: AiEventIpc }) => void): () => void;
   /** List a directory of the opened codebase (`rel` '' = root). */
   listDir(root: string, rel: string): Promise<DirEntry[]>;
   /** Start a shell in the repository (or `rel` inside it); null root = home folder. */
@@ -280,6 +305,13 @@ export const CHANNELS = {
   aiAbort: 'ai:abort',
   aiStop: 'ai:stop',
   aiChanges: 'ai:changes',
+  aiChats: 'ai:chats',
+  aiChatLoad: 'ai:chatLoad',
+  aiChatDelete: 'ai:chatDelete',
+  aiChatRename: 'ai:chatRename',
+  aiModels: 'ai:models',
+  aiSetModel: 'ai:setModel',
+  aiKnownModels: 'ai:knownModels',
   aiEngines: 'ai:engines',
   docsCheck: 'docs:check',
   designConfigSave: 'design:configSave',

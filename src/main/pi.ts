@@ -220,6 +220,7 @@ export class PiSession {
     child.stdout.on('data', lineSplitter((line) => {
       let rec: Record<string, unknown>;
       try { rec = JSON.parse(line) as Record<string, unknown>; } catch { return; }
+      if (rec.type === 'response' && typeof rec.id === 'string' && this.waiting.has(rec.id)) { const w = this.waiting.get(rec.id)!; this.waiting.delete(rec.id); w(rec); return; }
       for (const e of mapRecord(rec)) {
         if (e.type === 'text' || e.type === 'thinking') this.o.onEvent({ ...e, delta: red(e.delta) });
         else if (e.type === 'tool_end') this.o.onEvent({ ...e, text: red(e.text) });
@@ -235,10 +236,39 @@ export class PiSession {
   /** Is the agent process running? */
   get running(): boolean { return !!this.child; }
 
-  /** Send a command to the agent; throws when it is not running. */
-  private send(cmd: Record<string, unknown>): void {
+  /** Send a command to the agent; throws when it is not running. Returns its id. */
+  private send(cmd: Record<string, unknown>): string {
     if (!this.child || this.child.stdin.destroyed) throw new Error('The agent is not running.');
-    this.child.stdin.write(JSON.stringify({ id: `ca-${++this.seq}`, ...cmd }) + '\n');
+    const id = `ca-${++this.seq}`;
+    this.child.stdin.write(JSON.stringify({ id, ...cmd }) + '\n');
+    return id;
+  }
+
+  private waiting = new Map<string, (rec: Record<string, unknown>) => void>();
+
+  /** Send a command and wait for its response record (10 s). */
+  private request(cmd: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return new Promise((resolve, reject) => {
+      let id = '';
+      const timer = setTimeout(() => { this.waiting.delete(id); reject(new Error(`${String(cmd.type)} timed out`)); }, 10000);
+      try { id = this.send(cmd); } catch (e) { clearTimeout(timer); reject(e as Error); return; }
+      this.waiting.set(id, (rec) => { clearTimeout(timer); if (rec.success === false) reject(new Error(String(rec.error || 'failed'))); else resolve(rec); });
+    });
+  }
+
+  /** The models pi can use with its configured providers. */
+  async models(): Promise<ModelList> {
+    const r = await this.request({ type: 'get_available_models' });
+    const list = ((r.data as { models?: { id: string; name?: string; provider?: string }[] } | undefined)?.models) || [];
+    let current: string | undefined;
+    try { const st = await this.request({ type: 'get_state' }); const m = (st.data as { model?: { id: string; provider?: string } } | undefined)?.model; if (m) current = m.provider ? `${m.provider}/${m.id}` : m.id; } catch { /* optional */ }
+    return { models: list.map((m) => ({ id: m.provider ? `${m.provider}/${m.id}` : m.id, label: m.name || m.id })), current };
+  }
+
+  /** Switch pi's model ("provider/model" or a model id). */
+  async setModel(id: string): Promise<void> {
+    const i = id.indexOf('/');
+    await this.request(i > 0 ? { type: 'set_model', provider: id.slice(0, i), modelId: id.slice(i + 1) } : { type: 'set_model', modelId: id });
   }
 
   /** Send a prompt (queued as a follow-up when the agent is busy). */
@@ -296,7 +326,14 @@ export interface AgentSession {
   links(): unknown[];
   changes(): FileChange[];
   revert(file?: string): string[];
+  /** Models the engine offers, and the current one (when it can tell). */
+  models(): Promise<ModelList>;
+  /** Switch the model for the next turns. */
+  setModel(id: string): Promise<void>;
 }
+
+/** Models an engine offers for this session. */
+export interface ModelList { models: { id: string; label: string }[]; current?: string }
 
 /** A file the agent changed with its diff. */
 export interface FileChange { file: string; diff: string; created: boolean; deleted: boolean }

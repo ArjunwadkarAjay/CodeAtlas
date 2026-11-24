@@ -25,5 +25,10 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | AIA-017 | State-driven | While a CLI engine runs in Plan or query mode, the system shall refuse edit and shell permissions and reject file writes; in Auto mode it shall allow edits and still refuse shell commands. | acp.test; e2e: AI engines |
 | AIA-018 | Event-driven | When a CLI engine changes files in Auto mode (through the app or directly on disk), the system shall snapshot each file's previous content so the diff and revert work. | acp.test; e2e: AI engines |
 | AIA-019 | Unwanted | If the chosen CLI is not installed or not signed in, the system shall say how to install it or sign in, and offer the built-in engine with an API key. | manual |
+| AIA-020 | Ubiquitous | The system shall save every chat (messages, tool calls, proposals, changes) per repository as a JSON-lines file in the app data folder, never in the repository. | chats.test |
+| AIA-021 | Event-driven | When the user starts a new chat, opens one from the picker or History, renames or deletes it, the system shall do so while other chats' agents keep running. | e2e: AI engines |
+| AIA-022 | Event-driven | When a saved chat is continued with a fresh agent, the system shall give the agent the earlier conversation once. | chats.test |
+| AIA-023 | Event-driven | When the user picks a model in the chat, the system shall switch that chat's engine to it (Settings ▸ Model is the default for new chats, with the engine's listed models as suggestions). | e2e: AI engines |
+| AIA-024 | Ubiquitous | The chat log shall scroll on its own, follow new messages only while at the end, and offer "↓ Latest" otherwise. | e2e |
 
 Back to [terms](../terms.md) · flow: [app-flows/ai-agent.md](../app-flows/ai-agent.md)

@@ -15,7 +15,7 @@ type Action = { say: string } | { mcp: { name: string; arguments: Record<string,
   | { direct: { path: string; content: string } } | { permission: { kind: string; title: string } } | { echo: true };
 
 const script: Action[][] = JSON.parse(fs.readFileSync(String(process.env.FAKE_ACP_SCRIPT), 'utf8'));
-let turn = 0, seq = 0, cwd = process.cwd(), sessionId = 'fake-1', mode = 'default', lastPrompt = '';
+let turn = 0, seq = 0, cwd = process.cwd(), sessionId = 'fake-1', mode = 'default', lastPrompt = '', model = 'fake-small';
 const pending = new Map<number, (r: any) => void>();
 const send = (m: unknown) => process.stdout.write(JSON.stringify(m) + '\n');
 const request = (method: string, params: unknown) => new Promise<any>((resolve) => { const id = ++seq + 1000; pending.set(id, resolve); send({ jsonrpc: '2.0', id, method, params }); });
@@ -72,13 +72,14 @@ rl.on('line', (line) => {
     case 'initialize': reply({ protocolVersion: 1, agentCapabilities: { loadSession: false }, authMethods: [] }); return;
     case 'session/new':
       cwd = m.params.cwd;
-      void startMcp(m.params.mcpServers[0]).then(() => reply({ sessionId, modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }, { id: 'acceptEdits', name: 'Accept edits' }, { id: 'plan', name: 'Plan' }] } }));
+      void startMcp(m.params.mcpServers[0]).then(() => reply({ sessionId, modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }, { id: 'acceptEdits', name: 'Accept edits' }, { id: 'plan', name: 'Plan' }] }, models: { currentModelId: 'fake-small', availableModels: [{ modelId: 'fake-small', name: 'Fake Small' }, { modelId: 'fake-large', name: 'Fake Large' }] } }));
       return;
     case 'session/set_mode': mode = m.params.modeId; reply(null); return;
+    case 'session/set_model': model = m.params.modelId; reply(null); return;
     case 'session/prompt': {
       lastPrompt = ((m.params.prompt || []) as { text?: string }[]).map((p) => p.text || '').join('\n');
       const actions = script[turn++] || [{ say: 'Done.' }];
-      say(`[mode ${mode}] `);
+      say(`[mode ${mode}] [model ${model}] `);
       void play(actions).then(() => reply({ stopReason: 'end_turn' }));
       return;
     }

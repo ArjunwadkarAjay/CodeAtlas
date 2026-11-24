@@ -11,6 +11,7 @@
  * HEAD + working tree status (or, without git, file mtimes/sizes) are
  * unchanged. Documentation wikis come from the OpenWiki CLI (openwiki.ts).
  */
+import { visibilityKey } from './indexer/tree.js';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -113,13 +114,16 @@ export interface SyncOptions {
   rulesDirs?: string[];
   docs?: DocsMode;
   showHidden?: boolean;
+  hideGitIgnored?: boolean;
+  hideOtherIgnored?: boolean;
+  ignoreFiles?: string[];
   onProgress?: Progress;
 }
 /** Outcome of a sync: whether the index changed, why, and the index itself. */
 export interface SyncResult { changed: boolean; reason: 'clean' | 'incremental' | 'full'; index: CodeAtlasIndex | null }
 
 /** Persisted sync state: fingerprint, revision and the options the index was built with. */
-interface SyncState { root?: string; fingerprint?: string; rev?: string | null; vcs?: string; indexedAt?: string; generatorVersion?: string; workspaceMode?: string; docs?: string; showHidden?: boolean }
+interface SyncState { root?: string; fingerprint?: string; rev?: string | null; vcs?: string; indexedAt?: string; generatorVersion?: string; workspaceMode?: string; docs?: string; showHidden?: boolean; visibility?: string }
 
 /** Bring a repository's stored index up to date. */
 export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult> {
@@ -133,17 +137,18 @@ export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult
   const mode = o.workspaceMode || 'auto';
   const docs = o.docs || 'on';
   const showHidden = !!o.showHidden;
+  const vis = visibilityKey(o);
 
-  if (!o.force && hasIndex && state.fingerprint === fp.value && state.generatorVersion === appVersion() && state.workspaceMode === mode && (state.docs || 'on') === docs && !!state.showHidden === showHidden) {
+  if (!o.force && hasIndex && state.fingerprint === fp.value && state.generatorVersion === appVersion() && state.workspaceMode === mode && (state.docs || 'on') === docs && (state.visibility || visibilityKey({ showHidden: !!state.showHidden })) === vis) {
     progress('Up to date — nothing to do.');
     return { changed: false, reason: 'clean', index: loadIndex(r) };
   }
 
-  const incremental = hasIndex && !o.force && state.workspaceMode === mode && !!state.showHidden === showHidden;
+  const incremental = hasIndex && !o.force && state.workspaceMode === mode && (state.visibility || visibilityKey({ showHidden: !!state.showHidden })) === vis;
   progress(incremental ? 'Changes detected — updating index…' : 'Building index…');
-  const index = await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, showHidden, onProgress: progress });
+  const index = await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, onProgress: progress });
   writeJSON(p.index, index);
-  writeJSON(p.state, { root: r, fingerprint: fp.value, rev: fp.rev, vcs: fp.vcs, indexedAt: new Date().toISOString(), generatorVersion: appVersion(), workspaceMode: mode, docs, showHidden }, true);
+  writeJSON(p.state, { root: r, fingerprint: fp.value, rev: fp.rev, vcs: fp.vcs, indexedAt: new Date().toISOString(), generatorVersion: appVersion(), workspaceMode: mode, docs, showHidden, visibility: vis }, true);
   const c = index.meta.counts;
   progress(`Synced${c ? `: ${c.files} files, ${c.symbols} symbols, ${c.edges} links` : ''}.`);
   return { changed: true, reason: incremental ? 'incremental' : 'full', index };

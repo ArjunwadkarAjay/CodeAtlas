@@ -545,7 +545,7 @@ async function toggleTheme(): Promise<void> {
 }
 
 /** Names of the settings form fields. */
-type SettingField = 'rulesDir' | 'docsRules' | 'showHidden' | 'docsSync' | 'docsAddMode' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
+type SettingField = 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'docsSync' | 'docsAddMode' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
 /** Open-source components, listed in Settings ▸ About (licenses). */
 const CREDITS: [string, string, string][] = [
@@ -584,8 +584,8 @@ async function openSettings(tab?: string): Promise<void> {
   prov.textContent = '';
   prov.appendChild(h('option', { value: '' }, 'Use the configuration already on this computer'));
   for (const p of st.providers) prov.appendChild(h('option', { value: p.id }, p.label));
-  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
-  (field('showHidden') as HTMLInputElement).checked = !!s.showHidden;
+  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  for (const k of ['hideDotfiles', 'hideGitIgnored', 'hideOtherIgnored'] as const) (field(k) as HTMLInputElement).checked = !!s[k];
   (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
   const tokenInput = form.elements.namedItem('aiToken') as HTMLInputElement;
   tokenInput.value = '';
@@ -610,7 +610,10 @@ async function openSettings(tab?: string): Promise<void> {
     box.textContent = !info ? '' : eng.value === 'pi' ? info.detail : `${info.installed ? '✓ ' + info.detail : '✗ ' + info.detail} ${info.login}`;
     box.classList.toggle('warn', !!info && !info.installed);
   };
-  eng.addEventListener('change', engineState);
+  /** Suggest the models the chosen engine listed the last time it ran. */
+  const modelHints = async () => { const dl = document.getElementById('aiModelList'); if (!dl) return; dl.textContent = ''; try { for (const m of await window.atlas.aiKnownModels(eng.value)) dl.appendChild(h('option', { value: m.id }, m.label)); } catch { /* none yet */ } };
+  eng.addEventListener('change', () => { engineState(); void modelHints(); });
+  void modelHints();
   engineState();
   void window.atlas.aiEngines().then((list) => {
     engines = list;
@@ -642,7 +645,10 @@ async function openSettings(tab?: string): Promise<void> {
         docsRules: field('docsRules').value as AppSettings['docsRules'],
         docsSync: field('docsSync').value as AppSettings['docsSync'],
         docsAddMode: field('docsAddMode').value as AppSettings['docsAddMode'],
-        showHidden: (field('showHidden') as HTMLInputElement).checked,
+        hideDotfiles: (field('hideDotfiles') as HTMLInputElement).checked,
+        hideGitIgnored: (field('hideGitIgnored') as HTMLInputElement).checked,
+        hideOtherIgnored: (field('hideOtherIgnored') as HTMLInputElement).checked,
+        otherIgnoreFiles: field('otherIgnoreFiles').value.trim(),
         testCommand: field('testCommand').value.trim(),
         editorCommand: field('editorCommand').value.trim(),
         impactDepth: Math.max(1, Math.min(8, parseInt(field('impactDepth').value, 10) || 3)),
@@ -656,6 +662,7 @@ async function openSettings(tab?: string): Promise<void> {
       });
       state.impactDepth = state.settings.impactDepth || 3;
       patterns.refreshAsk();
+      ai.onSettingsChanged();
       try {
         if (tokenInput.value.trim()) await window.atlas.setAiToken(tokenInput.value.trim());
         else if (clearToken) await window.atlas.setAiToken('');
@@ -756,6 +763,7 @@ function registerCommands(): void {
     C('view.graph', 'View', 'Show Graph Filters', () => workbench.toggleView('graph'), 'Mod+Alt+2'),
     C('view.findings', 'View', 'Show Findings', () => workbench.toggleView('findings'), 'Mod+Alt+3'),
     C('view.proposals', 'View', 'Show Proposals', () => workbench.toggleView('proposals'), 'Mod+Alt+4'),
+    ...(['files', 'patterns', 'ai', 'inspector'] as const).flatMap((t) => (['center', 'bottom', 'right'] as const).map((a) => C(`move.${t}.${a}`, 'View', `Move ${{ files: 'Files', patterns: 'Code Search', ai: 'AI', inspector: 'Inspector' }[t]} to ${{ center: 'Center', bottom: 'Bottom Panel', right: 'Right Panel' }[a]}`, () => { if (a === 'bottom') dock.toggle(true); else if (a === 'right') workbench.showRight(true); dock.moveTab(t, a); }, undefined, { keywords: 'panel area place layout' }))),
     C('view.wiki', 'View', 'Show Docs Wiki', () => workbench.toggleView('wiki'), 'Mod+Alt+5'),
     C('toggleSide', 'View', 'Toggle Side Bar', () => workbench.toggleSide(), 'Mod+B'),
     C('toggleBottom', 'View', 'Toggle Bottom Panel', () => dock.toggle(), 'Mod+J'),
@@ -777,7 +785,9 @@ function registerCommands(): void {
     C('ai.stop', 'AI', 'Agent: Stop', () => window.atlas.aiStop()),
     C('help', 'Help', 'Proposal Format', showHelp),
     // Settings straight from the palette
-    C('set.hidden', 'Settings', 'Toggle Show Hidden Files (dotfiles)', () => setSetting({ showHidden: !state.settings.showHidden }, `Hidden files ${!state.settings.showHidden ? 'shown' : 'hidden'} — re-index to apply`), undefined, { keywords: 'dotfiles gitignore' }),
+    C('set.hidden', 'Settings', 'Toggle Hide Dotfiles', () => setSetting({ hideDotfiles: !state.settings.hideDotfiles }, `Dotfiles ${state.settings.hideDotfiles ? 'shown' : 'hidden'} — re-index to apply`), undefined, { keywords: 'dotfiles hidden files show' }),
+    C('set.gitignored', 'Settings', 'Toggle Hide Git-Ignored Files', () => setSetting({ hideGitIgnored: !state.settings.hideGitIgnored }, `Git-ignored files ${state.settings.hideGitIgnored ? 'shown' : 'hidden'} — re-index to apply`), undefined, { keywords: 'gitignore ignored files show hide node_modules' }),
+    C('set.otherignored', 'Settings', 'Toggle Hide Files in Other Ignore Files', () => setSetting({ hideOtherIgnored: !state.settings.hideOtherIgnored }, `Files in other ignore files ${state.settings.hideOtherIgnored ? 'shown' : 'hidden'} — re-index to apply`), undefined, { keywords: 'ignore dockerignore files hide' }),
     C('set.autosync', 'Settings', 'Toggle Auto Sync on File Changes', () => setSetting({ autoSync: !state.settings.autoSync }, `Auto sync ${!state.settings.autoSync ? 'on' : 'off'} — re-open the repository to apply`)),
     ...(['on', 'public', 'off'] as const).map((m) => C(`set.docs.${m}`, 'Settings', `Docs Rules: ${m === 'on' ? 'every symbol' : m === 'public' ? 'public API only' : 'off'}`, () => setSetting({ docsRules: m }, `Docs rules: ${m} — re-index to apply`))),
     ...(['auto', 'multi', 'single'] as const).map((m) => C(`set.ws.${m}`, 'Settings', `Folders of Projects: ${m === 'auto' ? 'auto-detect' : m === 'multi' ? 'always separate' : 'one project'}`, () => setSetting({ workspaceMode: m }, `Workspace mode: ${m} — re-index to apply`))),
@@ -808,6 +818,7 @@ async function boot(): Promise<void> {
   dock.init();
   void patterns.init();
   ai.init({ reopenWorkspace: (name) => openWorkspace(name) });
+  enhanceAll(document.getElementById('aiPane') || document);
   wiki.init({ openWorkspace, onWorkspacesChanged: (list) => renderEmptyState(state.settings.recentRepos || [], list) });
 
   // Legend: peek on hover, click to pin.

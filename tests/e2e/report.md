@@ -1,31 +1,31 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-23T17:56:09.905Z · linux · Electron (Playwright)
+Run: 2026-11-24T09:33:38.983Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
-| Launch, logo, theme | ✅ pass | 3 checks | 1.9s |
-| Activity bar, side views, command palette | ✅ pass | 4 checks | 1.1s |
+| Launch, logo, theme | ✅ pass | 3 checks | 1.8s |
+| Activity bar, side views, command palette | ✅ pass | 4 checks | 0.9s |
 | Settings dialog | ✅ pass | 2 checks | 0.1s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.1s |
-| Graph navigation and filters | ✅ pass | 5 checks | 10.4s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 1.8s |
-| Findings and docs rules | ✅ pass | 4 checks | 1.7s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 0.9s |
-| Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.4s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.2s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 10.1s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.6s |
+| Graph navigation and filters | ✅ pass | 5 checks | 9.4s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 1.7s |
+| Findings and docs rules | ✅ pass | 4 checks | 1.5s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 0.8s |
+| Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.3s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.0s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 21.5s |
 | Settings tabs and native wording | ✅ pass | 4 checks | 0.9s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 6 checks | 2.0s |
-| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.9s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 6 checks | 1.9s |
+| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
 | Terminal | ✅ pass | 2 checks | 0.4s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
-| OpenWiki and workspaces | ✅ pass | 4 checks | 1.7s |
-| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 3.3s |
-| Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.8s |
-| Describe a search in English (Code search) | ✅ pass | 3 checks | 1.7s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 6 checks | 3.7s |
+| OpenWiki and workspaces | ✅ pass | 4 checks | 1.5s |
+| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 3.2s |
+| Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.3s |
+| Describe a search in English (Code search) | ✅ pass | 3 checks | 1.4s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 8 checks | 3.5s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -40,7 +40,7 @@ Run: 2026-11-23T17:56:09.905Z · linux · Electron (Playwright)
 ### Activity bar, side views, command palette
 - each activity item opens its side-bar view
 - side bar hides via the active item and toggles with Mod+B
-- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 82 commands
+- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 96 commands
 - a rebound shortcut is saved to settings and works; reset restores defaults
 
 ### Settings dialog
@@ -50,9 +50,9 @@ Run: 2026-11-23T17:56:09.905Z · linux · Electron (Playwright)
 ### no console errors (empty)
 
 ### Indexing: full tree, .gitignore, dotfiles
-- every non-ignored file is a node; committed-then-ignored and dotfiles are hidden
-- "Show hidden files" (palette) + re-index shows .gitignore
-- turning it off hides dotfiles again
+- every file is visible by default: dotfiles, and git-ignored folders (listed, not parsed or expanded)
+- "Hide Git-Ignored Files" and "Hide Dotfiles" (palette) + re-index hide them
+- turning them off shows everything again
 - Mod+R re-index picks up an added function and its removal
 
 ### Graph navigation and filters
@@ -100,7 +100,7 @@ Run: 2026-11-23T17:56:09.905Z · linux · Electron (Playwright)
 ### Modern components: select, search popup, overflow, reset view, icons
 - custom dropdown: opens on body, keyboard picks, native value and change event stay in sync
 - search results are visible above every panel (not clipped by the top bar)
-- Files, Patterns, AI and Inspector tabs never clip content in the bottom or right panel (narrow and wide)
+- Files, Code search, AI and Inspector never clip content (sideways or at the bottom) in the bottom, right or center area, narrow and wide
 - breadcrumbs use chevron icons
 - Reset view clears selection and heat and fits the graph (button and command)
 
@@ -157,6 +157,8 @@ Run: 2026-11-23T17:56:09.905Z · linux · Electron (Playwright)
 ### AI engines: a local CLI (ACP) runs the assistant, edits and code search
 - Settings ▸ AI assistant: engine "Claude Code" is detected; provider, base URL and token rows are hidden (its own login is used)
 - Plan mode on the CLI engine: Code Atlas tools over MCP, edits refused, the proposal is drawn on the graph
+- the chat's model picker lists the engine's models and switches the model
+- chats are saved: "+ New" starts another, History reopens the earlier one with its messages
 - Auto mode: the agent's writes (through the app and directly on disk) show as diffs and revert
 - code search in English runs on the CLI engine without any API key
 - "Ask the wiki" runs on the engine and calls OpenWiki's own search tool (no wiki program, no key)
