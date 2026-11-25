@@ -34,4 +34,31 @@ Cockburn style, user-goal level. Short on purpose.
 
 **App logic:** `analyzeDesign` / `designFindings` (shared/design.ts) run after the rule scan in `indexProject`; `loadDesignConfig` reads codeatlas/design.yml; renderer `design.ts` renders the view and overlays; `describeEdge` (shared/aggregate.ts) builds edge sentences.
 
+## Use case: Write the project's design rules (design.yml)
+
+- **Primary actor:** Tech lead
+- **Scope:** Design ▸ Config
+- **Level:** User goal
+- **Preconditions:** A repository is open and indexed
+- **Trigger:** The lead opens Config (or "Generate design.yml with AI…" / "Suggest design.yml from the Structure…")
+
+**Main success scenario**
+
+1. The system shows the configuration in effect: each limit marked default or project, layers with descriptions, ignored paths, and the default file.
+2. The lead chooses Generate with AI and optionally says what to focus on.
+3. The assistant reads the design analysis and the code, writes a design.yml (description, layers with descriptions, limits with reasons) and submits it; the tool validates it and runs the analysis on it.
+4. The system opens the draft in the editor; the lead adjusts it and saves.
+5. The system validates and writes `codeatlas/design.yml`, re-indexes and shows the new values as project.
+
+**Extensions**
+
+- 2a. Suggest from structure: layers from the folder structure, no AI.
+- 4a. The lead cancels: nothing is written.
+- 5a. The text is invalid: the editor shows each problem and stays open.
+- 1a. A folder workspace: the lead picks the sub-project; its own `codeatlas/design.yml` is used.
+
+**Postconditions:** design.yml is part of the repository; layer violations and limits drive design findings.
+
+**App logic:** `main/design.ts` `parseDesignConfig` / `writeDesignConfig` / `defaultDesignYaml`; IPC `designConfigGet/Write/Generate`; `atlas_submit_design` (query mode) in `pi/extension.ts`; renderer `design.ts` `renderConfig`.
+
 Requirements: [ears/design.md](../ears/design.md) · [terms](../terms.md)

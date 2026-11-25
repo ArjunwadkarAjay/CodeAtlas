@@ -1,0 +1,5 @@
+# ADR 0023 — The editor saves explicitly and checks the file on disk first
+**Status:** accepted (supersedes the read-only part of ADR 0015)
+**Context:** Users want to edit files where they read them. Code Atlas also runs AI engines, terminals and git that change files under the editor.
+**Decision:** The Monaco viewer becomes an editor with one model per opened file. Edits stay in memory until the user saves (Mod+S, Save, Save All); there is no auto-save. Every file read returns the SHA-1 of its contents, and `fileWrite` refuses with `CONFLICT:` when the file on disk no longer has the hash the editor loaded, so the user picks Compare, Reload or Overwrite. Writes are confined to the opened root (never `.git`), text only, up to 4 MB. A save re-indexes incrementally. The renderer blocks unload while files are unsaved and main asks before discarding them.
+**Consequences:** Nothing is written into a repository without a Save (an explicit user action, as AGENTS.md requires). Unsaved buffers live only in memory. External changes to a clean buffer are picked up when the file is shown again.

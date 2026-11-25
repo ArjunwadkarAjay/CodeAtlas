@@ -1,5 +1,7 @@
 /*
- * Code Atlas renderer — the file viewer: one read-only Monaco editor, loaded on first use.
+ * Code Atlas renderer — the file editor: one Monaco editor, loaded on first use, with one model
+ * per opened file. Edits stay in the model until saved (dirty files are tracked; Mod+S saves
+ * through the save hook). A diff editor compares two texts (conflicts, git changes).
  *
  * Monaco (MIT) is vendored as its AMD build (`vendor/monaco/vs`, copied by scripts/copy-assets.mjs)
  * and loaded lazily, so startup stays fast. Highlighted lines (from the Inspector, findings and
@@ -11,6 +13,18 @@ import { css } from './util.js';
 let loading: Promise<any> | null = null;
 let editor: any = null;
 let decorations: any = null;
+let diffEditor: any = null;
+/** Open files: Monaco model, the version that was last saved / loaded, and the hash of the file on disk. */
+const files = new Map<string, { model: any; savedVersion: number; hash: string }>();
+let currentRel = '';
+let readOnly = false;
+const changeHooks: (() => void)[] = [];
+/** Called with the current file on Mod+S inside the editor (set by the dock). */
+export const hooks: { save: (rel: string) => void; saveAll: () => void } = { save: () => undefined, saveAll: () => undefined };
+/** Called when a file's dirty state changes. */
+export function onChange(fn: () => void): void { changeHooks.push(fn); }
+/** Tell listeners that a file's unsaved state may have changed. */
+const fire = () => { for (const f of changeHooks) f(); };
 
 const BASE = 'vendor/monaco';
 
@@ -73,30 +87,46 @@ function applyTheme(m: any): void {
 export function retheme(): void { if (editor) applyTheme((window as any).monaco); }
 
 /**
- * Show `text` (the file `rel`) in the viewer, highlighting and scrolling to lines from–to.
- * The language comes from the file name.
+ * Show `text` (the file `rel`) in the editor, highlighting and scrolling to lines from–to.
+ * The language comes from the file name. An already open file keeps its unsaved edits; `opts.hash` is the file's hash on disk
+ * (used by Save's conflict check) and `opts.readOnly` makes the buffer read-only.
  */
-export async function show(host: HTMLElement, text: string, rel: string, from?: number, to?: number): Promise<void> {
+export async function show(host: HTMLElement, text: string, rel: string, from?: number, to?: number, opts?: { hash?: string; readOnly?: boolean }): Promise<void> {
   const m = await load();
   if (!editor) {
     editor = m.editor.create(host, {
-      readOnly: true, domReadOnly: true, automaticLayout: true, minimap: { enabled: false }, scrollBeyondLastLine: false,
-      renderLineHighlight: 'none', contextmenu: false, links: false, occurrencesHighlight: 'off', selectionHighlight: false,
+      readOnly: true, automaticLayout: true, minimap: { enabled: false }, scrollBeyondLastLine: false,
+      renderLineHighlight: 'line', contextmenu: true, links: false, occurrencesHighlight: 'singleFile', selectionHighlight: true,
       fontFamily: css('--mono') || 'monospace', fontSize: 12, lineHeight: 18, padding: { top: 6, bottom: 6 },
-      folding: true, stickyScroll: { enabled: true }, smoothScrolling: true, guides: { indentation: true }, renderWhitespace: 'none',
-      lineNumbersMinChars: 4, glyphMargin: false, quickSuggestions: false, hover: { enabled: false },
+      folding: true, stickyScroll: { enabled: true }, smoothScrolling: true, guides: { indentation: true }, renderWhitespace: 'selection',
+      lineNumbersMinChars: 4, glyphMargin: false, quickSuggestions: false, hover: { enabled: false }, tabSize: 2, detectIndentation: true,
     });
     applyTheme(m);
+    editor.addCommand(m.KeyMod.CtrlCmd | m.KeyCode.KeyS, () => hooks.save(currentRel));
+    editor.addCommand(m.KeyMod.CtrlCmd | m.KeyMod.Alt | m.KeyCode.KeyS, () => hooks.saveAll());
   }
-  const old = editor.getModel();
-  const model = m.editor.createModel(text, undefined, m.Uri.file('/' + rel));
-  editor.setModel(model);
-  if (old) old.dispose();
+  let f = files.get(rel);
+  if (f && f.model.isDisposed()) { files.delete(rel); f = undefined; }
+  if (!f) {
+    const model = m.editor.createModel(text, undefined, m.Uri.file('/' + rel));
+    f = { model, savedVersion: model.getAlternativeVersionId(), hash: opts && opts.hash || '' };
+    files.set(rel, f);
+    model.onDidChangeContent(() => fire());
+  } else if (!isDirty(rel) && f.model.getValue() !== text) {
+    // Clean buffer, file changed on disk: show the new content.
+    f.model.setValue(text);
+    f.savedVersion = f.model.getAlternativeVersionId();
+    if (opts && opts.hash) f.hash = opts.hash;
+  } else if (!isDirty(rel) && opts && opts.hash) f.hash = opts.hash;
+  currentRel = rel;
+  editor.setModel(f.model);
+  readOnly = !!(opts && opts.readOnly);
+  editor.updateOptions({ readOnly });
   decorations = editor.createDecorationsCollection(from ? [{
     range: new m.Range(from, 1, to || from, 1),
     options: { isWholeLine: true, className: 'ca-hl-line', linesDecorationsClassName: 'ca-hl-gutter' },
   }] : []);
-  editor.setScrollTop(0);
+  if (!from) editor.setScrollTop(0);
   editor.layout();
   if (from) {
     // The pane may have just been shown (zero height): reveal again once it has its size.
@@ -105,6 +135,71 @@ export async function show(host: HTMLElement, text: string, rel: string, from?: 
     requestAnimationFrame(reveal);
     setTimeout(reveal, 150);
   }
+  fire();
+}
+
+/** Has the open file `rel` unsaved edits? */
+export function isDirty(rel: string): boolean {
+  const f = files.get(rel);
+  return !!f && !f.model.isDisposed() && f.model.getAlternativeVersionId() !== f.savedVersion;
+}
+/** Files with unsaved edits. */
+export const dirtyFiles = (): string[] => [...files.keys()].filter(isDirty);
+/** The editor text of an open file (null when it is not open). */
+export function textOf(rel: string): string | null { const f = files.get(rel); return f ? f.model.getValue() : null; }
+/** Hash of the file on disk when it was opened or last saved. */
+export function hashOf(rel: string): string { const f = files.get(rel); return f ? f.hash : ''; }
+/** Mark a file saved (its buffer now equals the disk, with this hash). */
+export function markSaved(rel: string, hash: string): void {
+  const f = files.get(rel);
+  if (!f) return;
+  f.savedVersion = f.model.getAlternativeVersionId();
+  f.hash = hash;
+  fire();
+}
+/** Replace a file's buffer with the disk text (discarding edits). */
+export function revert(rel: string, text: string, hash: string): void {
+  const f = files.get(rel);
+  if (!f) return;
+  f.model.setValue(text);
+  f.savedVersion = f.model.getAlternativeVersionId();
+  f.hash = hash;
+  fire();
+}
+/** Forget a file (closing it). */
+export function close(rel: string): void { const f = files.get(rel); if (f) { if (editor && editor.getModel() === f.model) editor.setModel(null); f.model.dispose(); files.delete(rel); fire(); } }
+/** The file shown in the editor. */
+export const currentPath = () => currentRel;
+/** Is the editor read-only for the current file? */
+export const isReadOnly = () => readOnly;
+/** Make the current file read-only or editable. */
+export function setReadOnly(v: boolean): void { readOnly = v; if (editor) editor.updateOptions({ readOnly: v }); }
+/** Focus the editor. */
+export function focus(): void { if (editor) editor.focus(); }
+
+/** Show a side-by-side (or inline) diff of two texts in `host`; `rel` picks the language. */
+export async function showDiff(host: HTMLElement, left: string, right: string, rel: string, opts?: { inline?: boolean; leftLabel?: string; rightLabel?: string }): Promise<void> {
+  const m = await load();
+  if (diffEditor) { const old = diffEditor.getModel(); diffEditor.dispose(); if (old) { old.original.dispose(); old.modified.dispose(); } diffEditor = null; }
+  diffEditor = m.editor.createDiffEditor(host, {
+    readOnly: true, automaticLayout: true, renderSideBySide: !(opts && opts.inline), minimap: { enabled: false }, scrollBeyondLastLine: false,
+    fontFamily: css('--mono') || 'monospace', fontSize: 12, lineHeight: 18, originalEditable: false, renderOverviewRuler: false,
+  });
+  applyTheme(m);
+  diffEditor.setModel({ original: m.editor.createModel(left, undefined, m.Uri.file(`/__left/${rel}`)), modified: m.editor.createModel(right, undefined, m.Uri.file(`/__right/${rel}`)) });
+}
+/** Lines changed in the open diff, for tests. */
+export function diffChanges(): number { return diffEditor ? (diffEditor.getLineChanges() || []).length : -1; }
+/** Close the diff editor. */
+export function closeDiff(): void { if (diffEditor) { const old = diffEditor.getModel(); diffEditor.dispose(); if (old) { old.original.dispose(); old.modified.dispose(); } diffEditor = null; } }
+
+/** Mark changed lines (from git) in the editor gutter: added, modified and deleted. */
+export function setChangeMarks(rel: string, marks: { line: number; end: number; kind: 'added' | 'modified' | 'deleted' }[]): void {
+  const m = (window as any).monaco;
+  const f = files.get(rel);
+  if (!m || !f) return;
+  const old = (f as any).marks || [];
+  (f as any).marks = f.model.deltaDecorations(old, marks.map((k) => ({ range: new m.Range(k.line, 1, k.end, 1), options: { isWholeLine: true, linesDecorationsClassName: `ca-git-${k.kind}` } })));
 }
 
 /** Current highlighted range, for tests: `[from, to]` or null. */
@@ -114,8 +209,16 @@ export function highlighted(): [number, number] | null {
   return r ? [r.startLineNumber, r.endLineNumber] : null;
 }
 
-/** Text and line count of the open file, for tests. */
-export function current(): { lines: number; language: string } | null {
+/** State of the open file for tests: line count, language, path, whether it has unsaved edits and whether it is read-only. */
+export function current(): { lines: number; language: string; path: string; dirty: boolean; readOnly: boolean } | null {
   const model = editor && editor.getModel();
-  return model ? { lines: model.getLineCount(), language: model.getLanguageId() } : null;
+  return model ? { lines: model.getLineCount(), language: model.getLanguageId(), path: currentRel, dirty: isDirty(currentRel), readOnly } : null;
+}
+/** Type text at the end of the open file, for tests. */
+export function appendText(text: string): void {
+  const m = (window as any).monaco;
+  const model = editor && editor.getModel();
+  if (!m || !model) return;
+  const line = model.getLineCount();
+  editor.executeEdits('test', [{ range: new m.Range(line, model.getLineMaxColumn(line), line, model.getLineMaxColumn(line)), text }]);
 }

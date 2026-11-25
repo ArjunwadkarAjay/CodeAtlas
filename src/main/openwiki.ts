@@ -288,6 +288,22 @@ export function pagesFor(pages: WikiPage[], rel: string): WikiPage[] {
   return pages.filter((p) => p.sources.some((s) => s === r || s.startsWith(r + '/')));
 }
 
+/** How current the wiki is: pages, and pages whose cited source files changed after the page was written (by modification time). */
+export function wikiStatus(root: string): { exists: boolean; pages: number; stale: { page: string; title: string; changed: string[] }[]; sources: number } {
+  if (!hasWiki(root)) return { exists: false, pages: 0, stale: [], sources: 0 };
+  const pages = wikiPages(root);
+  /** Modification time of a file under the repository, 0 when it is gone. */
+  const mtime = (rel: string) => { try { return fs.statSync(path.join(root, rel)).mtimeMs; } catch { return 0; } };
+  const stale: { page: string; title: string; changed: string[] }[] = [];
+  const all = new Set<string>();
+  for (const p of pages) {
+    const pt = mtime(p.page);
+    const changed = p.sources.filter((src) => { all.add(src); const t = mtime(src); return t > pt + 1000; });
+    if (changed.length) stale.push({ page: p.page, title: p.title, changed });
+  }
+  return { exists: true, pages: pages.length, stale, sources: all.size };
+}
+
 /** OpenWiki metadata present in a repository? */
 export function hasWiki(root: string): boolean {
   return fs.existsSync(path.join(root, WIKI_DIR));

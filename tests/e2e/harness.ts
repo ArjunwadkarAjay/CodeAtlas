@@ -52,12 +52,14 @@ export interface Spec { name: string; phase?: 'empty' | 'repo' | 'relaunch'; run
 
 interface Result { spec: string; steps: string[]; ok: boolean; error?: string; ms: number }
 
-/** A git repository copied from the sample project (so specs can edit files freely). */
+/** A git repository copied from the sample project (so specs can edit files freely), with a local git identity for commits from the app. */
 export function makeRepo(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-qa-repo-'));
   fs.cpSync(SAMPLE, dir, { recursive: true, filter: (p) => !/__pycache__|\.pytest_cache/.test(p) });
   const g = (...a: string[]) => execFileSync('git', a, { cwd: dir, stdio: 'pipe' }).toString();
   g('init', '-q');
+  g('config', 'user.email', 'qa@example.com'); // commits from the Source Control view (CI has no global identity)
+  g('config', 'user.name', 'qa');
   // A file committed before it was ignored must still be hidden.
   fs.mkdirSync(path.join(dir, 'dist'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'dist', 'old-bundle.js'), '// built\n');

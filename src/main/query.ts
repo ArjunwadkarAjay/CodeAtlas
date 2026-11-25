@@ -6,6 +6,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { parse } from '@ast-grep/napi';
+import YAML from 'yaml';
 import { searchProject, parseRuleYaml, normalizeLang, type PatternQuery } from './patterns.js';
 import { ensureLanguages } from './indexer/langs.js';
 
@@ -14,7 +15,7 @@ export interface QuerySubmission { kind: 'pattern' | 'rule'; lang?: string; patt
 /** Result of validating a query: match counts, or why it was rejected. */
 export type QueryCheck = { ok: true; matches: number; files: number } | { ok: false; error: string };
 
-/** Does the submitted query parse and run? Returns the match count, or why it failed. */
+/** Does the submitted query parse and run? A rule for several languages (`languages: [...]`) is checked once per language. Returns the match count, or why it failed. */
 export async function validateQuery(root: string, q: QuerySubmission): Promise<QueryCheck> {
   const text = q.kind === 'rule' ? q.rule : q.pattern;
   if (!text || !text.trim()) return { ok: false, error: `${q.kind} is empty` };
@@ -28,6 +29,20 @@ export async function validateQuery(root: string, q: QuerySubmission): Promise<Q
       const bad = parse(normalizeLang(q.lang) || q.lang, text).root().find({ rule: { kind: 'ERROR' } });
       if (bad) return { ok: false, error: `the pattern does not parse as ${q.lang} code (near "${bad.text().slice(0, 40)}"); a pattern must be valid code with $VARS` };
     } catch (e) { return { ok: false, error: `cannot parse the pattern as ${q.lang}: ${(e as Error).message.split('\n')[0]}` }; }
+  }
+  // A rule for several languages (`languages: [...]`) is checked once per language.
+  if (q.kind === 'rule') {
+    const doc = YAML.parse(text) as Record<string, unknown>;
+    if (Array.isArray(doc.languages) && doc.languages.length) {
+      let matches = 0, files = 0;
+      for (const lang of doc.languages.map(String)) {
+        const { languages: _l, examples: _e, ...rest } = doc;
+        const r = await validateQuery(root, { ...q, rule: YAML.stringify({ ...rest, language: lang }), lang });
+        if (!r.ok) return { ok: false, error: `${lang}: ${r.error}` };
+        matches = Math.max(matches, r.matches); files = Math.max(files, r.files); // a file can parse as several dialects
+      }
+      return { ok: true, matches, files };
+    }
   }
   const query: PatternQuery = { pattern: q.kind === 'pattern' ? q.pattern : undefined, rule: q.kind === 'rule' ? q.rule : undefined, lang: q.lang, rewrite: q.rewrite, limit: 200 };
   try {

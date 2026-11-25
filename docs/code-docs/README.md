@@ -12,6 +12,8 @@ The knowledge base for people and coding agents working on Code Atlas. Read it b
 | [hld.md](hld.md) | Components and interactions (diagram), deployment |
 | [lld.md](lld.md) | Module-level design |
 | [adr/](adr/) | Architecture decision records |
+| [review-2026-11.md](review-2026-11.md) | Integration review: how rules, inline docs, the docs check and the docs wiki connect, and what was fixed |
+| [security-review.md](security-review.md) | Security checklist for a release |
 
 Feature documentation for users lives in the parent folder: [WIKI_AND_AGENTS](../WIKI_AND_AGENTS.md), [AI_AGENT](../AI_AGENT.md), [RULES](../RULES.md), [PROPOSAL_FORMAT](../PROPOSAL_FORMAT.md).
 

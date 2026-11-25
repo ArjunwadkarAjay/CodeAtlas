@@ -24,8 +24,10 @@ import { appendChat, loadChat, listChats, deleteChat, newChatId, chatContext, ty
 import type { Settings } from './settings.js';
 import { SAMPLE_REPO } from './paths.js';
 import { checkChanges } from './docscheck.js';
-import { saveDesignConfig } from './design.js';
-import { ruleFile, saveRule, type QuerySubmission } from './query.js';
+import * as ruleset from './ruleset.js';
+import * as gitSvc from './git.js';
+import { saveDesignConfig, readDesignFile, writeDesignConfig, parseDesignConfig, defaultDesignYaml, DESIGN_FILE } from './design.js';
+import { validateQuery, ruleFile, saveRule, type QuerySubmission } from './query.js';
 import { createSession, type TerminalSession } from './terminal.js';
 import { searchProject, testRule, syntaxTree, type PatternResult } from './patterns.js';
 import type { DocsMode } from './rules.js';
@@ -48,19 +50,27 @@ function within(root: string, rel: string): string | null {
 /**
  * Maps the renderer's `root` key to real folders. A plain index has one
  * root; an OpenWiki workspace ("workspace:<name>") has one root per repo
- * prefix (meta.roots).
+ * prefix (meta.roots). It also remembers the sub-projects of each key, so per-project
+ * rules and design config work in folder workspaces.
  */
 class Roots {
   private readonly single = new Set<string>();
   private readonly multi = new Map<string, Record<string, string>>();
+  /** Sub-projects of each key (folder with projects), for per-project rules. */
+  private readonly projects = new Map<string, { path: string; root: string }[]>();
 
-  /** Store the latest index of a repository and return its key. */
+  /** Store the latest index of a repository (and the sub-projects it lists) and return its key. */
   remember(index: CodeAtlasIndex, key?: string): string | null {
+    const ps = ((index.meta.workspace && index.meta.workspace.projects) || []).filter((p) => p.root).map((p) => ({ path: p.path, root: path.resolve(p.root!) }));
+    const k = key || (index.meta.root ? path.resolve(index.meta.root) : '');
+    if (k) this.projects.set(k, ps);
     if (index.meta.roots && key) { this.multi.set(key, index.meta.roots); return key; }
     const r = index.meta.root;
     if (r && path.isAbsolute(r) && fs.existsSync(r)) { this.single.add(path.resolve(r)); return path.resolve(r); }
     return null;
   }
+  /** Sub-projects recorded for a key. */
+  projectsOf(key: string): { path: string; root: string }[] { return this.projects.get(key) || this.projects.get(path.resolve(key)) || []; }
   /** Allow a folder as a single repository root. */
   add(root: string): void { this.single.add(path.resolve(root)); }
 
@@ -127,6 +137,9 @@ class Roots {
   }
 }
 
+/** SHA-1 of file contents (conflict detection for editor saves). */
+const sha1 = (b: Buffer) => crypto.createHash('sha1').update(b).digest('hex');
+
 /** Everything the IPC layer needs from the app. */
 export interface IpcContext {
   settings: Settings;
@@ -136,7 +149,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process. */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, rules, design config, git, AI, wiki, terminals, settings). */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -287,12 +300,30 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   handle(CHANNELS.readSource, (root: unknown, rel: unknown, range: unknown) => {
     const { abs } = roots.resolve(String(root), String(rel || ''));
     if (fs.statSync(abs).size > 4 * 1024 * 1024) return { text: null, tooLarge: true };
-    const text = fs.readFileSync(abs, 'utf8');
+    const buf = fs.readFileSync(abs);
+    const text = buf.toString('utf8');
     const rg = range as { from?: number; to?: number } | undefined;
-    if (!rg) return { text };
+    if (!rg) return { text, hash: sha1(buf) };
     const lines = text.split(/\r?\n/);
     const a = Math.max(1, Number(rg.from) | 0), b = Math.min(lines.length, (Number(rg.to) | 0) || lines.length);
     return { text: lines.slice(a - 1, b).join('\n'), from: a, to: b, total: lines.length };
+  });
+
+  // Save from the editor: only inside the opened root, only text up to 4 MB, and only when the file
+  // on disk is still the one the editor loaded (expectedHash) unless the user chose to overwrite.
+  handle(CHANNELS.fileWrite, (root: unknown, rel: unknown, text: unknown, expectedHash: unknown) => {
+    if (typeof text !== 'string') throw new Error('Nothing to save.');
+    if (Buffer.byteLength(text) > 4 * 1024 * 1024) throw new Error('File too large to save from the editor (> 4 MB).');
+    const r = String(rel || '');
+    if (!r || r.split(/[\\/]/).includes('.git')) throw new Error('This file cannot be saved here.');
+    const { abs } = roots.resolve(String(root), r);
+    if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) throw new Error('That is a folder.');
+    if (typeof expectedHash === 'string' && expectedHash) {
+      const now = fs.existsSync(abs) ? sha1(fs.readFileSync(abs)) : '';
+      if (now !== expectedHash) throw new Error('CONFLICT: the file changed on disk since it was opened.');
+    }
+    fs.writeFileSync(abs, text);
+    return { hash: sha1(Buffer.from(text)) };
   });
 
   const planAll = (root: string, files: TestFile[]) => {
@@ -425,6 +456,7 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   handle(CHANNELS.wikiUnlink, (name: unknown) => { ow.unlinkWorkspace(String(name || '')); refreshMenu(); return workspaces.list(); });
   handle(CHANNELS.wikiCandidates, (root: unknown) => ow.candidateRepositories(typeof root === 'string' && root && !root.startsWith('workspace:') ? repoDir(root) : ''));
 
+  handle(CHANNELS.wikiStatus, (root: unknown) => (typeof root === 'string' && root && !root.startsWith('workspace:') ? ow.wikiStatus(repoDir(root)) : { exists: false, pages: 0, stale: [], sources: 0 }));
   handle(CHANNELS.wikiPages, (root: unknown, rel: unknown) => {
     const r = roots.resolve(String(root), typeof rel === 'string' && rel ? rel : '.');
     // Nearest folder with an openwiki/ (sub-projects of a folder workspace have their own).
@@ -570,9 +602,9 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     record(l.root, chatOf(chat)!, [{ t: 'meta', model: String(model || '') }]);
   });
   handle(CHANNELS.aiKnownModels, (engine: unknown) => { try { return JSON.parse(fs.readFileSync(path.join(aiBase(), `models-${String(engine || 'pi').replace(/[^a-z-]/g, '')}.json`), 'utf8')); } catch { return []; } });
-  /** One short, read-only assistant session; resolves when the model settles (or after 3 minutes). */
-  const querySession = (root: unknown, prompt: string): Promise<{ text: string; outDir: string }> => new Promise((resolve, reject) => {
-    const cwd = repoDir(root);
+  /** One short, read-only assistant session (in `dir`, default the repository); resolves with its text and output folder when the model settles (or fails after 3 minutes). */
+  const querySession = (root: unknown, prompt: string, dir?: string): Promise<{ text: string; outDir: string }> => new Promise((resolve, reject) => {
+    const cwd = dir || repoDir(root);
     const base = path.join(app.getPath('userData'), 'ai');
     fs.mkdirSync(base, { recursive: true });
     const outDir = fs.mkdtempSync(path.join(base, 'query-'));
@@ -617,6 +649,89 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     const q = (query || {}) as Record<string, string | undefined>;
     const rf = ruleFile({ kind: q.rule ? 'rule' : 'pattern', lang: q.lang, pattern: q.pattern, rule: q.rule, rewrite: q.rewrite, explanation: q.explanation } as QuerySubmission, String(id || ''));
     return saveRule(repoDir(root), rf.id, rf.yaml);
+  });
+  // ---- rule set of a project (default / project / built-in rules, overrides, disables)
+  /** The project folder a rules call works on: `project` when it is the repository or inside it, else the repository. */
+  const projectDir = (root: unknown, project: unknown): string => {
+    const repos = roots.repos(String(root)).map((r) => path.resolve(r.root));
+    const want = typeof project === 'string' && project ? path.resolve(project) : repos[0];
+    if (!repos.some((r) => want === r || want.startsWith(r + path.sep))) throw new Error('That folder is not part of the open repository.');
+    if (!fs.existsSync(want) || !fs.statSync(want).isDirectory()) throw new Error(`Not a folder: ${want}`);
+    return want;
+  };
+  /** The projects of a key as { path, root }: the repositories plus the sub-projects of a folder workspace. */
+  const projectsOf = (root: unknown): { path: string; root: string }[] => {
+    const out = roots.repos(String(root)).map((r) => ({ path: r.prefix || '.', root: path.resolve(r.root) }));
+    for (const p of roots.projectsOf(String(root))) if (!out.some((o) => o.root === p.root)) out.push(p);
+    return out;
+  };
+  // ---- source control (system git; every op validates its paths and runs without a shell)
+  handle(CHANNELS.gitOp, async (root: unknown, project: unknown, op: unknown, args: unknown) => {
+    const dir = projectDir(root, project);
+    const a = (args || {}) as Record<string, unknown>;
+    /** A string argument of the git operation ('' when absent). */
+    const str = (k: string) => String(a[k] ?? '');
+    switch (op) {
+      case 'status': return gitSvc.status(dir);
+      case 'stage': return gitSvc.stage(dir, a.paths);
+      case 'stageAll': return gitSvc.stageAll(dir);
+      case 'unstage': return gitSvc.unstage(dir, a.paths);
+      case 'unstageAll': return gitSvc.unstageAll(dir);
+      case 'discard': return gitSvc.discard(dir, a.paths);
+      case 'commit': return gitSvc.commit(dir, str('message'), { all: !!a.all });
+      case 'branches': return gitSvc.branches(dir);
+      case 'checkout': return gitSvc.checkout(dir, str('name'));
+      case 'createBranch': return gitSvc.createBranch(dir, str('name'));
+      case 'fetch': return gitSvc.fetchAll(dir);
+      case 'pull': return gitSvc.pull(dir);
+      case 'push': return gitSvc.push(dir);
+      case 'show': return gitSvc.show(dir, str('path'), a.rev ? str('rev') : 'HEAD');
+      case 'log': return gitSvc.log(dir, { file: a.path ? str('path') : undefined, limit: Number(a.limit) || 50 });
+      case 'commitFile': return gitSvc.commitFile(dir, str('sha'), str('path'));
+      case 'lineMarks': return gitSvc.lineMarks(dir, str('path'));
+      default: throw new Error(`Unknown git operation: ${String(op)}`);
+    }
+  });
+  handle(CHANNELS.rulesList, (root: unknown, project: unknown) => {
+    const dir = projectDir(root, project);
+    const o = ruleOpts();
+    const cfg = ruleset.loadRuleConfig(dir);
+    return { project: dir, projects: projectsOf(root), rules: ruleset.listRules(dir, o.rulesDirs, o.docs), configFile: ruleset.RULES_CONFIG, errors: cfg.errors || [] };
+  });
+  handle(CHANNELS.ruleCustomize, (root: unknown, project: unknown, id: unknown) => { const o = ruleOpts(); return ruleset.customizeRule(projectDir(root, project), String(id), o.rulesDirs, o.docs); });
+  handle(CHANNELS.ruleWrite, async (root: unknown, project: unknown, id: unknown, yaml: unknown) => {
+    const dir = projectDir(root, project);
+    const text = String(yaml || '');
+    ruleset.checkRuleYaml(text);
+    const check = await validateQuery(dir, { kind: 'rule', rule: text, explanation: 'rule edit' });
+    if (!check.ok) throw new Error(`The rule does not run: ${check.error}`);
+    return ruleset.writeProjectRule(dir, String(id), text);
+  });
+  handle(CHANNELS.ruleDelete, (root: unknown, project: unknown, id: unknown) => ruleset.deleteProjectRule(projectDir(root, project), String(id)));
+  handle(CHANNELS.ruleConfigSet, (root: unknown, project: unknown, change: unknown) => {
+    const c = (change || {}) as { id?: unknown; disabled?: unknown; severity?: unknown };
+    if (typeof c.id !== 'string' || !c.id) throw new Error('rule id required');
+    ruleset.setRuleConfig(projectDir(root, project), { id: c.id, disabled: typeof c.disabled === 'boolean' ? c.disabled : undefined,
+      severity: c.severity === null ? null : typeof c.severity === 'string' ? c.severity as ruleset.Severity : undefined });
+  });
+  handle(CHANNELS.designConfigGet, (root: unknown, project: unknown) => {
+    const dir = projectDir(root, project);
+    const text = readDesignFile(dir);
+    return { project: dir, projects: projectsOf(root), file: DESIGN_FILE, text, defaults: defaultDesignYaml(), errors: text == null ? [] : parseDesignConfig(text).errors || [] };
+  });
+  handle(CHANNELS.designConfigWrite, (root: unknown, project: unknown, text: unknown) => writeDesignConfig(projectDir(root, project), String(text || '')));
+  handle(CHANNELS.designGenerate, async (root: unknown, project: unknown, request: unknown) => {
+    const dir = projectDir(root, project);
+    const current = readDesignFile(dir);
+    const prompt = `Write codeatlas/design.yml for this repository${dir !== repoDir(root) ? ` (project ${dir})` : ''}, then submit it with atlas_submit_design.\n\n` +
+      'Start with atlas_design (coupling, cycles, current layers) and atlas_search / read of the top folders and entry points. Then write: a one-paragraph `description` of the intended architecture; `layers` ordered from the top (depends on others) to the bottom (depended on), each with `name`, `paths` (globs) and a one-line `description` of what belongs there and what it may use; `allow` only when the order alone is wrong; `thresholds` (functionLines, params, classMembers, fileSymbols, fanOut) with a short `reasons` entry for every value you change from the defaults; `ignore` for generated or vendored code. Describe the architecture the code actually has; where it breaks its own layering, keep the layers and let the violations show. Submit once. Do not edit files.' +
+      (current ? `\n\nThe current design.yml (improve it, keep what is deliberate):\n${current}` : `\n\nDefaults for reference:\n${defaultDesignYaml()}`) +
+      (request ? `\n\nThe user asks: ${String(request).slice(0, 2000)}` : '');
+    const { text, outDir } = await querySession(root, prompt, dir);
+    try {
+      const yaml = fs.readFileSync(path.join(outDir, 'design.yml'), 'utf8');
+      return { yaml, explanation: text.trim().split('\n').slice(-6).join('\n') };
+    } catch { throw new Error('The assistant did not produce a design.yml. Try again, or start from "Suggest from structure".'); }
   });
   handle(CHANNELS.designConfigSave, (root: unknown, text: unknown) => saveDesignConfig(repoDir(root), String(text || '')));
   handle(CHANNELS.docsCheck, (root: unknown, base: unknown) => {

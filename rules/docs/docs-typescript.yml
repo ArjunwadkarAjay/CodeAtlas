@@ -23,6 +23,13 @@ rule:
       - has: { field: name, regex: '^constructor$' }
 metadata:
   codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    export function total(xs: number[]) { return xs.length; }
+  good: |
+    /** Count the items. */
+    export function total(xs: number[]) { return xs.length; }
 ---
 id: docs-ts-arrow-function
 languages: [TypeScript, Tsx, JavaScript]
@@ -42,6 +49,13 @@ rule:
       - inside: { kind: export_statement, follows: { kind: comment } }
 metadata:
   codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    export const total = (xs: number[]) => xs.length;
+  good: |
+    /** Count the items. */
+    export const total = (xs: number[]) => xs.length;
 ---
 id: docs-ts-file
 languages: [TypeScript, Tsx, JavaScript]
@@ -58,3 +72,12 @@ rule:
           - has: { nthChild: 2, kind: comment }
 metadata:
   codeatlas: { kind: finding, category: docs, scope: file }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    import x from 'x';
+    export default x;
+  good: |
+    /* Re-exports x as the default. */
+    import x from 'x';
+    export default x;

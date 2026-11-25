@@ -22,7 +22,9 @@ import { validate } from '../shared/proposal.js';
 import * as ow from '../main/openwiki.js';
 import { checkChanges, formatDocsCheck } from '../main/docscheck.js';
 import { validateQuery } from '../main/query.js';
+import * as ruleset from '../main/ruleset.js';
 import { analyzeDesign, designMarkdown } from '../shared/design.js';
+import { parseDesignConfig } from '../main/design.js';
 import { planTests, runJobs } from '../main/tests/runner.js';
 import { snapshotFile } from '../main/snapshots.js';
 import { McpClient, type McpLaunch, type McpTool } from '../main/mcp-client.js';
@@ -73,7 +75,7 @@ const guard = async (fn: () => Promise<ToolResult> | ToolResult): Promise<ToolRe
   try { return await fn(); } catch (e) { return fail((e as Error).message); }
 };
 
-/** Register the Code Atlas tools with the agent. */
+/** Register the Code Atlas tools with the agent (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). */
 export default function codeAtlas(pi: ExtensionAPI): void {
   const S = Type.String, O = Type.Optional, N = Type.Number;
 
@@ -127,6 +129,14 @@ export default function codeAtlas(pi: ExtensionAPI): void {
       const r = await ast.findings(ROOT, { category: p.category, rule: p.rule, path: p.path, node: p.node, limit: Number(p.limit) || 100 });
       return ok(cap(ast.findingsMarkdown(r)), { ids: [...new Set(r.findings.map((f) => f.node).filter(Boolean))] });
     }),
+  });
+
+  pi.registerTool({
+    name: 'atlas_rules',
+    label: 'Atlas rules',
+    description: 'The rules that produce findings in this project: default (bundled), project (codeatlas/rules/, same id replaces a default), built-in checks, and what codeatlas/rules.yml turns off or re-grades. With id: that rule\'s YAML and settings.',
+    parameters: Type.Object({ id: O(S()) }),
+    execute: (_id, p) => guard(async () => ok(cap(ruleset.rulesMarkdown(ruleset.listRules(ROOT), p.id)), {})),
   });
 
   pi.registerTool({
@@ -311,6 +321,24 @@ export default function codeAtlas(pi: ExtensionAPI): void {
         fs.mkdirSync(OUT, { recursive: true });
         fs.writeFileSync(path.join(OUT, 'query.json'), JSON.stringify({ ...q, matches: check.matches, files: check.files }, null, 2));
         return ok(`Accepted: ${check.matches} match(es) in ${check.files} file(s).${check.matches ? '' : ' (No matches — if you expected some, check the pattern with atlas_test_rule on a snippet and resubmit.)'}`, { matches: check.matches });
+      }),
+    });
+  }
+
+  if (MODE === 'query') {
+    pi.registerTool({
+      name: 'atlas_submit_design',
+      label: 'Submit design.yml',
+      description: 'Submit the codeatlas/design.yml you wrote (YAML: description, layers [{name, description, paths}], allow, thresholds, reasons, ignore). It is checked (YAML, known keys, layer names, positive thresholds) and run through the design analysis; you get the layer violations and hotspot counts back. Nothing is written to the repository; the user reviews it. Call it once, when it is right.',
+      parameters: Type.Object({ yaml: S({ description: 'design.yml text' }) }),
+      execute: (_id, p) => guard(async () => {
+        const cfg = parseDesignConfig(String(p.yaml || ''));
+        if (cfg.errors && cfg.errors.length) return fail(`Not accepted:\n${cfg.errors.join('\n')}\nFix it and submit again.`);
+        const { index } = await loadScope(ROOT, undefined, { build: true });
+        const r = analyzeDesign(index, cfg);
+        fs.mkdirSync(OUT, { recursive: true });
+        fs.writeFileSync(path.join(OUT, 'design.yml'), String(p.yaml));
+        return ok(`Accepted: ${cfg.layers.length} layers, ${r.violations.length} layer violations, ${r.hotspots.filter((h) => h.metric !== 'fanIn').length} hotspots, ${r.cycles.length} cycles.`, {});
       }),
     });
   }

@@ -11,6 +11,18 @@ rule:
   not: { follows: { kind: comment } }
 metadata:
   codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    package p
+
+    func Cheapest() int { return 1 }
+  good: |
+    // Package p prices things.
+    package p
+
+    // Cheapest returns the lowest price.
+    func Cheapest() int { return 1 }
 ---
 id: docs-go-package
 language: Go
@@ -22,3 +34,10 @@ rule:
   has: { stopBy: neighbor, kind: package_clause }
 metadata:
   codeatlas: { kind: finding, category: docs, scope: file }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    package p
+  good: |
+    // Package p prices things.
+    package p

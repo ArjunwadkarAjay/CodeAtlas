@@ -74,6 +74,7 @@
       <button id="actProject" class="act" data-act="project" data-kind="view" title="Project — open, re-index, recent, workspaces" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
       <button id="actGraph" class="act" data-act="graph" data-kind="view" title="Graph filters — kinds, relations, confidence, legend" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.3 7.2l7.3.4M7.2 8.2l3.7 7.6M16.9 9.3l-3.8 6.5"/></svg></button>
       <button id="actFindings" class="act" data-act="findings" data-kind="view" title="Findings — rules and missing docs" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg></button>
+      <button id="actScm" class="act" data-act="scm" data-kind="view" title="Source control — changes, stage, commit, branches, pull and push" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 7.2v9.6M18 11.2c0 4-6 3-11.2 6.3"/></svg></button>
       <button id="actProposals" class="act" data-act="proposals" data-kind="view" title="Proposals — load, review, plan, export" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-4m0 0 2-2m-2 2 2 2"/></svg></button>
       <button id="actDesign" class="act" data-act="design" data-kind="view" title="Design — architecture health: cycles, layers, coupling, hotspots, patterns" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg></button>
       <button id="btnWiki" class="act" data-act="wiki" data-kind="view" title="Docs wiki — generate documentation, link repositories" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></button>
@@ -150,9 +151,17 @@
         <section class="side-sec" data-sec="findings">
           <h3 class="sec-head">Findings <span class="count" id="findingCount">0</span></h3>
           <div class="sec-body">
-        <div class="chips" id="findingChips"></div>
-        <div class="actions"><button id="fixShown" title="Ask the assistant to fix every finding the filters show (missing docs: use Document missing)">Fix shown findings with AI…</button></div>
-
+        <p class="view-intro small muted">Problems found by rules that run on every index: missing docs, code design and your own rules. Select findings to fix them with the AI assistant; open <b>Rules</b> to see, change or turn off what runs.</p>
+        <div class="subtabs" id="findingsTabs" role="tablist"><button data-sub="list" class="on" role="tab">Findings</button><button data-sub="rules" role="tab" id="rulesTab">Rules</button></div>
+        <div data-subpane="list">
+          <div id="findingSummary"></div>
+          <details class="find-filters"><summary class="small">Filters</summary><div class="chips" id="findingChips"></div></details>
+          <div class="row find-tools"><label class="small">Group by <select id="findingGroup"><option value="category">Category</option><option value="rule">Rule</option><option value="file">File</option></select></label><button class="tiny" id="findingSelectAll">Select all shown</button></div>
+          <div class="find-selbar" id="findingSelBar" hidden></div>
+          <div id="findingList" class="find-list"></div>
+          <div class="actions"><button id="fixShown" title="Ask the assistant to fix every finding the filters show (missing docs: use Document missing)">Fix all shown with AI…</button></div>
+        </div>
+        <div data-subpane="rules" hidden><div id="rulesView"></div></div>
           </div>
         </section>
       </div>
@@ -174,6 +183,7 @@
           <div class="sec-body"><div id="changeList" class="change-list"><p class="muted small">Load a proposal to review its changes.</p></div></div>
         </section>
       </div>
+      <div class="view" data-view="scm" hidden><div id="scmView" class="scm-view"></div></div>
       <div class="view" data-view="design" hidden><div id="designView" class="design-view"></div></div>
       <div class="view" data-view="wiki" hidden><div id="wikiView" class="wiki-view"></div></div>
       </div>
@@ -285,8 +295,8 @@
               <div id="explorer" class="explorer"></div>
             </div>
             <div class="viewer">
-              <div id="viewerHead" class="viewer-head"><span class="muted">Select a file — or use “View file” in the inspector.</span></div>
-              <div id="viewerBody" class="viewer-body"><div id="viewerEditor" class="ed-host" hidden></div><div id="viewerMsg" class="ed-msg muted">Select a file to view it.</div></div>
+              <div id="viewerHead" class="viewer-head"><span class="muted">Select a file to view and edit it — or use “View file” in the inspector.</span></div>
+              <div id="viewerBody" class="viewer-body"><div id="viewerEditor" class="ed-host" hidden></div><div id="viewerDiff" class="ed-host" hidden></div><div id="viewerMsg" class="ed-msg muted">Select a file to view it.</div></div>
             </div>
           </div>
         </div>

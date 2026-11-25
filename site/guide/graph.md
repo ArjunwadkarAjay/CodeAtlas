@@ -1,0 +1,22 @@
+# The code graph
+
+Code Atlas parses every file that is not ignored with [ast-grep](https://ast-grep.github.io/)
+language packs and builds one graph: repositories → folders → files → classes → functions.
+
+- **Levels.** Each level shows the boxes inside the current one; links between subtrees are
+  rolled up with counts. Double-click to open a box, use the breadcrumb to go back up.
+- **Relations.** calls, imports, extends, implements, overrides, instantiates, renders,
+  uses_type, reads / writes, throws, decorated_by, tested_by, http_calls, messages,
+  depends_on — each with a confidence: *typed* (resolved by scope or import), *unique* (the
+  name is unique) or *ambiguous* (dashed).
+- **Filters.** The Graph view filters kinds, relations and confidence and shows the legend.
+- **Hover cards.** Rest on a box or link for its kind, location, signature, docstring,
+  contents, relation counts, findings and any proposed change. Links are explained in words
+  from the code ("quote calls applyDiscount with (subtotal, discount)").
+- **Inspector.** A node's signature, docs, relations, ambiguous candidates, source, findings,
+  design facts and wiki pages, and **Impact** with the affected tests.
+- **Proposals.** A proposal (`codeatlas.proposal/v1`, written by you or the assistant) draws
+  added, changed and removed nodes on the graph; review it change by change in `seq` order
+  (Alt+→ / Alt+←, `A` accept, `X` reject).
+- **Layout.** Panels move between the bottom, the right and the center (right-click a tab ▸
+  Move to); the layout is saved.

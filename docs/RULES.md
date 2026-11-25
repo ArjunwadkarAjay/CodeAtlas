@@ -9,13 +9,46 @@ Code Atlas uses [ast-grep](https://ast-grep.github.io/) for two things:
 
 ## Where rules come from
 
-Rules are loaded from these places, earlier ones winning on duplicate ids:
-1. bundled `rules/links/` (HTTP routes and clients, message topics) and `rules/docs/`
-   (missing documentation);
-2. `<repo>/codeatlas/rules/` (create it with `codeatlas init-rules`);
-3. **Settings → Extra rules directory**, whose `languages/` subfolder holds extra
+Rules are loaded from these places, lowest precedence first. A later rule with the same
+id replaces an earlier one, so a project can override any default rule:
+1. bundled `rules/links/` (HTTP routes and clients, message topics), `rules/docs/`
+   (missing documentation) and `rules/design/` (code design smells);
+2. **Settings → Extra rules directory**, whose `languages/` subfolder holds extra
    language packs;
-4. `ruleDirs` of an `sgconfig.yml` in the repository.
+3. `ruleDirs` of an `sgconfig.yml` in the repository;
+4. `<repo>/codeatlas/rules/` (create it with `codeatlas init-rules`, or **Customize for
+   this project** on a rule in Findings ▸ Rules).
+
+Built-in checks (dependency cycles, layer rules, size and coupling thresholds, folder
+docs) are computed by Code Atlas; tune them in `codeatlas/design.yml`.
+
+### Turning rules off and changing severity
+
+`codeatlas/rules.yml` applies to every rule and built-in check of the project:
+
+```yaml
+disabled: [design-nested-ternary, docs-go-package]
+severity: { design-any-type: warning }
+```
+
+Each project of a folder workspace uses its own `codeatlas/` folder. `codeatlas rules`
+lists the rules with their origin (default, project, extra, built-in), overrides and
+turned-off state; `codeatlas rules <id>` prints one rule's YAML. Changing any rule or
+config re-runs the rules on the next sync even when no source file changed.
+
+### Rule examples (self-tests)
+
+A rule may carry examples (a Code Atlas key, removed before ast-grep runs). Every bundled
+finding rule has them, and `npm run rules:check` fails when a rule does not flag `bad` or
+flags `good`:
+
+```yaml
+examples:
+  bad: |
+    let value: any = 1;
+  good: |
+    let value: number = 1;
+```
 
 A rule is standard ast-grep YAML. Code Atlas adds two extensions:
 
@@ -81,25 +114,41 @@ The design analysis adds `design-cycle`, `design-folder-cycle`, `design-layer`, 
 `design-zone-of-pain`. Layers and thresholds live in `codeatlas/design.yml`:
 
 ```yaml
+description: The renderer shows the index; main owns files and processes; shared is pure.
 layers:                 # top (uses others) → bottom (used by others)
   - name: ui
+    description: Sandboxed renderer; talks to main only over IPC.
     paths: [src/renderer/**]
   - name: app
+    description: Electron main process (indexing, files, AI sessions).
     paths: [src/main/**]
   - name: core
+    description: Model, aggregation and analysis; no Node or DOM APIs.
     paths: [src/shared/**]
 # allow:                # explicit rules instead of the order
 #   - from: ui
 #     to: [core]
 thresholds: { functionLines: 60, params: 5, classMembers: 25, fileSymbols: 40, fanOut: 15 }
+reasons:                # why a limit differs from the default (shown in Design ▸ Config)
+  functionLines: IPC registration is one long function by design.
 ignore: [scripts/**]
 ```
+
+**Design ▸ Config** shows the config in effect, marking each value *default* or *project*, and
+the full default file. **Edit design.yml…** opens it in an editor; **Suggest from structure**
+drafts layers from the folders (no AI); **Generate with AI…** has the assistant read the code
+and write layers with descriptions and limits with reasons. Every version is checked (known
+keys, unique layer names, positive limits) before it is saved, and nothing is written until you
+press Save. Each project of a folder workspace has its own `codeatlas/design.yml`.
 
 ## Fixing findings with AI
 
 Every finding that is not a missing doc has **Fix with AI** in the Inspector. A node has
 **Fix with AI (N)** for its own findings and **Fix all with AI (N)** for everything below it,
-and the Findings view has **Fix shown findings with AI…**, which respects the current filters.
+and the Findings view has **Fix all shown with AI…**, which respects the current filters.
+In the Findings view, check findings or a whole group (category, rule or file) and choose
+**Fix together** (one prompt) or **Fix one by one** (a queue in one chat: one turn per
+finding, a re-index after each, with Skip and Stop).
 The assistant gets each finding's rule, message, reason, location and suggested `fix`. It
 makes the smallest change, applies design refactorings by name, runs the affected tests and
 checks the findings are gone. Settings ▸ Documentation decides whether it edits right away

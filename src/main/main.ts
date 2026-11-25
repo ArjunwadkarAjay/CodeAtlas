@@ -3,7 +3,7 @@
  */
 import * as path from 'path';
 import * as fs from 'fs';
-import { app, BrowserWindow, nativeImage, safeStorage, shell } from 'electron';
+import { app, dialog, BrowserWindow, nativeImage, safeStorage, shell } from 'electron';
 import { Settings } from './settings.js';
 import { registerIpc } from './ipc.js';
 import { buildMenu, type MenuAction } from './menu.js';
@@ -36,7 +36,7 @@ function repoFromArgv(argv: string[]): string | null {
   return rest.length ? path.resolve(rest[rest.length - 1]) : null;
 }
 
-/** Create the main window with the saved size, theme and icon, and load the renderer. */
+/** Create the main window with the saved size, theme and icon, and load the renderer. Asks before an unload that would discard unsaved editor files. */
 function createWindow(settings: Settings): BrowserWindow {
   win = new BrowserWindow({
     ...(fs.existsSync(APP_ICON) ? { icon: APP_ICON } : {}),
@@ -62,6 +62,12 @@ function createWindow(settings: Settings): BrowserWindow {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  // The renderer blocks unload while the editor has unsaved files; ask before throwing them away.
+  win.webContents.on('will-prevent-unload', (e) => {
+    const choice = dialog.showMessageBoxSync(win!, { type: 'warning', buttons: ['Keep editing', 'Discard changes'], defaultId: 0, cancelId: 0,
+      message: 'Some files have unsaved changes.', detail: 'Save them with Mod+S (or File ▸ Save All) before closing, or discard the changes.' });
+    if (choice === 1) e.preventDefault(); // preventDefault on this event lets the unload go ahead
+  });
   void win.loadFile(RENDERER_HTML);
   win.on('closed', () => { win = null; });
   return win;

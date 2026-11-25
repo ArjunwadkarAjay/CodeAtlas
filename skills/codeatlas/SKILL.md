@@ -36,6 +36,14 @@ Edit with `edit` / `write`, or `atlas_rewrite` for mechanical, many-file changes
 (pattern + rewrite template). Then run the affected tests with `atlas_run_tests` and fix
 failures. Finish with a short summary of what changed and why.
 
+## Fixing findings and rules
+`atlas_rules` lists the rules behind findings (default, project overrides in `codeatlas/rules/`,
+built-in checks, and what `codeatlas/rules.yml` turns off); `atlas_rules id=<rule>` shows one
+rule's YAML. When fixing a finding, read its rule first so the fix matches what the rule checks.
+If a finding is a false positive, say so and suggest the rule change (or `disabled:` entry)
+instead of bending the code. When you are asked to fix findings one at a time, fix only the
+finding given and stop.
+
 ## Documentation tasks
 `atlas_findings` with `category: "docs"` lists symbols missing docs. Write docs in the
 language's convention, describing behaviour, parameters, return value and errors — not

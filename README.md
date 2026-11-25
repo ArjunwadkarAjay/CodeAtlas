@@ -1,6 +1,8 @@
 # Code Atlas
 
-A **visual-first coding IDE**. Code Atlas parses your codebase with
+A **visual-first coding IDE** · [Documentation](https://arjunwadkarajay.github.io/CodeAtlas/) · [Download](https://github.com/ArjunwadkarAjay/CodeAtlas/releases).
+
+Code Atlas parses your codebase with
 [ast-grep](https://ast-grep.github.io/) (23 languages) into a drill-down graph:
 folders → files → classes → methods. You read, search, document and change the
 code from that graph, with an integrated terminal and file viewer.
@@ -34,8 +36,17 @@ CLI keeps a documentation wiki and links repositories into workspaces.
   - **link rules** find HTTP routes and clients and message producers and consumers
     across services.
 
+  - **design rules** flag code smells per language; the design analysis adds cycles, layers and
+    size limits.
+
   Add your own in `codeatlas/rules/`: findings with `fix`, custom graph relations, or link
-  sites. Findings show as ⚑ / ✎ counts on boxes, with severity, category and rule chips.
+  sites. A project rule with a default rule's id replaces it, and `codeatlas/rules.yml` turns
+  rules off or changes their severity. **Findings ▸ Rules** lists every rule (default, project,
+  built-in) with its state; each finding shows the rule behind it, which you can customize or
+  refine with AI. Every bundled rule carries examples checked by `npm run rules:check`.
+- **Fix findings in bulk.** Group findings by category, rule or file, check a group, and fix them
+  with AI **together** (one prompt) or **one by one** (a queue in one chat, one reviewable change
+  per finding, with Skip and Stop).
 - **Docs that stay in sync.** Every symbol, file and folder is documented in one house
   template (summary, purpose, how, inputs, output, errors, side effects, example), with a
   reference per language in `skills/codeatlas-docs/`. **Add documentation** (Inspector) and
@@ -49,7 +60,9 @@ CLI keeps a documentation wiki and links repositories into workspaces.
   Builder, Singleton, Observer, Repository, Decorator, Composite, Adapter, Facade, Command,
   Template Method, Visitor, Dependency Injection) with their participants; design smell rules per
   language. Overlays colour the graph by coupling, layer, cycles, hotspots or patterns; the AI can
-  explain the design, suggest refactorings as a proposal, or draft an ADR.
+  explain the design, suggest refactorings as a proposal, or draft an ADR. **Design ▸ Config**
+  shows the design.yml in effect (default or project per value), edits it with validation, and
+  can **generate it with AI** (layers with descriptions, limits with reasons).
 - **Links explained in words, without AI.** Each link reads as a sentence from both ends' docs and
   the code at the reference: "quote calls applyDiscount with (sub, discount) to apply a discount".
 - **Use the AI you already have.** Settings ▸ AI assistant ▸ Engine: Claude Code, Gemini CLI or
@@ -85,8 +98,12 @@ CLI keeps a documentation wiki and links repositories into workspaces.
 - **Folders of services.** A folder with several projects (git repos or manifests) is
   indexed project by project and merged. HTTP calls, message topics and package
   dependencies are linked across projects, but only on unique matches.
-- **Terminal and files.** A VS Code-like dock with terminals (node-pty, or `script(1)`
-  as a fallback), a file explorer and a read-only Monaco code viewer (search, folding, sticky scroll, highlighted lines).
+- **Terminal and editor.** A VS Code-like dock with terminals (node-pty, or a python /
+  `script(1)` fallback), a file explorer and a Monaco editor: Mod+S saves (never auto-save),
+  unsaved files are marked, a save over a file changed on disk offers Compare / Reload /
+  Overwrite, and changed lines are marked against git.
+- **Source control.** Stage, unstage, discard, commit, branches, fetch / pull / push,
+  side-by-side diffs and file history, with your own git and credentials.
 
 ## Quick start
 
@@ -177,8 +194,17 @@ Build output goes to `dist/node` (CommonJS: main, preload, CLI, pi extension) an
 npm run typecheck
 npm test                                        # unit tests (pi tests need CODEATLAS_PI or pi on PATH)
 xvfb-run -a npm run test:e2e -- --shots out/    # end-to-end on the sample project (needs a display)
+npm run rules:check                             # every bundled rule flags its bad example and not its good one
 npm run dist                                    # electron-builder: dmg / nsis / AppImage
 ```
+
+**Releases.** Push a tag `vX.Y.Z` matching `package.json` and the Release workflow builds the
+macOS, Windows and Linux installers into a draft GitHub Release (signed when the signing
+secrets are set). See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md) and
+[SECURITY.md](SECURITY.md).
+
+**Documentation site.** [`site/`](site/) (VitePress) is published to
+<https://arjunwadkarajay.github.io/CodeAtlas/> by `.github/workflows/pages.yml`.
 
 **Security.**
 - **Renderer:** runs sandboxed with `contextIsolation` and a strict CSP. Every privileged

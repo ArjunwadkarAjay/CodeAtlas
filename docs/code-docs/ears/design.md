@@ -16,5 +16,9 @@ Architecture health computed from the index, shown in the Design view, on the gr
 | DSG-010 | Event-driven | When the user asks to explain the design, suggest refactoring or draft an ADR, the system shall run the assistant with the design analysis (atlas_design); refactorings come back as a reviewable proposal. | manual (needs a provider) |
 | DSG-011 | Event-driven | When a link is selected or hovered, the system shall describe each underlying relation in words from both ends' docs, the code at the reference line and its certainty, without AI. | design.test; e2e: Design view |
 | DSG-012 | Ubiquitous | The system shall offer the design analysis through the CLI (`codeatlas design`), MCP (`codeatlas_design`) and the agent tool `atlas_design`. | CLI smoke |
+| DSG-013 | Ubiquitous | The Design view shall have the sub-tabs Overview, Layers & cycles, Hotspots & patterns and Config, with a one-line explanation of the view. | e2e: Design view |
+| DSG-014 | Ubiquitous | Design ▸ Config shall show the configuration in effect (description, layers with descriptions, allowed dependencies, limits, reasons, ignored paths), mark each limit default or project, and show the default design.yml. | e2e: Design view |
+| DSG-015 | Event-driven | When the user saves design.yml (edit, suggestion from the structure, or AI draft), the system shall validate it (YAML, known keys, unique layers, known layers in allow, positive limits), refuse it with the reasons when invalid, otherwise write it and re-analyse. | design.test; e2e: Design view |
+| DSG-016 | Event-driven | When the user chooses "Generate design.yml with AI", the system shall run a read-only assistant session that submits a validated draft (`atlas_submit_design`), open it for review, and write nothing until Save. | e2e: AI engines |
 
 Back to [terms](../terms.md) · flow: [app-flows/design.md](../app-flows/design.md)

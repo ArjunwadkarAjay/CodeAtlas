@@ -1,0 +1,16 @@
+{
+  "name": "code-atlas-site",
+  "private": true,
+  "description": "Code Atlas documentation site (VitePress), deployed to GitHub Pages.",
+  "type": "module",
+  "scripts": {
+    "gen": "node scripts/gen.mjs",
+    "docs:dev": "node scripts/gen.mjs && vitepress dev",
+    "docs:build": "node scripts/gen.mjs && vitepress build",
+    "docs:preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.3",
+    "vue": "3.5.13"
+  }
+}

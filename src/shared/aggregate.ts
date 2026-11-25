@@ -255,7 +255,7 @@ export function describeNode(model: Model, id: string, opts?: { findings?: Findi
   };
 }
 
-const DOCUMENTABLE_KINDS = new Set(['class', 'struct', 'interface', 'enum', 'trait', 'protocol', 'record', 'object', 'function', 'method', 'constructor', 'type', 'module']);
+export const DOCUMENTABLE_KINDS = new Set(['class', 'struct', 'interface', 'enum', 'trait', 'protocol', 'record', 'object', 'function', 'method', 'constructor', 'type', 'module']);
 
 /** Documentation coverage by level: repositories, folders, files, symbols (tests excluded). */
 export function docsCoverage(nodes: IndexNode[]): { level: string; have: number; total: number }[] {

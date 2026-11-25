@@ -31,9 +31,9 @@ export interface Thresholds {
 }
 export const DEFAULT_THRESHOLDS: Thresholds = { functionLines: 60, params: 5, classMembers: 25, fileSymbols: 40, fanOut: 15 };
 
-/** A named group of paths (one architectural layer). */
-export interface LayerDef { name: string; paths: string[] }
-/** The project's design rules (codeatlas/design.yml). */
+/** A named group of paths (one architectural layer) with an optional description of what belongs there and what it may use. */
+export interface LayerDef { name: string; paths: string[]; /** what belongs in the layer and what it may use */ description?: string }
+/** The project's design rules (codeatlas/design.yml): description, layers, allowed dependencies, limits with reasons, ignored paths. */
 export interface DesignConfig {
   /** ordered top (depends on others) → bottom (depended on) */
   layers: LayerDef[];
@@ -42,6 +42,12 @@ export interface DesignConfig {
   thresholds: Thresholds;
   /** path globs left out of the analysis */
   ignore: string[];
+  /** one paragraph on the intended architecture */
+  description?: string;
+  /** why each threshold has its value (from design.yml `reasons:`) */
+  reasons?: Partial<Record<keyof Thresholds, string>>;
+  /** thresholds set by the project (others are defaults) */
+  projectThresholds?: (keyof Thresholds)[];
   /** where the config came from, e.g. codeatlas/design.yml */
   source?: string;
   errors?: string[];
@@ -69,12 +75,12 @@ export interface PatternRole { id: string; role: string }
 /** A design pattern recognised from the structure, with its participants and evidence. */
 export interface PatternHit { pattern: string; id: string; participants: PatternRole[]; evidence: string; confidence: 'high' | 'medium' }
 
-/** The design analysis of an index: score, metrics, cycles, layer violations, hotspots and patterns. */
+/** The design analysis of an index: score, metrics, cycles, layer violations, hotspots and patterns, and the config it used (layers with descriptions, which limits the project set). */
 export interface DesignReport {
   score: number;
   grade: 'A' | 'B' | 'C' | 'D' | 'E';
   breakdown: { cycles: number; layers: number; hotspots: number; smells: number };
-  config: { source?: string; layers: string[]; errors: string[]; thresholds: Thresholds };
+  config: { source?: string; layers: string[]; errors: string[]; thresholds: Thresholds; description?: string; layerDefs?: LayerDef[]; allow?: { from: string; to: string[] }[]; reasons?: Partial<Record<keyof Thresholds, string>>; projectThresholds?: (keyof Thresholds)[]; ignore?: string[] };
   units: UnitMetrics[];
   cycles: Cycle[];
   violations: LayerViolation[];
@@ -161,7 +167,7 @@ export function stronglyConnected(nodes: Iterable<string>, out: Map<string, Set<
   return result;
 }
 
-/** Analyse the design of an index. */
+/** Analyse the design of an index against a config (the defaults when none): coupling, cycles, layers, hotspots, patterns, score and grade. */
 export function analyzeDesign(index: CodeAtlasIndex, cfg: DesignConfig = DEFAULT_CONFIG): DesignReport {
   const t = { ...DEFAULT_THRESHOLDS, ...(cfg.thresholds || {}) };
   const ignore = (cfg.ignore || []).map(globToRegExp);
@@ -338,7 +344,7 @@ export function analyzeDesign(index: CodeAtlasIndex, cfg: DesignConfig = DEFAULT
   return {
     score, grade,
     breakdown: { cycles: Math.round(breakdown.cycles), layers: Math.round(breakdown.layers), hotspots: Math.round(breakdown.hotspots), smells: Math.round(breakdown.smells) },
-    config: { source: cfg.source, layers: (cfg.layers || []).map((l) => l.name), errors: cfg.errors || [], thresholds: t },
+    config: { source: cfg.source, layers: (cfg.layers || []).map((l) => l.name), errors: cfg.errors || [], thresholds: t, description: cfg.description, layerDefs: cfg.layers, allow: cfg.allow, reasons: cfg.reasons, projectThresholds: cfg.projectThresholds, ignore: cfg.ignore },
     units, cycles, violations, hotspots, patterns, layerOf, fileCoupling,
   };
 }

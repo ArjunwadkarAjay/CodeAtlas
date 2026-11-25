@@ -42,6 +42,8 @@ const touched = new Set<string>();
 let lastProposal: LoadedProposal | null = null;
 let pendingLinks: AiLink[] = [];
 let settleWaiter: (() => void) | null = null;
+/** Waiters for a specific chat's next settle (the fix queue keeps working while another chat is shown). */
+const chatWaiters = new Map<string, () => void>();
 let everythingRunning = false;
 let stopEverything = false;
 
@@ -352,17 +354,113 @@ export async function documentEverything(): Promise<void> {
 
 // ------------------------------------------------------------ fix findings
 
-/** Fix findings with the AI engine: Auto edits (diff, revert) or a proposal first, as set in Settings. */
+/** Findings as prompt items. */
+const fixItems = (items: Finding[]) => items.map((f) => ({ rule: f.rule, severity: f.severity, message: f.message, note: f.note, file: f.file, line: f.line, node: f.node, fix: f.fix }));
+
+/** The prompt for a mix of code findings and missing-docs findings. */
+function mixedPrompt(items: Finding[]): string {
+  const code = items.filter((f) => f.category !== 'docs');
+  const docs = items.filter((f) => f.category === 'docs');
+  const parts: string[] = [];
+  if (code.length) parts.push(fixFindingsPrompt(fixItems(code.slice(0, 40)), code.length));
+  if (docs.length) {
+    const list = docs.slice(0, 60).map((f) => `- ${f.file}:${f.line} ${f.message}${f.node ? ` [${f.node}]` : ''}`).join('\n');
+    parts.push(`${code.length ? 'Also write' : 'Write'} the missing documentation for these${docs.length > 60 ? ` (first 60 of ${docs.length})` : ''}. Read each with atlas_read first. ${DOC_RULES} Then run atlas_doc_check.\n\n${list}`);
+  }
+  return parts.join('\n\n');
+}
+
+/** Fix findings with the AI engine: Auto edits (diff, revert) or a proposal first, as set in Settings. Docs findings are skipped (use Add documentation). */
 export function fixFindings(findings: Finding[], label: string): void {
-  if (!needAi()) return;
   const items = findings.filter((f) => f.category !== 'docs');
   if (!items.length) { toast('No findings to fix here (missing docs use "Add documentation")'); return; }
+  fixTogether(items, label);
+}
+
+/** Fix a selection in one prompt (code findings and missing docs together). */
+export function fixTogether(items: Finding[], label: string): void {
+  if (!needAi()) return;
+  if (!items.length) return;
   open();
   const m: AiMode = state.settings.docsAddMode === 'plan' ? 'plan' : 'auto';
   setMode(m);
-  addMsg('user', `Fix ${plural(items.length, 'finding')}${label ? ' in ' + label : ''}`);
-  const first = items.slice(0, 40).map((f) => ({ rule: f.rule, severity: f.severity, message: f.message, note: f.note, file: f.file, line: f.line, node: f.node, fix: f.fix }));
-  void ask(fixFindingsPrompt(first, items.length), m, { quiet: true });
+  addMsg('user', `Fix ${plural(items.length, 'finding')}${label ? ' (' + label + ')' : ''} together`);
+  void ask(mixedPrompt(items), m, { quiet: true });
+}
+
+/** Is this finding (from before a fix) still in the index? Lines move, so match by rule, file and node or text. */
+function stillThere(f: Finding): boolean {
+  return ((state.base && state.base.findings) || []).some((g) => g.rule === f.rule && g.file === f.file
+    && ((f.node && g.node === f.node && (!f.text || g.text === f.text)) || (!!f.text && g.text === f.text) || (!f.node && !f.text && g.line === f.line)));
+}
+
+/** The running fix queue, if any. */
+let queue: { items: Finding[]; i: number; stop: boolean; skip: boolean; chat: string | null; results: ('fixed' | 'not fixed' | 'skipped' | 'error')[] } | null = null;
+
+/** Render the fix-queue strip above the composer. */
+function renderQueue(): void {
+  const box = document.getElementById('aiQueue');
+  if (!box) return;
+  box.textContent = '';
+  box.hidden = !queue;
+  if (!queue) return;
+  const q = queue;
+  const cur = q.items[q.i];
+  const done = q.results.filter((r) => r === 'fixed').length;
+  box.append(
+    h('div.queue-head', h('b', `Fixing one by one: ${Math.min(q.i + 1, q.items.length)} / ${q.items.length}`), h('span.muted.small', ` · ${done} fixed`),
+      h('span.spacer'),
+      h('button.tiny#queueSkip', { title: 'Stop this finding and go on with the next', disabled: q.stop, onclick: () => { q.skip = true; void window.atlas.aiAbort(q.chat || undefined); } }, 'Skip'),
+      h('button.tiny#queueStop', { title: 'Stop the queue', disabled: q.stop, onclick: () => stopQueue() }, 'Stop')),
+    ...(cur ? [h('div.small.queue-cur', `${cur.file}:${cur.line} · ${cur.message}`)] : []),
+    h('ol.queue-list', ...q.items.map((f, i) => h('li', { class: i === q.i ? 'cur' : q.results[i] ? 'r-' + q.results[i].replace(' ', '-') : '' },
+      `${q.results[i] ? ({ fixed: '✓', 'not fixed': '✗', skipped: '↷', error: '!' } as Record<string, string>)[q.results[i]] + ' ' : ''}${f.rule} — ${f.file.split('/').pop()}:${f.line}`))));
+}
+
+/** Stop the fix queue (the current turn is aborted). */
+export function stopQueue(): void {
+  if (!queue) return;
+  queue.stop = true;
+  void window.atlas.aiAbort(queue.chat || undefined);
+  renderQueue();
+}
+/** Is a fix queue running? */
+export const queueRunning = () => !!queue;
+
+/** Fix findings one at a time in one chat: one turn per finding, a re-index after each, then the next. */
+export async function fixQueue(items: Finding[]): Promise<void> {
+  if (queue) { toast('A fix queue is already running — Stop it in the AI tab'); return; }
+  if (!needAi() || !items.length) return;
+  if (!window.confirm(`Fix ${plural(items.length, 'finding')} one by one in one chat? Each fix edits files and can be reviewed and reverted on its own.`)) return;
+  open();
+  setMode('auto');
+  if (!(await ensureSession('auto'))) return;
+  queue = { items: items.slice(), i: 0, stop: false, skip: false, chat: chatId, results: [] };
+  const q = queue;
+  addMsg('user', `Fix ${plural(items.length, 'finding')} one by one`);
+  renderQueue();
+  try {
+    for (; q.i < q.items.length && !q.stop; q.i++) {
+      const f = q.items[q.i];
+      q.skip = false;
+      renderQueue();
+      if (q.chat && chatId !== q.chat) await openChat(q.chat);
+      if (!stillThere(f)) { q.results[q.i] = 'fixed'; continue; } // fixed by an earlier step
+      const settled = q.chat ? new Promise<void>((res) => chatWaiters.set(q.chat!, res)) : waitSettled();
+      pendingLabel = `Fix ${f.rule} at ${f.file}:${f.line}`;
+      await ask(mixedPrompt([f]) + '\n\nFix only this finding; then stop.', 'auto', { quiet: true });
+      await settled;
+      if (q.skip) { q.results[q.i] = 'skipped'; continue; }
+      if (q.stop) { q.results[q.i] = 'skipped'; break; }
+      try { await actions.reindex(); } catch { /* keep going */ }
+      q.results[q.i] = stillThere(f) ? 'not fixed' : 'fixed';
+    }
+    const fixed = q.results.filter((r) => r === 'fixed').length;
+    addMsg('note', `${q.stop ? 'Stopped. ' : ''}Fixed ${fixed} of ${q.items.length}${q.results.includes('not fixed') ? `; not fixed: ${q.results.filter((r) => r === 'not fixed').length}` : ''}.`);
+  } finally {
+    queue = null;
+    setTimeout(renderQueue, 0);
+  }
 }
 
 // ------------------------------------------------------------ docs wiki (OpenWiki tools; no OpenWiki model)
@@ -630,7 +728,7 @@ async function loadModels(): Promise<void> {
 /** Settings changed (engine or default model): refresh the model picker. */
 export function onSettingsChanged(): void { void loadModels(); }
 
-/** Wire up the AI tab. */
+/** Wire up the AI tab: chats, composer, the fix-queue strip, the per-chat settle waiters and the fix actions of the Findings view. */
 export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }): void {
   reopenWorkspace = hooks.reopenWorkspace;
   const pane = $('#aiPane');
@@ -656,6 +754,7 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
       h('div#aiLog.ai-log', h('div.muted.small', INTRO)),
       h('button#aiJump.tiny.ai-jump', { hidden: true, title: 'Jump to the latest message', onclick: () => scroll() }, '↓ Latest')),
     h('div#aiReview.ai-review'),
+    h('div#aiQueue.ai-queue', { hidden: true }),
     h('div.ai-input',
       h('textarea#aiInput', { rows: 2, placeholder: 'e.g. "Add free shipping over $50" or "Why does checkout call inventory?"  (Ctrl+Enter to send)', spellcheck: 'false' }),
       h('button#aiSend.primary', { onclick: () => { void submit(); } }, 'Send')));
@@ -664,6 +763,9 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   ($('#aiInput') as HTMLTextAreaElement).addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void submit(); } });
   log().addEventListener('scroll', syncJump);
   window.atlas.onAiEvent(({ session: id, chat, event }) => {
+    if (chat && (event.type === 'settled' || event.type === 'error' || (event.type === 'status' && event.state === 'exited')) && chatWaiters.has(chat)) {
+      const w = chatWaiters.get(chat)!; chatWaiters.delete(chat); w();
+    }
     // Events of other chats only update their badges; their history is on disk.
     if (chat && chat !== chatId) {
       if (event.type === 'settled' || event.type === 'error') { busyChats.delete(chat); unseen.add(chat); void refreshChats(); }

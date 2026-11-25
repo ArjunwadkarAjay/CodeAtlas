@@ -6,12 +6,14 @@
  *   sections    dependency cycles, layer violations, hotspots, coupling per folder
  *               (Ca, Ce, I, A, D), design patterns with their participants, smells
  *   Inspector   the design facts of the selected node (designInfo)
+ *   Config      the effective codeatlas/design.yml (defaults + project), edit, suggest, generate with AI
  *
  * Everything is computed in the main process (src/shared/design.ts) and stored in
  * the index; this module only presents it.
  */
-import { $, h, plural, toast } from './util.js';
-import { state, actions } from './context.js';
+import { $, h, plural, toast, askText, editText, errText } from './util.js';
+import { state, actions, aiReady } from './context.js';
+import type { DesignConfigIpc } from '../../shared/ipc.js';
 import * as graph from './graphview.js';
 import { openFile } from './dock.js';
 import { suggestConfig, type DesignReport, type PatternHit } from '../../shared/design.js';
@@ -30,6 +32,19 @@ const label = (id: string) => { const n = state.model?.get(id); return n ? (n.ki
 const LAYER_COLORS = ['#4f7cff', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#dc2626', '#65a30d', '#db2777'];
 /** Green (0) → amber → red (1). */
 const ramp = (v: number) => `hsl(${Math.round(130 - 130 * Math.max(0, Math.min(1, v)))}, 70%, 45%)`;
+
+/** Sub-tabs of the Design view. */
+type Sub = 'overview' | 'structure' | 'code' | 'config';
+const SUBS: [Sub, string][] = [['overview', 'Overview'], ['structure', 'Layers & cycles'], ['code', 'Hotspots & patterns'], ['config', 'Config']];
+let sub: Sub = 'overview';
+/** Switch the Design view's sub-tab. */
+export function showSub(s2: Sub): void { sub = s2; renderView(); }
+let cfgData: DesignConfigIpc | null = null;
+let cfgProject = '';
+const TH_LABEL: Record<string, [string, string]> = {
+  functionLines: ['Function length (lines)', 'design-long-function'], params: ['Parameters per function', 'design-many-params'],
+  classMembers: ['Members per class', 'design-large-class'], fileSymbols: ['Functions and types per file', 'design-large-file'], fanOut: ['Files a file depends on', 'design-high-fan-out'],
+};
 
 /** Hook the AI actions (set by the AI module). */
 export function setAi(a: typeof ai): void { ai = a; }
@@ -105,7 +120,7 @@ function focusIds(ids: string[]): void {
 const section = (title: string, count: number | string, open: boolean, ...body: (HTMLElement | null)[]) =>
   h('details.dsec', { open: open ? true : null }, h('summary', title, h('span.count', String(count))), ...body);
 
-/** Render the Design view in the side bar. */
+/** Render the Design view in the side bar: an explanation, sub-tabs (Overview, Layers & cycles, Hotspots & patterns, Config) and the chosen one. */
 export function renderView(): void {
   const host = document.getElementById('designView');
   if (!host) return;
@@ -113,6 +128,9 @@ export function renderView(): void {
   const r = report();
   if (!r) { host.appendChild(h('p.muted.small.pad', state.base ? 'Re-index to analyse the design (Mod+R).' : 'Open a repository to see its design.')); return; }
   const target = () => state.selected || state.container || null;
+  host.appendChild(h('p.view-intro.small.muted', 'How the code is structured: dependency direction, cycles, layers, size and coupling, and the design patterns in use — all computed from the index, no AI needed. Your rules (layers, limits) live in ', h('code', 'codeatlas/design.yml'), ' (Config).'));
+  host.appendChild(h('div.subtabs#designTabs', { role: 'tablist' }, ...SUBS.map(([k, t]) => h('button', { class: k === sub ? 'on' : '', 'data-sub': k, role: 'tab', onclick: () => { sub = k; renderView(); } }, t))));
+  if (sub === 'config') { renderConfig(host, r); return; }
 
   // ---- score
   const b = r.breakdown;
@@ -137,6 +155,16 @@ export function renderView(): void {
     h('div.seg#designOverlay', ...ovs.map(([v, t, tip]) => h('button' + (v === overlay ? '.on' : ''), { 'data-ov': v, title: tip, onclick: () => setOverlay(v) }, t))),
     h('div.dkey#designKey')));
   renderOverlayKey();
+  if (sub === 'overview') {
+    host.appendChild(h('ul.dsummary.small',
+      h('li', h('button.link', { onclick: () => { sub = 'structure'; renderView(); } }, plural(r.cycles.length, 'dependency cycle')), r.cycles.length ? '' : ' ✓'),
+      h('li', r.config.layers.length ? h('button.link', { onclick: () => { sub = 'structure'; renderView(); } }, plural(r.violations.length, 'layer violation')) : h('button.link', { onclick: () => { sub = 'config'; renderView(); } }, 'No layers defined — set them in Config')),
+      h('li', h('button.link', { onclick: () => { sub = 'code'; renderView(); } }, plural(r.hotspots.filter((x) => x.metric !== 'fanIn').length, 'hotspot')), ` (limits: ${r.config.thresholds.functionLines} lines, ${r.config.thresholds.params} params)`),
+      h('li', h('button.link', { onclick: () => { sub = 'code'; renderView(); } }, plural(r.patterns.length, 'design pattern')), ' recognised')));
+    if (r.config.description) host.appendChild(h('div.small.ddesc', h('b', 'Intended architecture: '), r.config.description));
+    return;
+  }
+  if (sub === 'structure') {
 
   // ---- cycles
   const fc = r.cycles.filter((c) => c.level === 'file'), dc = r.cycles.filter((c) => c.level === 'folder');
@@ -149,15 +177,8 @@ export function renderView(): void {
     !r.config.layers.length ? h('p.muted.small', 'No layers defined yet.')
       : r.violations.length ? h('ul.dlist', ...r.violations.slice(0, 60).map((v) => h('li', { onclick: () => { focusIds([v.from, v.to]); void openFile(v.from, v.line); } },
         h('span.dchip.bad', `${v.fromLayer} → ${v.toLayer}`), ' ', h('span.mono', `${short(v.from)} → ${short(v.to)}`))))
-        : h('p.muted.small', `Layers respected: ${r.config.layers.join(' → ')}.`)));
-
-  // ---- hotspots
-  const names: Record<string, string> = { lines: 'Long functions', params: 'Long parameter lists', members: 'Large classes', symbols: 'Large files', fanOut: 'High fan-out', fanIn: 'Most depended on' };
-  const by = new Map<string, typeof r.hotspots>();
-  for (const x of r.hotspots) { if (!by.has(x.metric)) by.set(x.metric, []); by.get(x.metric)!.push(x); }
-  host.appendChild(section('Hotspots', r.hotspots.filter((x) => x.metric !== 'fanIn').length, false,
-    ...[...by.entries()].map(([m, list]) => h('div.dgroup', h('div.small.muted', `${names[m] || m} · ${list.length}${m !== 'fanIn' ? ` (limit ${list[0].limit})` : ''}`),
-      h('ul.dlist', ...list.sort((a, b2) => b2.value - a.value).slice(0, 12).map((x) => h('li', { onclick: () => focusIds([x.id]), title: x.id }, h('span.badge.n', String(x.value)), ' ', h('span.mono', label(x.id)), h('span.where', ` ${short(x.id.split('::')[0])}`))))))));
+        : h('p.muted.small', `Layers respected: ${r.config.layers.join(' → ')}.`),
+    ...(r.config.layerDefs || []).filter((l) => l.description).map((l) => h('div.small', h('b', l.name), ` — ${l.description}`))));
 
   // ---- coupling
   const units = r.units.filter((u) => u.ca + u.ce > 0).sort((a, b2) => b2.distance - a.distance || b2.ca + b2.ce - (a.ca + a.ce));
@@ -166,6 +187,16 @@ export function renderView(): void {
     h('table.dtable', h('tr', h('th', 'folder'), h('th', 'Ca'), h('th', 'Ce'), h('th', 'I'), h('th', 'A'), h('th', 'D')),
       ...units.slice(0, 60).map((u) => h('tr', { onclick: () => focusIds([u.id]), title: u.id },
         h('td.mono', u.id), h('td', String(u.ca)), h('td', String(u.ce)), h('td', String(u.instability)), h('td', String(u.abstractness)), h('td' + (u.distance > 0.7 ? '.bad' : ''), String(u.distance)))))));
+  return;
+  }
+
+  // ---- hotspots
+  const names: Record<string, string> = { lines: 'Long functions', params: 'Long parameter lists', members: 'Large classes', symbols: 'Large files', fanOut: 'High fan-out', fanIn: 'Most depended on' };
+  const by = new Map<string, typeof r.hotspots>();
+  for (const x of r.hotspots) { if (!by.has(x.metric)) by.set(x.metric, []); by.get(x.metric)!.push(x); }
+  host.appendChild(section('Hotspots', r.hotspots.filter((x) => x.metric !== 'fanIn').length, false,
+    ...[...by.entries()].map(([m, list]) => h('div.dgroup', h('div.small.muted', `${names[m] || m} · ${list.length}${m !== 'fanIn' ? ` (limit ${list[0].limit})` : ''}`),
+      h('ul.dlist', ...list.sort((a, b2) => b2.value - a.value).slice(0, 12).map((x) => h('li', { onclick: () => focusIds([x.id]), title: x.id }, h('span.badge.n', String(x.value)), ' ', h('span.mono', label(x.id)), h('span.where', ` ${short(x.id.split('::')[0])}`))))))));
 
   // ---- patterns
   const pats = new Map<string, PatternHit[]>();
@@ -183,6 +214,85 @@ export function renderView(): void {
     h('ul.dlist', ...[...smells.entries()].sort((a, b2) => b2[1] - a[1]).map(([rule, n]) => h('li', { onclick: () => { const f = (state.base?.findings || []).filter((x) => x.rule === rule && x.node).map((x) => x.node!); focusIds([...new Set(f)].slice(0, 200)); } },
       h('span.badge.n', String(n)), ' ', h('span.mono', rule)))),
     h('p.muted.small', 'They also show on boxes (⚑) and in Findings under the Design category.')));
+}
+
+/** Load the design.yml of the chosen project. */
+async function loadConfig(): Promise<DesignConfigIpc | null> {
+  if (!state.root) return null;
+  try { cfgData = await window.atlas.designConfigGet(state.root, cfgProject || undefined); } catch (e) { toast(errText(e), 'error'); cfgData = null; }
+  return cfgData;
+}
+
+/** Config sub-tab: the effective config (default or project per value) and the ways to change it. */
+function renderConfig(host: HTMLElement, r: DesignReport): void {
+  const box = h('div.dconfig#designConfig', h('div.muted.small', 'Loading…'));
+  host.appendChild(box);
+  void loadConfig().then((d) => {
+    box.textContent = '';
+    if (!d) return;
+    const c = r.config;
+    const own = new Set(c.projectThresholds || []);
+    box.append(
+      h('p.small', d.text == null
+        ? h('span', h('b', 'No design.yml yet'), ' — the defaults below apply. Create one to define layers and tune the limits for this project.')
+        : h('span', h('b', d.file), ' sets the values marked ', h('span.dsrc.project', 'project'), '; the rest are ', h('span.dsrc', 'default'), '.')),
+      ...(d.errors.length ? [h('div.warn.small', ...d.errors.map((e) => h('div', e)))] : []),
+      ...(d.projects.length > 1 ? [h('label.small', 'Project ', h('select#designProject', { onchange: (e: Event) => { cfgProject = (e.target as HTMLSelectElement).value; renderView(); } },
+        ...d.projects.map((p) => h('option', { value: p.root, selected: p.root === d.project }, p.path === '.' ? '(repository)' : p.path))))] : []),
+      h('div.dactions',
+        h('button.tiny.primary#designEdit', { title: 'Edit codeatlas/design.yml (checked before it is saved)', onclick: () => { void editConfig(d.text != null ? d.text : d.defaults, d.text == null ? 'Start from the defaults; remove the comments you do not need.' : ''); } }, d.text == null ? 'Create design.yml…' : 'Edit design.yml…'),
+        h('button.tiny#designSuggest', { title: 'Layers from the folder structure and coupling (no AI)', onclick: () => { void editConfig(suggestConfig(r), 'Suggested from the folder structure: order the layers top (depends on others) to bottom.'); } }, 'Suggest from structure'),
+        h('button.tiny#designGenerate', { title: 'The assistant reads the code and writes layers with descriptions and tuned limits; you review it before saving', onclick: () => { void generateConfig(); } }, 'Generate with AI…')),
+      h('h4', 'Intended architecture'),
+      h('p.small', c.description ? c.description : h('span.muted', 'Not described (design.yml ▸ description).')),
+      h('h4', `Layers (${(c.layerDefs || []).length})`),
+      (c.layerDefs || []).length
+        ? h('table.dtable', h('tr', h('th', 'layer'), h('th', 'paths'), h('th', 'description')),
+          ...(c.layerDefs || []).map((l, i) => h('tr', h('td', h('span.dot', { style: { background: LAYER_COLORS[i % LAYER_COLORS.length] } }), ' ', l.name), h('td.mono', l.paths.join(', ')), h('td.small', l.description || ''))))
+        : h('p.muted.small', 'None (default). Without layers only cycles, size and coupling are checked.'),
+      c.allow && c.allow.length ? h('div.small', h('b', 'Allowed dependencies: '), c.allow.map((a) => `${a.from} → ${a.to.join(', ')}`).join(' · ')) : h('div.small.muted', (c.layerDefs || []).length ? 'Each layer may use the layers listed after it.' : ''),
+      h('h4', 'Limits'),
+      h('table.dtable#designThresholds', h('tr', h('th', 'limit'), h('th', 'value'), h('th', 'from'), h('th', 'why')),
+        ...Object.entries(c.thresholds).map(([k, v]) => h('tr', { 'data-key': k }, h('td', (TH_LABEL[k] || [k])[0], h('div.muted.small.mono', (TH_LABEL[k] || ['', ''])[1])), h('td', String(v)),
+          h('td', h(own.has(k as never) ? 'span.dsrc.project' : 'span.dsrc', own.has(k as never) ? 'project' : 'default')), h('td.small', (c.reasons && (c.reasons as Record<string, string>)[k]) || '')))),
+      h('h4', 'Ignored paths'),
+      h('p.small.mono', (c.ignore || []).length ? (c.ignore || []).join(', ') : h('span.muted', 'none')),
+      h('details.small', h('summary', 'Default design.yml (what applies without one)'), h('pre.rule-yaml', d.defaults)));
+  });
+}
+
+/** Edit (or create) the project's design.yml in the text dialog; saves after validation and re-indexes. */
+async function editConfig(text: string, note: string): Promise<void> {
+  if (!state.root) return;
+  const d = cfgData || await loadConfig();
+  if (!d) return;
+  const saved = await editText(`${d.text == null ? 'Create' : 'Edit'} ${d.file}`, {
+    value: text, ok: 'Save design.yml', label: note || `${d.file} in ${d.project}`,
+    note: 'Keys: description, layers [{name, description, paths}], allow [{from, to}], thresholds (functionLines, params, classMembers, fileSymbols, fanOut), reasons, ignore. Checked before saving.',
+    save: async (t) => { await window.atlas.designConfigWrite(state.root!, d.project, t); return null; },
+  });
+  if (saved == null) return;
+  toast(`Saved ${d.file} — re-analysing…`);
+  try { await actions.reindex(); } catch (e) { toast(errText(e), 'error'); }
+  sub = 'config';
+  renderView();
+}
+
+/** Draft design.yml with the AI engine, then review it in the editor. */
+async function generateConfig(): Promise<void> {
+  if (!state.root) return;
+  if (!aiReady()) { toast('Set up an AI provider in Settings ▸ AI assistant'); void actions.openSettings('ai'); return; }
+  const d = cfgData || await loadConfig();
+  if (!d) return;
+  const req = await askText('Generate design.yml with AI', { label: 'Optional: what should it focus on? The assistant reads the code and writes layers with descriptions and limits with reasons. Nothing is saved until you review it.', placeholder: 'e.g. hexagonal: adapters, application, domain', ok: 'Generate' });
+  if (req === null && !window.confirm('Generate without extra instructions?')) return;
+  const btn = $('#designGenerate') as HTMLButtonElement | null;
+  if (btn) { btn.disabled = true; btn.textContent = 'Generating…'; }
+  try {
+    const res = await window.atlas.designGenerate(state.root, d.project, req || undefined);
+    await editConfig(res.yaml, `Draft from the assistant${res.explanation ? `: ${res.explanation.slice(0, 300)}` : ''}. Review it, then Save.`);
+  } catch (e) { toast(errText(e), 'error'); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = 'Generate with AI…'; } }
 }
 
 /** Design facts of one node for the Inspector (null when there are none). */
@@ -222,19 +332,16 @@ export function designLine(id: string): string | null {
   return bits.length ? bits.join(' · ') : null;
 }
 
-/** Write a starting codeatlas/design.yml after confirmation, then re-index. */
+/** Command: open the design.yml editor with a suggestion from the structure (nothing is written until Save). */
 export async function createConfig(): Promise<void> {
   const r = report();
   if (!r || !state.root) { toast('Open a repository first', 'error'); return; }
-  const text = suggestConfig(r);
-  if (!window.confirm(`Create codeatlas/design.yml in this repository?\n\n${text.split('\n').slice(0, 18).join('\n')}${text.split('\n').length > 18 ? '\n…' : ''}`)) return;
-  try {
-    const rel = await window.atlas.designConfigSave(state.root, text);
-    toast(`Created ${rel} — edit the layers, then re-index`);
-    await actions.reindex();
-    void openFile(rel);
-  } catch (e) { toast((e as Error).message, 'error'); }
+  sub = 'config';
+  renderView();
+  await editConfig(suggestConfig(r), 'Suggested from the folder structure: order the layers top (depends on others) to bottom.');
 }
+/** Command: generate design.yml with AI. */
+export async function generateDesign(): Promise<void> { sub = 'config'; renderView(); await generateConfig(); }
 
 /** Show the Design view after the index changed. */
 export function onIndexChanged(): void {

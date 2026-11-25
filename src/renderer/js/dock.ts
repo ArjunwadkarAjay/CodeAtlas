@@ -10,7 +10,7 @@
  *   Terminal  integrated shells (xterm.js; node-pty / python pty / script / pipes)
  */
 import * as editor from './editor.js';
-import { $, h, toast } from './util.js';
+import { $, h, toast, choose, errText } from './util.js';
 import { state, actions } from './context.js';
 import * as layout from './layout.js';
 import { icon } from './icons.js';
@@ -347,7 +347,7 @@ async function dirList(rel: string): Promise<HTMLElement> {
   return ul;
 }
 
-/** Open a file in the viewer, optionally highlighting lines from–to. */
+/** Open a file in the editor, optionally highlighting lines from–to. Unsaved edits of a file are kept when it is reopened. */
 export async function openFile(rel: string, from?: number, to?: number): Promise<void> {
   if (!state.root) { toast('Open a repository first', 'error'); return; }
   select('files');
@@ -355,26 +355,111 @@ export async function openFile(rel: string, from?: number, to?: number): Promise
   for (const el of document.querySelectorAll('#explorer .row-item.active')) el.classList.remove('active');
   const row = document.querySelector<HTMLElement>(`#explorer .row-item[data-path="${CSS.escape(rel)}"]`);
   if (row) row.classList.add('active');
-  const head = $('#viewerHead');
-  head.textContent = '';
-  head.append(h('span.vpath', rel), from ? h('span.muted', ` :${from}${to && to !== from ? '-' + to : ''}`) : '',
-    state.model && state.model.get(rel) ? h('button.tiny', { onclick: () => actions.reveal(rel) }, 'Show in graph') : '',
-    h('button.tiny', { onclick: () => window.atlas.openInEditor(state.root!, rel, from || 1).catch((e: Error) => toast(e.message, 'error')) }, 'Open in editor'),
-    h('button.tiny', { onclick: () => { void openTerminal(rel); } }, 'Terminal here'));
+  renderHead();
+  $('#viewerDiff').hidden = true;
+  editor.closeDiff();
   viewerMessage('Loading…');
   try {
     const res = await window.atlas.readSource(state.root, rel);
-    if (currentFile.path !== rel) return;
+    if (!currentFile || currentFile.path !== rel) return;
     if (res.text == null) { viewerMessage('File too large to display (> 4 MB).'); return; }
     if (/\u0000/.test(res.text.slice(0, 8000))) { viewerMessage('Binary file.'); return; }
-    await renderCode(res.text, rel, from, to);
+    await renderCode(res.text, rel, from, to, res.hash);
+    renderHead();
+    fileHooks.opened(rel);
   } catch (e) {
-    viewerMessage((e as Error).message);
+    viewerMessage(errText(e));
   }
 }
 
+/** Hooks other modules use to follow the editor (git change marks, source control). */
+export const fileHooks: { opened: (rel: string) => void; saved: (rel: string) => void; compareWithHead: (rel: string) => void; history: (rel: string) => void } = {
+  opened: () => undefined, saved: () => undefined, compareWithHead: () => undefined, history: () => undefined,
+};
+
+/** The editor's header: path, unsaved dot, Save / Revert, read-only, and file actions. */
+function renderHead(): void {
+  const head = $('#viewerHead');
+  if (!head || !currentFile) return;
+  const rel = currentFile.path;
+  const { from, to } = currentFile;
+  const dirty = editor.isDirty(rel);
+  head.textContent = '';
+  head.append(
+    h('span.vpath', { title: rel }, rel), h('span.dirty-dot#viewerDirty', { hidden: !dirty, title: 'Unsaved changes' }, '●'),
+    from ? h('span.muted', ` :${from}${to && to !== from ? '-' + to : ''}`) : '',
+    h('span.spacer'),
+    h('button.tiny.primary#fileSave', { disabled: !dirty, title: 'Save (Mod+S)', onclick: () => { void saveFile(rel); } }, 'Save'),
+    dirty ? h('button.tiny#fileRevert', { title: 'Discard unsaved changes', onclick: () => { void revertFile(rel); } }, 'Revert') : '',
+    h('button.tiny#fileReadOnly', { title: 'Toggle read-only', 'aria-pressed': String(editor.isReadOnly()), onclick: () => { editor.setReadOnly(!editor.isReadOnly()); renderHead(); } }, editor.isReadOnly() ? 'Read-only' : 'Editable'),
+    state.model && state.model.get(rel) ? h('button.tiny', { onclick: () => actions.reveal(rel) }, 'Show in graph') : '',
+    h('button.tiny', { title: 'Compare with the last commit', onclick: () => fileHooks.compareWithHead(rel) }, 'Diff'),
+    h('button.tiny', { title: 'Commits that changed this file', onclick: () => fileHooks.history(rel) }, 'History'),
+    h('button.tiny', { onclick: () => window.atlas.openInEditor(state.root!, rel, from || 1).catch((e: Error) => toast(e.message, 'error')) }, 'Open in editor'),
+    h('button.tiny', { onclick: () => { void openTerminal(rel); } }, 'Terminal here'));
+}
+
+/** Save a file from the editor; on a conflict (changed on disk) ask to overwrite, reload or compare. */
+export async function saveFile(rel?: string, opts?: { quiet?: boolean }): Promise<boolean> {
+  const path = rel || (currentFile && currentFile.path) || '';
+  if (!state.root || !path) return false;
+  const text = editor.textOf(path);
+  if (text == null) return false;
+  if (!editor.isDirty(path)) return true;
+  try {
+    const res = await window.atlas.fileWrite(state.root, path, text, editor.hashOf(path));
+    editor.markSaved(path, res.hash);
+  } catch (e) {
+    const msg = errText(e);
+    if (!/CONFLICT/.test(msg)) { toast(msg, 'error'); return false; }
+    const pick = await choose('File changed on disk', `${path} was changed outside the editor since you opened it.`, [
+      { value: 'compare', label: 'Compare' }, { value: 'reload', label: 'Reload from disk (discard mine)' }, { value: 'overwrite', label: 'Overwrite', primary: true }]);
+    if (pick === 'overwrite') { const res = await window.atlas.fileWrite(state.root, path, text, ''); editor.markSaved(path, res.hash); }
+    else if (pick === 'reload') { await revertFile(path, true); return false; }
+    else if (pick === 'compare') { const disk = await window.atlas.readSource(state.root, path); await compare(path, disk.text || '', text, 'On disk', 'Yours (unsaved)'); return false; }
+    else return false;
+  }
+  renderHead();
+  if (!opts || !opts.quiet) toast(`Saved ${path}`);
+  fileHooks.saved(path);
+  return true;
+}
+
+/** Save every file with unsaved edits; re-index once. */
+export async function saveAll(): Promise<void> {
+  const list = editor.dirtyFiles();
+  if (!list.length) { toast('Nothing to save'); return; }
+  let n = 0;
+  for (const f of list) if (await saveFile(f, { quiet: true })) n++;
+  toast(`Saved ${n} of ${list.length} files`);
+}
+
+/** Discard a file's unsaved edits (asks first unless `force`). */
+export async function revertFile(rel?: string, force?: boolean): Promise<void> {
+  const path = rel || (currentFile && currentFile.path) || '';
+  if (!state.root || !path) return;
+  if (!force && editor.isDirty(path) && !window.confirm(`Discard your unsaved changes to ${path}?`)) return;
+  const res = await window.atlas.readSource(state.root, path);
+  editor.revert(path, res.text || '', res.hash || '');
+  renderHead();
+}
+
+/** Show a diff of two texts of a file in the editor pane (read-only); Close returns to the file. */
+export async function compare(rel: string, left: string, right: string, leftLabel: string, rightLabel: string): Promise<void> {
+  select('files');
+  currentFile = currentFile && currentFile.path === rel ? currentFile : { path: rel };
+  const head = $('#viewerHead');
+  head.textContent = '';
+  head.append(h('span.vpath', rel), h('span.muted', ` · ${leftLabel} ↔ ${rightLabel}`), h('span.spacer'),
+    h('button.tiny#diffClose', { onclick: () => { void openFile(rel); } }, 'Close diff'));
+  $('#viewerMsg').hidden = true;
+  $('#viewerEditor').hidden = true;
+  $('#viewerDiff').hidden = false;
+  await editor.showDiff($('#viewerDiff'), left, right, rel);
+}
+
 /** Viewer state for tests. */
-export const viewer = { highlighted: editor.highlighted, current: editor.current };
+export const viewer = { highlighted: editor.highlighted, current: editor.current, appendText: editor.appendText, dirtyFiles: editor.dirtyFiles, diffChanges: editor.diffChanges };
 
 /** Show a message (loading, too large, binary) in place of the editor. */
 function viewerMessage(text: string): void {
@@ -384,11 +469,25 @@ function viewerMessage(text: string): void {
   msg.textContent = text;
 }
 
-/** Show code in the Monaco viewer with lines from–to highlighted. */
-async function renderCode(text: string, rel: string, from?: number, to?: number): Promise<void> {
+/** Show code in the Monaco editor with lines from–to highlighted. */
+async function renderCode(text: string, rel: string, from?: number, to?: number, hash?: string): Promise<void> {
   $('#viewerMsg').hidden = true;
   $('#viewerEditor').hidden = false;
-  await editor.show($('#viewerEditor'), text, rel, from, to);
+  await editor.show($('#viewerEditor'), text, rel, from, to, { hash });
+}
+
+/** Mark files with unsaved edits in the explorer and the header. */
+function syncDirty(): void {
+  const dirty = new Set(editor.dirtyFiles());
+  for (const el of document.querySelectorAll<HTMLElement>('#explorer .row-item[data-path]')) el.classList.toggle('dirty', dirty.has(el.dataset.path || ''));
+  const dot = document.getElementById('viewerDirty');
+  const cur = currentFile && currentFile.path;
+  if (dot && cur) {
+    const d = dirty.has(cur);
+    if (dot.hidden === d) renderHead();
+  }
+  const tab = document.querySelector<HTMLElement>('.dtab[data-tab="files"]');
+  if (tab) tab.classList.toggle('has-dirty', dirty.size > 0);
 }
 
 // ------------------------------------------------------------ terminal
@@ -490,7 +589,12 @@ function closeTerminal(id: number): void {
 
 // ------------------------------------------------------------ init
 
+/** Wire the dock: tabs, panel areas, the explorer, the editor's save hooks and the unsaved-files guard on unload. */
 export function init(): void {
+  editor.hooks.save = (rel) => { void saveFile(rel); };
+  editor.hooks.saveAll = () => { void saveAll(); };
+  editor.onChange(syncDirty);
+  window.addEventListener('beforeunload', (e) => { if (editor.dirtyFiles().length) { e.preventDefault(); e.returnValue = false; } });
   setupResize();
   $('#filesTab').onclick = () => select('files');
   $('#patternsTab').onclick = () => select('patterns');

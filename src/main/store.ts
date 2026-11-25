@@ -20,10 +20,12 @@ import { execFile } from 'child_process';
 import { indexFolder, type WorkspaceMode } from './indexer/workspace.js';
 import type { Progress } from './indexer/project.js';
 import type { DocsMode } from './rules.js';
-import { appVersion } from './paths.js';
+import { appVersion, APP_ROOT } from './paths.js';
 import type { CodeAtlasIndex } from '../shared/types.js';
 
 export const GENERATOR = `code-atlas/${appVersion()}`;
+/** Bump when the index format or what goes into it changes in a way the code hash below would not catch. */
+export const INDEX_SCHEMA = 3;
 const SKIP = new Set(['node_modules', '.git', 'dist', 'build', 'out', 'target', '.venv', 'venv', '__pycache__', '.next', 'coverage', 'vendor', '.gradle', 'DerivedData', 'Pods']);
 
 /** Base folder for cached indexes (CODEATLAS_CACHE_DIR or ~/.cache/codeatlas). */
@@ -119,13 +121,54 @@ export interface SyncOptions {
   ignoreFiles?: string[];
   onProgress?: Progress;
 }
-/** Outcome of a sync: whether the index changed, why, and the index itself. */
-export interface SyncResult { changed: boolean; reason: 'clean' | 'incremental' | 'full'; index: CodeAtlasIndex | null }
+/** Outcome of a sync: whether the index changed, how, why (first, files, rules, app, options, forced) and the index itself. */
+export interface SyncResult { changed: boolean; reason: 'clean' | 'incremental' | 'full'; index: CodeAtlasIndex | null; /** why the index was rebuilt: files, rules, app, options or first */ why?: 'first' | 'files' | 'rules' | 'app' | 'options' | 'forced' }
 
-/** Persisted sync state: fingerprint, revision and the options the index was built with. */
-interface SyncState { root?: string; fingerprint?: string; rev?: string | null; vcs?: string; indexedAt?: string; generatorVersion?: string; workspaceMode?: string; docs?: string; showHidden?: boolean; visibility?: string }
+/** Hash every file under the given folders (paths and contents, sorted). Missing folders count as empty. */
+function hashTree(h: crypto.Hash, dirs: string[], filter: (f: string) => boolean): void {
+  const files: string[] = [];
+  /** Collect the matching files below `d`. */
+  const walk = (d: string) => {
+    let entries: fs.Dirent[] = [];
+    try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p); else if (filter(e.name)) files.push(p);
+    }
+  };
+  for (const d of dirs) walk(d);
+  for (const f of files.sort()) { h.update(f); h.update('\0'); try { h.update(fs.readFileSync(f)); } catch { h.update('gone'); } }
+}
 
-/** Bring a repository's stored index up to date. */
+let engineKeyCache: string | null = null;
+/** Hash of the compiled indexing code (indexer, rules, design, shared model): a rebuilt app re-indexes. */
+export function engineKey(): string {
+  if (engineKeyCache) return engineKeyCache;
+  const h = crypto.createHash('sha1').update(`schema:${INDEX_SCHEMA}:${appVersion()}`);
+  hashTree(h, [path.join(__dirname, 'indexer'), path.join(__dirname, '..', 'shared')], (f) => f.endsWith('.js'));
+  for (const f of ['rules.js', 'design.js', 'store.js']) { try { h.update(fs.readFileSync(path.join(__dirname, f))); } catch { /* not built */ } }
+  return (engineKeyCache = h.digest('hex').slice(0, 16));
+}
+
+/** Hash of every rule and config that shapes findings: bundled rules, the project's codeatlas/ folder, extra rule folders and sgconfig. */
+export function rulesKey(root: string, extraDirs?: string[]): string {
+  const h = crypto.createHash('sha1');
+  /** Is this a YAML file name? */
+  const yaml = (f: string) => /\.ya?ml$/.test(f);
+  hashTree(h, [path.join(APP_ROOT, 'rules')], yaml);
+  hashTree(h, [path.join(root, 'codeatlas'), ...(extraDirs || []).filter(Boolean)], yaml);
+  for (const f of ['sgconfig.yml', 'sgconfig.yaml']) { try { h.update(fs.readFileSync(path.join(root, f))); } catch { /* none */ } }
+  return h.digest('hex').slice(0, 16);
+}
+
+/** Persisted sync state: fingerprint, revision, the options and the engine / rules hashes the index was built with. */
+interface SyncState { root?: string; fingerprint?: string; rev?: string | null; vcs?: string; indexedAt?: string; generatorVersion?: string; workspaceMode?: string; docs?: string; showHidden?: boolean; visibility?: string; engine?: string; rules?: string }
+
+/**
+ * Bring a repository's stored index up to date.
+ * How: compares the working-tree fingerprint, the options, the indexing-code hash (`engineKey`) and the rule hash (`rulesKey`) with
+ * the stored state; a change in rules or files re-indexes incrementally, new code or visibility options rebuild everything.
+ */
 export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult> {
   const o = opts || {};
   const r = path.resolve(root);
@@ -139,19 +182,34 @@ export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult
   const showHidden = !!o.showHidden;
   const vis = visibilityKey(o);
 
-  if (!o.force && hasIndex && state.fingerprint === fp.value && state.generatorVersion === appVersion() && state.workspaceMode === mode && (state.docs || 'on') === docs && (state.visibility || visibilityKey({ showHidden: !!state.showHidden })) === vis) {
+  const engine = engineKey();
+  const rules = rulesKey(r, o.rulesDirs);
+  const oldVis = state.visibility || visibilityKey({ showHidden: !!state.showHidden });
+  const sameOptions = state.workspaceMode === mode && (state.docs || 'on') === docs && oldVis === vis;
+  const why: SyncResult['why'] = o.force ? 'forced' : !hasIndex ? 'first' : state.engine !== engine ? 'app' : !sameOptions ? 'options' : state.rules !== rules ? 'rules' : state.fingerprint !== fp.value ? 'files' : undefined;
+  if (!why) {
     progress('Up to date — nothing to do.');
     return { changed: false, reason: 'clean', index: loadIndex(r) };
   }
 
-  const incremental = hasIndex && !o.force && state.workspaceMode === mode && (state.visibility || visibilityKey({ showHidden: !!state.showHidden })) === vis;
-  progress(incremental ? 'Changes detected — updating index…' : 'Building index…');
+  // Changed files or rules reuse the per-file parse cache; new indexing code or visibility options rebuild everything.
+  const incremental = why === 'files' || why === 'rules' || (why === 'options' && state.workspaceMode === mode && oldVis === vis);
+  progress({ first: 'Building index…', files: 'Changes detected — updating index…', rules: 'Rules or design config changed — re-running rules…', app: 'Code Atlas was updated — rebuilding index…', options: 'Settings changed — rebuilding index…', forced: 'Rebuilding index…' }[why]);
   const index = await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, onProgress: progress });
   writeJSON(p.index, index);
-  writeJSON(p.state, { root: r, fingerprint: fp.value, rev: fp.rev, vcs: fp.vcs, indexedAt: new Date().toISOString(), generatorVersion: appVersion(), workspaceMode: mode, docs, showHidden, visibility: vis }, true);
+  writeJSON(p.state, { root: r, fingerprint: fp.value, rev: fp.rev, vcs: fp.vcs, indexedAt: new Date().toISOString(), generatorVersion: appVersion(), workspaceMode: mode, docs, showHidden, visibility: vis, engine, rules }, true);
   const c = index.meta.counts;
   progress(`Synced${c ? `: ${c.files} files, ${c.symbols} symbols, ${c.edges} links` : ''}.`);
-  return { changed: true, reason: incremental ? 'incremental' : 'full', index };
+  return { changed: true, reason: incremental ? 'incremental' : 'full', index, why };
+}
+
+/** Is the stored index current: same working tree, rules and indexing code as when it was built? */
+export async function isCurrent(root: string, rulesDirs?: string[]): Promise<boolean> {
+  const r = path.resolve(root);
+  const state = readJSON<SyncState>(paths(r).state, {});
+  if (!state.fingerprint) return false;
+  const fp = await fingerprint(r);
+  return state.fingerprint === fp.value && state.engine === engineKey() && (!state.rules || state.rules === rulesKey(r, rulesDirs));
 }
 
 /** A file watcher that can be closed or triggered manually. */

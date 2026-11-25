@@ -146,8 +146,8 @@ export interface AppState {
 
 /** Options of an index request. */
 export interface IndexRequest { incremental?: boolean; sync?: boolean }
-/** A slice of a source file. */
-export interface SourceSlice { text: string | null; from?: number; to?: number; total?: number; tooLarge?: boolean }
+/** A slice of a source file; a whole-file read also carries its SHA-1 `hash` for the editor's save conflict check. */
+export interface SourceSlice { text: string | null; from?: number; to?: number; total?: number; tooLarge?: boolean; /** SHA-1 of the whole file (when read whole) */ hash?: string }
 /** A test file and the tests it holds. */
 export interface TestFileRef { path: string; tests?: string[] }
 /** A planned test job. */
@@ -183,7 +183,7 @@ export interface ProgressEvent { repo: string; message: string }
 /** An updated index pushed to the renderer. */
 export interface IndexUpdatedEvent { repo: string; index: CodeAtlasIndex; reason: string }
 
-/** The typed API exposed as `window.atlas`. */
+/** The typed API exposed as `window.atlas`: index, files (read and save), rules and design config, source control, AI sessions, wiki, terminals and settings. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
@@ -196,6 +196,8 @@ export interface AtlasApi {
   saveJSON(defaultName: string, data: unknown): Promise<string | null>;
   /** `root` is index.meta.root, or "workspace:<id>" for OpenWiki workspaces */
   readSource(root: string, rel: string, range?: { from: number; to: number }): Promise<SourceSlice>;
+  /** Save a file from the editor (explicit user action; inside the opened root). Fails with "CONFLICT:" when the file changed on disk since `expectedHash` (pass '' to overwrite). */
+  fileWrite(root: string, rel: string, text: string, expectedHash: string): Promise<{ hash: string }>;
   planTests(root: string, files: TestFileRef[]): Promise<PlannedJob[]>;
   runTests(root: string, files: TestFileRef[]): Promise<{ runId: number; jobs: PlannedJob[] }>;
   cancelTests(runId: number): Promise<boolean>;
@@ -245,6 +247,26 @@ export interface AtlasApi {
   queryExplain(root: string, query: QueryDraftIpc): Promise<string>;
   /** Write the query as codeatlas/rules/<id>.yml (explicit user action); returns the relative path. */
   ruleSave(root: string, query: QueryDraftIpc & { explanation?: string }, id: string): Promise<string>;
+  /** Source control (system git, no shell). `project` is the repository folder (default: the open one). Ops: status, stage, stageAll, unstage, unstageAll, discard, commit, branches, checkout, createBranch, fetch, pull, push, show, log, commitFile, lineMarks. */
+  gitOp(root: string, project: string | null, op: GitOpName, args?: Record<string, unknown>): Promise<unknown>;
+  /** How current the repository's wiki is (pages whose sources changed after them). */
+  wikiStatus(root: string): Promise<{ exists: boolean; pages: number; sources: number; stale: { page: string; title: string; changed: string[] }[] }>;
+  /** Every rule of a project (default, project, extra, built-in) with override and disabled state. `project` picks a sub-project root. */
+  rulesList(root: string, project?: string): Promise<RulesListIpc>;
+  /** Copy a default rule into codeatlas/rules/<id>.yml of the project (explicit user action); returns the relative path. */
+  ruleCustomize(root: string, project: string, id: string): Promise<string>;
+  /** Create or replace a project rule after checking it (explicit user action); returns the relative path. */
+  ruleWrite(root: string, project: string, id: string, yaml: string): Promise<string>;
+  /** Delete a project rule (the default rule with that id runs again); returns the relative path. */
+  ruleDelete(root: string, project: string, id: string): Promise<string>;
+  /** Turn a rule off / on or override its severity (null resets) in codeatlas/rules.yml. */
+  ruleConfigSet(root: string, project: string, change: { id: string; disabled?: boolean; severity?: string | null }): Promise<void>;
+  /** The project's design.yml text (null when absent), the defaults written out, and the projects to pick from. */
+  designConfigGet(root: string, project?: string): Promise<DesignConfigIpc>;
+  /** Create or replace codeatlas/design.yml after validating it (explicit user action); returns the relative path. */
+  designConfigWrite(root: string, project: string, text: string): Promise<string>;
+  /** Draft a design.yml with the AI engine (read-only session; validated). Nothing is written. */
+  designGenerate(root: string, project: string, request?: string): Promise<{ yaml: string; explanation: string }>;
   /** Write codeatlas/design.yml (explicit user action; never overwrites); returns the relative path. */
   designConfigSave(root: string, text: string): Promise<string>;
   /** Did the docs of every changed symbol change too? base: git HEAD (uncommitted changes) or the AI edits. */
@@ -275,6 +297,22 @@ export interface AtlasApi {
 }
 
 /** IPC channel names (invoke), in the same order as AtlasApi. */
+/** Source-control operations (see src/main/git.ts). */
+export type GitOpName = 'status' | 'stage' | 'stageAll' | 'unstage' | 'unstageAll' | 'discard' | 'commit' | 'branches' | 'checkout' | 'createBranch' | 'fetch' | 'pull' | 'push' | 'show' | 'log' | 'commitFile' | 'lineMarks';
+/** Git status as the Source Control view gets it. */
+export interface GitStatusIpc { repo: boolean; branch: string; detached: boolean; upstream?: string; ahead: number; behind: number; hasCommits: boolean; root: string;
+  files: { path: string; index: string; work: string; staged: boolean; unstaged: boolean; untracked: boolean; conflict: boolean; from?: string }[] }
+/** A project's design config: its file text (null: defaults apply), the defaults written out, and the projects. */
+export interface DesignConfigIpc { project: string; projects: { path: string; root: string }[]; file: string; text: string | null; defaults: string; errors: string[] }
+/** One rule as the Rules view shows it (see src/main/ruleset.ts RuleEntry). */
+export interface RuleEntryIpc {
+  id: string; kind: string; category?: string; severity: string; effectiveSeverity: string; message: string; note?: string; languages: string[];
+  origin: 'default' | 'project' | 'extra' | 'builtin'; file: string; yaml: string; overrides?: boolean; overridden?: boolean; disabled: boolean; editable: boolean; setting?: string;
+  examples?: { bad?: string; good?: string };
+}
+/** The rule set of one project, and the projects that can be picked. */
+export interface RulesListIpc { project: string; projects: { path: string; root: string }[]; rules: RuleEntryIpc[]; configFile: string; errors: string[] }
+
 export const CHANNELS = {
   getState: 'app:getState',
   setSettings: 'settings:set',
@@ -286,6 +324,7 @@ export const CHANNELS = {
   openProposalFiles: 'proposal:open',
   saveJSON: 'file:saveJSON',
   readSource: 'source:read',
+  fileWrite: 'file:write',
   planTests: 'tests:plan',
   runTests: 'tests:run',
   cancelTests: 'tests:cancel',
@@ -315,9 +354,19 @@ export const CHANNELS = {
   aiEngines: 'ai:engines',
   docsCheck: 'docs:check',
   designConfigSave: 'design:configSave',
+  designConfigGet: 'design:configGet',
+  designConfigWrite: 'design:configWrite',
+  designGenerate: 'design:generate',
   queryAsk: 'query:ask',
   queryExplain: 'query:explain',
   ruleSave: 'rule:save',
+  rulesList: 'rules:list',
+  gitOp: 'git:op',
+  wikiStatus: 'wiki:status',
+  ruleCustomize: 'rule:customize',
+  ruleWrite: 'rule:write',
+  ruleDelete: 'rule:delete',
+  ruleConfigSet: 'rule:configSet',
   aiRevert: 'ai:revert',
   aiLinksSave: 'ai:linksSave',
   aiLinksGet: 'ai:linksGet',

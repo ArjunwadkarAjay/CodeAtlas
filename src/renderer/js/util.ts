@@ -121,3 +121,58 @@ export function askText(title: string, opts: { label?: string; value?: string; p
     input.select();
   });
 }
+
+/**
+ * Edit a block of text (YAML, config) in a modal dialog with a monospace editor.
+ * `save` runs on Save: resolve to null to close, or to an error message to show and keep editing.
+ * Resolves to the saved text, or null when cancelled.
+ */
+export function editText(title: string, opts: { value: string; label?: string; note?: string; ok?: string; save: (text: string) => Promise<string | null> }): Promise<string | null> {
+  return new Promise((resolve) => {
+    const ta = h('textarea#editTextArea', { spellcheck: 'false', rows: 18 }) as HTMLTextAreaElement;
+    ta.value = opts.value;
+    const err = h('div.edit-error#editTextError', { role: 'alert' });
+    const ok = h('button.primary#editTextOk', { type: 'button' }, opts.ok || 'Save') as HTMLButtonElement;
+    const cancel = h('button#editTextCancel', { type: 'button' }, 'Cancel');
+    const dlg = h('dialog.edit-text#editTextDialog',
+      h('div.ask-body', h('h3', title), opts.label ? h('div.small', opts.label) : null, ta, opts.note ? h('div.small.muted', opts.note) : null, err),
+      h('div.ask-actions', cancel, ok)) as HTMLDialogElement;
+    let saved: string | null = null;
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); }
+      if (e.key === 's' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ok.click(); }
+    });
+    ok.onclick = async () => {
+      ok.disabled = true; err.textContent = '';
+      try {
+        const problem = await opts.save(ta.value);
+        if (problem) { err.textContent = problem; return; }
+        saved = ta.value;
+        dlg.close();
+      } catch (e) { err.textContent = (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); }
+      finally { ok.disabled = false; }
+    };
+    cancel.onclick = () => dlg.close();
+    document.body.appendChild(dlg);
+    dlg.addEventListener('close', () => { dlg.remove(); resolve(saved); });
+    dlg.showModal();
+    ta.focus();
+  });
+}
+
+/** An IPC error message without Electron's "Error invoking remote method" prefix. */
+export const errText = (e: unknown) => String((e as Error)?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+
+/** Ask the user to pick one of several actions in a modal dialog. Resolves to the chosen value, or null (Esc / Cancel). */
+export function choose(title: string, message: string, options: { value: string; label: string; primary?: boolean }[]): Promise<string | null> {
+  return new Promise((resolve) => {
+    let picked: string | null = null;
+    const dlg = h('dialog.ask-text#chooseDialog',
+      h('div.ask-body', h('h3', title), h('div.small', message)),
+      h('div.ask-actions', h('button', { type: 'button', onclick: () => dlg.close() }, 'Cancel'),
+        ...options.map((o) => h(o.primary ? 'button.primary' : 'button', { type: 'button', 'data-choice': o.value, onclick: () => { picked = o.value; dlg.close(); } }, o.label)))) as HTMLDialogElement;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('close', () => { dlg.remove(); resolve(picked); });
+    dlg.showModal();
+  });
+}

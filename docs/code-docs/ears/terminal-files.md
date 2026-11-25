@@ -13,5 +13,10 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | TRM-005 | Event-driven | When the user opens a file, the system shall show it in the Monaco code viewer (language from the file name, find, folding) with the requested lines highlighted and scrolled into view. | e2e: Inspector |
 | TRM-006 | State-driven | While the user hides git-ignored files, files in other ignore files or dotfiles (Settings ▸ Indexing), the explorer and the graph shall not list them; otherwise every file is listed and git-ignored ones are dimmed. | rules.test; e2e: Indexing |
 | TRM-007 | Ubiquitous | The system shall restrict file access to the opened repositories. | — |
+| TRM-008 | Event-driven | When the user edits a file in the editor, the system shall mark it unsaved (header, tab, explorer) and write nothing until Save (Mod+S, Save, Save All). | e2e: Editor |
+| TRM-009 | Unwanted | If the file changed on disk since it was opened, the system shall not overwrite it on Save but offer Compare, Reload from disk or Overwrite. | e2e: Editor |
+| TRM-010 | Event-driven | When a file is saved, the system shall re-index incrementally and refresh source control. | e2e: Editor |
+| TRM-011 | Unwanted | If the window closes with unsaved files, the system shall ask before discarding them. | manual |
+| TRM-012 | Ubiquitous | The editor shall save only text files up to 4 MB inside the opened root, never inside `.git`. | — |
 
 Back to [terms](../terms.md) · flow: [app-flows/terminal-files.md](../app-flows/terminal-files.md)

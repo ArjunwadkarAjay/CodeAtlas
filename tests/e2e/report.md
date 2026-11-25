@@ -1,31 +1,33 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-24T09:36:45.743Z · linux · Electron (Playwright)
+Run: 2026-11-25T12:54:50.984Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
 | Launch, logo, theme | ✅ pass | 3 checks | 1.8s |
 | Activity bar, side views, command palette | ✅ pass | 4 checks | 0.9s |
-| Settings dialog | ✅ pass | 2 checks | 0.2s |
+| Settings dialog | ✅ pass | 2 checks | 0.1s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.7s |
-| Graph navigation and filters | ✅ pass | 5 checks | 9.5s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 1.6s |
-| Findings and docs rules | ✅ pass | 4 checks | 1.5s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 0.8s |
-| Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.3s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.1s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 22.4s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 0.9s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 6 checks | 1.7s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.6s |
+| Graph navigation and filters | ✅ pass | 5 checks | 9.4s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 1.3s |
+| Findings and docs rules | ✅ pass | 4 checks | 1.8s |
+| Findings list, selection and project rules | ✅ pass | 8 checks | 2.0s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 1.1s |
+| Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.4s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.2s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 22.5s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 0.8s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 7 checks | 1.5s |
 | Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
-| Terminal | ✅ pass | 2 checks | 0.3s |
+| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 7 checks | 2.5s |
+| Terminal | ✅ pass | 2 checks | 0.4s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
-| OpenWiki and workspaces | ✅ pass | 4 checks | 1.3s |
-| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 2.8s |
-| Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.4s |
+| OpenWiki and workspaces | ✅ pass | 5 checks | 1.6s |
+| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 3.3s |
+| Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.5s |
 | Describe a search in English (Code search) | ✅ pass | 3 checks | 1.7s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 9 checks | 3.7s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 12 checks | 6.0s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -40,7 +42,7 @@ Run: 2026-11-24T09:36:45.743Z · linux · Electron (Playwright)
 ### Activity bar, side views, command palette
 - each activity item opens its side-bar view
 - side bar hides via the active item and toggles with Mod+B
-- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 98 commands
+- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 123 commands
 - a rebound shortcut is saved to settings and works; reset restores defaults
 
 ### Settings dialog
@@ -73,6 +75,16 @@ Run: 2026-11-24T09:36:45.743Z · linux · Electron (Playwright)
 - Docs chip toggles ✎ badges on 2 boxes
 - inspector finding shows the rule fix as a diff
 - docs rules off / on (settings + re-index) removes and restores docs findings
+
+### Findings list, selection and project rules
+- summary: 17 findings by category and how many rules ran (and matched)
+- findings group by category, then by rule
+- a group checkbox selects its findings; the selection bar offers Fix together / one by one; select all shown / clear
+- ⓘ on a finding shows the rule that ran: origin (Project), file and YAML
+- Rules tab lists default, project and built-in rules (default, builtin, project)
+- "Customize for this project" copies the default rule into codeatlas/rules/; the edited copy runs instead (severity error)
+- "Turn off" writes codeatlas/rules.yml and its findings disappear
+- removing the override and the rule config brings the default rule back
 
 ### Patterns (ast-grep)
 - pattern search lists matches and highlights them on the graph
@@ -112,7 +124,8 @@ Run: 2026-11-24T09:36:45.743Z · linux · Electron (Playwright)
 
 ### Design view: health, layers, overlays, edge descriptions
 - Design view shows the architecture health grade (A) with what costs points
-- "Create design.yml from the Structure…" writes codeatlas/design.yml after confirmation
+- Design ▸ Config shows the defaults in effect (every limit marked default) and the suggested design.yml opens in an editor; Cancel writes nothing
+- an invalid design.yml is refused with the reason; a valid one is saved, re-analysed, and its values show as "project" with their reasons
 - layer violations from design.yml are listed and become Design findings
 - overlays colour the graph by layer and by coupling, and turn off
 - the Inspector shows a folder's layer and coupling (Ca, Ce, I, A, D)
@@ -122,6 +135,15 @@ Run: 2026-11-24T09:36:45.743Z · linux · Electron (Playwright)
 - docs check: local rename is "no logical change", changed logic and a new symbol need docs
 - the Docs check card lists what to update and what needs nothing
 - an undocumented symbol offers "Add documentation" in the Inspector
+
+### Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard
+- a file is edited in place: the unsaved dot shows, nothing is written until Save, Save writes it
+- saving over a file changed on disk asks: Compare shows both versions, Overwrite keeps mine
+- Source control lists the change; Stage moves it to Staged; clicking it shows the side-by-side diff with HEAD
+- Commit records the staged change with the message
+- a branch is created and switched to, and the branch picker switches back
+- File history lists the commits of the file; a commit shows what it changed
+- Discard (after confirmation) restores the file from the last commit
 
 ### Terminal
 - Mod+` opens a shell in the repo and runs commands (pty)
@@ -133,7 +155,8 @@ Run: 2026-11-24T09:36:45.743Z · linux · Electron (Playwright)
 - Mod+J / Mod+Alt+B toggle the bottom and right panels
 
 ### OpenWiki and workspaces
-- OpenWiki view offers generate / update / chat / visualize / link
+- the Docs wiki section says which pages are out of date because their sources changed
+- Docs view: Code documentation (coverage, docs everywhere in one go), Docs wiki (generate / update / ask / browse), Workspaces (link)
 - workspace from the OpenWiki registry opens as one graph with 1 cross-repo links
 - an accepted AI link is saved and drawn (resolution "ai") when the workspace loads
 - "Link Repositories…" creates a workspace in the app, in the wiki registry format (no wiki program)
@@ -163,7 +186,10 @@ Run: 2026-11-24T09:36:45.743Z · linux · Electron (Playwright)
 - code search in English runs on the CLI engine without any API key
 - "Ask the wiki" runs on the engine and calls OpenWiki's own search tool (no wiki program, no key)
 - "Generate wiki" runs the engine in Auto mode through OpenWiki's page-job lifecycle
+- "Generate design.yml with AI" drafts layers with descriptions through the engine; the draft opens for review and nothing is saved on Cancel
 - "Fix with AI" on a finding sends it (rule, message, location, suggested fix) to the engine
+- "Fix together" sends the selected findings in one prompt
+- "Fix one by one" runs a queue in one chat: one turn per finding, re-index after each, result per finding
 
 ### no console errors (repo)
 

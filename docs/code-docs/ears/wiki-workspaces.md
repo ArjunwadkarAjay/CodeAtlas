@@ -18,5 +18,7 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | WKI-010 | Ubiquitous | The system shall offer OpenWiki's read-only tools to every AI session and its lifecycle tools only in Auto mode, with `root` filled in. | openwiki-noncli.test |
 | WKI-011 | Event-driven | When the user links repositories, the system shall write the workspace to the wiki registry itself (OpenWiki's format and rules: at least two repositories with a wiki, stable slug ids, private file). | openwiki-noncli.test; e2e: OpenWiki and workspaces |
 | WKI-012 | Ubiquitous | The system shall run the OpenWiki program only to serve its tools and to browse the wiki as a site. | e2e |
+| WKI-013 | Ubiquitous | The Docs view shall have three sections — Code documentation (coverage by level, "Add inline docs to everything", document selection, docs check, most undocumented folders), Docs wiki (generate, update, ask, browse) and Workspaces — each with a one-line explanation. | e2e: OpenWiki and workspaces |
+| WKI-014 | State-driven | While a wiki page cites source files changed after the page was written, the Docs wiki section shall say the wiki is out of date, name the pages and offer Update wiki. | e2e: OpenWiki and workspaces |
 
 Back to [terms](../terms.md) · flow: [app-flows/wiki-workspaces.md](../app-flows/wiki-workspaces.md)

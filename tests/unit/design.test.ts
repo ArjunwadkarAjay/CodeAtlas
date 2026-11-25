@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { analyzeDesign, designFindings, globToRegExp, paramCount, stronglyConnected, suggestConfig, DEFAULT_CONFIG } from '../../src/shared/design.js';
-import { loadDesignConfig } from '../../src/main/design.js';
+import { loadDesignConfig, parseDesignConfig, writeDesignConfig, defaultDesignYaml, readDesignFile } from '../../src/main/design.js';
 import type { CodeAtlasIndex, IndexEdge, IndexNode } from '../../src/shared/types.js';
 
 const N = (id: string, kind: string, parent: string | null, extra: Partial<IndexNode> = {}): IndexNode => ({ id, kind, name: id.split(/::|\//).pop()!.split('.').pop()!, parent, path: id.split('::')[0], line: 1, endLine: 5, ...extra });
@@ -159,4 +159,34 @@ test('edges are described in words from both ends\' docs and the code (no AI)', 
   assert.ok(isVerbPhrase('Formats money') && isVerbPhrase('Apply x') && !isVerbPhrase('Sum of prices') && !isVerbPhrase('In-memory cart'));
   assert.equal(asPurpose('Formats an amount'), 'format an amount');
   assert.equal(callArgs('f(g(1), 2) + 3', 'f'), '(g(1), 2)');
+});
+
+test('design.yml: descriptions, reasons, project vs default thresholds, and validation', () => {
+  const ok = parseDesignConfig('description: UI on top of the domain.\nlayers:\n  - name: ui\n    description: Screens.\n    paths: [ui/**]\n  - name: domain\n    paths: [domain/**]\nthresholds: { params: 3 }\nreasons: { params: Small functions here. }\n');
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.description, 'UI on top of the domain.');
+  assert.equal(ok.layers[0].description, 'Screens.');
+  assert.deepEqual(ok.projectThresholds, ['params']);
+  assert.equal(ok.thresholds.params, 3);
+  assert.equal(ok.thresholds.functionLines, DEFAULT_CONFIG.thresholds.functionLines);
+  assert.equal(ok.reasons!.params, 'Small functions here.');
+  const r = analyzeDesign(fixture(), ok);
+  assert.equal(r.config.description, 'UI on top of the domain.');
+  assert.equal(r.config.layerDefs![0].description, 'Screens.');
+  const bad = parseDesignConfig('layer: []\nthresholds: { params: -1, nope: 3 }\nallow: [{ from: ui, to: [x] }]\n');
+  assert.ok(bad.errors!.some((e) => /unknown key "layer"/.test(e)));
+  assert.ok(bad.errors!.some((e) => /params must be a positive number/.test(e)));
+  assert.ok(bad.errors!.some((e) => /unknown "nope"/.test(e)));
+  assert.ok(bad.errors!.some((e) => /unknown layer "ui"/.test(e)));
+  assert.ok(parseDesignConfig('a: [').errors!.length);
+  // The written-out defaults are valid and equal the built-in defaults.
+  const def = parseDesignConfig(defaultDesignYaml());
+  assert.deepEqual(def.errors, []);
+  assert.deepEqual(def.thresholds, DEFAULT_CONFIG.thresholds);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-design-'));
+  assert.throws(() => writeDesignConfig(dir, 'thresholds: { params: 0 }\n'), /not valid/);
+  assert.equal(readDesignFile(dir), null);
+  assert.equal(writeDesignConfig(dir, 'thresholds: { params: 4 }\n'), 'codeatlas/design.yml');
+  assert.equal(writeDesignConfig(dir, 'thresholds: { params: 6 }\n'), 'codeatlas/design.yml', 'an existing file can be replaced');
+  assert.equal(loadDesignConfig(dir).thresholds.params, 6);
 });

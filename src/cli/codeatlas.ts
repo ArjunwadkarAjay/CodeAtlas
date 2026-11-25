@@ -60,6 +60,7 @@ Structural search & rules (ast-grep; scope: this repo)
   docs-check [--base rev]    Did the docs of changed code change too? (uncommitted changes vs HEAD)
   design [folder]            Architecture health: cycles, layers, coupling, hotspots, patterns (exit 1 on layer violations)
                              Exits 1 when docs are required
+  rules [id]                 Rules that produce findings (default, project, built-in; overrides and turned-off rules)
   init-rules [dir]           Create codeatlas/rules/example.yml
   test-rule <file.yml> <snippet-file> [--lang l]   Run a rule against a snippet
   tree <snippet-file> --lang l                      Print the syntax tree (for writing rules)
@@ -94,7 +95,7 @@ const log = (m: string) => process.stderr.write(`· ${m}\n`);
 /** A flag value if it is a string, else undefined. */
 const str = (v: string | boolean | undefined) => (typeof v === 'string' ? v : undefined);
 
-/** Run the command given on the command line and return its exit code. */
+/** Run the command given on the command line (sync, scan, rules, design, docs-check, wiki, mcp, …) and return its exit code. */
 async function main(): Promise<number> {
   const { _: pos, flags } = parse(process.argv.slice(2));
   const cmd = pos.shift() || 'help';
@@ -204,6 +205,13 @@ async function main(): Promise<number> {
         limit: Number(flags.limit) || undefined, fresh: cmd === 'scan' || !!flags.fresh, docs: (str(flags.docs) || 'on') as DocsMode });
       print(r, ast.findingsMarkdown(r));
       return r.findings.some((f) => f.severity === 'error') ? 1 : 0;
+    }
+    case 'rules': {
+      const { listRules, rulesMarkdown } = await import('../main/ruleset.js');
+      const list = listRules(workspaces.findRepoRoot(cwd), undefined, (str(flags.docs) || 'on') as DocsMode);
+      const id = pos[0];
+      print(id ? list.filter((r) => r.id === id) : list, rulesMarkdown(list, id));
+      return id && !list.some((r) => r.id === id) ? 1 : 0;
     }
     case 'design': {
       const { analyzeDesign, designMarkdown } = await import('../shared/design.js');

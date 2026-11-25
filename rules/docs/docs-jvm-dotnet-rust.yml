@@ -8,6 +8,13 @@ rule:
   not: { follows: { any: [{ kind: block_comment }, { kind: line_comment }] } }
 metadata:
   codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    class Price {}
+  good: |
+    /** A price in cents. */
+    class Price {}
 ---
 id: docs-kotlin-declaration
 language: Kotlin
@@ -21,6 +28,13 @@ rule:
   not: { follows: { any: [{ kind: multiline_comment }, { kind: line_comment }] } }
 metadata:
   codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    fun hello() {}
+  good: |
+    /** Says hello. */
+    fun hello() {}
 ---
 id: docs-csharp-declaration
 language: CSharp
@@ -32,6 +46,13 @@ rule:
   not: { follows: { kind: comment } }
 metadata:
   codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    class Price {}
+  good: |
+    /// <summary>A price in cents.</summary>
+    class Price {}
 ---
 id: docs-rust-item
 language: Rust
@@ -46,3 +67,10 @@ rule:
       - follows: { kind: attribute_item, follows: { any: [{ kind: line_comment }, { kind: block_comment }] } }
 metadata:
   codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    fn add(a: i32) -> i32 { a }
+  good: |
+    /// Returns `a` unchanged.
+    fn add(a: i32) -> i32 { a }

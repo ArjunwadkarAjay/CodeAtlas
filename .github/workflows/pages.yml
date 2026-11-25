@@ -1,0 +1,48 @@
+# Build the documentation site (site/, VitePress) and publish it to GitHub Pages.
+# One-time setup: repository Settings ▸ Pages ▸ Source: "GitHub Actions".
+name: Docs site
+on:
+  push:
+    branches: [main, dev]
+    paths: ['site/**', 'docs/**', 'rules/**', 'src/**', 'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # "last updated" dates
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            site/package-lock.json
+      - run: npm ci --ignore-scripts # the app's CLI and design defaults feed the reference pages
+      - run: npm run build
+      - run: npm ci
+        working-directory: site
+      - run: npm run docs:build
+        working-directory: site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/.vitepress/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

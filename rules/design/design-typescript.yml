@@ -9,6 +9,12 @@ rule:
   has: { field: body, regex: '^\{\s*\}$' }
 metadata:
   codeatlas: { kind: finding, category: design }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    try { run(); } catch (e) {}
+  good: |
+    try { run(); } catch (e) { console.error(e); }
 ---
 id: design-any-type
 languages: [TypeScript, Tsx]
@@ -20,6 +26,12 @@ rule:
   regex: '^any$'
 metadata:
   codeatlas: { kind: finding, category: design }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    let value: any = 1;
+  good: |
+    let value: number = 1;
 ---
 id: design-deep-nesting
 languages: [TypeScript, Tsx, JavaScript]
@@ -53,6 +65,23 @@ rule:
             any: [{ kind: if_statement }, { kind: for_statement }, { kind: for_in_statement }, { kind: while_statement }]
 metadata:
   codeatlas: { kind: finding, category: design }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    function f(a: boolean) {
+      if (a) {
+        for (;;) {
+          while (a) {
+            if (a) { return; }
+          }
+        }
+      }
+    }
+  good: |
+    function f(a: boolean) {
+      if (!a) return;
+      run();
+    }
 ---
 id: design-mutable-export
 languages: [TypeScript, Tsx, JavaScript]
@@ -63,6 +92,12 @@ rule:
   pattern: export let $X = $V
 metadata:
   codeatlas: { kind: finding, category: design }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    export let count = 0;
+  good: |
+    export const count = 0;
 ---
 id: design-nested-ternary
 languages: [TypeScript, Tsx, JavaScript]
@@ -74,3 +109,9 @@ rule:
   has: { field: alternative, kind: ternary_expression }
 metadata:
   codeatlas: { kind: finding, category: design }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    const s = a ? 1 : b ? 2 : 3;
+  good: |
+    const s = a ? 1 : 2;

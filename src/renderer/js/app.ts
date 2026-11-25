@@ -16,6 +16,9 @@ import * as layoutStore from './layout.js';
 import * as plan from './planview.js';
 import * as dock from './dock.js';
 import * as patterns from './patterns.js';
+import * as findings from './findings.js';
+import * as rulesView from './rules.js';
+import * as scm from './scm.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { createModel, INDEX_FORMAT } from '../../shared/model.js';
 import { computeLevel, changeBadges, findingBadges, filterFindings, docsCoverage } from '../../shared/aggregate.js';
@@ -54,7 +57,7 @@ function recompute(keepViewport?: boolean): void {
   renderReviewBar();
 }
 
-/** Draw the current level of the graph. */
+/** Draw the current level of the graph, then refresh the filter chips and the Findings view. */
 function renderLevel(keepViewport?: boolean): void {
   const model = state.model;
   if (!model || !state.overlay) return;
@@ -72,6 +75,7 @@ function renderLevel(keepViewport?: boolean): void {
   $('#statsLine').textContent = `${model.nodes.size} nodes total · ${level.nodes.length} shown (${where}) · ${level.links.length} of ${level.totalLinks} links`;
   renderCrumbs();
   filters.render(state, () => renderLevel(true));
+  findings.render();
 }
 
 /** Render the breadcrumb of the current container. */
@@ -720,7 +724,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette. */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, views, settings). */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -742,7 +746,20 @@ function registerCommands(): void {
     C('design.explain', 'Design', 'Explain Design of Selection', () => ai.explainDesign(state.selected || state.container || null), undefined, { when: has, keywords: 'architecture explain ai' }),
     C('design.refactor', 'Design', 'Suggest Refactoring for Selection', () => ai.suggestRefactoring(state.selected || state.container || null), undefined, { when: has, keywords: 'refactor improve design ai proposal' }),
     C('design.adr', 'Design', 'Draft ADR for Selection', () => ai.draftAdr(state.selected || state.container || null), undefined, { when: has, keywords: 'architecture decision record ai' }),
-    C('design.config', 'Design', 'Create design.yml from the Structure…', () => { void design.createConfig(); }, undefined, { when: has, keywords: 'layers architecture rules' }),
+    C('design.config', 'Design', 'Suggest design.yml from the Structure…', () => { workbench.showView('design'); void design.createConfig(); }, undefined, { when: has, keywords: 'layers architecture rules create' }),
+    C('design.showConfig', 'Design', 'Show Design Config (design.yml)', () => { workbench.showView('design'); design.showSub('config'); }, undefined, { when: has, keywords: 'layers thresholds limits defaults project design.yml' }),
+    C('design.generate', 'Design', 'Generate design.yml with AI…', () => { workbench.showView('design'); void design.generateDesign(); }, undefined, { when: has, keywords: 'layers architecture ai describe' }),
+    C('file.save', 'File', 'Save File', () => { void dock.saveFile(); }, 'Mod+S', { when: () => !!state.root, keywords: 'save write editor' }),
+    C('file.saveAll', 'File', 'Save All Files', () => { void dock.saveAll(); }, 'Mod+Alt+S', { when: () => !!state.root, keywords: 'save all editor' }),
+    C('file.revert', 'File', 'Revert File (discard unsaved changes)', () => { void dock.revertFile(); }, undefined, { when: () => !!state.root, keywords: 'discard undo editor' }),
+    C('file.readOnly', 'File', 'Toggle Read-only Editor', () => { const b = document.getElementById('fileReadOnly'); if (b) b.click(); }, undefined, { when: () => !!state.root }),
+    C('findings.fixTogether', 'Findings', 'Fix Selected Findings Together', () => findings.fixTogether(), 'Mod+Alt+X', { when: has, keywords: 'fix findings ai selection together batch' }),
+    C('findings.fixOneByOne', 'Findings', 'Fix Selected Findings One by One', () => findings.fixOneByOne(), 'Mod+Alt+Shift+X', { when: has, keywords: 'fix findings ai queue sequence one' }),
+    C('findings.selectAll', 'Findings', 'Select All Shown Findings', () => { workbench.showView('findings'); findings.selectAllShown(); }, undefined, { when: has, keywords: 'select findings' }),
+    C('findings.clearSelection', 'Findings', 'Clear Findings Selection', () => findings.clearSelection(), undefined, { when: has }),
+    C('findings.stopQueue', 'Findings', 'Stop Fix Queue', () => ai.stopQueue(), undefined, { when: () => ai.queueRunning() }),
+    C('rules.show', 'Findings', 'Show Project Rules', () => { workbench.showView('findings'); findings.showSub('rules'); }, 'Mod+Alt+Y', { when: has, keywords: 'rules default project override disable structural yaml' }),
+    C('rules.new', 'Findings', 'New Project Rule…', () => { workbench.showView('findings'); findings.showSub('rules'); void rulesView.edit(null); }, undefined, { when: has, keywords: 'rule create yaml' }),
     C('findings.fixShown', 'Findings', 'Fix Shown Findings with AI…', () => fixShown(), undefined, { when: has, keywords: 'fix findings ai rules design smells' }),
     C('findings.fixSelection', 'Findings', 'Fix Findings of Selection with AI', () => { const id = state.selected || state.container || ''; const list = ((state.base && state.base.findings) || []).filter((f) => f.category !== 'docs' && (!id || f.node === id || (f.node || '').startsWith(id + '/') || (f.node || '').startsWith(id + '::'))); if (!list.length) { toast('No findings to fix here'); return; } ai.fixFindings(filterFindings(list, state.filters), id); }, undefined, { when: has, keywords: 'fix findings ai' }),
     C('docs.add', 'Documentation', 'Document Selected Symbol', () => { if (state.selected) ai.addDocs(state.selected); else toast('Select a symbol, file or folder first'); }, 'Mod+Alt+D', { when: has, keywords: 'docs documentation docstring add write' }),
@@ -775,6 +792,18 @@ function registerCommands(): void {
     C('view.proposals', 'View', 'Show Proposals', () => workbench.toggleView('proposals'), 'Mod+Alt+4'),
     ...(['files', 'patterns', 'ai', 'inspector'] as const).flatMap((t) => (['center', 'bottom', 'right'] as const).map((a) => C(`move.${t}.${a}`, 'View', `Move ${{ files: 'Files', patterns: 'Code Search', ai: 'AI', inspector: 'Inspector' }[t]} to ${{ center: 'Center', bottom: 'Bottom Panel', right: 'Right Panel' }[a]}`, () => { if (a === 'bottom') dock.toggle(true); else if (a === 'right') workbench.showRight(true); dock.moveTab(t, a); }, undefined, { keywords: 'panel area place layout' }))),
     C('view.wiki', 'View', 'Show Docs Wiki', () => workbench.toggleView('wiki'), 'Mod+Alt+5'),
+    C('view.scm', 'View', 'Show Source Control', () => workbench.toggleView('scm'), 'Mod+Alt+6', { keywords: 'git changes commit stage' }),
+    C('git.commit', 'Git', 'Git: Commit', () => { workbench.showView('scm'); void scm.commit(); }, undefined, { when: repo, keywords: 'commit save changes' }),
+    C('git.stage', 'Git', 'Git: Stage File', () => { void scm.stageCurrent(); }, undefined, { when: repo, keywords: 'add stage' }),
+    C('git.unstage', 'Git', 'Git: Unstage File', () => { void scm.unstageCurrent(); }, undefined, { when: repo }),
+    C('git.discard', 'Git', 'Git: Discard File Changes', () => { void scm.discardCurrent(); }, undefined, { when: repo, keywords: 'revert restore checkout' }),
+    C('git.switch', 'Git', 'Git: Switch Branch…', () => { void scm.switchBranch(); }, undefined, { when: repo, keywords: 'checkout branch' }),
+    C('git.branch', 'Git', 'Git: Create Branch…', () => { void scm.createBranch(); }, undefined, { when: repo, keywords: 'new branch' }),
+    C('git.pull', 'Git', 'Git: Pull', () => { void scm.pull(); }, undefined, { when: repo }),
+    C('git.push', 'Git', 'Git: Push', () => { void scm.push(); }, undefined, { when: repo }),
+    C('git.fetch', 'Git', 'Git: Fetch', () => { void scm.fetch(); }, undefined, { when: repo }),
+    C('git.history', 'Git', 'Git: File History', () => { const p = dock.viewer.current(); if (p && p.path) void scm.fileHistory(p.path); else toast('Open a file first'); }, undefined, { when: repo, keywords: 'log blame commits' }),
+    C('git.diff', 'Git', 'Git: Diff File with HEAD', () => { const p = dock.viewer.current(); if (p && p.path) void scm.diff(p.path); else toast('Open a file first'); }, undefined, { when: repo, keywords: 'compare changes' }),
     C('toggleSide', 'View', 'Toggle Side Bar', () => workbench.toggleSide(), 'Mod+B'),
     C('toggleBottom', 'View', 'Toggle Bottom Panel', () => dock.toggle(), 'Mod+J'),
     C('toggleRight', 'View', 'Toggle Right Panel', () => workbench.showRight(!workbench.rightOpen()), 'Mod+Alt+B'),
@@ -809,7 +838,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI and open the last repository. */
+/** Start the app: load settings, build the UI (findings, source control and the other views) and open the last repository. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -827,6 +856,11 @@ async function boot(): Promise<void> {
   search.init(() => state.model, (id) => reveal(id));
   dock.init();
   void patterns.init();
+  findings.init();
+  let reindexTimer: ReturnType<typeof setTimeout> | null = null;
+  dock.fileHooks.saved = () => { if (reindexTimer) clearTimeout(reindexTimer); reindexTimer = setTimeout(() => { if (state.repo) void openRepo(state.repo, { incremental: true }); }, 500); };
+  scm.init();
+  scm.setShowView(() => workbench.showView('scm'));
   ai.init({ reopenWorkspace: (name) => openWorkspace(name) });
   enhanceAll(document.getElementById('aiPane') || document);
   wiki.init({ openWorkspace, onWorkspacesChanged: (list) => renderEmptyState(state.settings.recentRepos || [], list) });
@@ -900,6 +934,7 @@ async function boot(): Promise<void> {
   workbench.init();
   workbench.onView('wiki', () => { void wiki.renderView(); });
   workbench.onView('design', () => { design.renderView(); });
+  workbench.onView('scm', () => { void scm.refresh(); });
   state.impactDepth = s.settings.impactDepth || 3;
   applyTheme(s.settings.theme);
   $('#binaryInfo').textContent = s.engine;
@@ -924,6 +959,9 @@ window.CA = {
   commands: { run: commands.run, all: () => commands.all().map((c) => ({ id: c.id, title: c.title, keys: commands.keysOf(c) })) },
   wiki: { run: wiki.run },
   patterns: { refreshAsk: patterns.refreshAsk },
+  workbench: { showView: workbench.showView },
+  scm: { status: scm._test.status, refresh: scm.refresh },
+  findings: { selected: findings._test.selected, selectAllShown: findings.selectAllShown, clearSelection: findings.clearSelection },
 };
 
 if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', () => { void boot(); });

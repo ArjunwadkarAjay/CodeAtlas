@@ -202,6 +202,7 @@ const specs: Spec[] = [
     name: 'Findings and docs rules',
     async run(c) {
       await c.win.click('#actFindings');
+      await c.win.evaluate(() => { (document.querySelector('.find-filters') as Any).open = true; });
       await c.win.waitForSelector('#findingChips .chip');
       const chips = await c.win.evaluate(() => [...document.querySelectorAll('#findingChips .chip')].map((e: Any) => e.textContent) as string[]);
       assert.ok(chips.some((t) => /^Docs\d/.test(t)) && chips.some((t) => /float-money-formatting/.test(t)));
@@ -227,6 +228,70 @@ const specs: Spec[] = [
       await c.win.waitForFunction(() => (window.CA.app.state.base.findings || []).some((f: Any) => f.category === 'docs'), undefined, { timeout: 120000 });
       c.step('docs rules off / on (settings + re-index) removes and restores docs findings');
       await c.shot('12-findings.png');
+    },
+  },
+  {
+    name: 'Findings list, selection and project rules',
+    async run(c) {
+      await c.win.evaluate(() => window.CA.workbench.showView('findings'));
+      await c.win.waitForSelector('#findingList .find-group');
+      const sum = await c.win.textContent('#findingSummary') || '';
+      assert.match(sum, /Rules ran: \d+ \(\d+ with matches\)/);
+      assert.match(sum, /Docs \d+/);
+      assert.match(sum, /Design \d+/);
+      const total = await c.win.evaluate(() => window.CA.app.state.base.findings.length as number);
+      assert.equal(Number(await c.win.textContent('#findingCount')), total);
+      c.step(`summary: ${total} findings by category and how many rules ran (and matched)`);
+      const groups = await c.win.evaluate(() => [...document.querySelectorAll('#findingList .find-group-label')].map((e: Any) => e.textContent) as string[]);
+      assert.ok(groups.includes('Docs') && groups.includes('Design'), groups.join(','));
+      await c.win.evaluate((v: string) => { const s = document.querySelector('#findingGroup') as Any; s.value = v; s.dispatchEvent(new Event('change')); }, 'rule');
+      await c.win.waitForFunction(() => [...document.querySelectorAll('#findingList .find-group-head')].some((e: Any) => e.dataset.group === 'float-money-formatting'));
+      c.step('findings group by category, then by rule');
+      await c.win.evaluate(() => (document.querySelector('#findingList .find-group-head[data-group="float-money-formatting"] input') as Any).click());
+      await c.win.waitForSelector('#findingSelBar:not([hidden])');
+      assert.match(await c.win.textContent('#findingSelBar') || '', /1 selected.*Fix together.*Fix one by one/);
+      await c.win.click('#findingSelectAll');
+      assert.equal((await c.win.evaluate(() => window.CA.findings.selected() as string[])).length, total);
+      await c.win.evaluate(() => window.CA.findings.clearSelection());
+      assert.ok(await c.win.evaluate(() => document.querySelector('#findingSelBar').hidden));
+      c.step('a group checkbox selects its findings; the selection bar offers Fix together / one by one; select all shown / clear');
+      await c.win.evaluate(() => (document.querySelector('#findingList .find-row[data-rule="float-money-formatting"] .find-more') as Any).click());
+      await c.win.waitForSelector('#findingList .find-rule pre.rule-yaml');
+      assert.match(await c.win.textContent('#findingList .find-rule') || '', /Project.*codeatlas\/rules/s);
+      c.step('ⓘ on a finding shows the rule that ran: origin (Project), file and YAML');
+      // Rules sub-tab: defaults, customize (override), severity, turn off, reset
+      await c.win.click('#rulesTab');
+      await c.win.waitForSelector('#rulesRows .rule-row');
+      const origins = await c.win.evaluate(() => [...new Set([...document.querySelectorAll('#rulesRows .rule-row')].map((e: Any) => e.dataset.origin))] as string[]);
+      assert.ok(['default', 'project', 'builtin'].every((o) => origins.includes(o)), origins.join(','));
+      c.step(`Rules tab lists default, project and built-in rules (${origins.join(', ')})`);
+      const rule = 'design-nested-ternary';
+      assert.ok(await c.win.evaluate((r: string) => window.CA.app.state.base.findings.some((f: Any) => f.rule === r), rule));
+      await c.win.fill('#rulesSearch', rule);
+      await c.win.click(`#rulesRows .rule-row[data-rule="${rule}"][data-origin="default"] .rule-line`);
+      await c.win.click(`#rulesRows .rule-row[data-rule="${rule}"] .rule-customize`);
+      await c.win.waitForSelector('#editTextDialog[open]');
+      const yaml = await c.win.evaluate(() => (document.querySelector('#editTextArea') as Any).value as string);
+      await c.win.evaluate((y: string) => { (document.querySelector('#editTextArea') as Any).value = y; }, yaml.replace(/severity: hint/, 'severity: error'));
+      await c.win.click('#editTextOk');
+      await c.win.waitForFunction((r: string) => window.CA.app.state.base.findings.some((f: Any) => f.rule === r && f.severity === 'error'), rule, { timeout: 120000 });
+      const file = path.join(c.repo, 'codeatlas/rules', `${rule}.yml`);
+      assert.match(fs.readFileSync(file, 'utf8'), /severity: error/);
+      c.step('"Customize for this project" copies the default rule into codeatlas/rules/; the edited copy runs instead (severity error)');
+      await c.win.fill('#rulesSearch', rule);
+      await c.win.waitForSelector(`#rulesRows .rule-row[data-rule="${rule}"][data-origin="project"]`);
+      await c.win.click(`#rulesRows .rule-row[data-rule="${rule}"][data-origin="project"] .rule-line`);
+      await c.win.click(`#rulesRows .rule-row[data-rule="${rule}"][data-origin="project"] .rule-toggle`);
+      await c.win.waitForFunction((r: string) => !window.CA.app.state.base.findings.some((f: Any) => f.rule === r), rule, { timeout: 120000 });
+      assert.match(fs.readFileSync(path.join(c.repo, 'codeatlas/rules.yml'), 'utf8'), /design-nested-ternary/);
+      c.step('"Turn off" writes codeatlas/rules.yml and its findings disappear');
+      await c.shot('30-rules.png');
+      fs.rmSync(file); fs.rmSync(path.join(c.repo, 'codeatlas/rules.yml'));
+      await c.palette('Re-index');
+      await c.win.waitForFunction((r: string) => window.CA.app.state.base.findings.some((f: Any) => f.rule === r && f.severity === 'hint'), rule, { timeout: 120000 });
+      c.step('removing the override and the rule config brings the default rule back');
+      await c.win.click('#findingsTabs [data-sub="list"]');
+      await c.win.evaluate((v: string) => { const s = document.querySelector('#findingGroup') as Any; s.value = v; s.dispatchEvent(new Event('change')); }, 'category');
     },
   },
   {
@@ -311,6 +376,7 @@ const specs: Spec[] = [
       const seqs: Record<string, number> = { c1: 5, c2: 1, c3: 2, c4: 6, c5: 3, c6: 7, c7: 4 };
       for (const ch of proposal.changes) ch.seq = seqs[ch.id];
       await c.win.evaluate((p: Any) => window.CA.app.addProposal(p, 'qa-seq'), proposal);
+      /** The editor's current file state. */
       const cur = () => c.win.evaluate(() => ({ idx: window.CA.app.state.reviewIndex, key: window.CA.app.state.reviewKey as string, sel: window.CA.app.state.selected as string, bar: document.querySelector('#reviewBar').textContent as string, shown: !document.querySelector('#reviewBar').hidden }));
       let s = await cur();
       assert.ok(s.shown && s.idx === 0 && /c2$/.test(s.key), `loading starts at the lowest seq: ${JSON.stringify(s)}`);
@@ -498,17 +564,30 @@ const specs: Spec[] = [
       const grade = await c.win.evaluate(() => document.querySelector('#designView .dgrade b').textContent as string);
       assert.match(grade, /^[A-E]$/);
       c.step(`Design view shows the architecture health grade (${grade}) with what costs points`);
-      // starting design.yml from the structure, only after confirmation
+      // design.yml: suggested from the structure in the editor; nothing is written until Save
       const cfg = path.join(c.repo, 'codeatlas', 'design.yml');
-      await c.win.evaluate(() => { window.confirm = () => false; });
-      await c.palette('Create design.yml from the Structure');
-      await new Promise((r) => setTimeout(r, 400));
-      assert.ok(!fs.existsSync(cfg), 'nothing written without confirmation');
-      await c.win.evaluate(() => { window.confirm = () => true; });
-      await c.palette('Create design.yml from the Structure');
-      for (let i = 0; i < 50 && !fs.existsSync(cfg); i++) await new Promise((r) => setTimeout(r, 200));
-      assert.match(fs.readFileSync(cfg, 'utf8'), /^layers:/m);
-      c.step('"Create design.yml from the Structure…" writes codeatlas/design.yml after confirmation');
+      await c.palette('Suggest design.yml from the Structure');
+      await c.win.waitForSelector('#editTextDialog[open]');
+      assert.match(await c.win.evaluate(() => (document.querySelector('#editTextArea') as Any).value as string), /^layers:/m);
+      await c.win.click('#editTextCancel');
+      assert.ok(!fs.existsSync(cfg), 'nothing written on Cancel');
+      await c.win.waitForSelector('#designConfig #designThresholds tr[data-key="params"]');
+      assert.match(await c.win.textContent('#designThresholds tr[data-key="params"]') || '', /default/);
+      assert.match(await c.win.textContent('#designConfig') || '', /No design\.yml yet/);
+      c.step('Design ▸ Config shows the defaults in effect (every limit marked default) and the suggested design.yml opens in an editor; Cancel writes nothing');
+      await c.win.click('#designEdit');
+      await c.win.waitForSelector('#editTextDialog[open]');
+      await c.win.evaluate(() => { (document.querySelector('#editTextArea') as Any).value = 'thresholds: { params: 0 }\n'; });
+      await c.win.click('#editTextOk');
+      await c.win.waitForFunction(() => /not valid/.test(document.querySelector('#editTextError').textContent));
+      assert.ok(!fs.existsSync(cfg));
+      await c.win.evaluate(() => { (document.querySelector('#editTextArea') as Any).value = 'description: Components use the lib.\nthresholds: { params: 3 }\nreasons: { params: Keep functions small. }\n'; });
+      await c.win.click('#editTextOk');
+      await c.win.waitForFunction(() => { const d = window.CA.app.state.base.design; return d && d.config.thresholds.params === 3; }, undefined, { timeout: 120000 });
+      await c.win.waitForFunction(() => /project/.test(document.querySelector('#designThresholds tr[data-key="params"]').textContent) && /Keep functions small/.test(document.querySelector('#designThresholds').textContent), undefined, { timeout: 20000 });
+      assert.match(fs.readFileSync(cfg, 'utf8'), /params: 3/);
+      c.step('an invalid design.yml is refused with the reason; a valid one is saved, re-analysed, and its values show as "project" with their reasons');
+      await c.win.click('#designTabs [data-sub="structure"]');
       // a layer rule that the sample breaks: lib (top) must not be used by components (below)
       fs.writeFileSync(cfg, 'layers:\n  - name: lib\n    paths: [web/lib/**]\n  - name: components\n    paths: [web/components/**]\n');
       await c.win.keyboard.press(`${MOD}+R`);
@@ -517,6 +596,7 @@ const specs: Spec[] = [
       await c.win.waitForFunction(() => /components → lib|lib → components/.test(document.querySelector('#designView').textContent), undefined, { timeout: 10000 });
       c.step('layer violations from design.yml are listed and become Design findings');
       await c.win.evaluate(() => window.CA.app.openContainer('web'));
+      await c.win.click('#designTabs [data-sub="overview"]');
       await c.win.click('#designOverlay button[data-ov="layers"]');
       await c.win.waitForFunction(() => window.CA.graph.cy.nodes('.ov').length > 0, undefined, { timeout: 10000 });
       await c.win.click('#designOverlay button[data-ov="instability"]');
@@ -572,6 +652,90 @@ const specs: Spec[] = [
         await c.win.waitForFunction(() => [...document.querySelectorAll('#inspector button')].some((b: Any) => /Add documentation/.test(b.textContent)), undefined, { timeout: 10000 });
         c.step('an undocumented symbol offers "Add documentation" in the Inspector');
       }
+    },
+  },
+  {
+    name: 'Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard',
+    async run(c) {
+      const rel = 'web/lib/money.ts';
+      const abs = path.join(c.repo, rel);
+      const orig = c.git('rev-parse', 'HEAD').trim();
+      const branch = c.git('rev-parse', '--abbrev-ref', 'HEAD').trim();
+      /** The editor's current file state. */
+      const cur = () => c.win.evaluate(() => window.CA.dock.viewer.current()) as Promise<Any>;
+      await c.win.evaluate((r: string) => window.CA.dock.openFile(r), rel);
+      await c.win.waitForFunction((r: string) => { const v = window.CA.dock.viewer.current(); return v && v.path === r; }, rel, { timeout: 60000 });
+      assert.equal((await cur()).readOnly, false, 'files open editable');
+      await c.win.evaluate(() => window.CA.dock.viewer.appendText('\n// edited in Code Atlas\n'));
+      await c.win.waitForSelector('#viewerDirty:not([hidden])');
+      assert.ok((await cur()).dirty);
+      assert.ok(!fs.readFileSync(abs, 'utf8').includes('edited in Code Atlas'), 'nothing is written before Save');
+      await c.win.click('#fileSave');
+      await c.win.waitForFunction(() => !window.CA.dock.viewer.current().dirty, undefined, { timeout: 20000 });
+      assert.ok(fs.readFileSync(abs, 'utf8').includes('// edited in Code Atlas'));
+      c.step('a file is edited in place: the unsaved dot shows, nothing is written until Save, Save writes it');
+      // a conflict: the file changes on disk while there are unsaved edits
+      await c.win.evaluate(() => window.CA.dock.viewer.appendText('// mine\n'));
+      fs.appendFileSync(abs, '// theirs\n');
+      await c.win.click('#fileSave');
+      await c.win.waitForSelector('#chooseDialog[open]');
+      await c.win.click('#chooseDialog [data-choice="compare"]');
+      await c.win.waitForFunction(() => !document.querySelector('#viewerDiff').hidden && window.CA.dock.viewer.diffChanges() > 0, undefined, { timeout: 30000 });
+      await c.win.click('#diffClose');
+      await c.win.waitForFunction(() => { const v = window.CA.dock.viewer.current(); return v && v.dirty; }, undefined, { timeout: 30000 });
+      await c.win.click('#fileSave');
+      await c.win.waitForSelector('#chooseDialog[open]');
+      await c.win.click('#chooseDialog [data-choice="overwrite"]');
+      await c.win.waitForFunction(() => !window.CA.dock.viewer.current().dirty, undefined, { timeout: 20000 });
+      const text = fs.readFileSync(abs, 'utf8');
+      assert.ok(text.includes('// mine') && !text.includes('// theirs'));
+      c.step('saving over a file changed on disk asks: Compare shows both versions, Overwrite keeps mine');
+      // source control
+      await c.win.evaluate(() => window.CA.workbench.showView('scm'));
+      await c.win.waitForSelector(`#scmView .scm-row[data-path="${rel}"][data-staged="false"]`, { timeout: 20000 });
+      assert.match(await c.win.textContent('#scmBranch') || '', new RegExp(branch));
+      await c.win.evaluate((r: string) => (document.querySelector(`#scmView .scm-row[data-path="${r}"] .scm-stage`) as Any).click(), rel); // the row actions show on hover
+      await c.win.waitForSelector(`#scmView .scm-row[data-path="${rel}"][data-staged="true"]`, { timeout: 20000 });
+      assert.match(c.git('diff', '--cached', '--name-only'), /money\.ts/);
+      await c.win.click(`#scmView .scm-row[data-path="${rel}"] .scm-name`);
+      await c.win.waitForFunction(() => !document.querySelector('#viewerDiff').hidden && window.CA.dock.viewer.diffChanges() > 0, undefined, { timeout: 30000 });
+      await c.shot('31-scm-diff.png');
+      c.step('Source control lists the change; Stage moves it to Staged; clicking it shows the side-by-side diff with HEAD');
+      await c.win.fill('#scmMessage', 'QA: edit money helpers');
+      await c.win.click('#scmCommit');
+      await c.win.waitForFunction(() => { const s = window.CA.scm.status(); return s && !s.files.some((f: Any) => /money/.test(f.path)); }, undefined, { timeout: 30000 });
+      assert.match(c.git('log', '-1', '--format=%s'), /QA: edit money helpers/);
+      c.step('Commit records the staged change with the message');
+      await c.palette('Git: Create Branch');
+      await c.win.waitForSelector('#askTextDialog[open]');
+      await c.win.fill('#askTextInput', 'qa-branch');
+      await c.win.click('#askTextOk');
+      await c.win.waitForFunction(() => /qa-branch/.test(document.querySelector('#scmBranch').textContent), undefined, { timeout: 30000 });
+      assert.equal(c.git('rev-parse', '--abbrev-ref', 'HEAD').trim(), 'qa-branch');
+      await c.win.click('#scmBranch');
+      await c.win.waitForSelector('#branchDialog[open]');
+      await c.win.click(`#branchDialog button[data-branch="${branch}"]`);
+      await c.win.waitForFunction((b: string) => new RegExp(b).test(document.querySelector('#scmBranch').textContent), branch, { timeout: 30000 });
+      assert.equal(c.git('rev-parse', '--abbrev-ref', 'HEAD').trim(), branch);
+      c.step('a branch is created and switched to, and the branch picker switches back');
+      await c.win.evaluate((r: string) => window.CA.dock.openFile(r), rel);
+      await c.palette('Git: File History');
+      await c.win.waitForSelector('#scmHistory li', { timeout: 30000 });
+      assert.match(await c.win.textContent('#scmHistory') || '', /QA: edit money helpers/);
+      await c.win.click('#scmHistory li button.link');
+      await c.win.waitForFunction(() => !document.querySelector('#viewerDiff').hidden && window.CA.dock.viewer.diffChanges() > 0, undefined, { timeout: 30000 });
+      c.step('File history lists the commits of the file; a commit shows what it changed');
+      fs.appendFileSync(abs, '// throw away\n');
+      await c.win.evaluate(() => window.CA.scm.refresh());
+      await c.win.waitForFunction((r: string) => !!document.querySelector(`#scmView .scm-row[data-path="${r}"] .scm-discard`), rel, { timeout: 20000 });
+      await c.win.evaluate((r: string) => (document.querySelector(`#scmView .scm-row[data-path="${r}"] .scm-discard`) as Any).click(), rel);
+      await c.win.waitForFunction(() => { const s = window.CA.scm.status(); return s && !s.files.some((f: Any) => /money\.ts$/.test(f.path)); }, undefined, { timeout: 30000 }).catch(async (e: Error) => { throw new Error(`${e.message.split('\n')[0]} status=${JSON.stringify(await c.win.evaluate(() => window.CA.scm.status()))} disk=${JSON.stringify(fs.readFileSync(abs, 'utf8').slice(-60))} toast=${await c.win.evaluate(() => [...document.querySelectorAll('.toast')].map((t: Any) => t.textContent).join('|'))}`); });
+      assert.ok(!fs.readFileSync(abs, 'utf8').includes('throw away'));
+      c.step('Discard (after confirmation) restores the file from the last commit');
+      c.git('reset', '-q', '--hard', orig);
+      c.git('branch', '-D', 'qa-branch');
+      await c.palette('Re-index');
+      await c.win.evaluate(() => window.CA.workbench.showView('graph'));
     },
   },
   {
@@ -640,11 +804,26 @@ const specs: Spec[] = [
     name: 'OpenWiki and workspaces',
     async run(c) {
       await c.win.click('#btnWiki');
+      await c.win.waitForSelector('#codeDocs .cov-table tr');
+      assert.match(await c.win.textContent('#codeDocs') || '', /symbols/);
+      assert.ok(await c.win.evaluate(() => !!document.querySelector('#docsEverything')), 'Code documentation offers "Add inline docs to everything"');
+      await c.win.click('#wikiTabs [data-sub="wiki"]');
+      await c.win.waitForSelector('#wikiSite #wikiGenerate');
+      assert.match(await c.win.textContent('#wikiSite') || '', /in the wiki|No wiki yet/);
+      // an out-of-date page: its cited source changed after the page was written
+      const page = path.join(c.repo, 'openwiki', 'pricing.md');
+      if (fs.existsSync(page)) {
+        const t = new Date(Date.now() - 3600_000);
+        fs.utimesSync(page, t, t);
+        await c.win.click('#wikiTabs [data-sub="code"]');
+        await c.win.click('#wikiTabs [data-sub="wiki"]');
+        await c.win.waitForSelector('#wikiStale', { timeout: 10000 });
+        c.step('the Docs wiki section says which pages are out of date because their sources changed');
+      }
+      await c.win.click('#wikiTabs [data-sub="workspaces"]');
       await c.win.waitForSelector('#wikiMenu .menu-item');
-      const menu = await c.win.textContent('#wikiMenu') || '';
-      assert.match(menu, /Generate wiki/);
-      assert.match(menu, /Link repositories/);
-      c.step('OpenWiki view offers generate / update / chat / visualize / link');
+      assert.match(await c.win.textContent('#wikiMenu') || '', /Link repositories/);
+      c.step('Docs view: Code documentation (coverage, docs everywhere in one go), Docs wiki (generate / update / ask / browse), Workspaces (link)');
       // A registry like `openwiki link` writes: web + inventory as one workspace.
       const base = fs.mkdtempSync(path.join(require('os').tmpdir(), 'atlas-qa-ws-'));
       for (const [name, src] of [['shop-web', 'web'], ['shop-inventory', 'services/inventory']]) fs.cpSync(path.join(SAMPLE, src), path.join(base, name), { recursive: true, filter: (p: string) => !/__pycache__/.test(p) });
@@ -912,6 +1091,16 @@ specs.push({
     await c.win.waitForFunction(() => /openwiki_begin/.test(document.querySelector('#aiLog').textContent) && /\[mode acceptEdits\]/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 60000 });
     c.step('"Generate wiki" runs the engine in Auto mode through OpenWiki\'s page-job lifecycle');
     await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    // design.yml drafted by the engine (validated by atlas_submit_design), reviewed before saving
+    script([[{ mcp: { name: 'atlas_submit_design', arguments: { yaml: 'description: Drafted.\nlayers:\n  - name: lib\n    description: Money helpers.\n    paths: [web/lib/**]\n' } } }, { say: 'Wrote the layers.' }]]);
+    await c.palette('Generate design.yml with AI');
+    await c.win.waitForSelector('#askTextDialog[open]');
+    await c.win.fill('#askTextInput', 'one layer for lib');
+    await c.win.click('#askTextOk');
+    await c.win.waitForSelector('#editTextDialog[open]', { timeout: 120000 });
+    assert.match(await c.win.evaluate(() => (document.querySelector('#editTextArea') as Any).value as string), /Money helpers/);
+    await c.win.click('#editTextCancel');
+    c.step('"Generate design.yml with AI" drafts layers with descriptions through the engine; the draft opens for review and nothing is saved on Cancel');
     // Fix findings with AI
     const withFinding = await c.win.evaluate(() => { const f = (window.CA.app.state.base.findings || []).find((x: Any) => x.category !== 'docs' && x.node && window.CA.app.state.model.get(x.node)); return f ? f.node : null; });
     assert.ok(withFinding, 'the sample has a rule or design finding');
@@ -921,6 +1110,26 @@ specs.push({
     await c.win.click('#inspector button.fix-ai');
     await c.win.waitForFunction(() => /Fix these code findings/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 60000 });
     c.step('"Fix with AI" on a finding sends it (rule, message, location, suggested fix) to the engine');
+    await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    // Fix a selection together, and one by one (a queue in one chat)
+    script([[{ echo: true }]]);
+    await c.win.evaluate(() => window.CA.workbench.showView('findings'));
+    await c.win.evaluate((v: string) => { const s = document.querySelector('#findingGroup') as Any; s.value = v; s.dispatchEvent(new Event('change')); }, 'category');
+    await c.win.evaluate(() => (document.querySelector('#findingList .find-group-head[data-group="design"] input') as Any).click());
+    await c.win.click('#fixTogether');
+    await c.win.waitForFunction(() => /Fix these code findings/.test(document.querySelector('#aiLog').textContent) && /together/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 60000 });
+    c.step('"Fix together" sends the selected findings in one prompt');
+    await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    script([[{ say: 'Looked at the first.' }], [{ say: 'Looked at the second.' }]]);
+    await c.win.evaluate(() => window.CA.findings.clearSelection());
+    await c.win.evaluate(() => { const rows = [...document.querySelectorAll('#findingList .find-row[data-category="design"] input')].slice(0, 2) as Any[]; rows.forEach((r) => r.click()); });
+    await c.win.click('#fixOneByOne');
+    await c.win.waitForSelector('#aiQueue:not([hidden]) .queue-head', { timeout: 30000 });
+    assert.match(await c.win.textContent('#aiQueue') || '', /Fixing one by one: 1 \/ 2/);
+    await c.win.waitForFunction(() => /Fixed 0 of 2; not fixed: 2/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 180000 });
+    assert.ok(await c.win.evaluate(() => document.querySelector('#aiQueue').hidden));
+    c.step('"Fix one by one" runs a queue in one chat: one turn per finding, re-index after each, result per finding');
+    await c.win.evaluate(() => window.CA.findings.clearSelection());
     await c.win.evaluate(() => (window as Any).atlas.aiStop());
     c.git('checkout', '--', '.');
     await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiEngine: 'pi' }).then((st: Any) => { window.CA.app.state.settings = st; }));

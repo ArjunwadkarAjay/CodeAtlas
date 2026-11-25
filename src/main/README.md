@@ -5,11 +5,14 @@ The Electron main process: owns the file system, child processes and secrets; th
 | File / folder | What it does |
 | --- | --- |
 | `main.ts`, `menu.ts`, `paths.ts` | Window, native menu, app paths |
-| `ipc.ts` | Every IPC handler (index, search, AI sessions, docs check, queries, terminals, settings) |
+| `ipc.ts` | Every IPC handler (index, search, AI sessions, docs check, queries, rules, design config, git, file saves, terminals, settings) |
 | `settings.ts`, `secrets.ts` | Persistent settings; encrypted token storage |
 | `store.ts` | Cached index and sync state per repository |
 | `indexer/` | Builds the graph from source (ast-grep language packs) |
 | `rules.ts`, `patterns.ts`, `query.ts` | Rule scans, structural search and rewrite, English queries |
+| `ruleset.ts` | A project's rule set: default / project / built-in rules, overrides, `codeatlas/rules.yml` |
+| `design.ts` | `codeatlas/design.yml`: parse, validate, write, defaults; attach the design analysis |
+| `git.ts` | Source control through the system git (no shell) |
 | `docscheck.ts` | Docs drift check (did the docs change with the code?) |
 | `pi.ts` | Drives the AI agent process over JSON lines |
 | `openwiki.ts`, `workspaces.ts` | Docs wiki CLI and multi-repo workspaces |

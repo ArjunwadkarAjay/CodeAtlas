@@ -10,6 +10,8 @@ import { scanProject, type DocsMode } from '../main/rules.js';
 import { fallbackDocFindings, folderDocFindings } from '../main/indexer/attach.js';
 import { napiName } from '../main/rules.js';
 import * as store from '../main/store.js';
+import { loadRuleConfig } from '../main/ruleset.js';
+import { ANALYSIS_RULES } from '../shared/design.js';
 import type { Finding } from '../shared/types.js';
 
 export { testRule, syntaxTree };
@@ -37,25 +39,40 @@ export function grep(root: string, q: PatternQuery, apply = false): Promise<Patt
 /** Filters for listing findings. */
 export interface FindingsQuery { rule?: string; category?: string; severity?: string; path?: string; node?: string; limit?: number; fresh?: boolean; docs?: DocsMode }
 
-/** Findings of the stored index (or a fresh scan), filtered. */
+/**
+ * Findings of the project, filtered. Purpose: one answer for the CLI and the agent that matches the app.
+ * How: uses the stored index when it is current (same working tree, rules and code); otherwise runs the rules again,
+ * adds the last analysis findings (cycles, layers, size) and applies `codeatlas/rules.yml`.
+ * Output: the matches (up to `limit`), the total, where they came from (`index` or `scan…`) and rule errors.
+ */
 export async function findings(root: string, q: FindingsQuery): Promise<{ findings: Finding[]; total: number; source: string; errors: string[] }> {
   let all: Finding[] = [];
   let source = 'index';
   let errors: string[] = [];
-  const index = q.fresh ? null : store.loadIndex(root);
-  if (index && index.findings) {
-    all = index.findings;
-    errors = index.meta.ruleErrors || [];
+  const index = store.loadIndex(root);
+  // A stored index older than the working tree (e.g. right after the agent edited files) is not
+  // trusted for rule findings: the rules run again, so a fix shows up at once.
+  const current = !q.fresh && index && index.findings && await store.isCurrent(root);
+  if (current) {
+    all = index!.findings!;
+    errors = index!.meta.ruleErrors || [];
   } else {
-    source = 'scan';
+    source = index && !q.fresh ? 'scan (stored index out of date)' : 'scan';
     const scan = await scanProject(root, { docs: q.docs });
     all = scan.findings;
     errors = scan.errors;
-    if (index && q.docs !== 'off') {
-      const covered = new Set<string>();
-      for (const r of scan.rules) if (r.category === 'docs') for (const l of r.languages) { const n = napiName(l); if (n) covered.add(n); }
-      all = all.concat(fallbackDocFindings(index, covered, q.docs), folderDocFindings(index, q.docs));
+    if (index) {
+      if (q.docs !== 'off') {
+        const covered = new Set<string>();
+        for (const r of scan.rules) if (r.category === 'docs') for (const l of r.languages) { const n = napiName(l); if (n) covered.add(n); }
+        all = all.concat(fallbackDocFindings(index, covered, q.docs), folderDocFindings(index, q.docs));
+      }
+      // Design-analysis checks (cycles, layers, size) come from the last full index.
+      all = all.concat((index.findings || []).filter((f) => ANALYSIS_RULES.has(f.rule)));
     }
+    const cfg = loadRuleConfig(root);
+    const off = new Set(cfg.disabled);
+    all = all.filter((f) => !off.has(f.rule)).map((f) => (cfg.severity[f.rule] ? { ...f, severity: cfg.severity[f.rule] } : f));
   }
   const sel = all.filter((f) => (!q.rule || f.rule === q.rule || f.rule.startsWith(q.rule + '@'))
     && (!q.category || (f.category || 'rules') === q.category)

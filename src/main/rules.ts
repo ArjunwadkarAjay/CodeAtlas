@@ -73,9 +73,9 @@ export function cliPath(): string {
   return exe;
 }
 
-/** Rule directories for a project, in precedence order. */
+/** Rule directories for a project, lowest precedence first (bundled, extra, sgconfig, then the project's codeatlas/rules). */
 export function ruleSources(root: string, extraDirs?: string[], docs: DocsMode = 'on'): { ruleDirs: string[]; utilDirs: string[] } {
-  const ruleDirs = [path.join(APP_ROOT, 'rules', 'links'), ...(docs === 'off' ? [] : [path.join(APP_ROOT, 'rules', 'docs')]), path.join(APP_ROOT, 'rules', 'design'), path.join(root, 'codeatlas', 'rules')];
+  const ruleDirs = [path.join(APP_ROOT, 'rules', 'links'), ...(docs === 'off' ? [] : [path.join(APP_ROOT, 'rules', 'docs')]), path.join(APP_ROOT, 'rules', 'design')];
   const utilDirs: string[] = [];
   for (const d of extraDirs || []) if (d) ruleDirs.push(d);
   const sg = ['sgconfig.yml', 'sgconfig.yaml'].map((f) => path.join(root, f)).find((f) => fs.existsSync(f));
@@ -86,6 +86,7 @@ export function ruleSources(root: string, extraDirs?: string[], docs: DocsMode =
       for (const d of (cfg && cfg.utilDirs) || []) utilDirs.push(path.resolve(root, d));
     } catch { /* malformed sgconfig — ignored */ }
   }
+  ruleDirs.push(path.join(root, 'codeatlas', 'rules')); // last: a project rule replaces a default rule with the same id
   return { ruleDirs: ruleDirs.filter((d) => fs.existsSync(d)), utilDirs: utilDirs.filter((d) => fs.existsSync(d)) };
 }
 
@@ -107,7 +108,11 @@ function yamlFiles(dir: string): string[] {
 /** One rule document as written in YAML, including Code Atlas metadata. */
 interface RuleDoc { id?: string; language?: string; languages?: string[]; severity?: string; message?: string; metadata?: { codeatlas?: Record<string, unknown> } }
 
-/** Expand rule files into a temp sgconfig project. Returns its config path and the rule list. */
+/**
+ * Expand rule files into a temp sgconfig project. Returns its config path and the rule list.
+ * Later folders win on a duplicate id (a project rule replaces a default one); ids in `codeatlas/rules.yml` `disabled` are
+ * skipped and its `severity` overrides applied.
+ */
 export function prepareRules(root: string, extraDirs?: string[], docs: DocsMode = 'on'): { config: string | null; rules: RuleInfo[]; errors: string[] } {
   const { ruleDirs, utilDirs } = ruleSources(root, extraDirs, docs);
   const errors: string[] = [];
@@ -116,8 +121,9 @@ export function prepareRules(root: string, extraDirs?: string[], docs: DocsMode 
   const work = path.join(process.env.CODEATLAS_CACHE_DIR || path.join(os.homedir(), '.cache', 'codeatlas'), hash, 'sg');
   fs.rmSync(work, { recursive: true, force: true });
   fs.mkdirSync(path.join(work, 'rules'), { recursive: true });
-  const seen = new Set<string>();
-  let n = 0;
+  const rcfg = loadRuleConfigLite(root);
+  // Later folders win: a project rule with a default rule's id replaces it.
+  const chosen = new Map<string, { doc: RuleDoc; file: string }>();
   for (const dir of ruleDirs) {
     for (const file of yamlFiles(dir)) {
       let docs: RuleDoc[];
@@ -126,23 +132,29 @@ export function prepareRules(root: string, extraDirs?: string[], docs: DocsMode 
         if (!doc || typeof doc !== 'object' || !doc.id || (doc as { rules?: unknown }).rules) continue; // language packs are not scan rules
         const langs = doc.languages && doc.languages.length ? doc.languages : doc.language ? [doc.language] : [];
         if (!langs.length) { errors.push(`${file}: rule ${doc.id} has no language`); continue; }
-        if (seen.has(doc.id)) continue; // earlier directories win (bundled < project < user < sgconfig order above)
-        seen.add(doc.id);
-        const meta = (doc.metadata && doc.metadata.codeatlas) || {};
-        rules.push({ id: doc.id, kind: String(meta.kind || 'finding'), category: typeof meta.category === 'string' ? meta.category : undefined, severity: doc.severity || 'hint', message: doc.message || '', languages: langs, source: path.relative(root, file).startsWith('..') ? file : path.relative(root, file) });
-        for (const lang of langs) {
-          const { languages: _l, ...rest } = doc;
-          // Drop branches whose node kinds this grammar lacks (one rule, several dialects).
-          const napiLang = napiName(lang);
-          if (napiLang && langs.length > 1) {
-            const r = sanitizeRule(napiLang, (rest as { rule?: unknown }).rule);
-            if (r === null) continue;
-            (rest as { rule?: unknown }).rule = r;
-          }
-          const out = { ...rest, id: langs.length > 1 ? `${doc.id}@${lang}` : doc.id, language: lang, severity: doc.severity || 'hint' };
-          fs.writeFileSync(path.join(work, 'rules', `${String(++n).padStart(4, '0')}.yml`), YAML.stringify(out));
-        }
+        chosen.delete(doc.id);
+        chosen.set(doc.id, { doc, file });
       }
+    }
+  }
+  let n = 0;
+  for (const { doc: d0, file } of chosen.values()) {
+    if (rcfg.disabled.has(d0.id!)) continue; // codeatlas/rules.yml: disabled
+    const doc: RuleDoc = rcfg.severity[d0.id!] ? { ...d0, severity: rcfg.severity[d0.id!] } : d0;
+    const langs = doc.languages && doc.languages.length ? doc.languages : [doc.language!];
+    const meta = (doc.metadata && doc.metadata.codeatlas) || {};
+    rules.push({ id: doc.id!, kind: String(meta.kind || 'finding'), category: typeof meta.category === 'string' ? meta.category : undefined, severity: doc.severity || 'hint', message: doc.message || '', languages: langs, source: path.relative(root, file).startsWith('..') ? file : path.relative(root, file) });
+    for (const lang of langs) {
+      const { languages: _l, examples: _e, ...rest } = doc as RuleDoc & { examples?: unknown };
+      // Drop branches whose node kinds this grammar lacks (one rule, several dialects).
+      const napiLang = napiName(lang);
+      if (napiLang && langs.length > 1) {
+        const r = sanitizeRule(napiLang, (rest as { rule?: unknown }).rule);
+        if (r === null) continue;
+        (rest as { rule?: unknown }).rule = r;
+      }
+      const out = { ...rest, id: langs.length > 1 ? `${doc.id}@${lang}` : doc.id, language: lang, severity: doc.severity || 'hint' };
+      fs.writeFileSync(path.join(work, 'rules', `${String(++n).padStart(4, '0')}.yml`), YAML.stringify(out));
     }
   }
   if (!n) return { config: null, rules, errors };
@@ -150,6 +162,16 @@ export function prepareRules(root: string, extraDirs?: string[], docs: DocsMode 
   const config = path.join(work, 'sgconfig.yml');
   fs.writeFileSync(config, YAML.stringify(cfg));
   return { config, rules, errors };
+}
+
+/** Disabled rules and severity overrides from codeatlas/rules.yml (see ruleset.ts; read here without importing it). */
+function loadRuleConfigLite(root: string): { disabled: Set<string>; severity: Record<string, string> } {
+  try {
+    const doc = (YAML.parse(fs.readFileSync(path.join(root, 'codeatlas', 'rules.yml'), 'utf8')) || {}) as { disabled?: unknown; severity?: Record<string, unknown> };
+    const severity: Record<string, string> = {};
+    for (const [k, v] of Object.entries(doc.severity || {})) if (['error', 'warning', 'info', 'hint'].includes(String(v))) severity[k] = String(v);
+    return { disabled: new Set(Array.isArray(doc.disabled) ? doc.disabled.map(String) : []), severity };
+  } catch { return { disabled: new Set(), severity: {} }; }
 }
 
 /** One JSON match from the scan CLI. */

@@ -17,11 +17,17 @@
 ## Rules (`src/main/rules.ts`)
 `prepareRules` collects YAML from sources, expands `languages:` per grammar (sanitised), writes temp rules + `sgconfig`; `runScan` calls `ast-grep scan --json=stream`; invalid rule files are dropped and reported, then the scan retries. `isPublic` implements docs mode "public"; docs findings in test paths are skipped.
 
+## Rule set (`src/main/ruleset.ts`, renderer `rules.ts`, `findings.ts`)
+`ruleSources` lists folders lowest precedence first (bundled links/docs/design, extra, sgconfig, project `codeatlas/rules`); `prepareRules` keeps the last document per id (project overrides default), skips `codeatlas/rules.yml` `disabled` ids, applies `severity` overrides and strips the `examples` key before writing the expanded rules for `ast-grep scan`. `applyRuleConfig` repeats disable/severity for built-in checks after `attachDesign`. `listRules` returns `RuleEntry` (origin default/project/extra/builtin, file, YAML, overrides/overridden, disabled, editable, examples); `BUILTIN_CHECKS` describes the analysis and folder-docs checks. Writes: `customizeRule`, `writeProjectRule` (after `checkRuleYaml` and, in IPC, `validateQuery` on the project), `deleteProjectRule`, `setRuleConfig`. IPC `rulesList/ruleCustomize/ruleWrite/ruleDelete/ruleConfigSet` take a project root that must be the repository or inside it (`projectDir`). Renderer: `findings.ts` (summary, grouping, selection, selection bar), `rules.ts` (rule panel, Rules sub-tab, edit dialog `editText`), `ai.ts` `fixTogether` / `fixQueue` (per-chat settle waiters, `#aiQueue` strip). CLI `codeatlas rules [id]`; agent tool `atlas_rules`.
+
+## Editor and source control (`editor.ts`, `dock.ts`, `git.ts`, `scm.ts`)
+`editor.ts` keeps a Map rel → { Monaco model, saved alternative-version id, disk hash }; `isDirty` compares versions; Mod+S / Mod+Alt+S call the dock's save hooks; `showDiff` uses a Monaco diff editor in `#viewerDiff`; `setChangeMarks` decorates the gutter. `dock.ts` `saveFile` → ipc `fileWrite(root, rel, text, expectedHash)` (main compares the SHA-1 on disk, writes inside the root only) → `fileHooks.saved` (re-index after 500 ms, Source Control refresh). `readSource` returns `hash` for whole-file reads. `git.ts`: `status` (porcelain v2 `-z`, paths relative to the opened folder via `--show-prefix`), `stage/unstage/discard/commit/branches/checkout/createBranch/fetchAll/pull/push/show/log/commitFile/lineMarks`; ipc `gitOp` dispatches by name after `projectDir`. `scm.ts` renders the view, decorates the explorer (`data-git`, MutationObserver) and sets editor change marks on open.
+
 ## Patterns (`src/main/patterns.ts`)
 `searchProject` (pattern or YAML rule, optional rewrite template, paths, limit) → matches + unified diffs; `apply` writes. `testRule`, `syntaxTree`, `normalizeLang`.
 
 ## Store and sync (`src/main/store.ts`)
-Sync key = git HEAD + porcelain status (+ mtimes) or file mtimes, generator version, workspace mode, docs mode, showHidden. Files: `index.json`, `state.json` in `repoCacheDir`.
+Sync key = git HEAD + porcelain status (+ mtimes) or file mtimes, workspace mode, docs mode, visibility, plus `engine` (`engineKey()`: `INDEX_SCHEMA`, version and a hash of the compiled indexer/rules/design/shared code) and `rules` (`rulesKey()`: every YAML under bundled `rules/`, the project's `codeatlas/`, extra rule folders, `sgconfig.yml`). A changed engine or visibility rebuilds fully; changed files or rules re-index incrementally. `SyncResult.why` = first | files | rules | app | options | forced (ADR 0020). Files: `index.json`, `state.json` in `repoCacheDir`.
 
 ## IPC (`src/shared/ipc.ts`, `src/main/ipc.ts`, `src/preload/preload.ts`)
 Channels are listed once in `CHANNELS`/`EVENTS` and mirrored in the preload (sandboxed preload cannot import). Groups: app/settings, repo and index, source/files, tests, terminal, patterns, wiki, workspaces, AI (start, prompt, abort, stop, changes, revert, links), events (progress, tests, menu, index updated, term, ai).
@@ -32,6 +38,7 @@ Channels are listed once in `CHANNELS`/`EVENTS` and mirrored in the preload (san
 - `dock.ts`: two areas (bottom, right), tab drag/drop, `moveTab`, terminals, explorer/viewer, `reveal`.
 - `commands.ts`: registry, key combos (`Mod`), dispatcher, palette, shortcuts editor.
 - `layout.ts`: debounced save of `LayoutState` into `settings.layout`.
+- `findings.ts`, `rules.ts`: the Findings view and its Rules sub-tab.
 - `filters.ts`, `sidebar.ts`, `planview.ts`, `patterns.ts`, `ai.ts`, `wiki.ts`, `search.ts`, `graphview.ts`.
 
 ## pi flow (`src/main/pi.ts`, `src/pi/extension.ts`)

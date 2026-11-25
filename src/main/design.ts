@@ -11,20 +11,34 @@ import type { CodeAtlasIndex } from '../shared/types.js';
 
 export const DESIGN_FILE = 'codeatlas/design.yml';
 
-/** Read codeatlas/design.yml; defaults when absent, with errors listed when it is invalid. */
+/**
+ * Read codeatlas/design.yml of a project.
+ * Output: the defaults when the file is absent; otherwise the parsed config (see `parseDesignConfig`), with every problem in `errors`.
+ */
 export function loadDesignConfig(root: string): DesignConfig {
   const file = path.join(root, DESIGN_FILE);
   if (!fs.existsSync(file)) return { ...DEFAULT_CONFIG };
+  return parseDesignConfig(fs.readFileSync(file, 'utf8'));
+}
+
+const THRESHOLD_KEYS = Object.keys(DEFAULT_THRESHOLDS) as (keyof typeof DEFAULT_THRESHOLDS)[];
+
+/** Parse design.yml text into a config (defaults filled in) and list every problem in `errors`. */
+export function parseDesignConfig(text: string, source = DESIGN_FILE): DesignConfig {
   const errors: string[] = [];
   let doc: Record<string, unknown> = {};
-  try { doc = (YAML.parse(fs.readFileSync(file, 'utf8')) || {}) as Record<string, unknown>; } catch (e) { return { ...DEFAULT_CONFIG, source: DESIGN_FILE, errors: [`${DESIGN_FILE}: ${(e as Error).message}`] }; }
+  try { doc = (YAML.parse(text) || {}) as Record<string, unknown>; } catch (e) { return { ...DEFAULT_CONFIG, source, errors: [`${source}: ${(e as Error).message}`] }; }
+  if (typeof doc !== 'object' || Array.isArray(doc)) return { ...DEFAULT_CONFIG, source, errors: [`${source}: expected a mapping (layers, allow, thresholds, ignore)`] };
+  for (const k of Object.keys(doc)) if (!['description', 'layers', 'allow', 'thresholds', 'reasons', 'ignore'].includes(k)) errors.push(`unknown key "${k}" (use description, layers, allow, thresholds, reasons, ignore)`);
   const layers = Array.isArray(doc.layers) ? (doc.layers as Record<string, unknown>[]).flatMap((l, i) => {
     const name = typeof l?.name === 'string' ? l.name : '';
     const paths = Array.isArray(l?.paths) ? (l.paths as unknown[]).map(String) : typeof l?.paths === 'string' ? [l.paths] : [];
     if (!name || !paths.length) { errors.push(`layers[${i}] needs a name and paths`); return []; }
-    return [{ name, paths }];
+    return [{ name, paths, description: typeof l.description === 'string' ? l.description : undefined }];
   }) : [];
+  if (doc.layers !== undefined && !Array.isArray(doc.layers)) errors.push('layers must be a list');
   const names = new Set(layers.map((l) => l.name));
+  if (names.size !== layers.length) errors.push('layer names must be unique');
   const allow = Array.isArray(doc.allow) ? (doc.allow as Record<string, unknown>[]).flatMap((a, i) => {
     const from = String(a?.from || ''); const to = Array.isArray(a?.to) ? (a.to as unknown[]).map(String) : a?.to ? [String(a.to)] : [];
     for (const x of [from, ...to]) if (!names.has(x)) errors.push(`allow[${i}]: unknown layer "${x}"`);
@@ -32,9 +46,64 @@ export function loadDesignConfig(root: string): DesignConfig {
   }) : undefined;
   const th = (doc.thresholds || {}) as Record<string, unknown>;
   const thresholds = { ...DEFAULT_THRESHOLDS };
-  for (const k of Object.keys(thresholds) as (keyof typeof thresholds)[]) if (typeof th[k] === 'number' && th[k] as number > 0) thresholds[k] = th[k] as number;
+  const projectThresholds: (keyof typeof thresholds)[] = [];
+  for (const [k, v] of Object.entries(th)) {
+    if (!(THRESHOLD_KEYS as string[]).includes(k)) { errors.push(`thresholds: unknown "${k}" (${THRESHOLD_KEYS.join(', ')})`); continue; }
+    if (typeof v !== 'number' || !(v > 0)) { errors.push(`thresholds.${k} must be a positive number`); continue; }
+    thresholds[k as keyof typeof thresholds] = v;
+    projectThresholds.push(k as keyof typeof thresholds);
+  }
+  const reasons: Record<string, string> = {};
+  for (const [k, v] of Object.entries((doc.reasons || {}) as Record<string, unknown>)) if (typeof v === 'string') reasons[k] = v;
   const ignore = Array.isArray(doc.ignore) ? (doc.ignore as unknown[]).map(String) : [];
-  return { layers, allow: allow && allow.length ? allow : undefined, thresholds, ignore, source: DESIGN_FILE, errors };
+  return { description: typeof doc.description === 'string' ? doc.description : undefined, layers, allow: allow && allow.length ? allow : undefined, thresholds, reasons, projectThresholds, ignore, source, errors };
+}
+
+/** The project's design.yml text, or null when it has none. */
+export function readDesignFile(root: string): string | null {
+  try { return fs.readFileSync(path.join(root, DESIGN_FILE), 'utf8'); } catch { return null; }
+}
+
+/** Write (create or replace) codeatlas/design.yml after checking it (an explicit user action). */
+export function writeDesignConfig(root: string, text: string): string {
+  const cfg = parseDesignConfig(text);
+  if (cfg.errors && cfg.errors.length) throw new Error(`design.yml is not valid:\n${cfg.errors.join('\n')}`);
+  const abs = path.join(root, DESIGN_FILE);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, text.endsWith('\n') ? text : text + '\n');
+  return DESIGN_FILE;
+}
+
+/** The default design.yml, every value written out and commented (what applies when the project sets nothing). */
+export function defaultDesignYaml(): string {
+  const t = DEFAULT_THRESHOLDS;
+  return `# Code Atlas design rules for this project (codeatlas/design.yml).
+# Every value below is the built-in default; change or remove what you need.
+description: >-
+  One paragraph on the intended architecture (e.g. "UI → application → domain; adapters at the edge").
+# Layers, top (depends on others) to bottom (depended on). A layer may use the layers below it,
+# unless "allow" lists the allowed dependencies explicitly. Violations become design-layer findings.
+layers: []
+#  - name: ui
+#    description: Screens and components; may use app and shared.
+#    paths: [web/**]
+#  - name: domain
+#    description: Business rules; depends on nothing above it.
+#    paths: [src/domain/**]
+# allow:
+#   - from: ui
+#     to: [domain]
+thresholds:
+  functionLines: ${t.functionLines}   # design-long-function
+  params: ${t.params}           # design-many-params
+  classMembers: ${t.classMembers}    # design-large-class
+  fileSymbols: ${t.fileSymbols}     # design-large-file
+  fanOut: ${t.fanOut}          # design-high-fan-out
+reasons: {}
+#  functionLines: Our handlers are long switch statements by design.
+ignore: []
+#  - "**/generated/**"
+`;
 }
 
 /** Analyse the index's design and attach the report and its findings. */

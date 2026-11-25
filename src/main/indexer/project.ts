@@ -23,6 +23,7 @@ import { APP_ROOT } from '../paths.js';
 import { scanProject, type DocsMode } from '../rules.js';
 import { attachScan } from './attach.js';
 import { attachDesign } from '../design.js';
+import { applyRuleConfig } from '../ruleset.js';
 import type { CodeAtlasIndex } from '../../shared/types.js';
 
 /** A progress callback. */
@@ -99,7 +100,11 @@ function git3(root: string) {
   ]);
 }
 
-/** Index a project directory and return a normalized Code Atlas index. */
+/**
+ * Index a project directory and return a normalized Code Atlas index.
+ * How: parses files with the language packs (reusing the per-file cache), resolves references, runs the rules, attaches the
+ * design analysis, then applies `codeatlas/rules.yml` (disabled rules, severity overrides).
+ */
 export async function indexProject(repo: string, opts?: IndexOptions): Promise<CodeAtlasIndex> {
   const o = opts || {};
   const progress: Progress = o.onProgress || (() => undefined);
@@ -214,6 +219,7 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
   }
   progress('Analysing design…');
   attachDesign(index, root);
+  applyRuleConfig(index, root); // codeatlas/rules.yml: disabled rules and severity overrides (built-in checks too)
   index.meta.engine = { name: 'ast-grep', parsed, reused, skipped, languages: [...langs.keys()], ruleErrors: Object.keys(ruleErrors()).length };
   const c = index.meta.counts!;
   progress(`Indexed ${c.files} files, ${c.symbols} symbols, ${c.edges} links`);

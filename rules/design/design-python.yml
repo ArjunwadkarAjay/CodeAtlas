@@ -9,6 +9,18 @@ rule:
   regex: '^except\s*:'
 metadata:
   codeatlas: { kind: finding, category: design }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    try:
+        run()
+    except:
+        raise
+  good: |
+    try:
+        run()
+    except ValueError:
+        raise
 ---
 id: design-py-swallowed-error
 language: Python
@@ -20,6 +32,18 @@ rule:
   has: { kind: block, regex: '^pass$' }
 metadata:
   codeatlas: { kind: finding, category: design }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    try:
+        run()
+    except ValueError:
+        pass
+  good: |
+    try:
+        run()
+    except ValueError:
+        log()
 ---
 id: design-py-mutable-default
 language: Python
@@ -33,6 +57,14 @@ rule:
     - has: { field: value, any: [{ kind: list }, { kind: dictionary }, { kind: set }] }
 metadata:
   codeatlas: { kind: finding, category: design }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    def add(x, seen=[]):
+        return seen
+  good: |
+    def add(x, seen=None):
+        return seen
 ---
 id: design-py-global
 language: Python
@@ -43,3 +75,12 @@ rule:
   kind: global_statement
 metadata:
   codeatlas: { kind: finding, category: design }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    def bump():
+        global n
+        n = 1
+  good: |
+    def bump(n):
+        return n + 1

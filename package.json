@@ -1,6 +1,6 @@
 {
   "name": "code-atlas",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Code Atlas — a visual-first code IDE: ast-grep code graph, change proposals, impact + tests, agent wiki, AI.",
   "main": "dist/node/main/main.js",
   "license": "MIT",
@@ -11,6 +11,7 @@
     "start": "npm run build && node scripts/start-electron.mjs",
     "codeatlas": "node dist/node/cli/codeatlas.js",
     "test": "tsc -p tsconfig.node.json && tsc -p tsconfig.test.json && node --test \"dist/test/tests/unit/*.test.js\"",
+    "rules:check": "tsc -p tsconfig.node.json && tsc -p tsconfig.test.json && node --test dist/test/tests/unit/ruleset.test.js",
     "test:e2e": "npm run build && tsc -p tsconfig.test.json && node dist/test/tests/e2e/app.e2e.js",
     "dist": "npm run build && electron-builder",
     "postinstall": "node scripts/rebuild-pty.mjs && node scripts/brand-electron.mjs"
@@ -64,7 +65,8 @@
       "rules/**",
       "skills/**",
       "schema/**",
-      "package.json"
+      "package.json",
+      "LICENSE"
     ],
     "asarUnpack": [
       "node_modules/@ast-grep/**",
@@ -74,15 +76,53 @@
       "rules/**"
     ],
     "mac": {
-      "target": "dmg",
-      "category": "public.app-category.developer-tools"
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.developer-tools",
+      "hardenedRuntime": true,
+      "notarize": false
     },
     "win": {
-      "target": "nsis"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
     },
     "linux": {
-      "target": "AppImage",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "category": "Development"
+    },
+    "copyright": "Copyright © 2026 ArjunwadkarAjay",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ArjunwadkarAjay",
+        "repo": "CodeAtlas",
+        "releaseType": "draft"
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
     }
   },
   "bin": {
@@ -93,5 +133,14 @@
   },
   "optionalDependencies": {
     "node-pty": "^1.1.0"
-  }
+  },
+  "homepage": "https://arjunwadkarajay.github.io/CodeAtlas/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ArjunwadkarAjay/CodeAtlas.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ArjunwadkarAjay/CodeAtlas/issues"
+  },
+  "author": "ArjunwadkarAjay"
 }
