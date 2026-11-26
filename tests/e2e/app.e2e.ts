@@ -25,6 +25,12 @@ const specs: Spec[] = [
       const logo = await c.win.evaluate(() => { const r = document.querySelector('.brand-logo').getBoundingClientRect(); const e = document.querySelector('.empty-logo').getBoundingClientRect(); return { w: r.width, h: r.height, ew: e.width }; });
       assert.ok(logo.w >= 18 && logo.h >= 18 && logo.ew >= 64, `logo rendered ${JSON.stringify(logo)}`);
       c.step(`header logo ${logo.w}px and empty-state logo ${logo.ew}px are rendered`);
+      // with the bottom panel open, the start screen ends above it and scrolls to its last line
+      await c.win.evaluate(() => window.CA.commands.run('toggleBottom'));
+      const start = await c.win.evaluate(() => { const e = document.querySelector('#empty') as Any, d = document.querySelector('#dock') as Any; e.scrollTop = 1e6; return { open: !d.hidden, emptyBottom: e.getBoundingClientRect().bottom, dockTop: d.getBoundingClientRect().top, cardBottom: document.querySelector('.empty-card').getBoundingClientRect().bottom }; });
+      assert.ok(start.open && start.emptyBottom <= start.dockTop + 1 && start.cardBottom <= start.dockTop + 1, `start screen above the bottom panel: ${JSON.stringify(start)}`);
+      await c.win.evaluate(() => window.CA.commands.run('toggleBottom'));
+      c.step('the start screen sits above the bottom panel and scrolls, so nothing on it is hidden');
       await c.shot('01-empty-light.png');
       await c.win.click('#btnTheme');
       assert.equal(await c.win.evaluate(() => document.documentElement.dataset.theme), 'dark');
@@ -493,12 +499,15 @@ const specs: Spec[] = [
       const rows: string[] = [];
       for (const area of ['bottom', 'right', 'center']) for (const tab of ['files', 'patterns', 'ai', 'inspector']) {
         await c.win.evaluate(([t, a]: string[]) => { window.CA.dock.moveTab(t, a); window.CA.dock.select(t); }, [tab, area]);
-        for (const w of [330, 700]) {
-          await c.win.evaluate((x: number) => document.querySelector('.layout').style.setProperty('--right-w', x + 'px'), w);
+        for (const [w, dh] of [[330, 150], [700, 300]]) {
+          await c.win.evaluate(([x, hh]: number[]) => { document.querySelector('.layout').style.setProperty('--right-w', x + 'px'); (document.querySelector('#dock') as Any).style.height = hh + 'px'; }, [w, dh]);
           await c.win.waitForTimeout(80);
           const bad = await c.win.evaluate((t: string) => {
             const el = document.querySelector({ files: '#filesPane', patterns: '#patternsPane', ai: '#aiPane', inspector: '#inspectorPane' }[t] as string);
             const r = el.getBoundingClientRect(); const out: string[] = [];
+            // the pane stays inside its area (then it scrolls), however short the area is
+            const area = el.parentElement.getBoundingClientRect();
+            if (r.bottom > area.bottom + 1 || r.top < area.top - 1) out.push('pane taller than its area');
             for (const d of el.querySelectorAll('*')) {
               const b = d.getBoundingClientRect(); if (!b.width || d.closest('.monaco-editor')) continue; // the editor scrolls its own content
               if (b.right > r.right + 1 || b.left < r.left - 1) { let p = d.parentElement, scroll = false; while (p && p !== el.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p !== d) { scroll = true; break; } p = p.parentElement; } if (!scroll) out.push(String(d.id || d.className || d.tagName)); }
@@ -511,12 +520,12 @@ const specs: Spec[] = [
             }
             return out.slice(0, 3);
           }, tab);
-          if (bad.length) rows.push(`${area}/${tab}@${w}: ${bad.join(',')}`);
+          if (bad.length) rows.push(`${area}/${tab}@${w}x${dh}: ${bad.join(',')}`);
         }
       }
-      await c.win.evaluate(() => { window.CA.dock.moveTab('files', 'bottom'); window.CA.dock.moveTab('patterns', 'bottom'); window.CA.dock.moveTab('ai', 'bottom'); window.CA.dock.moveTab('inspector', 'right'); window.CA.dock.select('inspector'); document.querySelector('.layout').style.setProperty('--right-w', '360px'); });
+      await c.win.evaluate(() => { window.CA.dock.moveTab('files', 'bottom'); window.CA.dock.moveTab('patterns', 'bottom'); window.CA.dock.moveTab('ai', 'bottom'); window.CA.dock.moveTab('inspector', 'right'); window.CA.dock.select('inspector'); document.querySelector('.layout').style.setProperty('--right-w', '360px'); (document.querySelector('#dock') as Any).style.height = '300px'; });
       assert.deepEqual(rows, [], 'no clipped content');
-      c.step('Files, Code search, AI and Inspector never clip content (sideways or at the bottom) in the bottom, right or center area, narrow and wide');
+      c.step('Files, Code search, AI and Inspector never clip content (sideways or at the bottom) and scroll inside their area in the bottom (short and tall), right or center area, narrow and wide');
       // icons instead of text arrows
       const arrows = await c.win.evaluate(() => ({ crumb: document.querySelectorAll('#crumbs .sep svg').length, text: (document.querySelector('#crumbs').textContent || '').includes('>') }));
       assert.equal(arrows.text, false, 'breadcrumb separators are icons, not ">"');

@@ -1452,3 +1452,15 @@ ul.layer-list .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 4p
 .prop-acts .primary { overflow: visible; }
 .prop-more { display: flex; flex-wrap: nowrap; }
 .prop-more button { flex: 0 1 auto; width: auto; min-width: 0; white-space: nowrap; }
+
+/* ---------- scroll in every area, whatever is moved where ---------- */
+/* Every pane fills its area and scrolls inside it (the files and chat panes scroll their own parts). */
+.dock-body > :not(.term-pane) { position: absolute; inset: 0; overflow: auto; }
+.dock-body > .files-pane { overflow: hidden; }
+/* The chat keeps its log scrolling; when the area is too short for the composer, the whole pane scrolls. */
+.ai-pane .ai-log { min-height: 56px; }
+.dock-body > .ai-pane, .center-body > .ai-pane, .right .area-body > .ai-pane { overflow-x: hidden; overflow-y: auto; }
+/* The start screen sits above the bottom panel, so nothing on it is hidden under the panel. */
+body.dock-open .empty { bottom: calc(var(--dock-h, 300px) + 4px); }
+/* The areas are the size containers, so a pane's own narrow layout (files: explorer above the viewer) applies. */
+.dock-body, .center-body, .right .area-body { container-type: inline-size; }

@@ -1,30 +1,30 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-26T02:15:18.517Z · linux · Electron (Playwright)
+Run: 2026-11-26T02:20:46.714Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
-| Launch, logo, theme | ✅ pass | 3 checks | 1.8s |
+| Launch, logo, theme | ✅ pass | 4 checks | 1.8s |
 | Activity bar, side views, command palette | ✅ pass | 4 checks | 0.9s |
-| Settings dialog | ✅ pass | 2 checks | 0.1s |
+| Settings dialog | ✅ pass | 2 checks | 0.2s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.6s |
-| Graph navigation and filters | ✅ pass | 5 checks | 9.2s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.7s |
+| Graph navigation and filters | ✅ pass | 5 checks | 9.4s |
 | Inspector, impact and tests | ✅ pass | 4 checks | 1.2s |
 | Findings and docs rules | ✅ pass | 4 checks | 1.7s |
-| Findings list, selection and project rules | ✅ pass | 10 checks | 1.7s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 0.9s |
+| Findings list, selection and project rules | ✅ pass | 10 checks | 1.5s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 0.8s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.4s |
 | Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.2s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 21.1s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 21.8s |
 | Settings tabs and native wording | ✅ pass | 4 checks | 0.9s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 7 checks | 1.7s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 7 checks | 1.6s |
 | Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
 | Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 0.9s |
-| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 7 checks | 2.8s |
+| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 7 checks | 2.4s |
 | Terminal | ✅ pass | 2 checks | 0.4s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
-| OpenWiki and workspaces | ✅ pass | 5 checks | 1.6s |
+| OpenWiki and workspaces | ✅ pass | 5 checks | 1.7s |
 | AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 12 checks | 7.1s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
@@ -34,6 +34,7 @@ Run: 2026-11-26T02:15:18.517Z · linux · Electron (Playwright)
 
 ### Launch, logo, theme
 - header logo 22px and empty-state logo 96px are rendered
+- the start screen sits above the bottom panel and scrolls, so nothing on it is hidden
 - theme toggles light ↔ dark and the logo follows the theme
 - launching without a repository stays on the start screen
 
@@ -113,7 +114,7 @@ Run: 2026-11-26T02:15:18.517Z · linux · Electron (Playwright)
 ### Modern components: select, search popup, overflow, reset view, icons
 - custom dropdown: opens on body, keyboard picks, native value and change event stay in sync
 - search results are visible above every panel (not clipped by the top bar)
-- Files, Code search, AI and Inspector never clip content (sideways or at the bottom) in the bottom, right or center area, narrow and wide
+- Files, Code search, AI and Inspector never clip content (sideways or at the bottom) and scroll inside their area in the bottom (short and tall), right or center area, narrow and wide
 - breadcrumbs use chevron icons
 - Reset view clears selection and heat and fits the graph (button and command)
 
