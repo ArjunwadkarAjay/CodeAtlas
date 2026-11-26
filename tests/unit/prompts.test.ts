@@ -1,0 +1,18 @@
+/* Agent prompts (src/shared/prompts.ts): findings are sent grouped by rule. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fixFindingsPrompt, groupByRule } from '../../src/shared/prompts.js';
+
+test('fix prompts group findings by rule, the rule note once per group', () => {
+  const items = [
+    { rule: 'long-function', severity: 'warning', message: 'f is long', note: 'Split it.', file: 'a.ts', line: 1 },
+    { rule: 'cycle', severity: 'error', message: 'a ↔ b', file: 'b.ts', line: 2 },
+    { rule: 'long-function', severity: 'warning', message: 'g is long', note: 'Split it.', file: 'c.ts', line: 3 },
+  ];
+  assert.deepEqual(groupByRule(items).map((g) => [g.rule, g.items.length]), [['long-function', 2], ['cycle', 1]]);
+  const p = fixFindingsPrompt(items, 3);
+  assert.match(p, /^Fix these code findings, grouped by rule \(2 rules\)/);
+  assert.match(p, /### long-function \[warning\] — 2 findings\nwhy: Split it\.\n- a\.ts:1 f is long\n- c\.ts:3 g is long/);
+  assert.equal(p.split('why: Split it.').length, 2, 'the note is given once');
+  assert.match(fixFindingsPrompt(items.slice(0, 1), 9), /first 1 of 9/);
+});

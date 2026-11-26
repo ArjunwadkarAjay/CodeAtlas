@@ -3,6 +3,7 @@ import { $, h, diffHtml, plural, toast, type Child } from './util.js';
 import { kindColor, relColor } from './palette.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { openFile } from './dock.js';
+import { icon, iconButton } from './icons.js';
 import { enhanceAll } from './select.js';
 import { designInfo } from './design.js';
 import { section as wikiSection } from './wiki.js';
@@ -173,7 +174,7 @@ export function clear(): void {
   $('#inspector').innerHTML = '<p class="muted">Click a node to inspect it.</p>';
 }
 
-/** Show a node in the Inspector. */
+/** Show a node in the Inspector: a header card (tags, name, id, location, Impact and icon tools), then its sections. */
 export function showNode(id: string): void {
   const model = state.model;
   const n = model && model.get(id);
@@ -181,15 +182,24 @@ export function showNode(id: string): void {
   box.textContent = '';
   if (!model || !n) { clear(); return; }
 
-  box.appendChild(h('div', kindTag(n.kind), n.status ? statusTag(n.status) : null,
-    n.test ? h('span.badge.n', { style: { marginLeft: '6px' } }, 'test') : null,
-    n.moved ? h('span.badge.n', { style: { marginLeft: '6px' } }, 'moved') : null));
-  box.appendChild(h('h2', n.name || n.id));
-  box.appendChild(h('div.id', n.id));
+  const unitLike = ['dir', 'repository', 'package'].includes(n.kind);
+  const canSource = !!(n.path && n.status !== 'added' && state.root);
+  const loc = n.path && !unitLike ? `${n.path}${n.line ? ':' + n.line + (n.endLine && n.endLine !== n.line ? '–' + n.endLine : '') : ''}` : '';
+  // Header card: what it is, where it is, and what you can do with it.
+  box.appendChild(h('div.insp-head',
+    h('div.insp-tags', kindTag(n.kind), n.status ? statusTag(n.status) : null,
+      n.test ? h('span.insp-tag', 'test') : null, n.moved ? h('span.insp-tag', 'moved') : null),
+    h('h2', n.name || n.id),
+    h('div.id', { title: n.id }, n.id),
+    loc ? h('button.link.insp-loc', { title: 'Open in the file viewer', onclick: () => { void openFile(n.path!, n.kind === 'file' ? undefined : n.line, n.kind === 'file' ? undefined : n.endLine); } }, icon('file'), loc) : null,
+    h('div.insp-tools',
+      h('button.primary.tiny', { title: 'What depends on this, by depth, and which tests to run', onclick: () => { void runImpact([id], n.name); } }, icon('target'), 'Impact analysis'),
+      model.hasChildren(id) ? iconButton('folder', 'Open it in the graph (drill in)', () => actions.openContainer(id)) : null,
+      canSource ? iconButton('list', 'Show the source here', () => { void showSource(n); }) : null,
+      canSource ? iconButton('file', 'Open the whole file in the file viewer', () => { void openFile(n.path!, n.kind === 'file' ? undefined : n.line, n.kind === 'file' ? undefined : n.endLine); }) : null,
+      canSource ? iconButton('external', 'Open in your editor', () => { window.atlas.openInEditor(state.root!, n.path!, n.line || 1).catch((e: Error) => toast(e.message, 'error')); }) : null)));
 
   const kv: [string, string][] = [];
-  const unitLike = ['dir', 'repository', 'package'].includes(n.kind);
-  if (n.path && !unitLike) kv.push(['location', `${n.path}${n.line ? ':' + n.line + (n.endLine && n.endLine !== n.line ? '-' + n.endLine : '') : ''}`]);
   if (n.language) kv.push(['language', n.language]);
   if (n.packageName) kv.push(['package', n.packageName]);
   if (n.manifest) kv.push(['manifest', n.manifest]);
@@ -210,7 +220,7 @@ export function showNode(id: string): void {
   const docEl = docBlock(n.doc);
   if (docEl) box.appendChild(docEl);
   else box.appendChild(section('Documentation', h('div.muted.small', unitLike ? 'No documentation found (add a README.md).' : 'No docstring found.'),
-    findingActions.addDocs ? h('div.actions', h('button.primary', { title: 'Ask the assistant to write the documentation for this symbol', onclick: () => findingActions.addDocs!(id, false) }, 'Add documentation')) : null));
+    findingActions.addDocs ? h('div.actions', h('button.tiny', { title: 'Ask the assistant to write the documentation for this symbol', onclick: () => findingActions.addDocs!(id, false) }, icon('edit'), 'Add documentation')) : null));
   const stale = state.docsStale.find((s) => n.path === s.file && (n.name === s.symbol || s.symbol.endsWith('.' + n.name)));
   if (stale && findingActions.addDocs) {
     box.appendChild(section('Documentation out of date', h('div.warn', stale.reason),
@@ -231,13 +241,6 @@ export function showNode(id: string): void {
   const dInfo = designInfo(id);
   if (dInfo) box.appendChild(dInfo);
 
-  const canSource = !!(n.path && n.status !== 'added' && state.root);
-  box.appendChild(h('div.actions',
-    model.hasChildren(id) ? h('button', { onclick: () => actions.openContainer(id) }, 'Open ▸') : null,
-    h('button.primary', { onclick: () => { void runImpact([id], n.name); } }, 'Impact analysis'),
-    canSource ? h('button', { onclick: () => { void showSource(n); } }, 'Show source') : null,
-    canSource ? h('button', { title: 'Open the whole file in the file viewer', onclick: () => { void openFile(n.path!, n.kind === 'file' ? undefined : n.line, n.kind === 'file' ? undefined : n.endLine); } }, 'View file') : null,
-    canSource ? h('button', { onclick: () => window.atlas.openInEditor(state.root!, n.path!, n.line || 1).catch((e: Error) => toast(e.message, 'error')) }, 'Open in editor') : null));
   box.appendChild(h('div#findingsBox'));
   refreshFindings(id);
   box.appendChild(h('div#wikiBox'));
@@ -259,7 +262,7 @@ export const findingActions: { document?: (nodeId: string, findings: Finding[]) 
 
 const MAX_FINDINGS = 60;
 
-/** Findings in the selected node's subtree (filtered like the graph badges). */
+/** Findings in the selected node's subtree (filtered like the graph badges), with a count and compact Document / Fix buttons. */
 export function refreshFindings(id: string): void {
   const box = document.getElementById('findingsBox');
   const model = state.model;
@@ -269,20 +272,20 @@ export function refreshFindings(id: string): void {
   if (!list.length) return;
   list.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
   const docs = list.filter((f) => findingCategory(f) === 'docs');
-  const head = h('h4', `Findings · ${list.length}`, docs.length ? h('span.muted.small', ` (${docs.length} docs)`) : null);
+  const head = h('h4', 'Findings', h('span.count', String(list.length)), docs.length ? h('span.muted.small', ` ${docs.length} docs`) : null);
   const sec = h('div.sec.findings', head);
   if (docs.length && findingActions.document) {
     const self = docs.filter((f) => f.node === id);
     sec.appendChild(h('div.actions',
-      self.length ? h('button', { title: 'Ask the AI to write the missing documentation for this symbol', onclick: () => findingActions.document!(id, self) }, 'Document this') : null,
-      docs.length > self.length ? h('button', { title: 'Ask the AI to document everything missing below this node', onclick: () => findingActions.document!(id, docs) }, `Document missing (${docs.length})`) : null));
+      self.length ? h('button.tiny', { title: 'Ask the AI to write the missing documentation for this symbol', onclick: () => findingActions.document!(id, self) }, icon('edit'), 'Document this') : null,
+      docs.length > self.length ? h('button.tiny', { title: 'Ask the AI to document everything missing below this node', onclick: () => findingActions.document!(id, docs) }, icon('edit'), `Document missing (${docs.length})`) : null));
   }
   const fixable = list.filter((f) => findingCategory(f) !== 'docs');
   if (fixable.length && findingActions.fix) {
     const self = fixable.filter((f) => f.node === id);
     sec.appendChild(h('div.actions',
-      self.length ? h('button', { title: 'Ask the assistant to fix the findings of this symbol (Settings ▸ Documentation: write now or propose first)', onclick: () => findingActions.fix!(self, nodeLabel(model, id)) }, `Fix with AI (${self.length})`) : null,
-      fixable.length > self.length ? h('button', { title: 'Ask the assistant to fix every finding below this node', onclick: () => findingActions.fix!(fixable, nodeLabel(model, id)) }, `Fix all with AI (${fixable.length})`) : null));
+      self.length ? h('button.tiny', { title: 'Ask the assistant to fix the findings of this symbol in a new chat', onclick: () => findingActions.fix!(self, nodeLabel(model, id)) }, icon('sparkle'), `Fix with AI (${self.length})`) : null,
+      fixable.length > self.length ? h('button.tiny', { title: 'Ask the assistant to fix every finding below this node in a new chat', onclick: () => findingActions.fix!(fixable, nodeLabel(model, id)) }, icon('sparkle'), `Fix all with AI (${fixable.length})`) : null));
   }
   const ul = h('ul.findings');
   for (const f of list.slice(0, MAX_FINDINGS)) ul.appendChild(findingItem(f));
@@ -291,12 +294,13 @@ export function refreshFindings(id: string): void {
   box.appendChild(sec);
 }
 
-/** Render one finding. */
+/** Render one finding: severity and message on one line, then its rule, fix preview and Fix with AI. */
 function findingItem(f: Finding): HTMLElement {
   const model = state.model!;
   const where = `${f.file}:${f.line}`;
   const li = h('li.finding.sev-' + f.severity,
-    h('div', h('span.sev', f.severity), ' ', h('span.rule', f.rule), ' ', f.message),
+    h('div.fi-msg', h('span.sev', f.severity), ' ', f.message),
+    h('div.rule', f.rule),
     h('div.small',
       h('button.link', { title: 'Open in the file viewer', onclick: () => { void openFile(f.file, f.line, f.endLine); } }, where),
       f.node && f.node !== state.selected && model.get(f.node) ? [' · ', h('button.link', { onclick: () => actions.reveal(f.node!) }, nodeLabel(model, f.node))] : null),
@@ -504,12 +508,44 @@ async function runTests(files: { path: string; tests: string[] }[], out: HTMLEle
 
 // ------------------------------------------------------------ proposed changes list
 
+/** Plain labels for change operations. */
+const OP_LABEL: Record<string, string> = { add_node: 'Add', remove_node: 'Remove', modify_node: 'Change', move_node: 'Move', add_edge: 'Link', remove_edge: 'Unlink' };
+
+/** The active proposal's summary: title, review progress and how much carries code. */
+function renderProposalMeta(active: LoadedProposal[]): void {
+  const meta = document.getElementById('proposalMeta');
+  if (!meta) return;
+  meta.textContent = '';
+  if (!active.length) {
+    meta.appendChild(h('div.empty-state', icon('info'), h('span', state.proposals.length ? 'Pick a proposal above to review it on the graph.' : 'No proposal loaded. Load a JSON file, or ask the AI in Propose mode.')));
+    return;
+  }
+  const all = active.flatMap((p) => p.changes.map((c) => ({ p, c })));
+  let acc = 0, rej = 0, code = 0;
+  for (const { p, c } of all) {
+    const rv = state.review[`${p.id}/${c.id}`] || c.review;
+    if (rv === 'accepted') acc++; else if (rv === 'rejected') rej++;
+    if (c.code && (c.code.diff || c.code.after || c.code.before)) code++;
+  }
+  const n = all.length || 1;
+  const p0 = active[0];
+  if (active.length === 1 && p0.plan && p0.plan.summary) meta.appendChild(h('div.prop-sum', { title: p0.plan.summary }, p0.plan.summary.replace(/\*\*|__|`/g, '')));
+  meta.append(
+    h('div.prop-bar', { title: `${acc} accepted · ${rej} rejected · ${all.length - acc - rej} to review` },
+      h('span.ok', { style: `width:${(acc / n) * 100}%` }), h('span.bad', { style: `width:${(rej / n) * 100}%` })),
+    h('div.prop-stats.small.muted',
+      h('span', h('b', String(acc)), ' accepted'), h('span', h('b', String(rej)), ' rejected'), h('span', h('b', String(all.length - acc - rej)), ' to review'),
+      h('span', { title: 'Changes whose code is in the proposal and can be applied without AI' }, icon('diff'), ` ${code}/${all.length} with code`)));
+}
+
+/** List the active proposals' changes in review order (op chip, has-code mark, icon Accept / Reject) and fill the proposal summary card. */
 export function renderChanges(): void {
   const list = $('#changeList');
   list.textContent = '';
   const active = actions.activeProposals();
   $('#changeCount').textContent = String(active.reduce((a, p) => a + p.changes.length, 0));
   ($('#btnExport') as HTMLButtonElement).disabled = !state.base;
+  renderProposalMeta(active);
   if (!active.length) {
     list.appendChild(h('p.muted.small', state.proposals.length ? 'Select a proposal above.' : 'Load a proposal to review its changes.'));
     return;
@@ -518,19 +554,20 @@ export function renderChanges(): void {
   for (const p of active) {
     const steps = p.plan.steps || [];
     let lastStep: unknown = null;
-    if (active.length > 1) list.appendChild(h('div.step-label', p.title));
+    if (active.length > 1) list.appendChild(h('div.step-label.prop-title', p.title));
     for (const c of orderedChanges(p)) {
       const s = steps.find((x) => x.id === c.step || (x.changes || []).includes(c.id));
       if (s && s !== lastStep) { list.appendChild(h('div.step-label', s.title || s.id)); lastStep = s; }
       const key = `${p.id}/${c.id}`;
       const rv = state.review[key];
-      const el = h('div.change.op-' + c.op, { onclick: () => actions.reviewTo(p, c) },
-        h('div.op', h('span.seq', `#${c.seq ?? ''}`), ' ', c.op),
+      const hasCode = !!(c.code && (c.code.diff || c.code.after || c.code.before));
+      const el = h('div.change.op-' + c.op, { onclick: () => actions.reviewTo(p, c), title: 'Show this change on the graph and in the Inspector' },
+        h('div.op', h('span.seq', `#${c.seq ?? ''}`), h('span.op-chip', OP_LABEL[c.op] || c.op), hasCode ? h('span.code-chip', { title: 'The proposal has the code for this change' }, icon('diff')) : null),
         h('div.target', describeChange(c)),
         c.rationale ? h('div.why', c.rationale) : null,
         h('div.rv',
-          h('button', { class: rv === 'accepted' ? 'on' : null, title: 'Accept', onclick: (e: Event) => { e.stopPropagation(); actions.setReview(key, rv === 'accepted' ? null : 'accepted'); } }, '✓'),
-          h('button', { class: rv === 'rejected' ? 'on' : null, title: 'Reject (hides it from the merged view)', onclick: (e: Event) => { e.stopPropagation(); actions.setReview(key, rv === 'rejected' ? null : 'rejected'); } }, '✕')));
+          h(rv === 'accepted' ? 'button.ibtn.on' : 'button.ibtn', { title: 'Accept', 'aria-label': 'Accept', onclick: (e: Event) => { e.stopPropagation(); actions.setReview(key, rv === 'accepted' ? null : 'accepted'); } }, icon('check')),
+          h(rv === 'rejected' ? 'button.ibtn.on' : 'button.ibtn', { title: 'Reject (hides it from the merged view)', 'aria-label': 'Reject', onclick: (e: Event) => { e.stopPropagation(); actions.setReview(key, rv === 'rejected' ? null : 'rejected'); } }, icon('x'))));
       if (rv) el.classList.add(rv);
       if (state.reviewKey === key) el.classList.add('current');
       if (unresolved.has(key)) el.classList.add('unresolved');

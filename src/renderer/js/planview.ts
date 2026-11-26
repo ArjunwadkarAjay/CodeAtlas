@@ -65,12 +65,12 @@ export function render(): void {
   }
 }
 
-/** Show, hide or toggle the plan document. */
+/** Show, hide or toggle the plan document (the Proposals view's button reads Show plan / Hide plan). */
 export function toggle(force?: boolean): void {
   const panel = $('#planPanel');
   const show = force == null ? panel.hidden : force;
   panel.hidden = !show;
-  $('#btnPlan').textContent = show ? 'Proposal ◂' : 'Proposal ▸';
+  $('#btnPlan').textContent = show ? 'Hide plan' : 'Show plan';
   if (show) render();
 }
 

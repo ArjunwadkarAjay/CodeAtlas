@@ -13,13 +13,14 @@
  */
 import { $, h, plural, toast, diffHtml, md, askText } from './util.js';
 import { state, actions, aiReady, type LoadedProposal } from './context.js';
-import { select as selectTab } from './dock.js';
+import { select as selectTab, openFile } from './dock.js';
+import { ruleTitle } from './findings.js';
 import { findingActions } from './sidebar.js';
 import { icon, iconButton } from './icons.js';
 import * as applyview from './applyview.js';
 import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
-import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt } from '../../shared/prompts.js';
+import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule } from '../../shared/prompts.js';
 import type { AiEventIpc, AiFileChange, AiLink, AiMode, DocsCheckIpc, DocsCheckItemIpc } from '../../shared/ipc.js';
 import type { Finding } from '../../shared/types.js';
 
@@ -287,56 +288,87 @@ function context(): string {
   return bits.length ? `\n\n[Code Atlas context]\n${bits.join('\n')}` : '';
 }
 
-/** Send a prompt with the current context to the agent; Propose prompts ask for the code of every change so Apply needs no AI. */
-export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boolean }): Promise<void> {
+/** Send a prompt to the shown chat with the current context, or (`opts.chat`) straight to a task chat that is not shown; Propose prompts ask for the code of every change so Apply needs no AI. */
+export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boolean; chat?: string | null }): Promise<void> {
   if (!text.trim()) return;
-  if (!(await ensureSession(m))) return;
-  if (!opts || !opts.quiet) addMsg('user', text);
   const instructions = m === 'plan'
     ? '\n\n(Propose mode: investigate with the atlas_* tools and read; do not modify files. Finish by calling atlas_propose with a codeatlas.proposal/v1 proposal. Give every change that changes code its exact code so it can be applied without you: prefer `code.diff`, a unified diff with `--- a/<path>` / `+++ b/<path>` headers and 3 lines of context taken from the current file; for a new symbol give `code.after`; for a replacement give `code.before` copied exactly from the file and `code.after`.)'
     : '\n\n(Agent mode: make the change with edit / write / atlas_rewrite, run the affected tests with atlas_run_tests, then summarize.)';
+  // A task chat that is not shown (a fix queue, Document everything) keeps working in the background.
+  const target = opts && opts.chat;
+  if (target && target !== chatId) {
+    const label = pendingLabel || text.slice(0, 200);
+    pendingLabel = '';
+    if (!sessions.has(target)) throw new Error('That chat\'s assistant has stopped');
+    await window.atlas.aiPrompt(text + instructions, target, label);
+    busyChats.add(target);
+    renderChatPicker();
+    return;
+  }
+  if (!(await ensureSession(m))) return;
+  if (!opts || !opts.quiet) addMsg('user', text);
   const label = !opts || !opts.quiet ? text : (pendingLabel || text.slice(0, 200));
   pendingLabel = '';
   try { await window.atlas.aiPrompt(text + context() + instructions, chatId || undefined, label); setBusy(true); if (chatId) busyChats.add(chatId); } catch (e) { addMsg('error', (e as Error).message); }
 }
 
-/** Ask the agent (Agent mode) to implement the accepted changes of a proposal — or only `ids`, when the rest was applied from the proposal's code. */
+/**
+ * Start a task (fix findings, add docs, implement a proposal, a design review…) in a new chat
+ * titled by the task, so every piece of work has its own history, diffs and revert. Chats that
+ * are already running keep running in parallel; an empty new chat is reused.
+ */
+async function startTask(title: string, m: AiMode, card?: HTMLElement | null): Promise<void> {
+  open();
+  if (chatId || log().querySelector('.ai-msg')) await openChat(null);
+  setMode(m);
+  pendingLabel = title;
+  addMsg('user', title);
+  if (card) { log().appendChild(card); scroll(); }
+}
+
+/** A card listing findings grouped by rule (rule title, count, locations) for a task chat. */
+function findingsCard(items: Finding[]): HTMLElement {
+  const groups = groupByRule(items);
+  return h('div.ai-findings',
+    h('div.ai-findings-head', icon('rules'), h('b', plural(items.length, 'finding')), h('span.muted', ` · ${plural(groups.length, 'rule')}`)),
+    ...groups.map((g) => h('details.ai-fgroup', { open: groups.length <= 3 ? true : null },
+      h('summary', h('span.sev-ico.s-' + g.items[0].severity, icon(('sev-' + g.items[0].severity) as Parameters<typeof icon>[0])), h('span.ai-fg-title', ruleTitle(g.rule, g.items[0].message)), h('span.count', String(g.items.length))),
+      h('ul', ...g.items.slice(0, 30).map((f) => h('li', h('button.link.mono', { title: 'Open this location', onclick: () => { void openFile(f.file, f.line); } }, `${f.file}:${f.line}`))),
+        g.items.length > 30 ? h('li.muted', `… ${g.items.length - 30} more`) : null))));
+}
+
+/** Ask the agent (Agent mode, in a new task chat) to implement the accepted changes of a proposal — or only `ids`, when the rest was applied from the proposal's code. */
 async function applyProposal(p: LoadedProposal, ids?: string[], applied?: string[]): Promise<void> {
   if (!needAi()) return;
   const accepted = p.changes.filter((c) => (state.review[`${p.id}/${c.id}`] || c.review) !== 'rejected' && (!ids || ids.includes(c.id)));
   if (!accepted.length) { toast('Every change is rejected', 'error'); return; }
   const payload = { id: p.id, title: p.title, plan: p.plan, changes: accepted };
-  open();
-  setMode('auto');
-  addMsg('user', ids ? `Implement the other ${plural(accepted.length, 'change')} of "${p.title}" with AI` : `Implement ${plural(accepted.length, 'accepted change')} of "${p.title}" with AI`);
+  await startTask(ids ? `Implement the other ${plural(accepted.length, 'change')} of "${p.title}" with AI` : `Implement ${plural(accepted.length, 'accepted change')} of "${p.title}" with AI`, 'auto');
   const done = applied && applied.length ? `\n\nThese changes of the same proposal are already applied in the files (do not redo them): ${applied.join(', ')}.` : '';
   await ask(`Implement these accepted changes of the reviewed proposal exactly (code snippets are guidance; keep the codebase compiling and tests passing):${done}\n\n${JSON.stringify(payload, null, 2)}`, 'auto', { quiet: true });
 }
 
-/** "Document this" / "Document missing (N)" from the inspector. */
-export const documentMissing = (nodeId: string, findings: Finding[]): void => documentFindings(nodeId, findings);
-/** Ask the agent to document the symbols of docs findings. */
-function documentFindings(nodeId: string, findings: Finding[]): void {
-  open();
+/** "Document this" / "Document missing (N)" from the inspector (a new task chat). */
+export const documentMissing = (nodeId: string, findings: Finding[]): void => { void documentFindings(nodeId, findings); };
+/** Ask the agent, in a new task chat showing the findings grouped by rule, to document the symbols of docs findings. */
+async function documentFindings(nodeId: string, findings: Finding[]): Promise<void> {
   const list = findings.slice(0, 80).map((f) => `- ${f.file}:${f.line} ${f.message}${f.node ? ` [${f.node}]` : ''}`).join('\n');
-  addMsg('user', `Document ${plural(findings.length, 'symbol')} under ${nodeId}`);
+  await startTask(`Document ${plural(findings.length, 'symbol')} under ${nodeId}`, mode, findingsCard(findings));
   void ask(`Write the missing documentation for these symbols (docstrings / doc comments in the language's convention; explain purpose, parameters, return value and errors; do not change behaviour). Use atlas_read for each symbol's relations to describe it accurately.${findings.length > 80 ? ` (first 80 of ${findings.length}; then call atlas_findings with category "docs" for the rest)` : ''}\n\n${list}`, mode, { quiet: true });
 }
 
 const DOC_RULES = 'Follow the codeatlas-docs skill: house standard (summary, purpose, how in 1-3 lines, inputs, output, errors, side effects, example) in the language\'s native doc format, from references/languages. Never change behaviour; docs-only edits.';
 
-/** "Add documentation" / "Update documentation" for one node (symbol, file or folder). */
-export function addDocs(nodeId: string, update = false): void {
+/** "Add documentation" / "Update documentation" for one node (symbol, file or folder), in a new task chat. */
+export async function addDocs(nodeId: string, update = false): Promise<void> {
   const model = state.model;
   const n = model && model.get(nodeId);
   if (!n) return;
   if (!aiReady()) { toast('Set up an AI provider in Settings ▸ AI assistant to write docs'); actions.openSettings('ai'); return; }
   const folder = n.kind === 'dir' || n.kind === 'package' || n.kind === 'repository';
-  open();
   const m: AiMode = state.settings.docsAddMode === 'plan' ? 'plan' : 'auto';
-  setMode(m);
   const target = folder ? `the folder ${n.id}: write or update its README.md (or the language's package doc) from its real contents using atlas_read` : `${n.kind} ${n.name} (${n.path || ''}${n.line ? ':' + n.line : ''})`;
-  addMsg('user', `${update ? 'Update' : 'Add'} documentation for ${n.name || n.id}`);
+  await startTask(`${update ? 'Update' : 'Add'} documentation for ${n.name || n.id}`, m);
   void ask(`${update ? 'The documentation is out of date for' : 'Write the missing documentation for'} ${target}. Read it with atlas_read first. ${DOC_RULES} Finish by running atlas_doc_check.`, m, { quiet: true });
 }
 
@@ -381,7 +413,7 @@ function docGaps(): { phase: 'folders' | 'files' | 'symbols'; findings: Finding[
 /** A promise that resolves when the assistant next settles. */
 const waitSettled = (): Promise<void> => new Promise((res) => { settleWaiter = res; });
 
-/** Command: write every missing doc — folders first, then files, then symbols — in Auto mode, batch by batch. */
+/** Command: write every missing doc — folders first, then files, then symbols — in Agent mode, batch by batch, in its own chat that keeps working while another chat is shown. */
 export async function documentEverything(): Promise<void> {
   if (everythingRunning) { toast('Already running — use Stop in the AI tab'); return; }
   if (!state.root) { toast('Open a repository first', 'error'); return; }
@@ -390,13 +422,16 @@ export async function documentEverything(): Promise<void> {
   const total = gaps.reduce((n, g) => n + g.findings.length, 0);
   if (!total) { toast('Everything is documented'); return; }
   if (!window.confirm(`Ask the assistant to write ${total} missing docs (folders, then files, then symbols)? Files are edited; every change can be reviewed and reverted.`)) return;
-  open();
-  setMode('auto');
+  await startTask(`Document everything (${plural(total, 'missing doc')})`, 'auto');
+  pendingLabel = '';
+  if (!(await ensureSession('auto'))) return;
+  const chat = chatId;
+  if (chat && state.root) void window.atlas.aiChatRename(state.root, chat, `Document everything (${plural(total, 'missing doc')})`).then(refreshChats, () => undefined);
   everythingRunning = true; stopEverything = false;
   const status = h('div.sec.docs-all', h('h4', 'Documenting everything'));
   const lines = new Map<string, HTMLElement>();
   for (const p of ['folders', 'files', 'symbols']) { const li = h('div.small', `${p}: waiting`); lines.set(p, li); status.appendChild(li); }
-  status.appendChild(h('div.ai-actions', h('button.tiny', { onclick: () => { stopEverything = true; void window.atlas.aiAbort(chatId || undefined); } }, 'Stop')));
+  status.appendChild(h('div.ai-actions', h('button.tiny', { onclick: () => { stopEverything = true; void window.atlas.aiAbort(chat || undefined); } }, 'Stop')));
   log().appendChild(status);
   try {
     for (const phase of ['folders', 'files', 'symbols'] as const) {
@@ -408,8 +443,9 @@ export async function documentEverything(): Promise<void> {
         const batch = g.findings.slice(0, phase === 'symbols' ? 15 : 8);
         lines.get(phase)!.textContent = `${phase}: ${before} left…`;
         const list = batch.map((f) => `- ${f.file}:${f.line} ${f.message}${f.node ? ` [${f.node}]` : ''}`).join('\n');
-        const done = waitSettled();
-        await ask(`Write the missing documentation for these ${phase} (${phase === 'folders' ? "a README.md per folder, from the folder's real contents" : phase === 'files' ? 'a file header comment: purpose, main exports, dependencies' : 'docstrings in the language convention'}). Read each with atlas_read first. ${DOC_RULES} Then run atlas_findings category=docs and atlas_doc_check.\n\n${list}`, 'auto', { quiet: true });
+        const done = chat ? new Promise<void>((res) => chatWaiters.set(chat, res)) : waitSettled();
+        pendingLabel = `Document ${phase}: ${batch.length} of ${before}`;
+        await ask(`Write the missing documentation for these ${phase} (${phase === 'folders' ? "a README.md per folder, from the folder's real contents" : phase === 'files' ? 'a file header comment: purpose, main exports, dependencies' : 'docstrings in the language convention'}). Read each with atlas_read first. ${DOC_RULES} Then run atlas_findings category=docs and atlas_doc_check.\n\n${list}`, 'auto', { quiet: true, chat });
         await done;
         await actions.reindex();
         const after = (docGaps().find((x) => x.phase === phase) || { findings: [] }).findings.length;
@@ -421,11 +457,14 @@ export async function documentEverything(): Promise<void> {
       if (stopEverything) break;
     }
     gaps = docGaps();
-    addMsg('note', stopEverything ? 'Stopped.' : gaps.length ? `Finished with ${gaps.reduce((n, g) => n + g.findings.length, 0)} docs findings left.` : 'Everything is documented.');
+    noteIn(chat, stopEverything ? 'Stopped.' : gaps.length ? `Finished with ${gaps.reduce((n, g) => n + g.findings.length, 0)} docs findings left.` : 'Everything is documented.');
   } finally { everythingRunning = false; }
 }
 
 // ------------------------------------------------------------ fix findings
+
+/** A note in a chat's log when it is shown (a chat in the background keeps its history on disk). */
+function noteIn(chat: string | null, text: string): void { if (!chat || chat === chatId) addMsg('note', text); else { unseen.add(chat); toast(text); void refreshChats(); } }
 
 /** Findings as prompt items. */
 const fixItems = (items: Finding[]) => items.map((f) => ({ rule: f.rule, severity: f.severity, message: f.message, note: f.note, file: f.file, line: f.line, node: f.node, fix: f.fix }));
@@ -443,21 +482,19 @@ function mixedPrompt(items: Finding[]): string {
   return parts.join('\n\n');
 }
 
-/** Fix findings with the AI engine: Auto edits (diff, revert) or a proposal first, as set in Settings. Docs findings are skipped (use Add documentation). */
+/** Fix findings with the AI engine in a new task chat: Agent edits (diff, revert) or a proposal first, as set in Settings. Docs findings are skipped (use Add documentation). */
 export function fixFindings(findings: Finding[], label: string): void {
   const items = findings.filter((f) => f.category !== 'docs');
   if (!items.length) { toast('No findings to fix here (missing docs use "Add documentation")'); return; }
-  fixTogether(items, label);
+  void fixTogether(items, label);
 }
 
-/** Fix a selection in one prompt (code findings and missing docs together). */
-export function fixTogether(items: Finding[], label: string): void {
+/** Fix a selection in one prompt grouped by rule (code findings and missing docs together), in a new task chat that shows the grouped findings. */
+export async function fixTogether(items: Finding[], label: string): Promise<void> {
   if (!needAi()) return;
   if (!items.length) return;
-  open();
   const m: AiMode = state.settings.docsAddMode === 'plan' ? 'plan' : 'auto';
-  setMode(m);
-  addMsg('user', `Fix ${plural(items.length, 'finding')}${label ? ' (' + label + ')' : ''} together`);
+  await startTask(`Fix ${plural(items.length, 'finding')}${label ? ' (' + label + ')' : ''} together`, m, findingsCard(items));
   void ask(mixedPrompt(items), m, { quiet: true });
 }
 
@@ -470,7 +507,7 @@ function stillThere(f: Finding): boolean {
 /** The running fix queue, if any. */
 let queue: { items: Finding[]; i: number; stop: boolean; skip: boolean; chat: string | null; results: ('fixed' | 'not fixed' | 'skipped' | 'error')[] } | null = null;
 
-/** Render the fix-queue strip above the composer. */
+/** Render the fix-queue strip above the composer (with Show when its chat is not the one shown). */
 function renderQueue(): void {
   const box = document.getElementById('aiQueue');
   if (!box) return;
@@ -483,6 +520,7 @@ function renderQueue(): void {
   box.append(
     h('div.queue-head', h('b', `Fixing one by one: ${Math.min(q.i + 1, q.items.length)} / ${q.items.length}`), h('span.muted.small', ` · ${done} fixed`),
       h('span.spacer'),
+      q.chat && q.chat !== chatId ? h('button.tiny#queueShow', { title: 'Show the chat this queue runs in', onclick: () => { void openChat(q.chat); } }, 'Show') : null,
       h('button.tiny#queueSkip', { title: 'Stop this finding and go on with the next', disabled: q.stop, onclick: () => { q.skip = true; void window.atlas.aiAbort(q.chat || undefined); } }, 'Skip'),
       h('button.tiny#queueStop', { title: 'Stop the queue', disabled: q.stop, onclick: () => stopQueue() }, 'Stop')),
     ...(cur ? [h('div.small.queue-cur', `${cur.file}:${cur.line} · ${cur.message}`)] : []),
@@ -500,28 +538,27 @@ export function stopQueue(): void {
 /** Is a fix queue running? */
 export const queueRunning = () => !!queue;
 
-/** Fix findings one at a time in one chat: one turn per finding, a re-index after each, then the next. */
+/** Fix findings one at a time in their own task chat: one turn per finding, a re-index after each, then the next; it keeps going while another chat is shown. */
 export async function fixQueue(items: Finding[]): Promise<void> {
   if (queue) { toast('A fix queue is already running — Stop it in the AI tab'); return; }
   if (!needAi() || !items.length) return;
   if (!window.confirm(`Fix ${plural(items.length, 'finding')} one by one in one chat? Each fix edits files and can be reviewed and reverted on its own.`)) return;
-  open();
-  setMode('auto');
+  await startTask(`Fix ${plural(items.length, 'finding')} one by one`, 'auto', findingsCard(items));
+  pendingLabel = '';
   if (!(await ensureSession('auto'))) return;
+  if (chatId && state.root) void window.atlas.aiChatRename(state.root, chatId, `Fix ${plural(items.length, 'finding')} one by one`).then(refreshChats, () => undefined);
   queue = { items: items.slice(), i: 0, stop: false, skip: false, chat: chatId, results: [] };
   const q = queue;
-  addMsg('user', `Fix ${plural(items.length, 'finding')} one by one`);
   renderQueue();
   try {
     for (; q.i < q.items.length && !q.stop; q.i++) {
       const f = q.items[q.i];
       q.skip = false;
       renderQueue();
-      if (q.chat && chatId !== q.chat) await openChat(q.chat);
       if (!stillThere(f)) { q.results[q.i] = 'fixed'; continue; } // fixed by an earlier step
       const settled = q.chat ? new Promise<void>((res) => chatWaiters.set(q.chat!, res)) : waitSettled();
       pendingLabel = `Fix ${f.rule} at ${f.file}:${f.line}`;
-      await ask(mixedPrompt([f]) + '\n\nFix only this finding; then stop.', 'auto', { quiet: true });
+      try { await ask(mixedPrompt([f]) + '\n\nFix only this finding; then stop.', 'auto', { quiet: true, chat: q.chat }); } catch (e) { q.results[q.i] = 'error'; toast((e as Error).message, 'error'); break; }
       await settled;
       if (q.skip) { q.results[q.i] = 'skipped'; continue; }
       if (q.stop) { q.results[q.i] = 'skipped'; break; }
@@ -529,7 +566,7 @@ export async function fixQueue(items: Finding[]): Promise<void> {
       q.results[q.i] = stillThere(f) ? 'not fixed' : 'fixed';
     }
     const fixed = q.results.filter((r) => r === 'fixed').length;
-    addMsg('note', `${q.stop ? 'Stopped. ' : ''}Fixed ${fixed} of ${q.items.length}${q.results.includes('not fixed') ? `; not fixed: ${q.results.filter((r) => r === 'not fixed').length}` : ''}.`);
+    noteIn(q.chat, `${q.stop ? 'Stopped. ' : ''}Fixed ${fixed} of ${q.items.length}${q.results.includes('not fixed') ? `; not fixed: ${q.results.filter((r) => r === 'not fixed').length}` : ''}.`);
   } finally {
     queue = null;
     setTimeout(renderQueue, 0);
@@ -538,21 +575,17 @@ export async function fixQueue(items: Finding[]): Promise<void> {
 
 // ------------------------------------------------------------ docs wiki (OpenWiki tools; no OpenWiki model)
 
-/** Generate or update the repository wiki with the selected engine through OpenWiki's page-job lifecycle. */
+/** Generate or update the repository wiki with the selected engine through OpenWiki's page-job lifecycle, in a new task chat. */
 export function generateWiki(kind: 'init' | 'update'): void {
   if (!needAi()) return;
-  open(); setMode('auto');
-  addMsg('user', kind === 'init' ? 'Generate the docs wiki' : 'Update the docs wiki');
-  void ask(wikiGeneratePrompt(kind), 'auto', { quiet: true });
+  void startTask(kind === 'init' ? 'Generate the docs wiki' : 'Update the docs wiki', 'auto').then(() => ask(wikiGeneratePrompt(kind), 'auto', { quiet: true }));
 }
-
-/** Answer a question from the wiki (search, read sections, verify against source). */
+/** Answer a question from the wiki (search, read sections, verify against source) in a new task chat. */
 export async function askWiki(question?: string): Promise<void> {
   if (!needAi()) return;
   const q = question || await askText('Ask the wiki', { label: 'Answered from this repository\'s wiki, checked against the code.', placeholder: 'e.g. How does checkout compute tax?', ok: 'Ask' });
   if (!q) return;
-  open(); setMode('plan');
-  addMsg('user', `Ask the wiki: ${q}`);
+  await startTask(`Ask the wiki: ${q}`, 'plan');
   void ask(wikiAskPrompt(q), 'plan', { quiet: true });
 }
 
@@ -567,28 +600,22 @@ const needAi = (): boolean => {
   return false;
 };
 
-/** Explain the architecture of a node (or the repository) in plain English, from the design analysis. */
+/** Explain the architecture of a node (or the repository) in plain English, from the design analysis, in a new task chat. */
 export function explainDesign(id: string | null): void {
   if (!needAi()) return;
-  open(); setMode('plan');
-  addMsg('user', `Explain the design of ${scopeText(id)}`);
-  void ask(`Explain the design of ${scopeText(id)} for a senior engineer joining the team. Start with atlas_design${id ? ` (scope "${id}")` : ''}, then atlas_read the key types and entry points. Cover: responsibilities of each part and how they collaborate, dependency direction and layering, the design patterns in use (with their participants), coupling numbers that matter, and the top 3 risks (cycles, hotspots, smells) with file references. Answer in prose with short sections; do not call atlas_propose and do not change files.`, 'plan', { quiet: true });
+  void startTask(`Explain the design of ${scopeText(id)}`, 'plan').then(() => ask(`Explain the design of ${scopeText(id)} for a senior engineer joining the team. Start with atlas_design${id ? ` (scope "${id}")` : ''}, then atlas_read the key types and entry points. Cover: responsibilities of each part and how they collaborate, dependency direction and layering, the design patterns in use (with their participants), coupling numbers that matter, and the top 3 risks (cycles, hotspots, smells) with file references. Answer in prose with short sections; do not call atlas_propose and do not change files.`, 'plan', { quiet: true }));
 }
 
-/** Ask for refactorings that fix the worst design problems, as a reviewable proposal. */
+/** Ask for refactorings that fix the worst design problems, as a reviewable proposal, in a new task chat. */
 export function suggestRefactoring(id: string | null): void {
   if (!needAi()) return;
-  open(); setMode('plan');
-  addMsg('user', `Suggest refactorings for ${scopeText(id)}`);
-  void ask(`Propose refactorings for ${scopeText(id)} that improve its design. Use atlas_design${id ? ` (scope "${id}")` : ''} and atlas_findings category=design to find the worst problems (dependency cycles first, then layer violations, then large classes/files, long functions and high coupling). For each change name the principle or pattern it applies (e.g. Dependency Inversion to break a cycle, Extract Class for a large class, Strategy to replace a type switch) and keep behaviour unchanged. Verify with atlas_read and atlas_impact, then submit ONE proposal with atlas_propose, numbering changes with seq in review order (foundations first, then callers, then tests).`, 'plan', { quiet: true });
+  void startTask(`Suggest refactorings for ${scopeText(id)}`, 'plan').then(() => ask(`Propose refactorings for ${scopeText(id)} that improve its design. Use atlas_design${id ? ` (scope "${id}")` : ''} and atlas_findings category=design to find the worst problems (dependency cycles first, then layer violations, then large classes/files, long functions and high coupling). For each change name the principle or pattern it applies (e.g. Dependency Inversion to break a cycle, Extract Class for a large class, Strategy to replace a type switch) and keep behaviour unchanged. Verify with atlas_read and atlas_impact, then submit ONE proposal with atlas_propose, numbering changes with seq in review order (foundations first, then callers, then tests).`, 'plan', { quiet: true }));
 }
 
-/** Draft an architecture decision record for a node (or the repository). */
+/** Draft an architecture decision record for a node (or the repository) in a new task chat. */
 export function draftAdr(id: string | null): void {
   if (!needAi()) return;
-  open(); setMode('plan');
-  addMsg('user', `Draft an ADR for ${scopeText(id)}`);
-  void ask(`Draft an Architecture Decision Record (Markdown: Title, Status: proposed, Context, Decision, Consequences, Alternatives considered) documenting the current design of ${scopeText(id)}, based on atlas_design${id ? ` (scope "${id}")` : ''}, atlas_read of its main types and the existing docs. Make the decision the one the code actually embodies, list measured consequences (coupling, cycles, hotspots) and one recommended follow-up. Reply with the ADR text only; do not change files.`, 'plan', { quiet: true });
+  void startTask(`Draft an ADR for ${scopeText(id)}`, 'plan').then(() => ask(`Draft an Architecture Decision Record (Markdown: Title, Status: proposed, Context, Decision, Consequences, Alternatives considered) documenting the current design of ${scopeText(id)}, based on atlas_design${id ? ` (scope "${id}")` : ''}, atlas_read of its main types and the existing docs. Make the decision the one the code actually embodies, list measured consequences (coupling, cycles, hotspots) and one recommended follow-up. Reply with the ADR text only; do not change files.`, 'plan', { quiet: true }));
 }
 
 /** Command: check uncommitted changes against git HEAD. */
@@ -710,7 +737,7 @@ async function refreshChats(): Promise<void> {
   if (w) w.replaceWith(welcome());
 }
 
-/** The chat picker in the header: "New chat" or this chat's title, and every saved chat with its date and state. */
+/** The chat picker in the header ("New chat" or this chat's title, every saved chat with its date and state) and the history button's dot for other chats still working. */
 function renderChatPicker(): void {
   const sel = document.getElementById('aiChatSelect') as HTMLSelectElement | null;
   if (!sel) return;
@@ -721,6 +748,10 @@ function renderChatPicker(): void {
     sel.appendChild(h('option', { value: c.id, 'data-desc': `${new Date(c.updated).toLocaleString()} · ${plural(c.messages, 'message')}${c.engine ? ' · ' + c.engine : ''}${live}` }, `${unseen.has(c.id) ? '● ' : ''}${c.title}`));
   }
   sel.value = chatId && chatList.some((c) => c.id === chatId) ? chatId : '';
+  // Other chats still working in the background show as a dot on the history button.
+  const hb = document.getElementById('aiHistoryBtn');
+  const others = [...busyChats].filter((c) => c !== chatId).length;
+  if (hb) { hb.classList.toggle('has-running', others > 0); hb.title = others ? `All chats of this repository · ${plural(others, 'other chat')} working` : 'All chats of this repository'; }
 }
 
 /** Show the saved entries of a chat in the log (the welcome screen for an empty chat). */
@@ -740,7 +771,7 @@ function renderEntries(entries: Awaited<ReturnType<typeof window.atlas.aiChatLoa
   scroll();
 }
 
-/** Open a saved chat (its agent keeps running if it was). */
+/** Open a saved chat (its agent keeps running if it was) and refresh the fix-queue strip. */
 export async function openChat(id: string | null): Promise<void> {
   chatId = id;
   current = null; currentText = ''; tools.clear();
@@ -757,6 +788,7 @@ export async function openChat(id: string | null): Promise<void> {
   } else renderEntries([]);
   setBusy(id ? busyChats.has(id) : false);
   renderChatPicker();
+  renderQueue();
   void loadModels();
 }
 

@@ -14,5 +14,6 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | INS-006 | Event-driven | When "View file" is used, the system shall open the file in the viewer with the symbol's lines highlighted. | e2e: Inspector |
 | INS-007 | Event-driven | When impact was started from a proposal that is no longer active, the system shall clear its heat. | e2e: Proposals |
 | INS-008 | Event-driven | When a folder, package or repository is selected or hovered, the system shall show its documentation summary and source, or "No documentation — click to add". | e2e: Folder docs |
+| INS-009 | Ubiquitous | The Inspector shall open with a header card (kind and status tags, name, id, location link) and a toolbar: Impact analysis first, then drill in, show source, open file and open in editor as icons; sections shall be separated with uppercase labels and counts. | e2e: Inspector |
 
 Back to [terms](../terms.md) · flow: [app-flows/inspector-impact.md](../app-flows/inspector-impact.md)

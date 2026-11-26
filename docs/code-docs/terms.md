@@ -84,7 +84,9 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Rule override | A project rule with the id of a default rule; it runs instead of the default. "Customize for this project" creates one. | `ruleset.ts` (`customizeRule`), `rules.ts` (`prepareRules`) |
 | Rule config | `codeatlas/rules.yml`: `disabled: [ids]` and `severity: {id: level}` for any rule or built-in check, per project. | `ruleset.ts` (`loadRuleConfig`, `applyRuleConfig`) |
 | Rule examples | `examples.bad` / `examples.good` on a rule; `npm run rules:check` asserts the rule flags bad and not good. | `tests/unit/ruleset.test.ts` |
-| Fix queue | "Fix one by one": selected findings fixed in one chat, one turn each, re-index and check after each. | `ai.ts` (`fixQueue`) |
+| Fix queue | "Fix one by one": selected findings fixed in one task chat, one turn each, re-index and check after each; it keeps running while another chat is shown. | `ai.ts` (`fixQueue`) |
+| Task chat | The new chat a task opens (fix findings, add docs, Document everything, implement a proposal, design review, wiki), titled by the task; other chats keep running in parallel. | `ai.ts` (`startTask`) |
+| Grouped findings card | The card a fix task shows in its chat: the findings grouped by rule with counts and locations; the prompt is grouped the same way. | `ai.ts` (`findingsCard`), `prompts.ts` (`groupByRule`) |
 | Sync reason | Why sync rebuilt the index: first, files, rules, app (indexing code), options, forced. | `store.ts` (`SyncResult.why`) |
 | Unsaved file | A file edited in the editor and not saved yet (● on its name, the tab and the explorer row). Saving checks the file's hash on disk first. | `editor.ts` (`isDirty`), `dock.ts` (`saveFile`) |
 | Save conflict | The file changed on disk since the editor loaded it: Compare, Reload or Overwrite. | `dock.ts` (`saveFile`), ipc `fileWrite` (`CONFLICT:`) |

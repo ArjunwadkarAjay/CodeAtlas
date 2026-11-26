@@ -29,6 +29,12 @@
 ## Side view frame (`workbench.ts`)
 `setViewActions(view, () => ViewAction[])` and `setViewBadge(view, text)`; `renderHeader` draws them with `iconButton` and adds the ? toggle (`.show-help` on the view) when the view has a `.view-intro`. Icons: `icons.ts` draws inline stroke paths (`PATHS`) or uses the sprite; `actionItem` builds the large action rows.
 
+## Task chats (`renderer/js/ai.ts`)
+`startTask(title, mode, card?)` opens a new chat (`openChat(null)` unless the shown chat is empty), sets the mode and `pendingLabel` (the chat's title) and shows the card; the task then calls `ask`. `ask(text, mode, { quiet, chat })` sends to a chat that is not shown straight through `aiPrompt` (its session must be running); otherwise it starts the shown chat's session with `ensureSession`. The fix queue and `documentEverything` capture their chat and wait on `chatWaiters` for it, so they keep going while the user works in another chat; `noteIn` turns their final note into a toast when the chat is not shown. `findingsCard` groups by `groupByRule` (`shared/prompts.ts`), which `fixFindingsPrompt` also uses. The picker, recent chats and `#aiHistoryBtn.has-running` show chats still working.
+
+## Inspector and Proposals views (`renderer/js/sidebar.ts`)
+`showNode` starts with `.insp-head` (tags, name, id, location link, `.insp-tools`: Impact first, then icon buttons). `renderChanges` also fills `#proposalMeta` (`renderProposalMeta`: summary, progress bar, counts, changes with code) and draws change rows with `.op-chip`, `.code-chip` and icon Accept / Reject; `app.ts` sets the view's title actions (load, plan, apply) and badge.
+
 ## Patterns (`src/main/patterns.ts`)
 `searchProject` (pattern or YAML rule, optional rewrite template, paths, limit) → matches + unified diffs; `apply` writes. `testRule`, `syntaxTree`, `normalizeLang`.
 

@@ -20,5 +20,6 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | PRP-012 | Event-driven | When the current change is an edge, the system shall open the lowest container holding both ends and fit the view to both. | e2e: Proposal review stepper |
 | PRP-013 | Event-driven | When the user presses A or X (or the ✓ / ✕ buttons), the system shall accept or reject the current change and advance to the next. | e2e: Proposal review stepper |
 | PRP-014 | Ubiquitous | The system shall list changes in review order with `#seq` badges and mark the current one. | e2e: Proposal review stepper |
+| PRP-015 | Ubiquitous | The Proposals view shall show the active proposal as a card: picker, summary, review progress (accepted / rejected / to review), how many changes carry code, Apply and the plan; each change row shall show its order, operation, target, reason and icon Accept / Reject; the title bar shall offer Load, Plan and Apply. | e2e: Proposals |
 
 Back to [terms](../terms.md) · flow: [app-flows/proposals.md](../app-flows/proposals.md)

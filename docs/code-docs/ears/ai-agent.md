@@ -35,5 +35,9 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | AIA-027 | Unwanted | If a change's code no longer matches the file, the system shall report it as a conflict and not write it; a file changed on disk since it was read shall not be overwritten. | applycode.test |
 | AIA-028 | Event-driven | After Apply, the system shall offer Undo (restore every written file, delete created ones when unchanged) and, when changes had no code or conflicted, Implement the other N with AI (Agent mode, told which changes are already applied). | e2e: Apply a proposal |
 | AIA-029 | Ubiquitous | An empty chat shall show what the assistant does, suggested prompts and the recent chats of the repository; the composer shall show the selected node as removable context, the mode, the model and a send / stop button. | e2e: AI agent |
+| AIA-030 | Event-driven | When the user starts a task (fix findings together or one by one, add or update docs, Document everything, implement a proposal with AI, a design review, wiki generate / ask), the system shall open a new chat titled by the task; an empty new chat is reused. | e2e: AI engines |
+| AIA-031 | State-driven | While a chat's agent is working, the system shall keep it running when the user opens or starts another chat, mark it working in the picker, the recent chats and the history button, and route its events to its own history. | e2e: AI engines |
+| AIA-032 | Ubiquitous | A fix task shall show the findings grouped by rule (title, severity, count, locations) in its chat, and the prompt shall list them grouped by rule with each rule's note once. | prompts.test; e2e: AI engines |
+| AIA-033 | State-driven | While a fix queue or Document everything runs in a chat that is not shown, the system shall keep sending its turns to that chat and offer Show on the queue strip. | e2e: AI engines |
 
 Back to [terms](../terms.md) · flow: [app-flows/ai-agent.md](../app-flows/ai-agent.md)

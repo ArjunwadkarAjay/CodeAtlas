@@ -167,23 +167,26 @@
         </div>
       </div>
       <div class="view" data-view="proposals" hidden>
-        <section class="side-sec" data-sec="active-proposal">
-          <h3 class="sec-head">Active proposal</h3>
-          <div class="sec-body">
-            <div class="row"><select id="proposalSelect" title="Active proposal" aria-label="Active proposal"><option value="">No proposal</option></select>
-            <button id="btnUnloadProposal" class="tiny" title="Unload this proposal (removes it and its colours from the graph)" hidden>Unload</button></div>
-            <div class="btn-col">
-              <button id="btnApplyProposal" class="primary" title="Apply the accepted changes' code to the files (no AI); you review every file first (Ctrl/Cmd+Alt+Enter)" disabled>Apply accepted changes…</button>
-              <button id="btnLoadProposal" title="Load one or more proposal JSON files (Ctrl/Cmd+P)">Load proposal…</button>
-              <button id="btnPlan" title="Show the plan document of the active proposal">Proposal ▸</button>
-              <button id="btnExport" disabled>Export merged view (JSON)</button>
+        <div class="view-pad prop-view">
+          <p class="view-intro small muted">A proposal is a reviewable plan of code changes (JSON), written by the AI in Propose mode or by hand. Review each change on the graph, accept or reject it, then Apply its code — no AI needed.</p>
+          <div class="card prop-card">
+            <div class="prop-pick"><select id="proposalSelect" title="Active proposal" aria-label="Active proposal"><option value="">No proposal</option></select>
+            <button id="btnUnloadProposal" class="ibtn" title="Unload this proposal (removes it and its colours from the graph)" aria-label="Unload proposal" hidden></button></div>
+            <div id="proposalMeta" class="prop-meta"></div>
+            <div class="prop-acts">
+              <button id="btnApplyProposal" class="primary" title="Apply the accepted changes' code to the files (no AI); you review every file first (Ctrl/Cmd+Alt+Enter)" disabled>Apply changes…</button>
+              <button id="btnPlan" title="Show the plan document of the active proposal">Show plan</button>
+            </div>
+            <div class="prop-more">
+              <button id="btnLoadProposal" class="tiny ghost" title="Load one or more proposal JSON files (Ctrl/Cmd+P)">Load proposal…</button>
+              <button id="btnExport" class="tiny ghost" title="Save the merged graph (code + proposals) as JSON" disabled>Export merged view</button>
             </div>
           </div>
-        </section>
-        <section class="side-sec changes" id="changesSection" data-sec="changes">
-          <h3 class="sec-head">Proposed changes <span class="count" id="changeCount">0</span></h3>
-          <div class="sec-body"><div id="changeList" class="change-list"><p class="muted small">Load a proposal to review its changes.</p></div></div>
-        </section>
+          <section class="changes" id="changesSection" data-sec="changes">
+            <div class="sec-label prop-changes-head">Changes <span class="count" id="changeCount">0</span></div>
+            <div id="changeList" class="change-list"><p class="muted small">Load a proposal to review its changes.</p></div>
+          </section>
+        </div>
       </div>
       <div class="view" data-view="scm" hidden><div id="scmView" class="scm-view"></div></div>
       <div class="view" data-view="design" hidden><div id="designView" class="design-view"></div></div>

@@ -366,6 +366,11 @@ const specs: Spec[] = [
       await c.win.evaluate(() => document.querySelector('#changeList .change button[title^="Reject"]').click());
       assert.ok(await c.win.evaluate(() => Object.values(window.CA.app.state.review).includes('rejected')));
       c.step('a change can be rejected in review');
+      const meta = await c.win.evaluate(() => ({ bar: !!document.querySelector('#proposalMeta .prop-bar'), text: document.querySelector('#proposalMeta').textContent, ops: document.querySelectorAll('#changeList .change .op-chip').length, head: document.querySelector('#sideActions') ? document.querySelectorAll('#sideActions button').length : 0 }));
+      assert.ok(meta.bar && /1 rejected/.test(meta.text) && /with code/.test(meta.text), `proposal summary: ${meta.text}`);
+      assert.equal(meta.ops, proposal.changes.length);
+      assert.ok(meta.head >= 3, 'the Proposals view has title-bar actions (load, plan, apply)');
+      c.step('the Proposals view summarises review progress (accepted / rejected / to review, how many carry code) with title-bar actions');
       const heatBefore = await c.win.evaluate(() => window.CA.graph.cy.nodes('.heat-0, .heat-1, .heat-2, .heat-3').map((n: Any) => n.id()).sort().join(','));
       await c.win.keyboard.press(`${MOD}+Alt+P`);
       await c.win.waitForSelector('#planPanel .step');
@@ -1165,6 +1170,8 @@ specs.push({
     await c.win.click('#inspector button.fix-ai');
     await c.win.waitForFunction(() => /Fix these code findings/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 60000 });
     c.step('"Fix with AI" on a finding sends it (rule, message, location, suggested fix) to the engine');
+    await c.win.waitForFunction(() => !!(document.querySelector('#aiChatSelect') as Any).value, undefined, { timeout: 20000 });
+    const fixChat = await c.win.evaluate(() => (document.querySelector('#aiChatSelect') as Any).value as string);
     await c.win.evaluate(() => (window as Any).atlas.aiStop());
     // Fix a selection together, and one by one (a queue in one chat)
     script([[{ echo: true }]]);
@@ -1172,8 +1179,12 @@ specs.push({
     await c.win.evaluate((v: string) => { const s = document.querySelector('#findingGroup') as Any; s.value = v; s.dispatchEvent(new Event('change')); }, 'category');
     await c.win.evaluate(() => (document.querySelector('#findingList .find-group-head[data-group="design"] input') as Any).click());
     await c.win.click('#fixTogether');
-    await c.win.waitForFunction(() => /Fix these code findings/.test(document.querySelector('#aiLog').textContent) && /together/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 60000 });
-    c.step('"Fix together" sends the selected findings in one prompt');
+    await c.win.waitForFunction(() => /Fix these code findings, grouped by rule/.test(document.querySelector('#aiLog').textContent) && /together/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 60000 });
+    await c.win.waitForFunction((prev: string) => { const v = (document.querySelector('#aiChatSelect') as Any).value; return !!v && v !== prev; }, fixChat, { timeout: 20000 });
+    assert.ok(await c.win.evaluate(() => document.querySelectorAll('#aiLog .ai-findings .ai-fgroup').length >= 1), 'the task chat shows the findings grouped by rule');
+    const titles = await c.win.evaluate(() => [...document.querySelectorAll('#aiChatSelect option')].map((o: Any) => o.textContent as string));
+    assert.ok(titles.some((t) => /together/.test(t)) && titles.length >= 3, `each task has its own chat: ${titles.join(' | ')}`);
+    c.step('"Fix together" opens a new chat titled by the task (the earlier chat stays), shows the findings grouped by rule and sends them in one prompt grouped by rule');
     await c.win.evaluate(() => (window as Any).atlas.aiStop());
     script([[{ say: 'Looked at the first.' }], [{ say: 'Looked at the second.' }]]);
     await c.win.evaluate(() => window.CA.findings.clearSelection());

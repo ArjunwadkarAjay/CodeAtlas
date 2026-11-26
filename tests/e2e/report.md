@@ -1,34 +1,31 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-26T01:56:03.434Z · linux · Electron (Playwright)
+Run: 2026-11-26T02:15:18.517Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
 | Launch, logo, theme | ✅ pass | 3 checks | 1.8s |
-| Activity bar, side views, command palette | ✅ pass | 4 checks | 1.0s |
+| Activity bar, side views, command palette | ✅ pass | 4 checks | 0.9s |
 | Settings dialog | ✅ pass | 2 checks | 0.1s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.8s |
-| Graph navigation and filters | ✅ pass | 5 checks | 9.8s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.6s |
+| Graph navigation and filters | ✅ pass | 5 checks | 9.2s |
 | Inspector, impact and tests | ✅ pass | 4 checks | 1.2s |
 | Findings and docs rules | ✅ pass | 4 checks | 1.7s |
 | Findings list, selection and project rules | ✅ pass | 10 checks | 1.7s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 1.0s |
-| Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.4s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 0.9s |
+| Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.4s |
 | Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.2s |
 | Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 21.1s |
 | Settings tabs and native wording | ✅ pass | 4 checks | 0.9s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 7 checks | 1.6s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 7 checks | 1.7s |
 | Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
 | Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 0.9s |
-| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 7 checks | 2.5s |
+| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 7 checks | 2.8s |
 | Terminal | ✅ pass | 2 checks | 0.4s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
-| OpenWiki and workspaces | ✅ pass | 5 checks | 1.7s |
-| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 3.0s |
-| Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.4s |
-| Describe a search in English (Code search) | ✅ pass | 3 checks | 1.6s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 12 checks | 5.6s |
+| OpenWiki and workspaces | ✅ pass | 5 checks | 1.6s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 12 checks | 7.1s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -99,6 +96,7 @@ Run: 2026-11-26T01:56:03.434Z · linux · Electron (Playwright)
 - invalid proposal JSON is rejected with an error
 - overlay: {"removed":1,"modified":1,"added":4}; every change listed in the Proposals view
 - a change can be rejected in review
+- the Proposals view summarises review progress (accepted / rejected / to review, how many carry code) with title-bar actions
 - plan document renders (Mod+Alt+P) and proposal impact paints heat
 - Unload removes the proposal and every colour / heat it drew
 
@@ -169,22 +167,6 @@ Run: 2026-11-26T01:56:03.434Z · linux · Electron (Playwright)
 - an accepted AI link is saved and drawn (resolution "ai") when the workspace loads
 - "Link Repositories…" creates a workspace in the app, in the wiki registry format (no wiki program)
 
-### AI agent (pi): plan, apply, revert, errors
-- "Document missing" → pi uses atlas tools → proposal drawn on the graph
-- Auto mode edit is snapshotted, shown as a diff and reverted
-- a provider failure is shown in the AI tab instead of hanging
-
-### Folder docs: hover summary, Add documentation, Document Everything order
-- a folder README becomes the folder documentation (index doc with its source)
-- "docs-folder-missing" flags undocumented folders only
-- "Add documentation" on a folder writes its README through the assistant and the index picks it up
-- "Document Everything Missing…" works through folders and ends
-
-### Describe a search in English (Code search)
-- without an AI provider the description box is disabled with a "Set up AI" link
-- the description became a tested pattern: editor filled, explanation shown, matches listed
-- "Save as project rule…" writes codeatlas/rules/<id>.yml only after confirmation
-
 ### AI engines: a local CLI (ACP) runs the assistant, edits and code search
 - Settings ▸ AI assistant: engine "Claude Code" is detected; provider, base URL and token rows are hidden (its own login is used)
 - Plan mode on the CLI engine: Code Atlas tools over MCP, edits refused, the proposal is drawn on the graph
@@ -196,7 +178,7 @@ Run: 2026-11-26T01:56:03.434Z · linux · Electron (Playwright)
 - "Generate wiki" runs the engine in Auto mode through OpenWiki's page-job lifecycle
 - "Generate design.yml with AI" drafts layers with descriptions through the engine; the draft opens for review and nothing is saved on Cancel
 - "Fix with AI" on a finding sends it (rule, message, location, suggested fix) to the engine
-- "Fix together" sends the selected findings in one prompt
+- "Fix together" opens a new chat titled by the task (the earlier chat stays), shows the findings grouped by rule and sends them in one prompt grouped by rule
 - "Fix one by one" runs a queue in one chat: one turn per finding, re-index after each, result per finding
 
 ### no console errors (repo)

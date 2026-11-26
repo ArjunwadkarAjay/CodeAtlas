@@ -16,9 +16,22 @@ export function wikiAskPrompt(q: string): string {
 /** A finding as the fix prompt lists it. */
 export interface FixItem { rule: string; severity: string; message: string; note?: string; file: string; line: number; node?: string; fix?: string }
 
-/** Fix rule findings (design smells, project rules…) without changing anything else. */
+/** Findings grouped by rule, in first-seen order (each rule's note shown once). */
+export function groupByRule<T extends { rule: string }>(items: T[]): { rule: string; items: T[] }[] {
+  const groups = new Map<string, T[]>();
+  for (const f of items) { const g = groups.get(f.rule); if (g) g.push(f); else groups.set(f.rule, [f]); }
+  return [...groups].map(([rule, list]) => ({ rule, items: list }));
+}
+
+/** Fix rule findings (design smells, project rules…) without changing anything else; the findings are grouped by rule so one kind of fix is made consistently. */
 export function fixFindingsPrompt(items: FixItem[], total: number): string {
-  const list = items.map((f) => `- ${f.file}:${f.line} [${f.severity}] ${f.rule}: ${f.message}${f.node ? ` (in ${f.node})` : ''}${f.note ? `\n  why: ${f.note}` : ''}${f.fix ? `\n  suggested fix: ${f.fix.split('\n')[0].slice(0, 200)}` : ''}`).join('\n');
-  return `Fix these code findings${total > items.length ? ` (first ${items.length} of ${total}; then call atlas_findings for the rest)` : ''}. For each: read the code (atlas_read / read) and its callers (atlas_impact) first; make the smallest change that resolves it and keeps behaviour, applying the suggested fix when there is one; for design findings (cycles, layers, large or long code) apply the named refactoring and say which principle it follows. Update the documentation of changed symbols. Run the affected tests with atlas_run_tests. Then call atlas_findings for the files you changed and confirm each finding is gone. If a finding is a false positive or should not be fixed, leave the code and say why.\n\n${list}`;
+  const groups = groupByRule(items);
+  const list = groups.map((g) => {
+    const f0 = g.items[0];
+    const head = `### ${g.rule} [${f0.severity}] — ${g.items.length} finding${g.items.length === 1 ? '' : 's'}${f0.note ? `\nwhy: ${f0.note}` : ''}`;
+    const rows = g.items.map((f) => `- ${f.file}:${f.line} ${f.message}${f.node ? ` (in ${f.node})` : ''}${f.fix ? `\n  suggested fix: ${f.fix.split('\n')[0].slice(0, 200)}` : ''}`);
+    return `${head}\n${rows.join('\n')}`;
+  }).join('\n\n');
+  return `Fix these code findings${total > items.length ? ` (first ${items.length} of ${total}; then call atlas_findings for the rest)` : ''}, grouped by rule (${groups.length} rule${groups.length === 1 ? '' : 's'}): fix every finding of a rule the same way. For each: read the code (atlas_read / read) and its callers (atlas_impact) first; make the smallest change that resolves it and keeps behaviour, applying the suggested fix when there is one; for design findings (cycles, layers, large or long code) apply the named refactoring and say which principle it follows. Update the documentation of changed symbols. Run the affected tests with atlas_run_tests. Then call atlas_findings for the files you changed and confirm each finding is gone. If a finding is a false positive or should not be fixed, leave the code and say why.\n\n${list}`;
 }
 

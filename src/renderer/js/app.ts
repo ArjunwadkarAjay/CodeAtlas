@@ -451,7 +451,7 @@ function addProposal(data: unknown, source: string): LoadedProposal | null {
   return p;
 }
 
-/** Refresh the proposal picker and the Unload / Apply buttons. */
+/** Refresh the proposal picker, the Unload / Apply buttons and the Proposals view's title bar (count, actions). */
 function refreshProposalSelect(): void {
   const sel = $('#proposalSelect') as HTMLSelectElement;
   sel.textContent = '';
@@ -461,6 +461,8 @@ function refreshProposalSelect(): void {
   sel.value = state.activeId;
   ($('#btnUnloadProposal') as HTMLButtonElement).hidden = !state.activeId || state.activeId === '__all__';
   ($('#btnApplyProposal') as HTMLButtonElement).disabled = !activeProposals().length;
+  workbench.setViewBadge('proposals', state.proposals.length ? String(state.proposals.length) : '');
+  workbench.refreshHeader();
 }
 
 /** Remove a loaded proposal (and everything it drew on the graph). */
@@ -843,7 +845,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog and the other views) and open the last repository. */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, and the other views) and open the last repository. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -899,6 +901,15 @@ async function boot(): Promise<void> {
   on('#btnSettings', openSettings);
   on('#btnExport', exportMerged);
   on('#btnApplyProposal', () => { const p = activeProposals()[0]; if (p) void applyview.applyProposal(p); });
+  $('#btnUnloadProposal').appendChild(icon('x'));
+  $('#btnApplyProposal').prepend(icon('play'));
+  $('#btnLoadProposal').prepend(icon('plus'));
+  $('#btnExport').prepend(icon('save'));
+  workbench.setViewActions('proposals', () => [
+    { icon: 'plus', title: 'Load proposal… (Ctrl/Cmd+P)', run: () => { void loadProposals(); } },
+    { icon: 'book', title: plan.isOpen() ? 'Hide the plan document' : 'Show the plan document', run: () => { plan.toggle(); workbench.refreshHeader(); }, on: plan.isOpen(), disabled: !activeProposals().length },
+    { icon: 'play', title: 'Apply accepted changes… (no AI)', run: () => { const p = activeProposals()[0]; if (p) void applyview.applyProposal(p); }, disabled: !activeProposals().length },
+  ]);
   ($('#layout') as HTMLSelectElement).onchange = (e) => { state.layout = (e.target as HTMLSelectElement).value; renderLevel(false); };
   ($('#linksMode') as HTMLSelectElement).onchange = (e) => { state.linksMode = (e.target as HTMLSelectElement).value as 'strongest' | 'all'; renderLevel(true); };
   ($('#showTests') as HTMLInputElement).onchange = (e) => { state.filters.showTests = (e.target as HTMLInputElement).checked; renderLevel(false); };

@@ -42,8 +42,8 @@ Cockburn style, user-goal level. Short on purpose.
 1. The system groups findings by category, rule or file with checkboxes and counts.
 2. The developer checks a group (or rows; Shift-click selects a range).
 3. The system shows the selection bar: Fix together, Fix one by one, Add docs, Clear.
-4. *Fix together:* one prompt in the side chat; the engine edits in Auto mode; the diffs show in the AI tab.
-5. *Fix one by one:* the queue strip shows `n / N`; each finding is one turn; after each turn the app re-indexes and marks it fixed or not fixed.
+4. *Fix together:* a new chat titled by the task opens (earlier chats keep running), shows the findings grouped by rule and sends one prompt grouped by rule; the engine edits in Agent mode; the diffs show in the AI tab.
+5. *Fix one by one:* a new task chat; the queue strip shows `n / N` (and Show when another chat is open); each finding is one turn; after each turn the app re-indexes and marks it fixed or not fixed.
 
 **Extensions**
 
