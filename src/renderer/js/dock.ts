@@ -13,7 +13,7 @@ import * as editor from './editor.js';
 import { $, h, toast, choose, errText } from './util.js';
 import { state, actions } from './context.js';
 import * as layout from './layout.js';
-import { icon } from './icons.js';
+import { icon, iconButton } from './icons.js';
 import type { DirEntry, TerminalInfo } from '../../shared/ipc.js';
 import type { ITerminalAddon, Terminal as XTerm } from '@xterm/xterm';
 
@@ -377,26 +377,32 @@ export const fileHooks: { opened: (rel: string) => void; saved: (rel: string) =>
   opened: () => undefined, saved: () => undefined, compareWithHead: () => undefined, history: () => undefined,
 };
 
-/** The editor's header: path, unsaved dot, Save / Revert, read-only, and file actions. */
+/** The editor's header: a breadcrumb with the unsaved dot, and an icon toolbar (save, revert, read-only, diff, history, graph, terminal, external editor). */
 function renderHead(): void {
   const head = $('#viewerHead');
   if (!head || !currentFile) return;
   const rel = currentFile.path;
   const { from, to } = currentFile;
   const dirty = editor.isDirty(rel);
+  const parts = rel.split('/');
+  const ro = editor.isReadOnly();
   head.textContent = '';
   head.append(
-    h('span.vpath', { title: rel }, rel), h('span.dirty-dot#viewerDirty', { hidden: !dirty, title: 'Unsaved changes' }, '●'),
-    from ? h('span.muted', ` :${from}${to && to !== from ? '-' + to : ''}`) : '',
-    h('span.spacer'),
-    h('button.tiny.primary#fileSave', { disabled: !dirty, title: 'Save (Mod+S)', onclick: () => { void saveFile(rel); } }, 'Save'),
-    dirty ? h('button.tiny#fileRevert', { title: 'Discard unsaved changes', onclick: () => { void revertFile(rel); } }, 'Revert') : '',
-    h('button.tiny#fileReadOnly', { title: 'Toggle read-only', 'aria-pressed': String(editor.isReadOnly()), onclick: () => { editor.setReadOnly(!editor.isReadOnly()); renderHead(); } }, editor.isReadOnly() ? 'Read-only' : 'Editable'),
-    state.model && state.model.get(rel) ? h('button.tiny', { onclick: () => actions.reveal(rel) }, 'Show in graph') : '',
-    h('button.tiny', { title: 'Compare with the last commit', onclick: () => fileHooks.compareWithHead(rel) }, 'Diff'),
-    h('button.tiny', { title: 'Commits that changed this file', onclick: () => fileHooks.history(rel) }, 'History'),
-    h('button.tiny', { onclick: () => window.atlas.openInEditor(state.root!, rel, from || 1).catch((e: Error) => toast(e.message, 'error')) }, 'Open in editor'),
-    h('button.tiny', { onclick: () => { void openTerminal(rel); } }, 'Terminal here'));
+    h('div.vcrumb', { title: rel }, icon('file'),
+      ...parts.slice(0, -1).map((p) => h('span.vdir', p)),
+      h('span.vpath', parts[parts.length - 1]),
+      h('span.dirty-dot#viewerDirty', { hidden: !dirty, title: 'Unsaved changes' }, '●'),
+      from ? h('span.vrange', `:${from}${to && to !== from ? '–' + to : ''}`) : ''),
+    h('div.vtools',
+      iconButton('save', 'Save (Ctrl/Cmd+S)', () => { void saveFile(rel); }, { id: 'fileSave', disabled: !dirty }),
+      ...(dirty ? [iconButton('undo', 'Revert: discard unsaved changes', () => { void revertFile(rel); }, { id: 'fileRevert' })] : []),
+      iconButton(ro ? 'lock' : 'unlock', ro ? 'Read-only — click to edit' : 'Editable — click to make read-only', () => { editor.setReadOnly(!editor.isReadOnly()); renderHead(); }, { id: 'fileReadOnly', cls: ro ? 'on' : '' }),
+      h('span.vsep'),
+      iconButton('diff', 'Compare with the last commit', () => fileHooks.compareWithHead(rel), { id: 'fileDiff' }),
+      iconButton('history', 'Commits that changed this file', () => fileHooks.history(rel), { id: 'fileHistory' }),
+      ...(state.model && state.model.get(rel) ? [iconButton('graph', 'Show in the graph', () => actions.reveal(rel))] : []),
+      iconButton('terminal', 'Terminal in this folder', () => { void openTerminal(rel); }),
+      iconButton('external', 'Open in your editor', () => { window.atlas.openInEditor(state.root!, rel, from || 1).catch((e: Error) => toast(e.message, 'error')); })));
 }
 
 /** Save a file from the editor; on a conflict (changed on disk) ask to overwrite, reload or compare. */
@@ -444,14 +450,14 @@ export async function revertFile(rel?: string, force?: boolean): Promise<void> {
   renderHead();
 }
 
-/** Show a diff of two texts of a file in the editor pane (read-only); Close returns to the file. */
+/** Show a side-by-side diff of two texts of a file in the editor pane (read-only) with a breadcrumb header; Close returns to the file. */
 export async function compare(rel: string, left: string, right: string, leftLabel: string, rightLabel: string): Promise<void> {
   select('files');
   currentFile = currentFile && currentFile.path === rel ? currentFile : { path: rel };
   const head = $('#viewerHead');
   head.textContent = '';
-  head.append(h('span.vpath', rel), h('span.muted', ` · ${leftLabel} ↔ ${rightLabel}`), h('span.spacer'),
-    h('button.tiny#diffClose', { onclick: () => { void openFile(rel); } }, 'Close diff'));
+  head.append(h('div.vcrumb', { title: rel }, icon('diff'), h('span.vpath', rel.split('/').pop() || rel), h('span.vrange', `${leftLabel} ↔ ${rightLabel}`)),
+    h('div.vtools', h('button.tiny#diffClose', { onclick: () => { void openFile(rel); } }, icon('x'), 'Close diff')));
   $('#viewerMsg').hidden = true;
   $('#viewerEditor').hidden = true;
   $('#viewerDiff').hidden = false;
@@ -589,7 +595,7 @@ function closeTerminal(id: number): void {
 
 // ------------------------------------------------------------ init
 
-/** Wire the dock: tabs, panel areas, the explorer, the editor's save hooks and the unsaved-files guard on unload. */
+/** Wire the dock: tabs, panel areas, the explorer (icon refresh), the editor's save hooks and the unsaved-files guard on unload. */
 export function init(): void {
   editor.hooks.save = (rel) => { void saveFile(rel); };
   editor.hooks.saveAll = () => { void saveAll(); };

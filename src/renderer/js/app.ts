@@ -19,6 +19,7 @@ import * as patterns from './patterns.js';
 import * as findings from './findings.js';
 import * as rulesView from './rules.js';
 import * as scm from './scm.js';
+import * as applyview from './applyview.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { createModel, INDEX_FORMAT } from '../../shared/model.js';
 import { computeLevel, changeBadges, findingBadges, filterFindings, docsCoverage } from '../../shared/aggregate.js';
@@ -57,7 +58,7 @@ function recompute(keepViewport?: boolean): void {
   renderReviewBar();
 }
 
-/** Draw the current level of the graph, then refresh the filter chips and the Findings view. */
+/** Draw the current level of the graph, then refresh the filter chips, the Findings view and the chat's context chip. */
 function renderLevel(keepViewport?: boolean): void {
   const model = state.model;
   if (!model || !state.overlay) return;
@@ -76,6 +77,7 @@ function renderLevel(keepViewport?: boolean): void {
   renderCrumbs();
   filters.render(state, () => renderLevel(true));
   findings.render();
+  ai.renderContext();
 }
 
 /** Render the breadcrumb of the current container. */
@@ -124,9 +126,10 @@ function openContainer(id: string): void {
   if (id) sidebar.showNode(id); else sidebar.clear();
 }
 
-/** Select a node. */
+/** Select a node: graph, Inspector and the chat's context chip. */
 function select(id: string | null): void {
   state.selected = id;
+  ai.renderContext();
   graph.select(id);
   if (id) sidebar.showNode(id); else sidebar.clear();
   // Like an IDE's details view: selecting a node brings the Inspector forward.
@@ -448,7 +451,7 @@ function addProposal(data: unknown, source: string): LoadedProposal | null {
   return p;
 }
 
-/** Refresh the proposal picker. */
+/** Refresh the proposal picker and the Unload / Apply buttons. */
 function refreshProposalSelect(): void {
   const sel = $('#proposalSelect') as HTMLSelectElement;
   sel.textContent = '';
@@ -457,6 +460,7 @@ function refreshProposalSelect(): void {
   if (state.proposals.length > 1) sel.appendChild(h('option', { value: '__all__' }, `All proposals (${state.proposals.length})`));
   sel.value = state.activeId;
   ($('#btnUnloadProposal') as HTMLButtonElement).hidden = !state.activeId || state.activeId === '__all__';
+  ($('#btnApplyProposal') as HTMLButtonElement).disabled = !activeProposals().length;
 }
 
 /** Remove a loaded proposal (and everything it drew on the graph). */
@@ -724,7 +728,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, views, settings). */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply Proposal, views, settings). */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -819,8 +823,9 @@ function registerCommands(): void {
     C('wikiChat', 'Wiki', 'Ask the Wiki', () => wiki.run('chat')),
     C('wikiVisualize', 'Wiki', 'Browse Wiki as a Site', () => wiki.run('visualize')),
     C('linkWorkspace', 'Wiki', 'Link Repositories…', linkWorkspace),
-    C('ai.plan', 'AI', 'Agent: Plan Mode', () => { dock.select('ai'); ($('#aiModePlan') as HTMLElement).click(); }),
-    C('ai.auto', 'AI', 'Agent: Auto Mode', () => { dock.select('ai'); ($('#aiModeAuto') as HTMLElement).click(); }),
+    C('ai.plan', 'AI', 'AI: Propose Mode (reviewable proposal with code)', () => { dock.select('ai'); ($('#aiModePlan') as HTMLElement).click(); }, undefined, { keywords: 'plan read-only proposal' }),
+    C('ai.auto', 'AI', 'AI: Agent Mode (edits files)', () => { dock.select('ai'); ($('#aiModeAuto') as HTMLElement).click(); }, undefined, { keywords: 'auto edit write' }),
+    C('proposal.apply', 'Proposals', 'Apply Proposal (its code, no AI)…', () => { const p = actions.activeProposals()[0]; if (!p) { toast('Load or create a proposal first'); return; } void applyview.applyProposal(p); }, 'Mod+Alt+Enter', { keywords: 'apply diff patch proposal code' }),
     C('ai.stop', 'AI', 'Agent: Stop', () => window.atlas.aiStop()),
     C('help', 'Help', 'Proposal Format', showHelp),
     // Settings straight from the palette
@@ -838,11 +843,12 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control and the other views) and open the last repository. */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog and the other views) and open the last repository. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
     addProposal: (data: unknown, src: string) => { const p = addProposal(data, src); if (p) activate(p); return p; },
+    applyProposal: (p: LoadedProposal) => applyview.applyProposal(p),
   });
 
   enhanceAll();
@@ -892,6 +898,7 @@ async function boot(): Promise<void> {
   on('#btnTheme', toggleTheme);
   on('#btnSettings', openSettings);
   on('#btnExport', exportMerged);
+  on('#btnApplyProposal', () => { const p = activeProposals()[0]; if (p) void applyview.applyProposal(p); });
   ($('#layout') as HTMLSelectElement).onchange = (e) => { state.layout = (e.target as HTMLSelectElement).value; renderLevel(false); };
   ($('#linksMode') as HTMLSelectElement).onchange = (e) => { state.linksMode = (e.target as HTMLSelectElement).value as 'strongest' | 'all'; renderLevel(true); };
   ($('#showTests') as HTMLInputElement).onchange = (e) => { state.filters.showTests = (e.target as HTMLInputElement).checked; renderLevel(false); };

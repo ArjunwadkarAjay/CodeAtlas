@@ -8,6 +8,7 @@
  * given another severity in codeatlas/rules.yml. Every write asks first.
  */
 import { $, h, plural, toast, askText, editText, errText, short } from './util.js';
+import { icon, iconButton } from './icons.js';
 import { state, actions, aiReady } from './context.js';
 import * as patterns from './patterns.js';
 import { select as selectTab } from './dock.js';
@@ -24,13 +25,16 @@ let filter: 'all' | 'default' | 'project' | 'overridden' | 'disabled' | 'builtin
 let query = '';
 const open = new Set<string>();
 
-const ORIGIN: Record<string, string> = { default: 'Default', project: 'Project', extra: 'Extra folder', builtin: 'Built-in check' };
+/** Where a rule comes from, in words: a short badge and the sentence the detail shows. */
+const ORIGIN: Record<string, string> = { default: 'Bundled', project: 'Project', extra: 'Extra', builtin: 'Analysis' };
 const ORIGIN_DESC: Record<string, string> = {
-  default: 'Ships with Code Atlas (rules/ in the app). Customize copies it into this project.',
-  project: 'This project\'s own rule (codeatlas/rules/). Committed with your code.',
+  default: 'Ships with Code Atlas. Customize copies it into this project so you can change it.',
+  project: 'This project\'s own rule (codeatlas/rules/), committed with your code.',
   extra: 'From the extra rules folder in Settings ▸ Indexing.',
-  builtin: 'Computed by Code Atlas (design analysis, folder docs); tune it in codeatlas/design.yml or turn it off.',
+  builtin: 'Computed by Code Atlas from the whole index (design analysis, folder docs). Tune it in codeatlas/design.yml.',
 };
+const CAT_LABEL: Record<string, string> = { docs: 'Docs', design: 'Design', project: 'Project', '': 'Other' };
+const SEV_RANK: Record<string, number> = { error: 0, warning: 1, info: 2, hint: 3 };
 
 /** Load (or reuse) the rule list of the chosen project. */
 async function load(force?: boolean): Promise<RulesListIpc | null> {
@@ -113,10 +117,9 @@ export async function refine(r: RuleEntryIpc): Promise<void> {
   } catch (e) { toast(errText(e), 'error'); }
 }
 
-/** Turn a rule off or on for this project. */
+/** Turn a rule off or on for this project (codeatlas/rules.yml), from its switch or the detail. */
 export async function setDisabled(r: RuleEntryIpc, off: boolean): Promise<void> {
   if (!state.root || !data) return;
-  if (!window.confirm(`${off ? 'Turn off' : 'Turn on'} "${r.id}" for ${projectLabel() || 'this project'}? (${data.configFile})`)) return;
   try { await window.atlas.ruleConfigSet(state.root, data.project, { id: r.id, disabled: off }); await changed(`${r.id} ${off ? 'turned off' : 'turned on'} — re-indexing…`); }
   catch (e) { toast(errText(e), 'error'); }
 }
@@ -146,45 +149,70 @@ function tryInSearch(r: RuleEntryIpc): void {
 /** "subproject/" for messages when a sub-project is chosen. */
 const projectLabel = () => (data && data.projects.length > 1 ? `${(data.projects.find((p) => p.root === data!.project) || { path: '.' }).path.replace(/^\.$/, '')}${data.project && data.projects.find((p) => p.root === data!.project)?.path !== '.' ? '/' : ''}` : '');
 
+/** A rule's plain-language title ("Missing doc comment: $NAME" → "Missing doc comment"). */
+export function titleOf(r: { id: string; message: string }): string {
+  const t = (r.message || '').replace(/\s*[:—–-]\s*`?\$[A-Z_]+`?.*$/, '').replace(/\$[A-Z_]+/g, '…').replace(/`/g, '').trim();
+  return t || r.id;
+}
+
+/** The severity icon of a rule (coloured by CSS). */
+const sevIco = (s: string) => icon(s === 'error' ? 'sev-error' : s === 'warning' ? 'sev-warning' : s === 'hint' ? 'sev-hint' : 'sev-info', `sev-ico s-${s}`);
+
 /** Origin badge with explanation. */
 const badge = (r: RuleEntryIpc) => h(`span.rule-origin.o-${r.origin}`, { title: ORIGIN_DESC[r.origin] }, ORIGIN[r.origin] || r.origin);
 
-/** Detail block of a rule: origin, file, message, note, YAML and actions. */
-function detail(r: RuleEntryIpc, d: RulesListIpc): HTMLElement {
-  const sev = h('select.tiny.rule-sev', { title: 'Severity in this project (codeatlas/rules.yml)', onchange: (e: Event) => { void setSeverity(r, (e.target as HTMLSelectElement).value); } },
-    ...['error', 'warning', 'info', 'hint'].map((s) => h('option', { value: s, selected: s === r.effectiveSeverity }, s + (s === r.severity ? ' (rule)' : ''))));
-  const overriddenBy = r.overridden ? d.rules.find((x) => x.id === r.id && x.origin === 'project') : undefined;
-  return h('div.rule-detail',
-    h('div.small', badge(r), ' ', h('code', r.file), r.languages.length ? ` · ${r.languages.join(', ')}` : '', ` · ${plural(matchesOf(r.id), 'match', )}`),
-    r.message ? h('div.small', h('b', 'Message: '), r.message) : null,
-    r.note ? h('div.small.muted', r.note) : null,
-    r.setting ? h('div.small', 'Tuned by ', h('code', `codeatlas/design.yml ▸ ${r.setting}`), ' (Design ▸ Config).') : null,
-    overriddenBy ? h('div.small.warn', `Replaced in this project by ${overriddenBy.file}.`) : null,
-    r.overrides ? h('div.small', 'Replaces the default rule with the same id.') : null,
-    r.disabled ? h('div.small.warn', `Turned off in ${d.configFile}.`) : null,
-    r.yaml ? h('pre.rule-yaml', r.yaml) : null,
-    r.examples && r.examples.bad ? h('details.small.rule-examples', h('summary', 'Examples'), h('div', 'Flags:'), h('pre.rule-yaml', r.examples.bad), r.examples.good ? h('div', 'Does not flag:') : null, r.examples.good ? h('pre.rule-yaml', r.examples.good) : null) : null,
-    h('div.actions.rule-actions',
-      r.origin === 'project' && r.editable ? h('button.tiny.primary.rule-edit', { onclick: () => { void edit(r); } }, 'Edit') : null,
-      r.origin !== 'project' && r.origin !== 'builtin' && !r.overridden ? h('button.tiny.primary.rule-customize', { title: 'Copy into codeatlas/rules/ for this project', onclick: () => { void customize(r); } }, 'Customize for this project') : null,
-      r.yaml ? h('button.tiny.rule-refine', { title: 'Change it from a plain-English request (tested before saving)', onclick: () => { void refine(r); } }, 'Refine with AI…') : null,
-      r.yaml ? h('button.tiny', { title: 'Open in Code search to see every match', onclick: () => tryInSearch(r) }, 'Try in Code search') : null,
-      h('button.tiny.rule-toggle', { onclick: () => { void setDisabled(r, !r.disabled); } }, r.disabled ? 'Turn on' : 'Turn off'),
-      sev,
-      r.origin === 'project' && r.editable ? h('button.tiny.ghost.rule-delete', { onclick: () => { void remove(r); } }, r.overrides ? 'Reset to default' : 'Delete') : null));
+/** An on / off switch for a rule (writes codeatlas/rules.yml). */
+function ruleSwitch(r: RuleEntryIpc): HTMLElement {
+  const cb = h('input.rule-switch', { type: 'checkbox', role: 'switch', 'aria-label': `${r.disabled ? 'Turn on' : 'Turn off'} ${r.id}`, title: r.disabled ? 'Off for this project — click to turn on' : 'On — click to turn off for this project', onclick: (e: Event) => e.stopPropagation(),
+    onchange: () => { void setDisabled(r, r.disabled ? false : true); } }) as HTMLInputElement;
+  cb.checked = !r.disabled;
+  cb.disabled = !!r.overridden;
+  return h('label.check.rule-sw', { onclick: (e: Event) => e.stopPropagation() }, cb);
 }
 
-/** The rule panel under a finding: what ran, where it comes from, its YAML and actions. */
-export function findingPanel(f: Finding): HTMLElement {
-  const box = h('div.find-rule', h('div.muted.small', 'Loading rule…'));
+/** Detail of a rule: why it matters, where it comes from, what it checks, and what you can do. */
+function detail(r: RuleEntryIpc, d: RulesListIpc, opts: { finding?: Finding; group?: boolean } = {}): HTMLElement {
+  const f = opts.finding;
+  const sev = h('select.tiny.rule-sev', { title: 'Severity in this project (codeatlas/rules.yml)', 'aria-label': 'Severity', onchange: (e: Event) => { void setSeverity(r, (e.target as HTMLSelectElement).value); } },
+    ...['error', 'warning', 'info', 'hint'].map((s) => h('option', { value: s, selected: s === r.effectiveSeverity }, s + (s === r.severity ? ' (default)' : ''))));
+  const overriddenBy = r.overridden ? d.rules.find((x) => x.id === r.id && x.origin === 'project') : undefined;
+  const why = (f && f.note) || r.note;
+  const m = matchesOf(r.id);
+  return h('div.rule-detail',
+    ...(why ? [h('div.rd-sec', h('div.rd-k', 'Why it matters'), h('div.rd-v', why))] : []),
+    ...(f && f.fix && !opts.group ? [h('div.rd-sec', h('div.rd-k', 'Suggested fix'), h('pre.rule-yaml.fix', short(f.fix, 600)))] : []),
+    h('div.rd-sec', h('div.rd-k', 'Rule'),
+      h('div.rd-v', h('b', titleOf(r)), ' ', h('code.muted', r.id)),
+      h('div.rd-v.small.muted', badge(r), ' ', ORIGIN_DESC[r.origin], r.origin !== 'builtin' ? h('span', ' · ', h('code', r.file)) : ''),
+      h('div.rd-v.small.muted', `${r.languages.length ? r.languages.join(', ') + ' · ' : ''}${r.disabled ? 'turned off' : `${plural(m, 'match', )} in this repository`}`),
+      ...(r.setting ? [h('div.rd-v.small', 'Tuned by ', h('code', `design.yml ▸ ${r.setting}`), ' (Design ▸ Config).')] : []),
+      ...(overriddenBy ? [h('div.rd-v.small.warn', `Replaced in this project by ${overriddenBy.file}.`)] : []),
+      ...(r.overrides ? [h('div.rd-v.small', 'This project\'s version replaces the bundled rule with the same id.')] : []),
+      ...(r.disabled ? [h('div.rd-v.small.warn', `Turned off in ${d.configFile}.`)] : [])),
+    h('div.rule-actions',
+      h('button.tiny.rule-toggle' + (r.disabled ? '.primary' : ''), { title: `${r.disabled ? 'Turn on' : 'Turn off'} for this project (${d.configFile})`, disabled: !!r.overridden, onclick: () => { void setDisabled(r, !r.disabled); } }, r.disabled ? 'Turn on' : 'Turn off'),
+      h('label.small.rd-sev', 'Severity ', sev),
+      ...(r.origin === 'project' && r.editable ? [h('button.tiny.rule-edit', { onclick: () => { void edit(r); } }, icon('edit'), 'Edit')] : []),
+      ...(r.origin !== 'project' && r.origin !== 'builtin' && !r.overridden ? [h('button.tiny.rule-customize', { title: 'Copy into codeatlas/rules/ for this project and edit it', onclick: () => { void customize(r); } }, icon('edit'), 'Customize for this project')] : []),
+      ...(r.yaml ? [h('button.tiny.rule-refine', { title: 'Change it from a plain-English request (tested before saving)', onclick: () => { void refine(r); } }, icon('sparkle'), 'Refine with AI…')] : []),
+      ...(r.origin === 'project' && r.editable ? [h('button.tiny.ghost.rule-delete', { onclick: () => { void remove(r); } }, r.overrides ? 'Reset to bundled' : 'Delete')] : [])),
+    ...(r.yaml ? [h('details.rd-yaml', { open: r.origin === 'project' && !!f ? true : null }, h('summary.small', 'Rule definition (YAML)', h('span.grow'), h('button.link.small', { onclick: (e: Event) => { e.preventDefault(); tryInSearch(r); } }, 'Try in Code search')),
+      h('pre.rule-yaml', r.yaml),
+      ...(r.examples && r.examples.bad ? [h('div.small.muted', 'Flags:'), h('pre.rule-yaml', r.examples.bad), ...(r.examples.good ? [h('div.small.muted', 'Does not flag:'), h('pre.rule-yaml', r.examples.good)] : [])] : []))] : []));
+}
+
+/** The details under a finding (or a whole group): why, the suggested fix, and the rule with its actions. */
+export function findingPanel(f: Finding, opts: { group?: boolean } = {}): HTMLElement {
+  const box = h('div.find-rule', h('div.muted.small', 'Loading the rule…'));
   void load().then((d) => {
     box.textContent = '';
-    if (f.note) box.appendChild(h('div.small', h('b', 'Why: '), f.note));
-    if (f.fix) box.appendChild(h('div.small', h('b', 'Suggested fix: '), h('code', short(f.fix.split('\n')[0], 120))));
     const r = d && effective(d, f.rule);
-    if (!r) { box.appendChild(h('div.small.muted', `Rule ${f.rule} (from another project of this workspace or no longer present).`)); return; }
-    box.appendChild(h('div.small', h('b', 'Rule: '), h('code', r.id)));
-    box.appendChild(detail(r, d!));
+    if (!r) {
+      if (f.note) box.appendChild(h('div.rd-sec', h('div.rd-k', 'Why it matters'), h('div.rd-v', f.note)));
+      box.appendChild(h('div.small.muted', `Rule ${f.rule} (from another project of this workspace, or no longer present).`));
+      return;
+    }
+    box.appendChild(detail(r, d!, { finding: f, group: opts.group }));
   });
   return box;
 }
@@ -200,65 +228,71 @@ metadata:
   codeatlas: { kind: finding, category: project }
 `;
 
-/** Render the Rules sub-tab. */
+/** Render the Rules sub-tab: a sentence on how rules work, search, a filter, rules grouped by category. */
 export function render(): void {
   const box = $('#rulesView');
   if (!box) return;
-  if (!state.root) { box.textContent = ''; box.appendChild(h('div.muted.small', 'Open a repository to see its rules.')); return; }
+  if (!state.root) { box.textContent = ''; box.appendChild(h('div.empty-state', icon('info'), h('span', 'Open a repository to see its rules.'))); return; }
   void load().then((d) => {
     box.textContent = '';
     if (!d) return;
     const rows = d.rules.filter((r) => r.kind === 'finding' || r.origin === 'project');
-    /** How many rules a filter chip would show. */
+    /** How many rules a filter would show. */
     const n = (k: typeof filter) => rows.filter((r) => pass(r, k)).length;
+    const on = rows.filter((r) => !r.disabled && !r.overridden).length;
     box.append(
-      h('div.small.muted', 'Rules run on every index. Default rules ship with the app; this project can add its own (codeatlas/rules/), replace a default one by using its id, or turn any rule off (', h('code', d.configFile), '). Link and relation rules are listed under Default too.'),
+      h('div.rules-intro.small', `${on} rules check this project. `, h('span.muted', 'Bundled rules ship with Code Atlas, Analysis checks are computed from the whole index, and Project rules are yours in codeatlas/rules/ (one with a bundled rule\'s id replaces it). Switch a rule off to stop it here.')),
       ...(d.errors.length ? [h('div.small.warn', d.errors.join('; '))] : []),
       ...(d.projects.length > 1 ? [h('label.small.rules-project', 'Project ', h('select#rulesProject', { onchange: (e: Event) => { project = (e.target as HTMLSelectElement).value; void load(true).then(render); } },
         ...d.projects.map((p) => h('option', { value: p.root, selected: p.root === d.project }, p.path === '.' ? '(repository)' : p.path))))] : []),
-      h('div.chips.rules-filter', ...(['all', 'default', 'project', 'overridden', 'disabled', 'builtin'] as const).map((k) =>
-        h('button.chip', { class: filter === k ? 'chip on' : 'chip', 'data-filter': k, onclick: () => { filter = k; render(); } }, { all: 'All', default: 'Default', project: 'Project', overridden: 'Overridden', disabled: 'Turned off', builtin: 'Built-in' }[k], h('span.n', String(n(k)))))),
-      h('div.row', h('input#rulesSearch', { type: 'search', placeholder: 'Filter rules…', value: query, oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; renderRows(rows, d); } }),
-        h('button.tiny#ruleNew', { title: 'Write a new rule for this project (YAML)', onclick: () => { void edit(null); } }, 'New rule…'),
-        h('button.tiny', { title: 'Describe a rule in plain English (Code search ▸ Ask)', onclick: () => { selectTab('patterns'); patterns.focusAsk(); } }, 'Describe a rule…')),
+      h('div.find-tools',
+        h('input#rulesSearch', { type: 'search', placeholder: 'Filter rules…', 'aria-label': 'Filter rules', value: query, oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; renderRows(rows, d); } }),
+        iconButton('plus', 'New project rule (YAML)', () => { void edit(null); }, { id: 'ruleNew' }),
+        iconButton('sparkle', 'Describe a rule in plain English (Code search ▸ Ask)', () => { selectTab('patterns'); patterns.focusAsk(); })),
+      h('div.find-cats.rules-filter', ...(['all', 'builtin', 'default', 'project', 'overridden', 'disabled'] as const).filter((k) => k === 'all' || n(k)).map((k) =>
+        h('button.find-cat' + (filter === k ? '.on' : ''), { 'data-filter': k, onclick: () => { filter = k; render(); } }, { all: 'All', default: 'Bundled', project: 'Project', overridden: 'Changed', disabled: 'Off', builtin: 'Analysis' }[k], h('span.n', String(n(k)))))),
       h('div#rulesRows'));
     renderRows(rows, d);
   });
 }
 
-/** Does a rule pass a filter chip? */
+/** Does a rule pass a filter? */
 function pass(r: RuleEntryIpc, k: typeof filter): boolean {
   return k === 'all' || (k === 'default' ? r.origin === 'default' || r.origin === 'extra' : k === 'project' ? r.origin === 'project' : k === 'overridden' ? !!(r.overridden || r.overrides) : k === 'disabled' ? r.disabled : r.origin === 'builtin');
 }
 
-/** Render the rule rows (filtered). */
+/** Render the rule rows (filtered), grouped by category. */
 function renderRows(rows: RuleEntryIpc[], d: RulesListIpc): void {
   const box = $('#rulesRows');
   if (!box) return;
   box.textContent = '';
   const q = query.trim().toLowerCase();
-  const list = rows.filter((r) => pass(r, filter) && (!q || `${r.id} ${r.message} ${r.category || ''} ${r.languages.join(' ')}`.toLowerCase().includes(q)))
-    .sort((a, b) => (a.category || 'zz').localeCompare(b.category || 'zz') || a.id.localeCompare(b.id) || a.origin.localeCompare(b.origin));
-  if (!list.length) { box.appendChild(h('div.muted.small', 'No rules match.')); return; }
-  const ul = h('ul.rule-rows');
-  for (const r of list) {
-    const key = `${r.origin}:${r.id}`;
-    const isOpen = open.has(key);
-    const m = matchesOf(r.id);
-    const li = h('li.rule-row', { 'data-rule': r.id, 'data-origin': r.origin, class: `rule-row${r.disabled ? ' off' : ''}${r.overridden ? ' shadowed' : ''}` },
-      h('button.rule-line', { 'aria-expanded': String(isOpen), onclick: () => { if (isOpen) open.delete(key); else open.add(key); renderRows(rows, d); } },
-        h('span.sev', { title: r.effectiveSeverity, style: { background: `var(--sev-${r.effectiveSeverity})` } }),
-        h('span.rule-id', r.id), badge(r),
-        r.category ? h('span.rule-cat', r.category) : null,
-        h('span.rule-matches', { title: r.disabled ? 'Turned off' : r.overridden ? 'Replaced by the project rule' : `${m} matches in this index` }, r.disabled ? 'off' : r.overridden ? '—' : String(m))));
-    if (isOpen) li.appendChild(detail(r, d));
-    ul.appendChild(li);
+  const list = rows.filter((r) => pass(r, filter) && (!q || `${r.id} ${titleOf(r)} ${r.message} ${r.category || ''} ${r.languages.join(' ')}`.toLowerCase().includes(q)));
+  if (!list.length) { box.appendChild(h('div.empty-state', icon('info'), h('span', 'No rules match.'))); return; }
+  const cats = new Map<string, RuleEntryIpc[]>();
+  for (const r of list) { const c = r.category && CAT_LABEL[r.category] ? r.category : r.origin === 'project' ? 'project' : r.category || ''; (cats.get(c) || cats.set(c, []).get(c)!).push(r); }
+  for (const [c, items] of [...cats.entries()].sort((a, b) => (CAT_LABEL[a[0]] || a[0]).localeCompare(CAT_LABEL[b[0]] || b[0]))) {
+    const ul = h('ul.rule-rows');
+    items.sort((a, b) => Number(a.disabled) - Number(b.disabled) || matchesOf(b.id) - matchesOf(a.id) || (SEV_RANK[a.effectiveSeverity] ?? 9) - (SEV_RANK[b.effectiveSeverity] ?? 9) || titleOf(a).localeCompare(titleOf(b)));
+    for (const r of items) {
+      const key = `${r.origin}:${r.id}`;
+      const isOpen = open.has(key);
+      const m = matchesOf(r.id);
+      const li = h('li.rule-row', { 'data-rule': r.id, 'data-origin': r.origin, class: `rule-row${r.disabled ? ' off' : ''}${r.overridden ? ' shadowed' : ''}${isOpen ? ' open' : ''}` },
+        h('div.rule-line', { role: 'button', tabindex: 0, 'aria-expanded': String(isOpen), title: `${r.message}\n${r.id}`, onclick: () => { if (isOpen) open.delete(key); else open.add(key); renderRows(rows, d); } },
+          ruleSwitch(r),
+          sevIco(r.effectiveSeverity),
+          h('div.rule-text', h('div.rule-title', titleOf(r)), h('div.rule-sub', badge(r), h('span.rule-id', r.id))),
+          h('span.rule-matches', { title: r.disabled ? 'Turned off' : r.overridden ? 'Replaced by the project rule' : `${m} findings in this repository` }, r.disabled ? 'off' : r.overridden ? '—' : String(m))));
+      if (isOpen) li.appendChild(detail(r, d));
+      ul.appendChild(li);
+    }
+    box.append(h('div.sec-label', `${CAT_LABEL[c] || c} · ${items.length}`), ul);
   }
-  box.appendChild(ul);
 }
 
 /** Wire up (nothing static yet; kept for symmetry with other views). */
 export function init(): void { /* rendered on demand */ }
 
-/** Command: open the Rules sub-tab. */
+/** Forget the loaded rule list (reload on next render). */
 export function invalidate(): void { data = null; loadedFor = ''; }

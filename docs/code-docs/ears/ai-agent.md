@@ -30,5 +30,10 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | AIA-022 | Event-driven | When a saved chat is continued with a fresh agent, the system shall give the agent the earlier conversation once. | chats.test |
 | AIA-023 | Event-driven | When the user picks a model in the chat, the system shall switch that chat's engine to it (Settings ▸ Model is the default for new chats, with the engine's listed models as suggestions). | e2e: AI engines |
 | AIA-024 | Ubiquitous | The chat log shall scroll on its own, follow new messages only while at the end, and offer "↓ Latest" otherwise. | e2e |
+| AIA-025 | Ubiquitous | The composer's modes shall be named Propose (read-only; a proposal with the code of every change) and Agent (edits files); the propose instructions and `atlas_propose` shall require code for every code change. | e2e: AI agent |
+| AIA-026 | Event-driven | When the user chooses Apply on a proposal, the system shall compute the file edits from the accepted changes' own code (diff, before/after, new symbol, removal) without the AI, show every file with its counts and a side-by-side diff plus the conflicts and the changes without code, and write nothing until Apply. | applycode.test; e2e: Apply a proposal |
+| AIA-027 | Unwanted | If a change's code no longer matches the file, the system shall report it as a conflict and not write it; a file changed on disk since it was read shall not be overwritten. | applycode.test |
+| AIA-028 | Event-driven | After Apply, the system shall offer Undo (restore every written file, delete created ones when unchanged) and, when changes had no code or conflicted, Implement the other N with AI (Agent mode, told which changes are already applied). | e2e: Apply a proposal |
+| AIA-029 | Ubiquitous | An empty chat shall show what the assistant does, suggested prompts and the recent chats of the repository; the composer shall show the selected node as removable context, the mode, the model and a send / stop button. | e2e: AI agent |
 
 Back to [terms](../terms.md) · flow: [app-flows/ai-agent.md](../app-flows/ai-agent.md)

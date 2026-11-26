@@ -25,5 +25,6 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | WBS-017 | Ubiquitous | Every panel shall keep its content reachable (scrolling, never clipped) in the bottom, right and center areas at any width; the start screen and the activity bar scroll in short windows. | e2e: Modern components |
 | WBS-018 | Ubiquitous | The Findings, Design and Docs views shall start with a one-line explanation of what they show and where it comes from, split their content into sub-tabs (Findings / Rules; Overview / Layers & cycles / Hotspots & patterns / Config; Code documentation / Docs wiki / Workspaces), and explain empty results. | e2e: Findings list, Design view, OpenWiki |
 | WBS-019 | Ubiquitous | The activity bar shall include Source control (Mod+Alt+6). | e2e: Editor |
+| WBS-020 | Ubiquitous | Every side view shall use one frame: a title bar with the view's count, its icon actions and a ? that shows the view's explanation; 14px gutters; segmented sub-tabs that do not overflow; empty states with an icon and a sentence. | e2e: Activity bar |
 
 Back to [terms](../terms.md) · flow: [app-flows/workbench-settings.md](../app-flows/workbench-settings.md)

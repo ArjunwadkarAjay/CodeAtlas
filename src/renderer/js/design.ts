@@ -12,6 +12,8 @@
  * the index; this module only presents it.
  */
 import { $, h, plural, toast, askText, editText, errText } from './util.js';
+import * as workbench from './workbench.js';
+import { icon, type IconName } from './icons.js';
 import { state, actions, aiReady } from './context.js';
 import type { DesignConfigIpc } from '../../shared/ipc.js';
 import * as graph from './graphview.js';
@@ -35,7 +37,7 @@ const ramp = (v: number) => `hsl(${Math.round(130 - 130 * Math.max(0, Math.min(1
 
 /** Sub-tabs of the Design view. */
 type Sub = 'overview' | 'structure' | 'code' | 'config';
-const SUBS: [Sub, string][] = [['overview', 'Overview'], ['structure', 'Layers & cycles'], ['code', 'Hotspots & patterns'], ['config', 'Config']];
+const SUBS: [Sub, string][] = [['overview', 'Overview'], ['structure', 'Structure'], ['code', 'Hotspots'], ['config', 'Config']];
 let sub: Sub = 'overview';
 /** Switch the Design view's sub-tab. */
 export function showSub(s2: Sub): void { sub = s2; renderView(); }
@@ -46,8 +48,17 @@ const TH_LABEL: Record<string, [string, string]> = {
   classMembers: ['Members per class', 'design-large-class'], fileSymbols: ['Functions and types per file', 'design-large-file'], fanOut: ['Files a file depends on', 'design-high-fan-out'],
 };
 
-/** Hook the AI actions (set by the AI module). */
-export function setAi(a: typeof ai): void { ai = a; }
+/** Hook the AI actions (set by the AI module) and register the view's title-bar actions (explain, refactor, ADR, config). */
+export function setAi(a: typeof ai): void {
+  ai = a;
+  const target = () => state.selected || state.container || null;
+  workbench.setViewActions('design', () => [
+    { icon: 'sparkle', title: 'Explain the design of the selection (or the repository) with AI', run: () => ai && ai.explain(target()) },
+    { icon: 'wand', title: 'Suggest refactorings with AI (a reviewable proposal)', run: () => ai && ai.refactor(target()) },
+    { icon: 'book', title: 'Draft an architecture decision record with AI', run: () => ai && ai.adr(target()) },
+    { icon: 'settings', title: 'Design config (design.yml)', on: sub === 'config', run: () => showSub(sub === 'config' ? 'overview' : 'config') },
+  ]);
+}
 
 /** Set the graph overlay. */
 export function setOverlay(o: Overlay): void {
@@ -120,48 +131,46 @@ function focusIds(ids: string[]): void {
 const section = (title: string, count: number | string, open: boolean, ...body: (HTMLElement | null)[]) =>
   h('details.dsec', { open: open ? true : null }, h('summary', title, h('span.count', String(count))), ...body);
 
-/** Render the Design view in the side bar: an explanation, sub-tabs (Overview, Layers & cycles, Hotspots & patterns, Config) and the chosen one. */
+/** Render the Design view in the side bar: an explanation (behind ?), sub-tabs (Overview, Structure, Hotspots, Config) and the chosen one; the Overview has the health card, stat rows and overlays. */
 export function renderView(): void {
   const host = document.getElementById('designView');
   if (!host) return;
   host.textContent = '';
   const r = report();
-  if (!r) { host.appendChild(h('p.muted.small.pad', state.base ? 'Re-index to analyse the design (Mod+R).' : 'Open a repository to see its design.')); return; }
-  const target = () => state.selected || state.container || null;
-  host.appendChild(h('p.view-intro.small.muted', 'How the code is structured: dependency direction, cycles, layers, size and coupling, and the design patterns in use — all computed from the index, no AI needed. Your rules (layers, limits) live in ', h('code', 'codeatlas/design.yml'), ' (Config).'));
+  if (!r) { host.appendChild(h('div.empty-state', icon('info'), h('span', state.base ? 'Re-index to analyse the design (Ctrl/Cmd+R).' : 'Open a repository to see its design.'))); return; }
+  host.appendChild(h('p.view-intro.small', 'How the code is structured: dependency direction, cycles, layers, size and coupling, and the design patterns in use — all computed from the index, no AI needed. Your rules (layers, limits) live in ', h('code', 'codeatlas/design.yml'), ' (Config).'));
   host.appendChild(h('div.subtabs#designTabs', { role: 'tablist' }, ...SUBS.map(([k, t]) => h('button', { class: k === sub ? 'on' : '', 'data-sub': k, role: 'tab', onclick: () => { sub = k; renderView(); } }, t))));
   if (sub === 'config') { renderConfig(host, r); return; }
-
-  // ---- score
-  const b = r.breakdown;
-  host.appendChild(h('div.dscore',
-    h('div.dgrade.g-' + r.grade, h('b', r.grade), h('span', String(r.score))),
-    h('div.dbreak',
-      h('div.small', h('b', 'Architecture health'), r.config.source ? h('span.muted', ` · ${r.config.source}`) : h('span.muted', ' · default rules')),
-      h('div.dchips', ...([['cycles', b.cycles], ['layers', b.layers], ['hotspots', b.hotspots], ['smells', b.smells]] as [string, number][]).map(([k, v]) => h('span.dchip' + (v ? '.bad' : ''), { title: `${v} points lost to ${k}` }, `${k} −${v}`))))));
   for (const e of r.config.errors) host.appendChild(h('div.warn.small', e));
-  if (!r.config.source) {
-    host.appendChild(h('div.dnote.small', 'Define layers and thresholds for this repository. ',
-      h('button.link', { onclick: () => { void createConfig(); } }, 'Create design.yml from the structure…')));
-  }
-  if (ai) host.appendChild(h('div.dactions',
-    h('button.tiny', { title: 'Plain-English explanation of the architecture of the selection (or the whole repository)', onclick: () => ai!.explain(target()) }, 'Explain design'),
-    h('button.tiny', { title: 'Ask for refactorings that fix the worst problems, as a reviewable proposal', onclick: () => ai!.refactor(target()) }, 'Suggest refactoring'),
-    h('button.tiny', { title: 'Draft an architecture decision record for the selection', onclick: () => ai!.adr(target()) }, 'Draft ADR')));
 
-  // ---- overlay
-  const ovs: [Overlay, string, string][] = [['off', 'Off', 'No design colouring'], ['instability', 'Coupling', 'Instability I = Ce / (Ca + Ce)'], ['layers', 'Layers', 'Layer of each folder and file'], ['cycles', 'Cycles', 'Dependency cycles and layer violations'], ['hotspots', 'Hotspots', 'Long, large or highly coupled code'], ['patterns', 'Patterns', 'Participants of design patterns']];
-  host.appendChild(h('div.dov', h('div.small.muted', 'Colour the graph by'),
-    h('div.seg#designOverlay', ...ovs.map(([v, t, tip]) => h('button' + (v === overlay ? '.on' : ''), { 'data-ov': v, title: tip, onclick: () => setOverlay(v) }, t))),
-    h('div.dkey#designKey')));
-  renderOverlayKey();
   if (sub === 'overview') {
-    host.appendChild(h('ul.dsummary.small',
-      h('li', h('button.link', { onclick: () => { sub = 'structure'; renderView(); } }, plural(r.cycles.length, 'dependency cycle')), r.cycles.length ? '' : ' ✓'),
-      h('li', r.config.layers.length ? h('button.link', { onclick: () => { sub = 'structure'; renderView(); } }, plural(r.violations.length, 'layer violation')) : h('button.link', { onclick: () => { sub = 'config'; renderView(); } }, 'No layers defined — set them in Config')),
-      h('li', h('button.link', { onclick: () => { sub = 'code'; renderView(); } }, plural(r.hotspots.filter((x) => x.metric !== 'fanIn').length, 'hotspot')), ` (limits: ${r.config.thresholds.functionLines} lines, ${r.config.thresholds.params} params)`),
-      h('li', h('button.link', { onclick: () => { sub = 'code'; renderView(); } }, plural(r.patterns.length, 'design pattern')), ' recognised')));
+    // ---- score: grade, and what each kind of problem costs (bar = points of its cap)
+    const b = r.breakdown;
+    const CAP: Record<string, number> = { cycles: 35, layers: 30, hotspots: 20, smells: 15 };
+    host.appendChild(h('div.dscore',
+      h('div.dgrade.g-' + r.grade, h('b', r.grade), h('span', String(r.score))),
+      h('div.dbreak',
+        h('div.dtitle', 'Architecture health', h('span.muted', r.config.source ? ` · ${r.config.source}` : ' · default rules')),
+        ...(Object.entries(b) as [string, number][]).map(([k, v]) => h('div.dpen', { title: `${v} of at most ${CAP[k]} points lost to ${k}` },
+          h('span.dpen-k', k), h('span.dpen-bar', h('span', { style: { width: `${Math.min(100, (100 * v) / CAP[k])}%` } })), h('span.dpen-v', v ? `−${v}` : '0'))))));
+    if (!r.config.source) host.appendChild(h('div.dnote', icon('layers'), h('div', h('div', h('b', 'No design rules yet.'), ' Define layers and limits for this repository.'),
+      h('div.dnote-actions', h('button.tiny', { onclick: () => { void createConfig(); } }, 'Suggest from structure'), h('button.tiny', { onclick: () => { void generateDesign(); } }, icon('sparkle'), 'Generate with AI')))));
+    /** One clickable statistic row that opens the sub-tab with the details. */
+    const stat = (ic: IconName, label: string, value: string, go: Sub, bad: boolean, title: string) =>
+      h('button.dstat' + (bad ? '.bad' : ''), { title, onclick: () => { sub = go; renderView(); } }, icon(ic), h('span.dstat-l', label), h('span.dstat-v', value), icon('chevron-right', 'go'));
+    const hot = r.hotspots.filter((x) => x.metric !== 'fanIn').length;
+    host.appendChild(h('div.dstats',
+      stat('cycle', 'Dependency cycles', String(r.cycles.length), 'structure', r.cycles.length > 0, 'Files or folders that depend on each other'),
+      stat('layers', 'Layer violations', r.config.layers.length ? String(r.violations.length) : '—', r.config.layers.length ? 'structure' : 'config', r.violations.length > 0, r.config.layers.length ? 'Dependencies the layer rules do not allow' : 'No layers defined: set them in Config'),
+      stat('flame', 'Hotspots', String(hot), 'code', hot > 0, `Over the limits: ${r.config.thresholds.functionLines} lines, ${r.config.thresholds.params} params, ${r.config.thresholds.classMembers} members`),
+      stat('target', 'Design patterns', String(r.patterns.length), 'code', false, 'Recognised from structure, with their participants')));
     if (r.config.description) host.appendChild(h('div.small.ddesc', h('b', 'Intended architecture: '), r.config.description));
+    // ---- overlay
+    const ovs: [Overlay, string, string][] = [['off', 'Off', 'No design colouring'], ['instability', 'Coupling', 'Instability I = Ce / (Ca + Ce)'], ['layers', 'Layers', 'Layer of each folder and file'], ['cycles', 'Cycles', 'Dependency cycles and layer violations'], ['hotspots', 'Hotspots', 'Long, large or highly coupled code'], ['patterns', 'Patterns', 'Participants of design patterns']];
+    host.appendChild(h('div.dov', h('div.dlabel', 'Colour the graph by'),
+      h('div.seg.seg-grid#designOverlay', ...ovs.map(([v, t, tip]) => h('button' + (v === overlay ? '.on' : ''), { 'data-ov': v, title: tip, onclick: () => setOverlay(v) }, t))),
+      h('div.dkey#designKey')));
+    renderOverlayKey();
     return;
   }
   if (sub === 'structure') {
@@ -223,7 +232,7 @@ async function loadConfig(): Promise<DesignConfigIpc | null> {
   return cfgData;
 }
 
-/** Config sub-tab: the effective config (default or project per value) and the ways to change it. */
+/** Config sub-tab: the effective config as readable rows (each limit default or project, with its reason), layers, and the ways to change it. */
 function renderConfig(host: HTMLElement, r: DesignReport): void {
   const box = h('div.dconfig#designConfig', h('div.muted.small', 'Loading…'));
   host.appendChild(box);
@@ -243,19 +252,23 @@ function renderConfig(host: HTMLElement, r: DesignReport): void {
         h('button.tiny.primary#designEdit', { title: 'Edit codeatlas/design.yml (checked before it is saved)', onclick: () => { void editConfig(d.text != null ? d.text : d.defaults, d.text == null ? 'Start from the defaults; remove the comments you do not need.' : ''); } }, d.text == null ? 'Create design.yml…' : 'Edit design.yml…'),
         h('button.tiny#designSuggest', { title: 'Layers from the folder structure and coupling (no AI)', onclick: () => { void editConfig(suggestConfig(r), 'Suggested from the folder structure: order the layers top (depends on others) to bottom.'); } }, 'Suggest from structure'),
         h('button.tiny#designGenerate', { title: 'The assistant reads the code and writes layers with descriptions and tuned limits; you review it before saving', onclick: () => { void generateConfig(); } }, 'Generate with AI…')),
-      h('h4', 'Intended architecture'),
+      h('div.sec-label', 'Intended architecture'),
       h('p.small', c.description ? c.description : h('span.muted', 'Not described (design.yml ▸ description).')),
-      h('h4', `Layers (${(c.layerDefs || []).length})`),
+      h('div.sec-label', `Layers · ${(c.layerDefs || []).length}`),
       (c.layerDefs || []).length
-        ? h('table.dtable', h('tr', h('th', 'layer'), h('th', 'paths'), h('th', 'description')),
-          ...(c.layerDefs || []).map((l, i) => h('tr', h('td', h('span.dot', { style: { background: LAYER_COLORS[i % LAYER_COLORS.length] } }), ' ', l.name), h('td.mono', l.paths.join(', ')), h('td.small', l.description || ''))))
+        ? h('ul.plain-list.layer-list', ...(c.layerDefs || []).map((l, i) => h('li', h('span.dot', { style: { background: LAYER_COLORS[i % LAYER_COLORS.length] } }),
+          h('div', h('b', l.name), h('div.small.mono.muted', l.paths.join(', ')), l.description ? h('div.small', l.description) : null))))
         : h('p.muted.small', 'None (default). Without layers only cycles, size and coupling are checked.'),
       c.allow && c.allow.length ? h('div.small', h('b', 'Allowed dependencies: '), c.allow.map((a) => `${a.from} → ${a.to.join(', ')}`).join(' · ')) : h('div.small.muted', (c.layerDefs || []).length ? 'Each layer may use the layers listed after it.' : ''),
-      h('h4', 'Limits'),
-      h('table.dtable#designThresholds', h('tr', h('th', 'limit'), h('th', 'value'), h('th', 'from'), h('th', 'why')),
-        ...Object.entries(c.thresholds).map(([k, v]) => h('tr', { 'data-key': k }, h('td', (TH_LABEL[k] || [k])[0], h('div.muted.small.mono', (TH_LABEL[k] || ['', ''])[1])), h('td', String(v)),
-          h('td', h(own.has(k as never) ? 'span.dsrc.project' : 'span.dsrc', own.has(k as never) ? 'project' : 'default')), h('td.small', (c.reasons && (c.reasons as Record<string, string>)[k]) || '')))),
-      h('h4', 'Ignored paths'),
+      h('div.sec-label', 'Limits'),
+      h('table.kv-table#designThresholds',
+        ...Object.entries(c.thresholds).map(([k, v]) => {
+          const why = (c.reasons && (c.reasons as Record<string, string>)[k]) || '';
+          return h('tr', { 'data-key': k },
+            h('td', h('div', (TH_LABEL[k] || [k])[0]), h('div.muted.small', why || h('span.mono', (TH_LABEL[k] || ['', ''])[1]))),
+            h('td.kv-v', h('b', String(v)), h(own.has(k as never) ? 'span.dsrc.project' : 'span.dsrc', own.has(k as never) ? 'project' : 'default')));
+        })),
+      h('div.sec-label', 'Ignored paths'),
       h('p.small.mono', (c.ignore || []).length ? (c.ignore || []).join(', ') : h('span.muted', 'none')),
       h('details.small', h('summary', 'Default design.yml (what applies without one)'), h('pre.rule-yaml', d.defaults)));
   });

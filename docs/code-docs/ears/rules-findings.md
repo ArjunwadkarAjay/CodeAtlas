@@ -30,5 +30,7 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | RUL-022 | Ubiquitous | A project rule with the id of a default rule shall replace it; `codeatlas/rules.yml` `disabled` shall drop a rule's findings (YAML rules and built-in checks) and `severity` shall override its severity, per project (each sub-project uses its own `codeatlas/`). | ruleset.test; e2e: Findings list |
 | RUL-023 | Unwanted | If an edited or AI-refined rule does not parse or does not run on the project, the system shall refuse to save it and show why; nothing is written without the user's confirmation. | ruleset.test |
 | RUL-024 | Ubiquitous | The CLI (`codeatlas rules [id]`) and the agent tool `atlas_rules` shall list the same rule set with origins, overrides and disabled state. | manual |
+| RUL-025 | Ubiquitous | The Findings view shall show counts by severity and category pills (both filter the list and the graph), a search box, and by default one group per kind of problem with a plain-language title, its count, Fix with AI and About this rule; rows show only what is specific (symbol, file:line). | e2e: Findings list |
+| RUL-026 | Ubiquitous | The Rules tab shall group rules by category, give each an on / off switch, its severity, its source in words (Bundled, Analysis, Project, Extra) and its match count, and open a detail with why it matters, the rule, Customize / Edit / Refine with AI / Turn off / severity and its YAML. | e2e: Findings list |
 
 Back to [terms](../terms.md) · flow: [app-flows/rules-findings.md](../app-flows/rules-findings.md)

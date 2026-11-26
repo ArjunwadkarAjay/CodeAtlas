@@ -26,6 +26,7 @@ import { SAMPLE_REPO } from './paths.js';
 import { checkChanges } from './docscheck.js';
 import * as ruleset from './ruleset.js';
 import * as gitSvc from './git.js';
+import { computeEdits, changeCounts, type CodeChange } from '../shared/applycode.js';
 import { saveDesignConfig, readDesignFile, writeDesignConfig, parseDesignConfig, defaultDesignYaml, DESIGN_FILE } from './design.js';
 import { validateQuery, ruleFile, saveRule, type QuerySubmission } from './query.js';
 import { createSession, type TerminalSession } from './terminal.js';
@@ -149,7 +150,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, rules, design config, git, AI, wiki, terminals, settings). */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits, rules, design config, git, AI, wiki, terminals, settings). */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -322,8 +323,31 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
       const now = fs.existsSync(abs) ? sha1(fs.readFileSync(abs)) : '';
       if (now !== expectedHash) throw new Error('CONFLICT: the file changed on disk since it was opened.');
     }
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, text);
     return { hash: sha1(Buffer.from(text)) };
+  });
+
+  // Undo of a created file (applying a proposal): delete it only if it is still what was written.
+  handle(CHANNELS.fileDelete, (root: unknown, rel: unknown, expectedHash: unknown) => {
+    const r = String(rel || '');
+    if (!r || r.split(/[\\/]/).includes('.git')) throw new Error('This file cannot be deleted here.');
+    const { abs } = roots.resolve(String(root), r);
+    if (!fs.existsSync(abs)) return;
+    if (sha1(fs.readFileSync(abs)) !== String(expectedHash || '')) throw new Error('CONFLICT: the file changed since it was written.');
+    fs.rmSync(abs);
+  });
+
+  // A proposal's code as file edits (nothing is written): diffs, before/after, new symbols.
+  handle(CHANNELS.proposalEdits, (root: unknown, changes: unknown) => {
+    const list = (Array.isArray(changes) ? changes : []) as CodeChange[];
+    /** A file's text (null when missing, not a file or over 4 MB). */
+    const read = (rel: string): string | null => {
+      try { const { abs } = roots.resolve(String(root), rel); const st = fs.statSync(abs); if (!st.isFile() || st.size > 4 * 1024 * 1024) return null; return fs.readFileSync(abs, 'utf8'); } catch { return null; }
+    };
+    const { edits, outcomes } = computeEdits(list, read);
+    for (const e of edits) roots.resolve(String(root), e.path); // refuses paths outside the repository
+    return { outcomes, edits: edits.map((e) => ({ ...e, hash: e.original == null ? '' : sha1(Buffer.from(e.original)), writtenHash: sha1(Buffer.from(e.updated)), ...changeCounts(e.original, e.updated) })) };
   });
 
   const planAll = (root: string, files: TestFile[]) => {

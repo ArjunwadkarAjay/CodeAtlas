@@ -183,7 +183,7 @@ export interface ProgressEvent { repo: string; message: string }
 /** An updated index pushed to the renderer. */
 export interface IndexUpdatedEvent { repo: string; index: CodeAtlasIndex; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read and save), rules and design config, source control, AI sessions, wiki, terminals and settings. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits, rules and design config, source control, AI sessions, wiki, terminals and settings. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
@@ -251,6 +251,10 @@ export interface AtlasApi {
   gitOp(root: string, project: string | null, op: GitOpName, args?: Record<string, unknown>): Promise<unknown>;
   /** How current the repository's wiki is (pages whose sources changed after them). */
   wikiStatus(root: string): Promise<{ exists: boolean; pages: number; sources: number; stale: { page: string; title: string; changed: string[] }[] }>;
+  /** Delete a file created by an applied proposal (undo), only if it still has `expectedHash`. */
+  fileDelete(root: string, rel: string, expectedHash: string): Promise<void>;
+  /** A proposal's code as file edits, without writing: what applies, what conflicts, what needs the AI. */
+  proposalEdits(root: string, changes: CodeChangeIpc[]): Promise<ProposalEditsIpc>;
   /** Every rule of a project (default, project, extra, built-in) with override and disabled state. `project` picks a sub-project root. */
   rulesList(root: string, project?: string): Promise<RulesListIpc>;
   /** Copy a default rule into codeatlas/rules/<id>.yml of the project (explicit user action); returns the relative path. */
@@ -297,6 +301,13 @@ export interface AtlasApi {
 }
 
 /** IPC channel names (invoke), in the same order as AtlasApi. */
+/** A proposal change as the code applier gets it (see src/shared/applycode.ts). */
+export interface CodeChangeIpc { id: string; op: string; seq?: number; title?: string; code?: { language?: string; before?: string; after?: string; diff?: string }; site?: { file?: string; line?: number; endLine?: number; parent?: { kind: string; line: number; endLine: number } } }
+/** File edits of a proposal (with the hash to check before writing) and what happened to each change. */
+export interface ProposalEditsIpc {
+  edits: { path: string; original: string | null; updated: string; changes: string[]; hash: string; writtenHash: string; added: number; removed: number }[];
+  outcomes: { id: string; status: 'applied' | 'already' | 'conflict' | 'needs-ai' | 'no-code'; reason?: string; files: string[] }[];
+}
 /** Source-control operations (see src/main/git.ts). */
 export type GitOpName = 'status' | 'stage' | 'stageAll' | 'unstage' | 'unstageAll' | 'discard' | 'commit' | 'branches' | 'checkout' | 'createBranch' | 'fetch' | 'pull' | 'push' | 'show' | 'log' | 'commitFile' | 'lineMarks';
 /** Git status as the Source Control view gets it. */
@@ -362,6 +373,8 @@ export const CHANNELS = {
   ruleSave: 'rule:save',
   rulesList: 'rules:list',
   gitOp: 'git:op',
+  fileDelete: 'file:delete',
+  proposalEdits: 'proposal:edits',
   wikiStatus: 'wiki:status',
   ruleCustomize: 'rule:customize',
   ruleWrite: 'rule:write',

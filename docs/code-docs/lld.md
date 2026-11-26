@@ -23,6 +23,12 @@
 ## Editor and source control (`editor.ts`, `dock.ts`, `git.ts`, `scm.ts`)
 `editor.ts` keeps a Map rel → { Monaco model, saved alternative-version id, disk hash }; `isDirty` compares versions; Mod+S / Mod+Alt+S call the dock's save hooks; `showDiff` uses a Monaco diff editor in `#viewerDiff`; `setChangeMarks` decorates the gutter. `dock.ts` `saveFile` → ipc `fileWrite(root, rel, text, expectedHash)` (main compares the SHA-1 on disk, writes inside the root only) → `fileHooks.saved` (re-index after 500 ms, Source Control refresh). `readSource` returns `hash` for whole-file reads. `git.ts`: `status` (porcelain v2 `-z`, paths relative to the opened folder via `--show-prefix`), `stage/unstage/discard/commit/branches/checkout/createBranch/fetchAll/pull/push/show/log/commitFile/lineMarks`; ipc `gitOp` dispatches by name after `projectDir`. `scm.ts` renders the view, decorates the explorer (`data-git`, MutationObserver) and sets editor change marks on open.
 
+## Apply a proposal (`shared/applycode.ts`, `renderer/js/applyview.ts`)
+`computeEdits(changes, read)` (pure) orders changes by `seq` and per change: `code.diff` → `parseDiff` + `applyHunks` (hunk placed at its line, else the nearest exact / whitespace-insensitive context match; else conflict); `before`+`after` → `replaceSnippet`; `add_node` + `after` → `insertSymbol` (parent class from `site.parent`, brace vs indentation languages; else end of file; null file → created); `remove_node` → `before` removed or the index line range. Outcomes: applied / already / conflict / needs-ai / no-code. Main `proposalEdits` reads files through `Roots.resolve` and returns edits with SHA-1s; the dialog writes with `fileWrite(path, updated, hash)` and undoes with `fileWrite(original, writtenHash)` or `fileDelete`.
+
+## Side view frame (`workbench.ts`)
+`setViewActions(view, () => ViewAction[])` and `setViewBadge(view, text)`; `renderHeader` draws them with `iconButton` and adds the ? toggle (`.show-help` on the view) when the view has a `.view-intro`. Icons: `icons.ts` draws inline stroke paths (`PATHS`) or uses the sprite; `actionItem` builds the large action rows.
+
 ## Patterns (`src/main/patterns.ts`)
 `searchProject` (pattern or YAML rule, optional rewrite template, paths, limit) → matches + unified diffs; `apply` writes. `testRule`, `syntaxTree`, `normalizeLang`.
 

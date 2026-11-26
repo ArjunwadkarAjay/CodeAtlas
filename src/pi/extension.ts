@@ -75,7 +75,7 @@ const guard = async (fn: () => Promise<ToolResult> | ToolResult): Promise<ToolRe
   try { return await fn(); } catch (e) { return fail((e as Error).message); }
 };
 
-/** Register the Code Atlas tools with the agent (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). */
+/** Register the Code Atlas tools with the agent; atlas_propose asks for the code of every change (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). */
 export default function codeAtlas(pi: ExtensionAPI): void {
   const S = Type.String, O = Type.Optional, N = Type.Number;
 
@@ -250,8 +250,8 @@ export default function codeAtlas(pi: ExtensionAPI): void {
   pi.registerTool({
     name: 'atlas_propose',
     label: 'Propose change',
-    description: 'Submit a change proposal (codeatlas.proposal/v1 JSON: format, id, title, plan {summary, motivation, approach, steps[{id,title,detail,changes}], risks, testing}, changes [{id, seq, op: add_node|modify_node|remove_node|move_node|add_edge|remove_edge, step, rationale, node|target|patch|new_parent|edge, code {language, before, after}}]). seq is the review order (1 = first): number every change so a reviewer can step through them like a code review (foundations first, then callers, then tests). The app draws it on the graph for review. Node ids follow the graph: <file>::<Symbol>[.<member>].',
-    promptGuidelines: ['In plan mode, finish by calling atlas_propose exactly once with the full proposal; do not edit files.'],
+    description: 'Submit a change proposal (codeatlas.proposal/v1 JSON: format, id, title, plan {summary, motivation, approach, steps[{id,title,detail,changes}], risks, testing}, changes [{id, seq, op: add_node|modify_node|remove_node|move_node|add_edge|remove_edge, step, rationale, node|target|patch|new_parent|edge, code {language, diff, before, after}}]). Every change that changes code must carry its exact code, because the user applies the proposal without you: prefer code.diff (a unified diff with --- a/<path> and +++ b/<path> headers and 3 lines of unchanged context copied from the current file); for a new symbol give code.after; for a replacement give code.before copied exactly from the file plus code.after. seq is the review order (1 = first): number every change so a reviewer can step through them like a code review (foundations first, then callers, then tests). The app draws it on the graph for review. Node ids follow the graph: <file>::<Symbol>[.<member>].',
+    promptGuidelines: ['In propose (plan) mode, finish by calling atlas_propose exactly once with the full proposal; do not edit files.', 'Give every code change in a proposal its exact code (prefer a unified diff with file headers and context read from the current file), so Apply needs no AI.'],
     parameters: Type.Object({ proposal: S({ description: 'the proposal as a JSON string' }) }),
     execute: (_id, p) => guard(() => {
       let data: any;

@@ -16,7 +16,7 @@ features:
   - title: Code design, measured
     details: Coupling (Ca, Ce, I, A, D), dependency cycles, layer rules from design.yml, hotspots and design patterns — no AI needed. Generate design.yml with AI when you want a start.
   - title: An AI assistant that shows its work
-    details: Use the built-in agent with your API key or your local Claude Code, Gemini CLI or OpenCode. Plan mode proposes reviewable changes on the graph; Auto mode edits with diffs and revert.
+    details: Use the built-in agent with your API key or your local Claude Code, Gemini CLI or OpenCode. Propose mode writes a reviewable proposal with the code, which you apply without AI; Agent mode edits with diffs and revert.
   - title: Docs that stay in sync
     details: Inline docs everywhere in one go, a docs check that knows when a change needs a doc update, and a docs wiki generated from the code and its docs.
   - title: An editor with git

@@ -70,13 +70,22 @@ There is no `bash` tool in either mode.
 
 ## Modes
 
-**Plan** is read-only. The agent investigates and finishes with `atlas_propose`.
+The composer has two modes (internally `plan` and `auto`).
+
+**Propose** is read-only: the assistant decides the change and finishes with `atlas_propose`.
+Every change that changes code carries its exact code — a unified diff (preferred), the
+`before` / `after` of a replacement, or the `after` of a new symbol.
 1. The proposal appears in the proposal list and on the graph: added, changed and
    removed nodes and edges.
 2. Review it change by change (accept or reject) in the inspector and the plan document.
-3. **Apply accepted with AI** sends the accepted changes to an Auto run.
+3. **Apply** writes the accepted changes' code to the files **without the AI**: a dialog lists
+   every file with its added / removed lines and a side-by-side diff, the changes whose code
+   no longer matches (conflicts) and the changes without code. Nothing is written until you
+   press Apply; every file is hash-checked first; **Undo** restores them. Changes without
+   code (or that conflicted) can then go to the AI with **Implement the other N with AI**.
+   **Implement with AI** is still there when you prefer the assistant to do all of it.
 
-**Auto** edits files.
+**Agent** edits files.
 1. Before the first change to a file (`edit`, `write` or `atlas_rewrite`), the extension
    snapshots it.
 2. When the run settles, the tab lists every changed file with its diff. You can
@@ -90,7 +99,7 @@ Docs rules (see [RULES.md](RULES.md)) flag symbols without documentation.
 1. Select a node. The inspector's **Findings** list then offers **Document this** for
    the node itself and **Document missing (N)** for everything below it.
 2. Either button sends those findings to the agent with the language's doc conventions,
-   in the current mode: a proposal in Plan, direct edits in Auto.
+   in the current mode: a proposal in Propose, direct edits in Agent.
 
 **Add documentation.** A symbol, file or folder without docs shows **Add documentation** in
 the Inspector (and the hover card says "click to add"). It runs in the Add-docs mode from

@@ -80,7 +80,7 @@ export const state: AppStateRenderer = {
   settings: {},
 };
 
-/** Actions the modules call on the app (filled in at startup). */
+/** Actions the modules call on the app (filled in at startup), including applying a reviewed proposal's code. */
 export interface Actions {
   activeProposals(): LoadedProposal[];
   reveal(id: string): void;
@@ -99,6 +99,8 @@ export interface Actions {
   openSettings(tab?: string): Promise<void>;
   /** add a proposal (e.g. from the AI) and make it active */
   addProposal(data: unknown, source: string): LoadedProposal | null;
+  /** apply a reviewed proposal's code to the files (no AI; reviewed in a dialog first) */
+  applyProposal(p: LoadedProposal): Promise<void>;
 }
 
 /** Placeholder action that throws until the app has started. */
@@ -107,7 +109,7 @@ export const actions: Actions = {
   activeProposals: () => [],
   reveal: notReady, openContainer: notReady, focusChange: notReady, reviewTo: notReady, setReview: notReady,
   showImpact: notReady, saveReviewedProposal: async () => notReady(), renderLevel: notReady,
-  highlight: notReady, reindex: async () => notReady(), openSettings: async () => notReady(), addProposal: () => notReady(),
+  highlight: notReady, reindex: async () => notReady(), openSettings: async () => notReady(), addProposal: () => notReady(), applyProposal: async () => notReady(),
 };
 
 /** Can the AI features run? A local CLI engine uses its own login; the built-in agent needs a provider. */

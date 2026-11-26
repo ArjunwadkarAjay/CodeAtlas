@@ -8,6 +8,8 @@
  */
 import { $, h, toast, askText, errText, plural, short } from './util.js';
 import { state } from './context.js';
+import * as workbench from './workbench.js';
+import { icon, iconButton } from './icons.js';
 import * as dock from './dock.js';
 import * as editor from './editor.js';
 import type { GitStatusIpc, GitOpName } from '../../shared/ipc.js';
@@ -39,14 +41,15 @@ async function run(label: string, fn: () => Promise<unknown>, done?: string): Pr
   finally { busy = false; setBusy(''); await refresh(); }
 }
 
-/** Show what is running. */
-function setBusy(label: string): void { const el = document.getElementById('scmBusy'); if (el) el.textContent = label ? `${label}…` : ''; }
+/** Show what is running (hidden when nothing is). */
+function setBusy(label: string): void { const el = document.getElementById('scmBusy'); if (el) { el.textContent = label ? `${label}…` : ''; el.hidden = !label; } }
 
-/** Load the status and re-render. */
+/** Load the status, re-render, update the title-bar count, explorer letters and editor change marks. */
 export async function refresh(): Promise<void> {
   if (!state.root || state.workspace) { st = null; render(); return; }
   try { st = await op<GitStatusIpc>('status'); } catch (e) { st = null; toast(errText(e), 'error'); }
   render();
+  workbench.setViewBadge('scm', st && st.files.length ? String(st.files.length) : '');
   decorateExplorer();
   const cur = editor.currentPath();
   if (cur) void markLines(cur);
@@ -56,19 +59,19 @@ export async function refresh(): Promise<void> {
 const letter = (f: GitFile, staged: boolean) => (f.untracked ? 'U' : f.conflict ? '!' : (staged ? f.index : f.work).replace('.', ''));
 const LETTER_TITLE: Record<string, string> = { M: 'Modified', A: 'Added', D: 'Deleted', R: 'Renamed', C: 'Copied', U: 'Untracked', '!': 'Merge conflict', T: 'Type changed' };
 
-/** One change row: status letter, name and folder, and actions. */
+/** One change row: file icon, name and folder, hover actions (open, discard, stage / unstage) and the status letter. */
 function row(f: GitFile, staged: boolean): HTMLElement {
   const l = letter(f, staged);
   const name = f.path.split('/').pop() || f.path;
   const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '';
   return h('li.scm-row', { 'data-path': f.path, 'data-staged': String(staged), title: `${f.path}${f.from ? ` (from ${f.from})` : ''} — ${LETTER_TITLE[l] || l}` },
-    h('button.scm-name', { onclick: () => { void (f.untracked || l === 'D' ? dock.openFile(f.path) : diff(f.path, staged)); } }, h('span', name), dir ? h('span.muted.small', ` ${short(dir, 40)}`) : ''),
+    h('button.scm-name', { onclick: () => { void (f.untracked || l === 'D' ? dock.openFile(f.path) : diff(f.path, staged)); } }, icon('file'), h('span.scm-file', name), dir ? h('span.scm-dir', short(dir, 48)) : ''),
     h('span.scm-actions',
-      h('button.icon.tiny', { title: 'Open file', onclick: () => { void dock.openFile(f.path); } }, '⎘'),
+      iconButton('external', 'Open file', () => { void dock.openFile(f.path); }),
       staged
-        ? h('button.icon.tiny.scm-unstage', { title: 'Unstage', onclick: () => { void run('Unstaging', () => op('unstage', { paths: [f.path] })); } }, '−')
-        : h('button.icon.tiny.scm-discard', { title: f.untracked ? 'Delete this new file' : 'Discard changes', onclick: () => { void discard([f]); } }, '↶'),
-      !staged ? h('button.icon.tiny.scm-stage', { title: 'Stage', onclick: () => { void run('Staging', () => op('stage', { paths: [f.path] })); } }, '+') : null),
+        ? iconButton('minus', 'Unstage', () => { void run('Unstaging', () => op('unstage', { paths: [f.path] })); }, { cls: 'scm-unstage' })
+        : iconButton('undo', f.untracked ? 'Delete this new file' : 'Discard changes', () => { void discard([f]); }, { cls: 'scm-discard' }),
+      ...(!staged ? [iconButton('plus', 'Stage', () => { void run('Staging', () => op('stage', { paths: [f.path] })); }, { cls: 'scm-stage' })] : [])),
     h(`span.scm-letter.l-${l === '!' ? 'C' : l}`, l));
 }
 
@@ -200,56 +203,57 @@ async function markLines(rel: string): Promise<void> {
   try { editor.setChangeMarks(rel, await op<{ line: number; end: number; kind: 'added' | 'modified' | 'deleted' }[]>('lineMarks', { path: rel })); } catch { /* not tracked */ }
 }
 
-/** Render the view. */
+/** Render the view: branch with sync actions, commit box, changes with hover actions, history. */
 export function render(): void {
   const host = $('#scmView');
   if (!host) return;
   host.textContent = '';
-  host.appendChild(h('p.view-intro.small.muted', 'Your git changes: stage, commit, switch branches and sync, like VS Code. Uses the git on your computer and its credentials.'));
-  if (!state.root) { host.appendChild(h('p.muted.small', 'Open a repository to see its changes.')); return; }
-  if (state.workspace) { host.appendChild(h('p.muted.small', 'Open a single repository to use source control (workspaces span several).')); return; }
-  if (!st) { host.appendChild(h('p.muted.small', 'Loading…')); return; }
-  if (!st.repo) { host.appendChild(h('p.muted.small', 'This folder is not a git repository.')); return; }
+  host.appendChild(h('p.view-intro.small', 'Your git changes: stage, commit, switch branches and sync, like VS Code. It uses the git on your computer and its credentials.'));
+  /** An empty state with an icon and a sentence. */
+  const note = (t: string) => host.appendChild(h('div.empty-state', icon('info'), h('span', t)));
+  if (!state.root) { note('Open a repository to see its changes.'); return; }
+  if (state.workspace) { note('Open a single repository to use source control (workspaces span several).'); return; }
+  if (!st) { note('Loading…'); return; }
+  if (!st.repo) { note('This folder is not a git repository.'); return; }
   const s = st;
   host.appendChild(h('div.scm-branch',
-    h('button.tiny#scmBranch', { title: 'Switch branch', onclick: () => { void branchMenu(); } }, '⎇ ', h('b', s.detached ? 'detached HEAD' : s.branch || '(no branch)')),
-    s.upstream ? h('span.muted.small', { title: `Tracking ${s.upstream}` }, ` ↑${s.ahead} ↓${s.behind}`) : h('span.muted.small', ' (no upstream)'),
-    h('span.spacer'),
-    h('button.tiny#scmFetch', { title: 'Fetch all remotes', onclick: () => { void fetch(); } }, 'Fetch'),
-    h('button.tiny#scmPull', { title: 'Pull (fast-forward only)', onclick: () => { void pull(); } }, 'Pull'),
-    h('button.tiny#scmPush', { title: s.upstream ? `Push to ${s.upstream}` : 'Push and set the upstream', onclick: () => { void push(); } }, 'Push'),
-    h('button.icon.tiny#scmRefresh', { title: 'Refresh', onclick: () => { void refresh(); } }, '⟳')));
-  host.appendChild(h('div.small.muted#scmBusy'));
+    h('button.scm-branch-btn#scmBranch', { title: 'Switch or create a branch', onclick: () => { void branchMenu(); } }, icon('branch'), h('b', s.detached ? 'detached HEAD' : s.branch || '(no branch)'), icon('chevron-down', 'caret')),
+    s.upstream ? h('span.scm-sync', { title: `Tracking ${s.upstream}: ${s.ahead} to push, ${s.behind} to pull` }, icon('arrow-up'), String(s.ahead), icon('arrow-down'), String(s.behind)) : h('span.muted.small', 'no upstream'),
+    h('span.grow'),
+    iconButton('arrow-down', 'Pull (fast-forward only)', () => { void pull(); }, { id: 'scmPull' }),
+    iconButton('arrow-up', s.upstream ? `Push to ${s.upstream}` : 'Push and set the upstream', () => { void push(); }, { id: 'scmPush' }),
+    iconButton('sync', 'Fetch all remotes', () => { void fetch(); }, { id: 'scmFetch' })));
+  host.appendChild(h('div.scm-busy.small#scmBusy', { hidden: true }));
   const ta = h('textarea#scmMessage', { rows: 3, placeholder: `Message (${navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl'}+Enter to commit)`, spellcheck: 'true' }) as HTMLTextAreaElement;
   ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void commit(); } });
   const staged = s.files.filter((f) => f.staged && !f.conflict);
   const changes = s.files.filter((f) => f.unstaged && !f.conflict);
   const conflicts = s.files.filter((f) => f.conflict);
-  host.appendChild(h('div.scm-commit', ta, h('button.primary#scmCommit', { disabled: !s.files.length, onclick: () => { void commit(); } }, staged.length ? `Commit ${plural(staged.length, 'staged file')}` : 'Commit all')));
-  if (!s.files.length) host.appendChild(h('p.muted.small', 'No changes. The working tree matches the last commit.'));
+  host.appendChild(h('div.scm-commit', ta, h('button.primary#scmCommit', { disabled: !s.files.length, onclick: () => { void commit(); } }, icon('check2'), staged.length ? `Commit ${plural(staged.length, 'staged file')}` : 'Commit all')));
+  if (!s.files.length) host.appendChild(h('div.empty-state', icon('check2'), h('span', 'No changes. The working tree matches the last commit.')));
   if (conflicts.length) host.appendChild(group('Merge conflicts', conflicts, false, h('span.small.muted', 'Resolve in the editor, then stage.')));
-  if (staged.length) host.appendChild(group('Staged changes', staged, true, h('button.tiny#scmUnstageAll', { onclick: () => { void run('Unstaging', () => op('unstageAll')); } }, 'Unstage all')));
+  if (staged.length) host.appendChild(group('Staged changes', staged, true, iconButton('minus', 'Unstage all', () => { void run('Unstaging', () => op('unstageAll')); }, { id: 'scmUnstageAll' })));
   if (changes.length) host.appendChild(group('Changes', changes, false,
-    h('button.tiny#scmStageAll', { onclick: () => { void run('Staging', () => op('stageAll')); } }, 'Stage all'),
-    h('button.tiny.ghost#scmDiscardAll', { onclick: () => { void discard(changes); } }, 'Discard all')));
+    iconButton('undo', 'Discard all changes', () => { void discard(changes); }, { id: 'scmDiscardAll' }),
+    iconButton('plus', 'Stage all', () => { void run('Staging', () => op('stageAll')); }, { id: 'scmStageAll' })));
   if (history) {
     const hist = history;
-    host.appendChild(h('details.scm-group#scmHistory', { open: true }, h('summary', `History of ${hist.file.split('/').pop()}`, h('span.count', String(hist.commits.length)), h('button.link.small', { onclick: (e: Event) => { e.preventDefault(); history = null; render(); } }, ' close')),
-      hist.commits.length ? h('ul.scm-log', ...hist.commits.map((c) => h('li', { title: `${c.sha}\n${c.author} · ${c.date}` }, h('button.link', { onclick: () => { void commitDiff(c.sha, hist.file, c.short); } }, c.subject), h('span.muted.small', ` ${c.short} · ${c.author} · ${c.date.slice(0, 10)}`))))
+    host.appendChild(h('details.scm-group#scmHistory', { open: true }, h('summary', icon('chevron-right', 'twisty'), h('span.scm-gtitle', `History · ${hist.file.split('/').pop()}`), h('span.count', String(hist.commits.length)), h('span.scm-gactions', iconButton('x', 'Close the history', () => { history = null; render(); }))),
+      hist.commits.length ? h('ul.scm-log', ...hist.commits.map((c) => h('li', { title: `${c.sha}\n${c.author} · ${c.date}` }, icon('commit'), h('div', h('button.link', { onclick: () => { void commitDiff(c.sha, hist.file, c.short); } }, c.subject), h('div.muted.small', `${c.short} · ${c.author} · ${c.date.slice(0, 10)}`)))))
         : h('p.muted.small', 'No commits touch this file yet.')));
   }
-  const logBox = h('details.scm-group#scmLog', { ontoggle: (e: Event) => { if ((e.target as HTMLDetailsElement).open && !repoLog) void loadLog(); } }, h('summary', 'Recent commits'));
-  if (repoLog) logBox.appendChild(h('ul.scm-log', ...repoLog.map((c) => h('li', { title: `${c.sha}\n${c.author} · ${c.date}` }, h('span', c.subject), h('span.muted.small', ` ${c.short} · ${c.author} · ${c.date.slice(0, 10)}`)))));
+  const logBox = h('details.scm-group#scmLog', { ontoggle: (e: Event) => { if ((e.target as HTMLDetailsElement).open && !repoLog) void loadLog(); } }, h('summary', icon('chevron-right', 'twisty'), h('span.scm-gtitle', 'Recent commits')));
+  if (repoLog) logBox.appendChild(h('ul.scm-log', ...repoLog.map((c) => h('li', { title: `${c.sha}\n${c.author} · ${c.date}` }, icon('commit'), h('div', h('div.scm-subj', c.subject), h('div.muted.small', `${c.short} · ${c.author} · ${c.date.slice(0, 10)}`))))));
   host.appendChild(logBox);
 }
 
 /** Load the repository log. */
 async function loadLog(): Promise<void> { try { repoLog = await op<Commit[]>('log', { limit: 30 }); } catch (e) { toast(errText(e), 'error'); repoLog = []; } render(); const d = document.getElementById('scmLog') as HTMLDetailsElement | null; if (d) d.open = true; }
 
-/** A group of change rows. */
+/** A collapsible group of change rows with its count and group actions. */
 function group(title: string, files: GitFile[], staged: boolean, ...actions: (HTMLElement | null)[]): HTMLElement {
   return h('details.scm-group', { open: true, 'data-group': staged ? 'staged' : title === 'Changes' ? 'changes' : 'conflicts' },
-    h('summary', title, h('span.count', String(files.length)), h('span.scm-gactions', ...actions)),
+    h('summary', icon('chevron-right', 'twisty'), h('span.scm-gtitle', title), h('span.count', String(files.length)), h('span.scm-gactions', ...actions)),
     h('ul.scm-rows', ...files.map((f) => row(f, staged))));
 }
 
@@ -270,8 +274,12 @@ async function branchMenu(): Promise<void> {
   dlg.showModal();
 }
 
-/** Wire hooks: editor marks, explorer letters, refresh on focus. */
+/** Wire hooks: title-bar actions, editor marks, explorer letters, refresh on save and focus. */
 export function init(): void {
+  workbench.setViewActions('scm', () => (st && st.repo ? [
+    { icon: 'check2', title: 'Commit (Ctrl/Cmd+Enter in the message)', id: 'scmCommitTop', run: () => { void commit(); } },
+    { icon: 'refresh', title: 'Refresh', id: 'scmRefresh', run: () => { void refresh(); } },
+  ] : [{ icon: 'refresh', title: 'Refresh', id: 'scmRefresh', run: () => { void refresh(); } }]));
   dock.fileHooks.opened = (rel) => { void markLines(rel); };
   dock.fileHooks.compareWithHead = (rel) => { void diff(rel); };
   dock.fileHooks.history = (rel) => { void fileHistory(rel); };

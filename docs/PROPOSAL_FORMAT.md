@@ -47,8 +47,18 @@ The app renders it in the **Proposal ▸** panel; each step links to its changes
 | `add_edge` | `edge.from`, `edge.to`, `edge.relation` | green edge |
 | `remove_edge` | `edge.from`, `edge.to` (+ `relation`) | red dashed edge |
 
-Every change should carry a `seq`, a `rationale`, the `step` it belongs to, and, where useful,
-`code` — `before` / `after` snippets or a unified `diff`.
+Every change should carry a `seq`, a `rationale`, the `step` it belongs to, and — for every
+change that changes code — its `code`, so **Apply** can write it without the AI:
+
+| `code` | Applied as |
+| --- | --- |
+| `diff` (preferred) | a unified diff with `--- a/<path>` / `+++ b/<path>` headers and context lines; each hunk is placed by its context (at its line, else where the context matches) |
+| `before` + `after` | `before` (copied exactly from the file) is replaced by `after`; indentation differences are tolerated |
+| `after` on `add_node` | the new symbol is inserted into its file — inside its parent class when `node.parent` is a class, else at the end; a missing file is created |
+| (none) on `remove_node` | the symbol's lines from the index are removed |
+
+Code that no longer matches the file is a **conflict** (never guessed); a change without code is
+left for the AI. Relations (`add_edge`, `remove_edge`) need no code.
 
 Relations: `calls`, `renders`, `instantiates`, `injects`, `throws`, `extends`,
 `implements`, `overrides`, `uses_type`, `reads`, `writes`, `uses`, `decorated_by`,

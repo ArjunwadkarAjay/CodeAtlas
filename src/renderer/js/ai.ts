@@ -15,6 +15,8 @@ import { $, h, plural, toast, diffHtml, md, askText } from './util.js';
 import { state, actions, aiReady, type LoadedProposal } from './context.js';
 import { select as selectTab } from './dock.js';
 import { findingActions } from './sidebar.js';
+import { icon, iconButton } from './icons.js';
+import * as applyview from './applyview.js';
 import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
 import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt } from '../../shared/prompts.js';
@@ -50,11 +52,60 @@ let stopEverything = false;
 /** The AI log element. */
 const log = () => $('#aiLog');
 
-/** Show or clear the busy state of the AI tab. */
+/** Show or clear the busy state of the AI tab: the status text, the send button as send / stop, and `.ai-busy` on the pane. */
 function setBusy(b: boolean, label?: string): void {
   busy = b;
-  $('#aiStatus').textContent = label || (b ? 'working…' : session ? `ready · ${session.mode}` : 'not started');
-  ($('#aiSend') as HTMLButtonElement).textContent = b ? 'Stop' : 'Send';
+  $('#aiStatus').textContent = label || (b ? 'Working…' : session ? 'Ready' : '');
+  const send = $('#aiSend') as HTMLButtonElement;
+  send.textContent = '';
+  send.append(icon(b ? 'stop' : 'send'));
+  send.title = b ? 'Stop (the chat is kept)' : 'Send (Ctrl/Cmd+Enter)';
+  send.setAttribute('aria-label', b ? 'Stop' : 'Send');
+  send.classList.toggle('busy', b);
+  const pane = document.getElementById('aiPane');
+  if (pane) pane.classList.toggle('ai-busy', b);
+}
+
+/** A short relative time ("just now", "5 min ago", "yesterday", or the date). */
+function ago(iso: string): string {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  if (s < 172800) return 'yesterday';
+  return new Date(iso).toLocaleDateString();
+}
+
+/** Prompts offered on an empty chat. */
+const SUGGESTIONS: [string, string][] = [
+  ['graph', 'Explain the architecture of this repository: the main parts, how they depend on each other, and where to start reading.'],
+  ['target', 'What does the selected code do, who calls it, and what would break if I changed it?'],
+  ['wand', 'Find the worst design problems in the selection and propose how to fix them.'],
+  ['edit', 'Write the missing documentation in the selected folder.'],
+];
+
+/** The welcome screen of an empty chat: what it does, suggested prompts and the recent chats to continue. */
+function welcome(): HTMLElement {
+  const box = h('div.ai-welcome',
+    h('div.ai-hero', icon('sparkle'), h('div', h('div.ai-hero-title', 'Ask about this code'), h('div.small.muted', INTRO))),
+    h('div.ai-suggest', ...SUGGESTIONS.map(([ic, text]) => h('button.ai-sug', { title: 'Use this prompt', onclick: () => { const t = $('#aiInput') as HTMLTextAreaElement; t.value = text; t.dispatchEvent(new Event('input')); t.focus(); } }, icon(ic as Parameters<typeof icon>[0]), h('span', text)))));
+  const recent = chatList.slice(0, 6);
+  if (recent.length) {
+    box.appendChild(h('div.ai-recent',
+      h('div.ai-recent-head', h('span', 'Recent chats'), h('span.grow'), chatList.length > recent.length ? h('button.link.small', { onclick: () => toggleHistory(true) }, `All ${chatList.length}`) : null),
+      ...recent.map((c) => h('button.ai-recent-item', { title: `Continue "${c.title}"`, onclick: () => { void openChat(c.id); } },
+        icon('chat'), h('span.ai-recent-title', c.title),
+        sessions.has(c.id) ? h('span.live-dot', { title: busyChats.has(c.id) ? 'working' : 'open' }) : null,
+        h('span.ai-recent-meta', `${ago(c.updated)} · ${c.messages}`)))));
+  }
+  return box;
+}
+
+/** Show or hide the chat history panel. */
+function toggleHistory(show?: boolean): void {
+  const b = $('#aiHistory');
+  b.hidden = show == null ? !b.hidden : !show;
+  if (!b.hidden) void refreshChats();
 }
 
 /** Scroll the AI log to the end. */
@@ -104,7 +155,7 @@ function light(ids: string[]): void {
   actions.highlight(new Set(touched));
 }
 
-/** Handle one event streamed from the agent. */
+/** Handle one event streamed from the agent (text, tools, proposals with Review / Apply / Implement with AI, links, changes, settle). */
 function onEvent(e: AiEventIpc): void {
   switch (e.type) {
     case 'status':
@@ -160,8 +211,9 @@ function onEvent(e: AiEventIpc): void {
         lastProposal = p;
         addMsg('note', `Proposal "${p.title}" (${plural(p.changes.length, 'change')}) is on the graph. Review it, then apply the accepted changes.`);
         log().appendChild(h('div.ai-actions',
-          h('button.tiny', { onclick: () => actions.reviewTo(p, orderedChanges(p)[0]) }, 'Start review at change 1'),
-          h('button.tiny.primary', { title: 'Run the agent in Auto mode to implement the accepted (or all un-rejected) changes', onclick: () => { void applyProposal(p); } }, 'Apply accepted with AI')));
+          h('button.tiny', { onclick: () => actions.reviewTo(p, orderedChanges(p)[0]) }, icon('play'), 'Review changes'),
+          h('button.tiny.primary.ai-apply', { title: 'Apply the proposal\'s code to the files as written (no AI); you see every file first', onclick: () => { void actions.applyProposal(p); } }, icon('check2'), 'Apply'),
+          h('button.tiny', { title: 'Ask the AI (Agent mode) to implement the accepted changes instead', onclick: () => { void applyProposal(p); } }, icon('sparkle'), 'Implement with AI')));
       }
       break;
     }
@@ -181,7 +233,7 @@ function onEvent(e: AiEventIpc): void {
   }
 }
 
-/** Start an agent session in a mode if none is running. */
+/** Start an agent session in a mode (Propose = plan, Agent = auto) if none is running for this chat. */
 async function ensureSession(m: AiMode): Promise<boolean> {
   if (!state.root) { toast('Open a repository first', 'error'); return false; }
   const cur = chatId ? sessions.get(chatId) : undefined;
@@ -194,7 +246,7 @@ async function ensureSession(m: AiMode): Promise<boolean> {
     if (chatId) sessions.set(chatId, session);
     void refreshChats();
     void loadModels();
-    addMsg('note', `${info.engine ? info.engine : 'Agent'} started in ${m === 'plan' ? 'Plan (read-only → proposal)' : 'Auto (edits files, revertible)'} mode in ${info.workspace ? 'workspace ' + info.workspace : info.cwd}.`);
+    addMsg('note', `${info.engine ? info.engine : 'Assistant'} started in ${m === 'plan' ? 'Propose (read-only; writes a reviewable proposal with the code)' : 'Agent (edits files; every edit is revertible)'} mode in ${info.workspace ? 'workspace ' + info.workspace : info.cwd}.`);
     setBusy(false);
     return true;
   } catch (e) {
@@ -204,10 +256,28 @@ async function ensureSession(m: AiMode): Promise<boolean> {
   }
 }
 
-/** Context the agent gets with every prompt: what the user is looking at. */
+/** Whether the selected node goes with the next prompt (the chip's ×). */
+let useSelection = true;
+/** The context chip above the composer: the selected node (or the open level) that goes with the prompt. */
+export function renderContext(): void {
+  const box = document.getElementById('aiContext');
+  if (!box) return;
+  box.textContent = '';
+  const model = state.model;
+  const id = model && state.selected && model.get(state.selected) ? state.selected : model && state.container && model.get(state.container) ? state.container : null;
+  if (!id || !model) { box.hidden = true; return; }
+  const n = model.get(id)!;
+  box.hidden = false;
+  box.appendChild(h('span.ctx-chip' + (useSelection ? '' : '.off'), { title: useSelection ? `${n.kind} ${n.id} goes with your prompt — click × to leave it out` : 'Left out — click to include it again', onclick: () => { if (!useSelection) { useSelection = true; renderContext(); } } },
+    icon(n.kind === 'dir' || n.kind === 'package' || n.kind === 'repository' ? 'folder' : n.kind === 'file' ? 'file' : 'target'), h('span', n.name || n.id), h('span.muted', ` ${n.kind}`),
+    useSelection ? iconButton('x', 'Leave it out of the prompt', () => { useSelection = false; renderContext(); }) : null));
+}
+
+/** Context the agent gets with every prompt: the selected node (unless the context chip was removed), the open level and the workspace. */
 function context(): string {
   const model = state.model;
   const bits: string[] = [];
+  if (!useSelection) return '';
   if (model && state.selected && model.get(state.selected)) {
     const n = model.get(state.selected)!;
     bits.push(`Selected node: ${n.id} (${n.kind}${n.path ? `, ${n.path}${n.line ? ':' + n.line : ''}` : ''})`);
@@ -217,27 +287,30 @@ function context(): string {
   return bits.length ? `\n\n[Code Atlas context]\n${bits.join('\n')}` : '';
 }
 
-/** Send a prompt with the current context to the agent. */
+/** Send a prompt with the current context to the agent; Propose prompts ask for the code of every change so Apply needs no AI. */
 export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boolean }): Promise<void> {
   if (!text.trim()) return;
   if (!(await ensureSession(m))) return;
   if (!opts || !opts.quiet) addMsg('user', text);
   const instructions = m === 'plan'
-    ? '\n\n(Plan mode: investigate with the atlas_* tools and read; do not modify files. Finish by calling atlas_propose with a codeatlas.proposal/v1 proposal.)'
-    : '\n\n(Auto mode: make the change with edit / write / atlas_rewrite, run the affected tests with atlas_run_tests, then summarize.)';
+    ? '\n\n(Propose mode: investigate with the atlas_* tools and read; do not modify files. Finish by calling atlas_propose with a codeatlas.proposal/v1 proposal. Give every change that changes code its exact code so it can be applied without you: prefer `code.diff`, a unified diff with `--- a/<path>` / `+++ b/<path>` headers and 3 lines of context taken from the current file; for a new symbol give `code.after`; for a replacement give `code.before` copied exactly from the file and `code.after`.)'
+    : '\n\n(Agent mode: make the change with edit / write / atlas_rewrite, run the affected tests with atlas_run_tests, then summarize.)';
   const label = !opts || !opts.quiet ? text : (pendingLabel || text.slice(0, 200));
   pendingLabel = '';
   try { await window.atlas.aiPrompt(text + context() + instructions, chatId || undefined, label); setBusy(true); if (chatId) busyChats.add(chatId); } catch (e) { addMsg('error', (e as Error).message); }
 }
 
-/** Ask the agent in Auto mode to implement the accepted changes of a proposal. */
-async function applyProposal(p: LoadedProposal): Promise<void> {
-  const accepted = p.changes.filter((c) => (state.review[`${p.id}/${c.id}`] || c.review) !== 'rejected');
+/** Ask the agent (Agent mode) to implement the accepted changes of a proposal — or only `ids`, when the rest was applied from the proposal's code. */
+async function applyProposal(p: LoadedProposal, ids?: string[], applied?: string[]): Promise<void> {
+  if (!needAi()) return;
+  const accepted = p.changes.filter((c) => (state.review[`${p.id}/${c.id}`] || c.review) !== 'rejected' && (!ids || ids.includes(c.id)));
   if (!accepted.length) { toast('Every change is rejected', 'error'); return; }
   const payload = { id: p.id, title: p.title, plan: p.plan, changes: accepted };
+  open();
   setMode('auto');
-  addMsg('user', `Apply ${plural(accepted.length, 'accepted change')} of "${p.title}"`);
-  await ask(`Implement these accepted changes of the reviewed proposal exactly (code.after snippets are guidance; keep the codebase compiling and tests passing):\n\n${JSON.stringify(payload, null, 2)}`, 'auto', { quiet: true });
+  addMsg('user', ids ? `Implement the other ${plural(accepted.length, 'change')} of "${p.title}" with AI` : `Implement ${plural(accepted.length, 'accepted change')} of "${p.title}" with AI`);
+  const done = applied && applied.length ? `\n\nThese changes of the same proposal are already applied in the files (do not redo them): ${applied.join(', ')}.` : '';
+  await ask(`Implement these accepted changes of the reviewed proposal exactly (code snippets are guidance; keep the codebase compiling and tests passing):${done}\n\n${JSON.stringify(payload, null, 2)}`, 'auto', { quiet: true });
 }
 
 /** "Document this" / "Document missing (N)" from the inspector. */
@@ -624,23 +697,25 @@ export function onIndexChanged(): void {
 
 // ------------------------------------------------------------ chats: history, switching, models
 
-const INTRO = 'Ask about the code or request a change. Plan mode returns a reviewable proposal; Auto mode edits files (revertible). Every chat is saved: reopen it from the chat list or History.';
+const INTRO = 'Ask about the code or request a change. Propose returns a reviewable proposal with the code, which you apply; Agent edits files directly (revertible). Every chat is saved.';
 let chatList: Awaited<ReturnType<typeof window.atlas.aiChats>> = [];
 
-/** Refresh the chat picker and the history list for the open repository. */
+/** Refresh the chat picker, the history list and the recent chats of the welcome screen for the open repository. */
 async function refreshChats(): Promise<void> {
   if (!state.root) { chatList = []; renderChatPicker(); return; }
   try { chatList = await window.atlas.aiChats(state.root); } catch { chatList = []; }
   renderChatPicker();
   if (!$('#aiHistory').hidden) renderHistoryList();
+  const w = log().querySelector('.ai-welcome');
+  if (w) w.replaceWith(welcome());
 }
 
-/** The chat picker in the header: this chat's title, a switch list, and New. */
+/** The chat picker in the header: "New chat" or this chat's title, and every saved chat with its date and state. */
 function renderChatPicker(): void {
   const sel = document.getElementById('aiChatSelect') as HTMLSelectElement | null;
   if (!sel) return;
   sel.textContent = '';
-  sel.appendChild(h('option', { value: '' }, chatId ? 'Chat' : 'New chat'));
+  sel.appendChild(h('option', { value: '' }, 'New chat'));
   for (const c of chatList.slice(0, 40)) {
     const live = sessions.has(c.id) ? (busyChats.has(c.id) ? ' · working' : ' · open') : '';
     sel.appendChild(h('option', { value: c.id, 'data-desc': `${new Date(c.updated).toLocaleString()} · ${plural(c.messages, 'message')}${c.engine ? ' · ' + c.engine : ''}${live}` }, `${unseen.has(c.id) ? '● ' : ''}${c.title}`));
@@ -648,11 +723,11 @@ function renderChatPicker(): void {
   sel.value = chatId && chatList.some((c) => c.id === chatId) ? chatId : '';
 }
 
-/** Show the saved entries of a chat in the log. */
+/** Show the saved entries of a chat in the log (the welcome screen for an empty chat). */
 function renderEntries(entries: Awaited<ReturnType<typeof window.atlas.aiChatLoad>>): void {
   const l = log();
   l.textContent = '';
-  if (!entries.length) { l.appendChild(h('div.muted.small', INTRO)); return; }
+  if (!entries.length) { l.appendChild(welcome()); return; }
   for (const e of entries) {
     if (e.t === 'user' && e.text) l.appendChild(h('div.ai-msg.user', e.text));
     else if (e.t === 'assistant' && e.text) { const el = h('div.ai-msg.assistant'); el.innerHTML = md(e.text); l.appendChild(el); }
@@ -660,7 +735,7 @@ function renderEntries(entries: Awaited<ReturnType<typeof window.atlas.aiChatLoa
     else if (e.t === 'tool') l.appendChild(h('details.ai-tool' + (e.ok === false ? '.error' : '.done'), h('summary', h('span.tool-name', e.name || 'tool'), ' ', h('span.muted.small', (e.args || '').slice(0, 90))), e.text ? h('pre.tool-out', e.text) : null));
     else if (e.t === 'proposal') l.appendChild(h('div.ai-msg.note', `Proposal: ${e.text}`));
     else if (e.t === 'changes') l.appendChild(h('div.ai-msg.note', `Changed: ${e.text}`));
-    else if (e.t === 'meta' && (e.engine || e.mode)) l.appendChild(h('div.ai-msg.note', `${e.engine || 'Assistant'} · ${e.mode === 'auto' ? 'Auto' : 'Plan'}${e.model ? ' · ' + e.model : ''} · ${new Date(e.at).toLocaleString()}`));
+    else if (e.t === 'meta' && (e.engine || e.mode)) l.appendChild(h('div.ai-msg.note', `${e.engine || 'Assistant'} · ${e.mode === 'auto' ? 'Agent' : 'Propose'}${e.model ? ' · ' + e.model : ''} · ${new Date(e.at).toLocaleString()}`));
   }
   scroll();
 }
@@ -688,22 +763,33 @@ export async function openChat(id: string | null): Promise<void> {
 /** Start a new chat (other chats keep running). */
 export function newChat(): void { void openChat(null); ($('#aiInput') as HTMLTextAreaElement).focus(); }
 
-/** The History list: every saved chat with open, rename and delete. */
+/** The History list: every saved chat (searchable) with open, rename and delete. */
 function renderHistoryList(): void {
   const box = $('#aiHistory');
   box.textContent = '';
-  box.appendChild(h('div.ai-hist-head', h('b', 'Chat history'), h('span.muted.small', ` · ${plural(chatList.length, 'chat')} in this repository`), h('span.grow'), h('button.tiny', { onclick: () => { box.hidden = true; } }, 'Close')));
-  if (!chatList.length) { box.appendChild(h('div.muted.small.pad', 'No saved chats yet.')); return; }
+  const q = h('input#aiHistSearch', { type: 'search', placeholder: 'Search chats…', 'aria-label': 'Search chats' }) as HTMLInputElement;
   const ul = h('ul.ai-hist');
-  for (const c of chatList) {
-    ul.appendChild(h('li' + (c.id === chatId ? '.on' : ''),
-      h('button.link.ai-hist-title', { title: 'Open this chat', onclick: () => { box.hidden = true; void openChat(c.id); } }, c.title),
-      h('div.muted.small', `${new Date(c.updated).toLocaleString()} · ${plural(c.messages, 'message')}${c.engine ? ' · ' + c.engine : ''}${c.model ? ' · ' + c.model : ''}${sessions.has(c.id) ? ' · running' : ''}`),
-      h('div.ai-hist-actions',
-        h('button.tiny', { title: 'Rename', onclick: async () => { const t = await askText('Rename chat', { value: c.title }); if (t && state.root) { await window.atlas.aiChatRename(state.root, c.id, t); void refreshChats(); } } }, 'Rename'),
-        h('button.tiny', { title: 'Delete this chat and stop its agent', onclick: async () => { if (!state.root || !window.confirm(`Delete the chat "${c.title}"?`)) return; await window.atlas.aiChatDelete(state.root, c.id); sessions.delete(c.id); if (chatId === c.id) await openChat(null); void refreshChats(); } }, 'Delete'))));
-  }
-  box.appendChild(ul);
+  /** List the chats matching the search box. */
+  const fill = () => {
+    ul.textContent = '';
+    const want = q.value.trim().toLowerCase();
+    const list = chatList.filter((c) => !want || c.title.toLowerCase().includes(want));
+    if (!list.length) { ul.appendChild(h('li.muted.small', chatList.length ? 'No chat matches.' : 'No saved chats yet.')); return; }
+    for (const c of list) {
+      ul.appendChild(h('li' + (c.id === chatId ? '.on' : ''),
+        icon('chat'),
+        h('div.ai-hist-text',
+          h('button.link.ai-hist-title', { title: 'Open this chat', onclick: () => { box.hidden = true; void openChat(c.id); } }, c.title),
+          h('div.muted.small', `${ago(c.updated)} · ${plural(c.messages, 'message')}${c.engine ? ' · ' + c.engine : ''}${c.model ? ' · ' + c.model : ''}${sessions.has(c.id) ? ' · running' : ''}`)),
+        h('div.ai-hist-actions',
+          iconButton('edit', 'Rename', async () => { const t = await askText('Rename chat', { value: c.title }); if (t && state.root) { await window.atlas.aiChatRename(state.root, c.id, t); void refreshChats(); } }),
+          iconButton('trash', 'Delete this chat and stop its assistant', async () => { if (!state.root || !window.confirm(`Delete the chat "${c.title}"?`)) return; await window.atlas.aiChatDelete(state.root, c.id); sessions.delete(c.id); if (chatId === c.id) await openChat(null); void refreshChats(); }))));
+    }
+  };
+  q.addEventListener('input', fill);
+  box.append(h('div.ai-hist-head', h('b', 'Chats'), h('span.muted.small', ` · ${chatList.length}`), h('span.grow'), iconButton('x', 'Close', () => { box.hidden = true; })), q, ul);
+  fill();
+  q.focus();
 }
 
 /** Fill the model picker: the engine's models for a running chat, else the last ones it listed. */
@@ -728,36 +814,43 @@ async function loadModels(): Promise<void> {
 /** Settings changed (engine or default model): refresh the model picker. */
 export function onSettingsChanged(): void { void loadModels(); }
 
-/** Wire up the AI tab: chats, composer, the fix-queue strip, the per-chat settle waiters and the fix actions of the Findings view. */
+/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters and the hooks for fixing findings and implementing proposals. */
 export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }): void {
   reopenWorkspace = hooks.reopenWorkspace;
   const pane = $('#aiPane');
   pane.append(
     h('div.ai-head',
       h('select#aiChatSelect', { title: 'Switch chat (every chat is saved; several can run at once)', onchange: (e: Event) => { const v = (e.target as HTMLSelectElement).value; if (v !== (chatId || '')) void openChat(v || null); } }),
-      h('button#aiNewChat.tiny', { title: 'New chat (the others keep running)', onclick: () => newChat() }, '+ New'),
-      h('button#aiHistoryBtn.tiny', { title: 'All saved chats of this repository', onclick: () => { const b = $('#aiHistory'); b.hidden = !b.hidden; if (!b.hidden) void refreshChats(); } }, 'History'),
-      h('div.seg',
-        h('button#aiModePlan.on', { title: 'Read-only: the assistant investigates and returns a proposal drawn on the graph', onclick: () => setMode('plan') }, 'Plan'),
-        h('button#aiModeAuto', { title: 'The assistant edits files (snapshotted; revert per file or all)', onclick: () => setMode('auto') }, 'Auto')),
-      h('select#aiModel', { title: 'Model for this chat (default: Settings ▸ AI assistant ▸ Model)', onchange: async (e: Event) => {
-        chatModel = (e.target as HTMLSelectElement).value;
-        if (chatModel && chatId && sessions.has(chatId)) { try { await window.atlas.aiSetModel(chatModel, chatId); addMsg('note', `Model: ${chatModel}`); } catch (x) { addMsg('error', (x as Error).message); } }
-      } }),
-      h('span#aiStatus.muted.small', 'not started'),
       h('span.grow'),
-      h('button#aiLinks.tiny', { hidden: true, title: 'Ask the agent for cross-repo links the rule linker could not make', onclick: () => { void suggestLinks(); } }, 'Suggest cross-repo links'),
-      h('button#aiClear.tiny', { title: 'Clear the conversation and graph highlights', onclick: () => { log().textContent = ''; $('#aiReview').textContent = ''; touched.clear(); actions.highlight(null); } }, 'Clear'),
-      h('button#aiStop.tiny', { title: 'Stop this chat\'s assistant', onclick: () => { void window.atlas.aiStop(chatId || undefined); if (chatId) { sessions.delete(chatId); busyChats.delete(chatId); } session = null; setBusy(false, 'stopped'); } }, 'Stop')),
+      iconButton('plus', 'New chat (the others keep running)', () => newChat(), { id: 'aiNewChat' }),
+      iconButton('history', 'All chats of this repository', () => toggleHistory(), { id: 'aiHistoryBtn' }),
+      iconButton('link', 'Ask the assistant for cross-repo links the rule linker could not make', () => { void suggestLinks(); }, { id: 'aiLinks' }),
+      iconButton('trash', 'Clear the conversation view and graph highlights (the saved chat is kept)', () => { log().textContent = ''; $('#aiReview').textContent = ''; touched.clear(); actions.highlight(null); log().appendChild(welcome()); }, { id: 'aiClear' }),
+      iconButton('x', 'Stop this chat\'s assistant', () => { void window.atlas.aiStop(chatId || undefined); if (chatId) { sessions.delete(chatId); busyChats.delete(chatId); } session = null; setBusy(false, 'Stopped'); }, { id: 'aiStop' })),
     h('div#aiHistory.ai-history', { hidden: true }),
     h('div.ai-log-wrap',
-      h('div#aiLog.ai-log', h('div.muted.small', INTRO)),
-      h('button#aiJump.tiny.ai-jump', { hidden: true, title: 'Jump to the latest message', onclick: () => scroll() }, '↓ Latest')),
+      h('div#aiLog.ai-log'),
+      h('button#aiJump.tiny.ai-jump', { hidden: true, title: 'Jump to the latest message', onclick: () => scroll() }, icon('arrow-down'), 'Latest')),
     h('div#aiReview.ai-review'),
     h('div#aiQueue.ai-queue', { hidden: true }),
-    h('div.ai-input',
-      h('textarea#aiInput', { rows: 2, placeholder: 'e.g. "Add free shipping over $50" or "Why does checkout call inventory?"  (Ctrl+Enter to send)', spellcheck: 'false' }),
-      h('button#aiSend.primary', { onclick: () => { void submit(); } }, 'Send')));
+    h('div.ai-composer',
+      h('div#aiContext.ai-context'),
+      h('textarea#aiInput', { rows: 2, placeholder: 'Ask a question or describe a change…', spellcheck: 'false' }),
+      h('div.ai-ctools',
+        h('div.seg.ai-mode', { title: 'Propose: the assistant decides the change and writes a proposal with its code for you to review and apply. Agent: it edits the files itself.' },
+          h('button#aiModePlan.on', { title: 'Propose: read-only. The assistant decides the change and writes a proposal with its code; you review it on the graph and Apply it (no AI needed to apply)', onclick: () => setMode('plan') }, 'Propose'),
+          h('button#aiModeAuto', { title: 'Agent: the assistant edits files itself (every edit is snapshotted; revert per file or all)', onclick: () => setMode('auto') }, 'Agent')),
+        h('select#aiModel', { title: 'Model for this chat (default: Settings ▸ AI assistant ▸ Model)', onchange: async (e: Event) => {
+          chatModel = (e.target as HTMLSelectElement).value;
+          if (chatModel && chatId && sessions.has(chatId)) { try { await window.atlas.aiSetModel(chatModel, chatId); addMsg('note', `Model: ${chatModel}`); } catch (x) { addMsg('error', (x as Error).message); } }
+        } }),
+        h('span#aiStatus.ai-status'),
+        h('span.grow'),
+        h('button#aiSend.ai-send', { title: 'Send (Ctrl/Cmd+Enter)', 'aria-label': 'Send', onclick: () => { void submit(); } }, icon('send')))));
+  ($('#aiLinks') as HTMLElement).hidden = true;
+  log().appendChild(welcome());
+  renderContext();
+  void loadModels();
   const grow = () => { const t = $('#aiInput') as HTMLTextAreaElement; t.style.height = 'auto'; t.style.height = `${Math.min(160, t.scrollHeight)}px`; };
   ($('#aiInput') as HTMLTextAreaElement).addEventListener('input', grow);
   ($('#aiInput') as HTMLTextAreaElement).addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void submit(); } });
@@ -781,6 +874,7 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   findingActions.document = documentFindings;
   findingActions.addDocs = addDocs;
   findingActions.fix = fixFindings;
+  applyview.hooks.implementWithAi = (p, ids, applied) => { void applyProposal(p, ids, applied); };
   design.setAi({ explain: explainDesign, refactor: suggestRefactoring, adr: draftAdr });
 }
 

@@ -90,3 +90,6 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Save conflict | The file changed on disk since the editor loaded it: Compare, Reload or Overwrite. | `dock.ts` (`saveFile`), ipc `fileWrite` (`CONFLICT:`) |
 | Change marks | Gutter bars for lines added, modified or deleted against HEAD. | `git.ts` (`lineMarks`), `editor.ts` (`setChangeMarks`) |
 | Staged change | A change added to the git index (`git add`); Commit records the staged changes. | `git.ts`, `scm.ts` |
+| Propose / Agent | The two AI modes (internally plan / auto): Propose writes a reviewable proposal with the code of every change; Agent edits files. | `ai.ts` (`setMode`) |
+| Apply (proposal) | Writing a reviewed proposal's own code to the files without the AI: diffs, before/after, new symbols, removals; conflicts and changes without code are listed. | `shared/applycode.ts`, `renderer/js/applyview.ts`, ipc `proposalEdits` |
+| View actions | Icon buttons a side view puts in the title bar, next to its count and the ? (explanation). | `workbench.ts` (`setViewActions`, `setViewBadge`) |

@@ -75,11 +75,14 @@ CLI keeps a documentation wiki and links repositories into workspaces.
   rewrite preview and apply. It includes a rule lab (test a rule on a snippet, show the
   syntax tree). Matches light up on the graph.
 - **AI tab (pi agent).**
-  - **Plan** mode: the agent investigates read-only and returns a
-    [proposal](docs/PROPOSAL_FORMAT.md). The proposal is drawn on the graph so you can
-    review it change by change. *Apply accepted with AI* then implements it.
-  - **Auto** mode: the agent edits files. Every edit is snapshotted, shown as a diff and
+  - **Propose** mode: the assistant investigates read-only and returns a
+    [proposal](docs/PROPOSAL_FORMAT.md) with the code of every change. The proposal is drawn
+    on the graph so you can review it change by change; **Apply** then writes the reviewed
+    code to the files without the AI (diff review, hash-checked, undo).
+  - **Agent** mode: the assistant edits files. Every edit is snapshotted, shown as a diff and
     can be reverted.
+  - Chats look like VS Code's: an empty chat shows your recent chats and suggested prompts;
+    the composer holds the mode, the model and the selected node as context.
   - **Document missing (N)** sends the docs findings of a subtree to the agent.
   - In workspaces, **Suggest cross-repo links** proposes service links the rule linker
     could not make. Accepted links are kept.

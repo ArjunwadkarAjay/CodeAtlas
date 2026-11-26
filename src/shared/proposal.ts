@@ -20,7 +20,7 @@ export const OP_KIND: Record<ChangeOp, ChangeStatus> = {
 /** Validation outcome: errors and warnings. */
 export interface Validation { errors: string[]; warnings: string[] }
 
-/** Validate a proposal object (untrusted JSON). */
+/** Validate a proposal object (untrusted JSON); warns when code changes carry no code (Apply cannot write them). */
 export function validate(input: unknown): Validation {
   const errors: string[] = [], warnings: string[] = [];
   if (!input || typeof input !== 'object') return { errors: ['Proposal is not a JSON object'], warnings };
@@ -57,6 +57,8 @@ export function validate(input: unknown): Validation {
   if (p.plan && Array.isArray(p.plan.steps)) {
     for (const s of p.plan.steps) for (const cid of s.changes || []) if (!ids.has(cid)) warnings.push(`plan step "${s.id || s.title}" references unknown change "${cid}"`);
   }
+  const noCode = (p.changes as ProposalChange[]).filter((c) => c && ['add_node', 'modify_node', 'remove_node', 'move_node'].includes(c.op) && !(c.code && (c.code.diff || c.code.after || c.code.before)) && c.op !== 'remove_node');
+  if (noCode.length) warnings.push(`${noCode.length} code change${noCode.length === 1 ? ' has' : 's have'} no code (${noCode.slice(0, 5).map((c) => c.id).join(', ')}${noCode.length > 5 ? ', …' : ''}): Apply cannot write ${noCode.length === 1 ? 'it' : 'them'}; the AI can implement ${noCode.length === 1 ? 'it' : 'them'}.`);
   return { errors, warnings };
 }
 

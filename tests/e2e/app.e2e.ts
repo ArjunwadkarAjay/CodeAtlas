@@ -236,9 +236,25 @@ const specs: Spec[] = [
       await c.win.evaluate(() => window.CA.workbench.showView('findings'));
       await c.win.waitForSelector('#findingList .find-group');
       const sum = await c.win.textContent('#findingSummary') || '';
-      assert.match(sum, /Rules ran: \d+ \(\d+ with matches\)/);
-      assert.match(sum, /Docs \d+/);
-      assert.match(sum, /Design \d+/);
+      assert.match(sum, /\d+ rules checked, \d+ found something/);
+      assert.match(sum, /Docs\s*\d+/);
+      assert.match(sum, /Design\s*\d+/);
+      assert.ok(await c.win.evaluate(() => !!document.querySelector('#findingSummary .sev-count[data-sev="info"]')), 'severity counts');
+      // default grouping: one group per kind of problem, with a plain title
+      assert.equal(await c.win.evaluate(() => (document.querySelector('#findingGroup') as Any).value), 'rule');
+      const ruleTitles = await c.win.evaluate(() => [...document.querySelectorAll('#findingList .find-group-label')].map((e: Any) => e.textContent) as string[]);
+      assert.ok(ruleTitles.includes('Missing docstring') && !ruleTitles.some((t) => /\$[A-Z]/.test(t)), ruleTitles.join(' | '));
+      c.step('findings group by kind of problem with plain titles; severity counts and category pills on top');
+      // a category pill filters the list (and the graph), All brings everything back
+      await c.win.evaluate(() => (document.querySelector('#findingSummary .find-cat[data-cat="design"]') as Any).click());
+      await c.win.waitForFunction(() => [...document.querySelectorAll('#findingList .find-row')].every((r: Any) => r.dataset.category === 'design'));
+      await c.win.evaluate(() => (document.querySelector('#findingSummary .find-cat[data-cat=""]') as Any).click());
+      await c.win.waitForFunction(() => [...document.querySelectorAll('#findingList .find-row')].some((r: Any) => r.dataset.category === 'docs'));
+      await c.win.fill('#findingSearch', 'router');
+      await c.win.waitForFunction(() => [...document.querySelectorAll('#findingList .find-row')].every((r: Any) => /router/.test(r.querySelector('.find-meta').textContent)));
+      await c.win.fill('#findingSearch', '');
+      c.step('category pills and the search box filter the list');
+      await c.win.evaluate((v: string) => { const s = document.querySelector('#findingGroup') as Any; s.value = v; s.dispatchEvent(new Event('change')); }, 'category');
       const total = await c.win.evaluate(() => window.CA.app.state.base.findings.length as number);
       assert.equal(Number(await c.win.textContent('#findingCount')), total);
       c.step(`summary: ${total} findings by category and how many rules ran (and matched)`);
@@ -250,7 +266,7 @@ const specs: Spec[] = [
       await c.win.evaluate(() => (document.querySelector('#findingList .find-group-head[data-group="float-money-formatting"] input') as Any).click());
       await c.win.waitForSelector('#findingSelBar:not([hidden])');
       assert.match(await c.win.textContent('#findingSelBar') || '', /1 selected.*Fix together.*Fix one by one/);
-      await c.win.click('#findingSelectAll');
+      await c.win.evaluate(() => (document.querySelector('#findingSelectAll') as Any).click());
       assert.equal((await c.win.evaluate(() => window.CA.findings.selected() as string[])).length, total);
       await c.win.evaluate(() => window.CA.findings.clearSelection());
       assert.ok(await c.win.evaluate(() => document.querySelector('#findingSelBar').hidden));
@@ -353,7 +369,7 @@ const specs: Spec[] = [
       const heatBefore = await c.win.evaluate(() => window.CA.graph.cy.nodes('.heat-0, .heat-1, .heat-2, .heat-3').map((n: Any) => n.id()).sort().join(','));
       await c.win.keyboard.press(`${MOD}+Alt+P`);
       await c.win.waitForSelector('#planPanel .step');
-      await c.win.click('#planPanel .actions button.primary');
+      await c.win.click('#planImpact');
       await c.win.waitForFunction(() => !!window.CA.app.state.impact);
       c.step('plan document renders (Mod+Alt+P) and proposal impact paints heat');
       await c.shot('14-proposal.png');
@@ -652,6 +668,45 @@ const specs: Spec[] = [
         await c.win.waitForFunction(() => [...document.querySelectorAll('#inspector button')].some((b: Any) => /Add documentation/.test(b.textContent)), undefined, { timeout: 10000 });
         c.step('an undocumented symbol offers "Add documentation" in the Inspector');
       }
+    },
+  },
+  {
+    name: 'Apply a proposal\'s code without AI: review, write, undo',
+    async run(c) {
+      const money = path.join(c.repo, 'web/lib/money.ts');
+      const pricing = path.join(c.repo, 'web/lib/pricing.ts');
+      const before = { money: fs.readFileSync(money, 'utf8'), pricing: fs.readFileSync(pricing, 'utf8') };
+      const proposal = {
+        format: 'codeatlas.proposal/v1', id: 'qa-apply', title: 'Round before formatting',
+        plan: { summary: 'Format rounded cents and add a helper.' },
+        changes: [
+          { id: 'c1', seq: 1, op: 'modify_node', target: 'web/lib/money.ts::formatMoney', rationale: 'Round first.',
+            code: { diff: '--- a/web/lib/money.ts\n+++ b/web/lib/money.ts\n@@ -16,1 +16,1 @@\n-  return `${symbol}${(cents / 100).toFixed(2)}`;\n+  return `${symbol}${(Math.round(cents) / 100).toFixed(2)}`;\n' } },
+          { id: 'c2', seq: 2, op: 'add_node', node: { id: 'web/lib/pricing.ts::isFree', kind: 'function', parent: 'web/lib/pricing.ts' }, rationale: 'Helper.',
+            code: { after: '/** True when nothing is owed. */\nexport function isFree(total: number): boolean {\n  return total <= 0;\n}' } },
+          { id: 'c3', seq: 3, op: 'modify_node', target: 'web/lib/pricing.ts::quote', rationale: 'No code given.' },
+        ],
+      };
+      await c.win.evaluate((p: Any) => window.CA.app.addProposal(p, 'qa'), proposal);
+      await c.palette('Apply Proposal');
+      await c.win.waitForSelector('#applyDialog[open]');
+      const files = await c.win.evaluate(() => [...document.querySelectorAll('#applyDialog .apply-file')].map((e: Any) => e.dataset.path) as string[]);
+      assert.deepEqual(files.sort(), ['web/lib/money.ts', 'web/lib/pricing.ts']);
+      assert.match(await c.win.textContent('#applyDialog') || '', /Needs the AI \(no code\) · 1/);
+      assert.equal(fs.readFileSync(money, 'utf8'), before.money, 'nothing written before Apply');
+      c.step('Apply reviews the proposal\'s own code: 2 files would change, the change without code is listed for the AI; nothing is written yet');
+      await c.win.click('#applyWrite');
+      await c.win.waitForSelector('#applyUndo');
+      assert.match(fs.readFileSync(money, 'utf8'), /Math\.round\(cents\)/);
+      assert.match(fs.readFileSync(pricing, 'utf8'), /export function isFree/);
+      c.step('Apply writes exactly the reviewed code (a diff and a new function), with no AI');
+      await c.win.click('#applyUndo');
+      for (let i = 0; i < 50 && fs.readFileSync(money, 'utf8') !== before.money; i++) await new Promise((r) => setTimeout(r, 100));
+      assert.equal(fs.readFileSync(money, 'utf8'), before.money);
+      assert.equal(fs.readFileSync(pricing, 'utf8'), before.pricing);
+      c.step('Undo restores both files');
+      await c.win.evaluate(() => { const s = document.querySelector('#proposalSelect') as Any; s.value = 'qa-apply'; s.dispatchEvent(new Event('change')); (document.querySelector('#btnUnloadProposal') as Any).click(); });
+      await c.palette('Re-index');
     },
   },
   {
@@ -1036,7 +1091,7 @@ specs.push({
     await c.win.click('#aiSend');
     await c.win.waitForFunction(() => window.CA.app.state.proposals.some((p: Any) => p.id === 'acp-p'), undefined, { timeout: 60000 });
     const log = await c.win.evaluate(() => document.querySelector('#aiLog').textContent as string);
-    assert.match(log, /Claude Code started in Plan/);
+    assert.match(log, /Claude Code started in Propose/);
     assert.match(log, /\[permission edit\] no/, 'plan mode refuses edits');
     assert.match(log, /atlas_propose/);
     c.step('Plan mode on the CLI engine: Code Atlas tools over MCP, edits refused, the proposal is drawn on the graph');

@@ -1,33 +1,34 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-25T12:54:50.984Z · linux · Electron (Playwright)
+Run: 2026-11-26T01:56:03.434Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
 | Launch, logo, theme | ✅ pass | 3 checks | 1.8s |
-| Activity bar, side views, command palette | ✅ pass | 4 checks | 0.9s |
+| Activity bar, side views, command palette | ✅ pass | 4 checks | 1.0s |
 | Settings dialog | ✅ pass | 2 checks | 0.1s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.6s |
-| Graph navigation and filters | ✅ pass | 5 checks | 9.4s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 1.3s |
-| Findings and docs rules | ✅ pass | 4 checks | 1.8s |
-| Findings list, selection and project rules | ✅ pass | 8 checks | 2.0s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 1.1s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.8s |
+| Graph navigation and filters | ✅ pass | 5 checks | 9.8s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 1.2s |
+| Findings and docs rules | ✅ pass | 4 checks | 1.7s |
+| Findings list, selection and project rules | ✅ pass | 10 checks | 1.7s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 1.0s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 5 checks | 0.4s |
 | Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.2s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 22.5s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 0.8s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 7 checks | 1.5s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 21.1s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 0.9s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 7 checks | 1.6s |
 | Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
+| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 0.9s |
 | Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 7 checks | 2.5s |
 | Terminal | ✅ pass | 2 checks | 0.4s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
-| OpenWiki and workspaces | ✅ pass | 5 checks | 1.6s |
-| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 3.3s |
-| Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.5s |
-| Describe a search in English (Code search) | ✅ pass | 3 checks | 1.7s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 12 checks | 6.0s |
+| OpenWiki and workspaces | ✅ pass | 5 checks | 1.7s |
+| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 3.0s |
+| Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 2.4s |
+| Describe a search in English (Code search) | ✅ pass | 3 checks | 1.6s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 12 checks | 5.6s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -42,7 +43,7 @@ Run: 2026-11-25T12:54:50.984Z · linux · Electron (Playwright)
 ### Activity bar, side views, command palette
 - each activity item opens its side-bar view
 - side bar hides via the active item and toggles with Mod+B
-- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 123 commands
+- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 124 commands
 - a rebound shortcut is saved to settings and works; reset restores defaults
 
 ### Settings dialog
@@ -77,11 +78,13 @@ Run: 2026-11-25T12:54:50.984Z · linux · Electron (Playwright)
 - docs rules off / on (settings + re-index) removes and restores docs findings
 
 ### Findings list, selection and project rules
+- findings group by kind of problem with plain titles; severity counts and category pills on top
+- category pills and the search box filter the list
 - summary: 17 findings by category and how many rules ran (and matched)
 - findings group by category, then by rule
 - a group checkbox selects its findings; the selection bar offers Fix together / one by one; select all shown / clear
 - ⓘ on a finding shows the rule that ran: origin (Project), file and YAML
-- Rules tab lists default, project and built-in rules (default, builtin, project)
+- Rules tab lists default, project and built-in rules (builtin, default, project)
 - "Customize for this project" copies the default rule into codeatlas/rules/; the edited copy runs instead (severity error)
 - "Turn off" writes codeatlas/rules.yml and its findings disappear
 - removing the override and the rule config brings the default rule back
@@ -135,6 +138,11 @@ Run: 2026-11-25T12:54:50.984Z · linux · Electron (Playwright)
 - docs check: local rename is "no logical change", changed logic and a new symbol need docs
 - the Docs check card lists what to update and what needs nothing
 - an undocumented symbol offers "Add documentation" in the Inspector
+
+### Apply a proposal's code without AI: review, write, undo
+- Apply reviews the proposal's own code: 2 files would change, the change without code is listed for the AI; nothing is written yet
+- Apply writes exactly the reviewed code (a diff and a new function), with no AI
+- Undo restores both files
 
 ### Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard
 - a file is edited in place: the unsaved dot shows, nothing is written until Save, Save writes it

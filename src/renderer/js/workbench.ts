@@ -12,6 +12,7 @@
  * Everything is persisted through layout.ts.
  */
 import { $ } from './util.js';
+import { iconButton, type IconName } from './icons.js';
 import * as layout from './layout.js';
 import * as dock from './dock.js';
 
@@ -30,13 +31,14 @@ const resizeGraph = () => {
   if (cy) requestAnimationFrame(() => cy.resize());
 };
 
-/** Show a side view, or hide the side bar with null. */
+/** Show a side view (its title, count and actions), or hide the side bar with null. */
 export function showView(v: SideView | null): void {
   current = v;
   document.body.classList.toggle('no-side', !v);
   for (const el of document.querySelectorAll<HTMLElement>('#side .view')) el.hidden = el.dataset.view !== v;
   for (const b of document.querySelectorAll<HTMLElement>('#activity .act[data-kind="view"]')) b.classList.toggle('on', b.dataset.act === v);
   if (v) { $('#sideTitle').textContent = TITLES[v]; const hook = viewHooks[v]; if (hook) hook(); }
+  renderHeader();
   $('#toggleSide').classList.toggle('on', !!v);
   layout.save({ side: v });
   resizeGraph();
@@ -49,6 +51,36 @@ export function toggleSide(): void { showView(current ? null : ((layout.get().si
 let lastView: SideView = 'graph';
 /** The current side view. */
 export const currentView = () => current;
+
+/** One icon action in a view's title bar. */
+export interface ViewAction { icon: IconName; title: string; run: () => void; id?: string; on?: boolean; disabled?: boolean }
+const actionsOf: Partial<Record<SideView, () => ViewAction[]>> = {};
+const badges: Partial<Record<SideView, string>> = {};
+
+/** Set the icon actions a view shows in the side bar's title bar (re-read each time the header renders). */
+export function setViewActions(v: SideView, fn: () => ViewAction[]): void { actionsOf[v] = fn; if (current === v) renderHeader(); }
+/** Set (or clear with '') the count shown next to a view's title. */
+export function setViewBadge(v: SideView, text: string): void { badges[v] = text; if (current === v) renderHeader(); }
+/** Re-render the title bar of the current view (after its state changed). */
+export function refreshHeader(): void { renderHeader(); }
+
+/** Title bar: the view's count, its actions, a help toggle when the view has an explanation, and close. */
+function renderHeader(): void {
+  const box = document.getElementById('sideActions');
+  const badge = document.getElementById('sideBadge');
+  if (!box || !badge) return;
+  box.textContent = '';
+  badge.textContent = current ? badges[current] || '' : '';
+  badge.hidden = !badge.textContent;
+  if (!current) return;
+  const fn = actionsOf[current];
+  for (const a of fn ? fn() : []) box.appendChild(iconButton(a.icon, a.title, () => { a.run(); renderHeader(); }, { id: a.id, cls: a.on ? 'on' : '', disabled: a.disabled }));
+  const view = document.querySelector<HTMLElement>(`#side .view[data-view="${current}"]`);
+  if (view && view.querySelector('.view-intro')) {
+    const open = view.classList.contains('show-help');
+    box.appendChild(iconButton('help', open ? 'Hide the explanation' : 'What is this view?', () => { view.classList.toggle('show-help'); renderHeader(); }, { cls: open ? 'on' : '', id: 'sideHelp' }));
+  }
+}
 
 /** Show or hide the right panel. */
 export function showRight(show: boolean): void {
@@ -126,22 +158,22 @@ function setupSections(): void {
 
 const DEFAULT_ORDER = ['actProject', 'actGraph', 'actFindings', 'actProposals', 'btnWiki', 'sep', 'btnFiles', 'btnTerminal', 'btnPatterns', 'btnAI'];
 
-/** Back to the default arrangement (in place; the window does not reload). */
+/** Back to the default arrangement (side bar 320px; in place, the window does not reload). */
 export function reset(): void {
   const group = $('#actTop');
   const byId = new Map([...group.children].map((c) => [(c as HTMLElement).id || 'sep', c]));
   for (const id of DEFAULT_ORDER) { const el = byId.get(id); if (el) group.appendChild(el); }
-  setWidth('--side-w', 280);
+  setWidth('--side-w', 320);
   setWidth('--right-w', 360);
   for (const sec of document.querySelectorAll('#side .side-sec')) sec.classList.remove('collapsed');
   layout.load({});
   dock.resetTabs();
   showRight(true);
   showView('graph');
-  layout.save({ side: 'graph', rightOpen: true, dockOpen: false, sideW: 280, rightW: 360, order: DEFAULT_ORDER, collapsed: [] });
+  layout.save({ side: 'graph', rightOpen: true, dockOpen: false, sideW: 320, rightW: 360, order: DEFAULT_ORDER, collapsed: [] });
 }
 
-/** Wire the shell and apply the saved layout. */
+/** Wire the shell and apply the saved layout (default side bar 320px). */
 export function init(): void {
   const l = layout.get();
   dock.hooks.showRight = showRight;
@@ -163,7 +195,7 @@ export function init(): void {
   $('#toggleRight').onclick = () => showRight(!rightOpen());
   $('#toggleBottom').onclick = () => dock.toggle();
   // Sizes
-  setWidth('--side-w', l.sideW || 280);
+  setWidth('--side-w', l.sideW || 320);
   setWidth('--right-w', l.rightW || 360);
   const width = (sel: string) => $(sel).getBoundingClientRect().width;
   let s0 = 0, r0 = 0, sideW = 0, rightW = 0;

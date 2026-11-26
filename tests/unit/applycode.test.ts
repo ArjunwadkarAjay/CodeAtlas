@@ -1,0 +1,77 @@
+/* Applying a proposal's own code without AI (src/shared/applycode.ts). */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { computeEdits, parseDiff, applyHunks, replaceSnippet, changeCounts } from '../../src/shared/applycode.js';
+
+const files: Record<string, string> = {
+  'src/price.ts': 'export const TAX = 0.2;\n\nexport function total(n: number) {\n  return n * (1 + TAX);\n}\n\nexport class Cart {\n  items: number[] = [];\n  add(n: number) { this.items.push(n); }\n}\n',
+  'svc/app.py': 'class Shop:\n    def open(self):\n        return True\n\ndef helper():\n    return 1\n',
+};
+/** Read from the fixture files (null when absent). */
+const read = (p: string) => (p in files ? files[p] : null);
+
+test('a unified diff applies by context, also when lines moved', () => {
+  const diff = '--- a/src/price.ts\n+++ b/src/price.ts\n@@ -1,1 +1,1 @@\n-export const TAX = 0.2;\n+export const TAX = 0.25;\n@@ -3,3 +3,3 @@\n export function total(n: number) {\n-  return n * (1 + TAX);\n+  return Math.round(n * (1 + TAX));\n }\n';
+  assert.equal(parseDiff(diff).length, 1);
+  const { edits, outcomes } = computeEdits([{ id: 'c1', op: 'modify_node', code: { diff } }], read);
+  assert.equal(outcomes[0].status, 'applied');
+  assert.match(edits[0].updated, /TAX = 0\.25/);
+  assert.match(edits[0].updated, /Math\.round/);
+  // Context found even when the stated line is off.
+  const moved = '\n\n' + files['src/price.ts'];
+  assert.match(applyHunks(moved, parseDiff(diff)[0].hunks), /Math\.round/);
+});
+
+test('a diff whose context is gone is a conflict, and nothing is written for it', () => {
+  const diff = '--- a/src/price.ts\n+++ b/src/price.ts\n@@ -1,1 +1,1 @@\n-export const VAT = 0.2;\n+export const VAT = 0.3;\n';
+  const { edits, outcomes } = computeEdits([{ id: 'c1', op: 'modify_node', code: { diff } }], read);
+  assert.equal(outcomes[0].status, 'conflict');
+  assert.match(outcomes[0].reason!, /different now/);
+  assert.equal(edits.length, 0);
+});
+
+test('before / after replaces exactly, or line by line ignoring indentation', () => {
+  const r = computeEdits([{ id: 'c2', op: 'modify_node', code: { before: '  return n * (1 + TAX);', after: '  return n + n * TAX;' }, site: { file: 'src/price.ts', line: 4 } }], read);
+  assert.equal(r.outcomes[0].status, 'applied');
+  assert.match(r.edits[0].updated, /return n \+ n \* TAX;/);
+  assert.match(replaceSnippet('a\n    x = 1\nb\n', 'x = 1', 'x = 2')!, /x = 2/);
+  assert.equal(replaceSnippet('a\n', 'zzz', 'y'), null);
+  const again = computeEdits([{ id: 'c2', op: 'modify_node', code: { before: 'nope', after: 'export const TAX = 0.2;' }, site: { file: 'src/price.ts' } }], read);
+  assert.equal(again.outcomes[0].status, 'already');
+});
+
+test('new symbols go into their class (brace and Python files) or the end of the file; new files are created', () => {
+  const r = computeEdits([
+    { id: 'm', op: 'add_node', seq: 1, code: { after: 'clear() { this.items = []; }' }, site: { file: 'src/price.ts', parent: { kind: 'class', line: 7, endLine: 10 } } },
+    { id: 'f', op: 'add_node', seq: 2, code: { after: 'export const FREE = 5000;' }, site: { file: 'src/price.ts' } },
+    { id: 'p', op: 'add_node', seq: 3, code: { after: 'def close(self):\n    return False' }, site: { file: 'svc/app.py', parent: { kind: 'class', line: 1, endLine: 3 } } },
+    { id: 'n', op: 'add_node', seq: 4, code: { after: 'export const X = 1;' }, site: { file: 'src/new.ts' } },
+  ], read);
+  assert.deepEqual(r.outcomes.map((o) => o.status), ['applied', 'applied', 'applied', 'applied']);
+  const ts = r.edits.find((e) => e.path === 'src/price.ts')!.updated;
+  assert.ok(ts.indexOf('clear()') < ts.lastIndexOf('}\n\nexport const FREE'), 'the method is inside the class');
+  assert.ok(ts.trimEnd().endsWith('export const FREE = 5000;'));
+  const py = r.edits.find((e) => e.path === 'svc/app.py')!.updated;
+  assert.match(py, /return True\n\n    def close\(self\):\n        return False\n/);
+  const created = r.edits.find((e) => e.path === 'src/new.ts')!;
+  assert.equal(created.original, null);
+  assert.deepEqual(changeCounts(created.original, created.updated), { added: 2, removed: 0 });
+});
+
+test('removals, relations and changes without code', () => {
+  const r = computeEdits([
+    { id: 'rm', op: 'remove_node', site: { file: 'svc/app.py', line: 5, endLine: 6 } },
+    { id: 'e', op: 'add_edge' },
+    { id: 'x', op: 'modify_node', site: { file: 'src/price.ts' } },
+    { id: 'mv', op: 'move_node', code: { after: 'z' }, site: { file: 'src/price.ts' } },
+  ], read);
+  assert.deepEqual(r.outcomes.map((o) => o.status), ['applied', 'no-code', 'needs-ai', 'needs-ai']);
+  assert.ok(!r.edits[0].updated.includes('def helper'));
+});
+
+test('a diff that ends with a newline does not need a blank line after the change', () => {
+  const text = 'a\nb\nc\n';
+  const { edits, outcomes } = computeEdits([{ id: 'x', op: 'modify_node', code: { diff: '--- a/f.ts\n+++ b/f.ts\n@@ -2,1 +2,1 @@\n-b\n+B\n' } }], (p) => (p === 'f.ts' ? text : null));
+  assert.equal(outcomes[0].status, 'applied');
+  assert.equal(edits[0].updated, 'a\nB\nc\n');
+});

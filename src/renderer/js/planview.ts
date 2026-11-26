@@ -12,7 +12,7 @@ function mdBlock(title: string, value: string | string[] | undefined): HTMLEleme
   return h('div', h('h4', title), h('div.md', { html: md(body) }));
 }
 
-/** Render the plan document of the active proposal. */
+/** Render the plan document of the active proposal, with Apply (its code, no AI) and the proposal's impact. */
 export function render(): void {
   const panel = $('#planPanel');
   const active = actions.activeProposals();
@@ -54,7 +54,8 @@ export function render(): void {
     for (const [title, key] of rest) { const b = mdBlock(title, plan[key] as string | string[] | undefined); if (b) panel.appendChild(b); }
     const impactBox = h('div');
     panel.appendChild(h('div.actions',
-      h('button.primary', { onclick: () => {
+      h('button.primary#planApply', { title: 'Apply the accepted changes\' code to the files (no AI); you review every file first', onclick: () => { void actions.applyProposal(p); } }, 'Apply accepted changes…'),
+      h('button#planImpact', { onclick: () => {
         const seeds = state.base ? impactSeeds(p, state.base) : [];
         if (!seeds.length) { impactBox.textContent = 'This proposal only adds new code — nothing existing depends on it yet.'; return; }
         void runImpact(seeds, p.title, { target: impactBox, source: `proposal:${p.id}` });

@@ -15,6 +15,8 @@
 import { $, h, plural, toast } from './util.js';
 import { state, actions, aiReady } from './context.js';
 import { docsCoverage } from '../../shared/aggregate.js';
+import { icon, actionItem } from './icons.js';
+import * as workbench from './workbench.js';
 import { runInTerminal, openFile } from './dock.js';
 import * as ai from './ai.js';
 import type { IndexNode } from '../../shared/types.js';
@@ -48,60 +50,63 @@ let sub: WikiSub = 'code';
 /** Switch the view's section. */
 export function showSub(s2: WikiSub): void { sub = s2; void renderView(); }
 
-/** Render the docs view into the side bar: Code documentation, Docs wiki, Workspaces. */
+/** Render the docs view into the side bar: an explanation (behind ?), sub-tabs Inline docs, Wiki, Workspaces. */
 export async function renderView(): Promise<void> {
   const host = document.getElementById('wikiView');
   if (!host) return;
-  const tabs = h('div.subtabs#wikiTabs', { role: 'tablist' }, ...([['code', 'Code documentation'], ['wiki', 'Docs wiki'], ['workspaces', 'Workspaces']] as [WikiSub, string][])
+  const tabs = h('div.subtabs#wikiTabs', { role: 'tablist' }, ...([['code', 'Inline docs'], ['wiki', 'Wiki'], ['workspaces', 'Workspaces']] as [WikiSub, string][])
     .map(([k, t]) => h('button', { class: k === sub ? 'on' : '', 'data-sub': k, role: 'tab', onclick: () => showSub(k) }, t)));
-  const intro = h('p.view-intro.small.muted', 'Documentation in two layers: ', h('b', 'inline docs'), ' (docstrings, file headers and folder READMEs in the code, checked by the docs rules) and the ', h('b', 'docs wiki'), ' (pages generated from the code and those docs, searchable by the assistant).');
+  const intro = h('p.view-intro.small', 'Documentation in two layers: ', h('b', 'inline docs'), ' (docstrings, file headers and folder READMEs in the code, checked by the docs rules) and the ', h('b', 'docs wiki'), ' (pages generated from the code and those docs, searchable by the assistant).');
   const body = sub === 'code' ? codeDocs() : sub === 'wiki' ? await wikiSection() : await workspacesSection();
   host.textContent = '';
   host.append(intro, tabs, body);
 }
 
-/** Code documentation: coverage by level, document everything, the docs check, top gaps. */
+/** Inline docs: a coverage card, action rows (document everything, the selection, check my changes) and the most undocumented folders. */
 function codeDocs(): HTMLElement {
   const box = h('div.wiki-sec#codeDocs');
-  if (!state.base || !state.model) { box.appendChild(h('p.muted.small', 'Open a repository to see its documentation coverage.')); return box; }
+  if (!state.base || !state.model) { box.appendChild(h('div.empty-state', icon('info'), h('span', 'Open a repository to see its documentation coverage.'))); return box; }
   const ready = aiReady();
   const cov = docsCoverage(state.base.nodes);
   const docs = (state.base.findings || []).filter((f) => f.category === 'docs');
   box.append(
-    h('table.cov-table', ...cov.map((c) => h('tr', h('td', c.level), h('td.cov-bar', h('span', { style: { width: `${c.total ? Math.round((100 * c.have) / c.total) : 0}%` } })), h('td.small', `${c.have} / ${c.total}`)))),
-    h('div.small.muted', `${plural(docs.length, 'docs finding')} (missing docstrings, file headers, folder READMEs).`),
-    ...(ready ? [] : [h('div.menu-note.small', 'Writing docs uses the AI assistant. ', h('button.link', { onclick: () => { void actions.openSettings('ai'); } }, 'Set up AI'))]),
-    h('div.dactions',
-      h('button.primary.tiny#docsEverything', { disabled: !ready || !docs.length, title: 'Write every missing doc in one go: folders, then files, then symbols, in batches; each change can be reviewed and reverted', onclick: () => { void ai.documentEverything(); } }, 'Add inline docs to everything'),
-      h('button.tiny', { disabled: !ready || !state.selected, title: 'Document the selected symbol, file or folder', onclick: () => { if (state.selected) ai.addDocs(state.selected); } }, 'Document selection'),
-      h('button.tiny', { title: 'Did the docs of changed code change too? (uncommitted changes vs the last commit)', onclick: () => { void ai.checkUncommitted(); } }, 'Check docs for my changes')));
+    h('div.card.cov-card',
+      h('div.card-title', 'Coverage', h('span.muted', ` · ${plural(docs.length, 'gap')}`)),
+      h('table.cov-table', ...cov.map((c) => {
+        const pct = c.total ? Math.round((100 * c.have) / c.total) : 0;
+        return h('tr', h('td.cov-l', c.level), h('td.cov-bar', h('span', { style: { width: `${pct}%` }, class: pct >= 80 ? 'good' : pct >= 50 ? 'mid' : 'low' })), h('td.cov-n', `${c.have}/${c.total}`));
+      }))),
+    ...(ready ? [] : [h('div.dnote', icon('sparkle'), h('div', 'Writing docs uses the AI assistant. ', h('button.link', { onclick: () => { void actions.openSettings('ai'); } }, 'Set up AI')))]),
+    actionItem('sparkle', 'Add inline docs to everything', 'Folders, then files, then symbols, in batches; every change can be reviewed and reverted.', () => { void ai.documentEverything(); }, { id: 'docsEverything', primary: true, disabled: !ready || !docs.length }),
+    actionItem('edit', 'Document the selection', state.selected ? `Write the docs of ${state.model.get(state.selected)?.name || state.selected}.` : 'Select a symbol, file or folder on the graph first.', () => { if (state.selected) ai.addDocs(state.selected); }, { disabled: !ready || !state.selected }),
+    actionItem('check2', 'Check docs for my changes', 'Did the docs of changed code change too? (uncommitted changes vs the last commit)', () => { void ai.checkUncommitted(); }));
   // Where the gaps are: top-level folders with the most docs findings.
   const by = new Map<string, number>();
   for (const f of docs) { const top = f.file.split('/').slice(0, 2).join('/'); by.set(top, (by.get(top) || 0) + 1); }
   const top = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-  if (top.length) box.append(h('h4', 'Most undocumented'), h('ul.dlist', ...top.map(([dir, n]) => h('li', { title: 'Show it on the graph', onclick: () => { if (state.model && state.model.get(dir)) actions.reveal(dir); } }, h('span.badge.n', String(n)), ' ', h('span.mono', dir)))));
+  if (top.length) box.append(h('div.sec-label', 'Most undocumented'), h('ul.plain-list', ...top.map(([dir, n]) => h('li', h('button.list-row', { title: 'Show it on the graph', onclick: () => { if (state.model && state.model.get(dir)) actions.reveal(dir); } }, icon('folder'), h('span.mono.grow', dir), h('span.count', String(n)))))));
   return box;
 }
 
-/** Docs wiki: actions with explanations and the out-of-date notice. */
+/** Docs wiki: a status card, the out-of-date notice and action rows (generate, update, ask, browse). */
 async function wikiSection(): Promise<HTMLElement> {
   const repo = !!state.root && !String(state.root).startsWith('workspace:');
   const ready = aiReady();
   const box = h('div.wiki-sec#wikiSite');
   let st: { exists: boolean; pages: number; sources: number; stale: { page: string; title: string; changed: string[] }[] } = { exists: false, pages: 0, sources: 0, stale: [] };
   if (repo) { try { st = await window.atlas.wikiStatus(state.root!); } catch { /* keep empty */ } }
-  /** One action row: a button and what it does. */
-  const row = (label: string, desc: string, fn: () => unknown, disabled?: boolean, id?: string) =>
-    h('div.wiki-row', h('button.tiny' + (id ? '#' + id : ''), { disabled: disabled ? true : null, onclick: () => { void fn(); setTimeout(() => { void renderView(); }, 300); } }, label), h('span.small.muted', desc));
+  /** One action row: icon, title and what it does. */
+  const row = (ic: Parameters<typeof icon>[0], label: string, desc: string, fn: () => unknown, disabled?: boolean, id?: string) =>
+    actionItem(ic, label, desc, () => { void fn(); setTimeout(() => { void renderView(); }, 300); }, { id, disabled });
   box.append(
-    h('p.small', !repo ? 'Open a repository to work with its wiki.' : st.exists ? `${plural(st.pages, 'page')} in the wiki, citing ${plural(st.sources, 'source file')}.` : 'No wiki yet in this repository.'),
-    ...(st.stale.length ? [h('div.dnote.small#wikiStale', h('b', `Wiki is out of date: ${plural(st.stale.length, 'page')}`), ` cite files changed after the page was written (${st.stale.slice(0, 3).map((p) => p.title).join(', ')}${st.stale.length > 3 ? ', …' : ''}). `,
-      h('button.link', { disabled: !ready, onclick: () => { void run('update'); } }, 'Update wiki'))] : []),
-    ...(ready ? [] : [h('div.menu-note.small', 'Generating and asking use the AI engine from Settings. ', h('button.link', { onclick: () => { void actions.openSettings('ai'); } }, 'Set up AI'))]),
-    row(st.exists ? 'Regenerate wiki' : 'Generate wiki', 'The assistant writes the pages from the code and its inline docs.', () => run('init'), !repo || !ready, 'wikiGenerate'),
-    row('Update wiki', 'Refresh only the pages whose sources changed.', () => run('update'), !repo || !ready || !st.exists, 'wikiUpdate'),
-    row('Ask the wiki…', 'Answer a question from the wiki, checked against the code.', () => run('chat'), !repo || !ready, 'wikiAsk'),
-    row('Browse as a site', 'Open the wiki as a browsable site.', () => run('visualize'), !repo || !st.exists, 'wikiBrowse'));
+    h('div.card', h('div.card-title', icon('book'), st.exists ? 'Wiki' : 'No wiki yet'), h('div.small.muted', !repo ? 'Open a repository to work with its wiki.' : st.exists ? `${plural(st.pages, 'page')} in the wiki, citing ${plural(st.sources, 'source file')}.` : 'No wiki yet in this repository. Generate one from the code and its docs.')),
+    ...(st.stale.length ? [h('div.dnote.warn-note#wikiStale', icon('info'), h('div', h('b', `Wiki is out of date: ${plural(st.stale.length, 'page')}`), ` cite files changed after the page was written (${st.stale.slice(0, 3).map((p) => p.title).join(', ')}${st.stale.length > 3 ? ', …' : ''}). `,
+      h('button.link', { disabled: !ready, onclick: () => { void run('update'); } }, 'Update wiki')))] : []),
+    ...(ready ? [] : [h('div.dnote', icon('sparkle'), h('div', 'Generating and asking use the AI engine from Settings. ', h('button.link', { onclick: () => { void actions.openSettings('ai'); } }, 'Set up AI')))]),
+    row('sparkle', st.exists ? 'Regenerate wiki' : 'Generate wiki', 'The assistant writes the pages from the code and its inline docs.', () => run('init'), !repo || !ready, 'wikiGenerate'),
+    row('refresh', 'Update wiki', 'Refresh only the pages whose sources changed.', () => run('update'), !repo || !ready || !st.exists, 'wikiUpdate'),
+    row('chat', 'Ask the wiki…', 'Answer a question from the wiki, checked against the code.', () => run('chat'), !repo || !ready, 'wikiAsk'),
+    row('globe', 'Browse as a site', 'Open the wiki as a browsable site.', () => run('visualize'), !repo || !st.exists, 'wikiBrowse'));
   return box;
 }
 
@@ -204,8 +209,14 @@ export async function section(id: string): Promise<void> {
   box.appendChild(h('div.sec', h('h4', `Wiki · ${pages.length}`), ul));
 }
 
-/** Wire up the docs wiki view. */
+/** Wire up the docs wiki view and its title-bar actions. */
 export function init(hooks: { openWorkspace: typeof openWorkspace; onWorkspacesChanged: typeof onWorkspacesChanged }): void {
+  workbench.setViewActions('wiki', () => [
+    { icon: 'sparkle', title: 'Add inline docs to everything', run: () => { void ai.documentEverything(); } },
+    { icon: 'chat', title: 'Ask the wiki…', run: () => { void run('chat'); } },
+    { icon: 'link', title: 'Link repositories into a workspace…', run: () => { void run('link'); } },
+    { icon: 'refresh', title: 'Refresh', run: () => { void renderView(); } },
+  ]);
   openWorkspace = hooks.openWorkspace;
   onWorkspacesChanged = hooks.onWorkspacesChanged;
 
