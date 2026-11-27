@@ -173,7 +173,7 @@ export interface LinkStats {
   clientCalls: number;
 }
 
-/** Metadata of an index: root, revision, counts, engine and workspace info. Also phase timings and whether it is an early skeleton. */
+/** Metadata of an index: root, revision, counts, engine and workspace info. Also phase timings and whether it is an early skeleton. Also the early-view stage and whether findings are stored apart. */
 export interface IndexMeta {
   generatedAt?: string;
   generator?: string;
@@ -190,8 +190,12 @@ export interface IndexMeta {
   engine?: { name: string; parsed: number; reused: number; skipped: number; languages: string[]; ruleErrors: number };
   /** milliseconds per indexing phase (tree, parse, resolve, build, scan, design, links, save) and in total */
   timings?: Record<string, number>;
-  /** a skeleton shown while indexing: folders and files only (symbols, links and findings follow) */
+  /** an early view while indexing: folders and files only, or the graph before its findings */
   partial?: boolean;
+  /** which early view: 'files' (folders and files) or 'graph' (symbols and links; findings and design follow) */
+  stage?: 'files' | 'graph';
+  /** stored without its findings and design report (loaded after the graph is drawn) */
+  split?: boolean;
   counts?: IndexCounts;
   graph?: {
     nodes: number;

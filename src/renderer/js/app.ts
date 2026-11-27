@@ -377,32 +377,70 @@ function setIndex(index: CodeAtlasIndex, opts?: { keepView?: boolean }): void {
   } else sidebar.clear();
 }
 
-/** Open a repository and index it. On a first open, the folders and files show as soon as they are listed. */
+/** Decompress and parse a stored index part (gzip JSON bytes from the main process); null when there is none. */
+async function decodePart<T>(bytes: Uint8Array | null): Promise<T | null> {
+  if (!bytes || !bytes.length) return null;
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return JSON.parse(await new Response(stream).text()) as T;
+}
+
+let loadSeq = 0;
+/** The findings and design report still loading for the shown graph (resolves when attached). */
+let extraLoading: Promise<void> = Promise.resolve();
+/**
+ * Load a repository's stored index lazily: the graph (a few MB compressed) is drawn first; its findings and design
+ * report follow in the background and are attached when they arrive. Returns false when nothing is stored.
+ */
+async function loadStored(repo: string, keepView: boolean): Promise<boolean> {
+  const seq = ++loadSeq;
+  const core = await decodePart<CodeAtlasIndex>(await window.atlas.indexPart(repo, 'core'));
+  if (!core || seq !== loadSeq || state.repo !== repo) return false;
+  core.meta = core.meta || {};
+  core.meta.root = core.meta.root || repo;
+  // Reloading the same repository: keep showing its previous findings and design report until the new ones arrive (no flicker).
+  const prev = state.base;
+  if (core.meta.split && prev && !prev.meta.partial && prev.meta.root === core.meta.root) { core.findings = prev.findings; core.design = prev.design; }
+  setIndex(core, { keepView });
+  if (core.meta.split) {
+    extraLoading = (async () => {
+      const extra = await decodePart<{ findings?: CodeAtlasIndex['findings']; design?: CodeAtlasIndex['design'] }>(await window.atlas.indexPart(repo, 'extra'));
+      if (!extra || seq !== loadSeq || state.base !== core) return;
+      setIndex({ ...core, findings: extra.findings || [], design: extra.design, meta: { ...core.meta, split: undefined } }, { keepView: true });
+    })().catch(() => undefined);
+  }
+  return true;
+}
+
+/**
+ * Open a repository and bring its index up to date without making the user wait: the stored index shows at once
+ * (graph first, findings after); a first open shows the folders and files, then the graph, while indexing finishes.
+ */
 async function openRepo(repo: string, opts?: { incremental?: boolean; sync?: boolean }): Promise<void> {
   if (!repo) return;
   const keepView = state.repo === repo;
   state.repo = repo;
   state.workspace = null;
-  progress.show(`Indexing ${repo}…`);
+  progress.show(`Opening ${repo}…`);
   ($('#btnReindex') as HTMLButtonElement).disabled = true;
   const off = window.atlas.onProgress((p) => progress.show(p.message));
-  let shown = keepView && !!state.base;
-  // First open of a repository: show its folders and files as soon as they are listed.
+  let shownFull = keepView && !!state.base && !state.base.meta.partial;
+  let shownFiles = shownFull;
+  // Early views while indexing (only when nothing better is on screen).
   const offPartial = window.atlas.onIndexPartial((p) => {
-    if (shown || p.repo !== repo || state.repo !== repo) return;
-    shown = true;
-    setIndex(p.index);
-    progress.show('Showing folders and files — reading symbols, links and findings…');
+    if (p.repo !== repo || state.repo !== repo || shownFull) return;
+    if (p.stage === 'files' && shownFiles) return;
+    shownFiles = true;
+    setIndex(p.index, { keepView: p.stage === 'graph' });
+    progress.show(p.stage === 'files' ? 'Showing folders and files — reading symbols and links…' : 'Showing the graph — checking rules and design…');
   });
   try {
-    if (!state.base || !keepView) {
-      const cached = await window.atlas.loadCachedIndex(repo);
-      if (cached) { shown = true; setIndex(cached); progress.show('Showing cached index — re-indexing…'); }
-    }
-    const index = await window.atlas.indexRepo(repo, { incremental: !!(opts && opts.incremental), sync: !!(opts && opts.sync) });
-    setIndex(index, { keepView: true });
-    const c = index.meta.counts;
-    toast(c ? `Indexed ${c.files} files · ${c.symbols} symbols` : 'Indexed');
+    if (!shownFull && await loadStored(repo, false)) { shownFull = shownFiles = true; progress.show('Showing the stored index — checking for changes…'); }
+    const res = await window.atlas.indexRepo(repo, { incremental: !!(opts && opts.incremental), sync: !!(opts && opts.sync) });
+    if (res.changed || !shownFull || (state.base && state.base.meta.partial)) await loadStored(repo, true);
+    await extraLoading; // the graph is already drawn and usable; findings and design attach meanwhile
+    if (state.base && res.meta && res.meta.timings) { state.base.meta.timings = res.meta.timings; renderIndexLine(); }
+    const c = res.meta && res.meta.counts;
+    toast(res.changed ? (c ? `Indexed ${c.files} files · ${c.symbols} symbols` : 'Indexed') : 'Index is up to date');
   } catch (e) {
     toast((e as Error).message || String(e), 'error');
   } finally {
@@ -868,7 +906,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -963,8 +1001,7 @@ async function boot(): Promise<void> {
   // Auto-sync pushed a fresh index for the open repository.
   window.atlas.onIndexUpdated((e) => {
     if (e.repo !== state.repo) return;
-    setIndex(e.index, { keepView: true });
-    toast(`Re-indexed after file changes (${e.reason})`);
+    void loadStored(e.repo, true).then(() => toast(`Re-indexed after file changes (${e.reason})`));
   });
 
   setupDrop();

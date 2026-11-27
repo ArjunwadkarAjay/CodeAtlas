@@ -118,7 +118,7 @@ function readFileCapped(abs: string): string | null {
   try { if (fs.statSync(abs).size > 4 * 1024 * 1024) return null; return fs.readFileSync(abs, 'utf8'); } catch { return null; }
 }
 
-/** Index a folder: a single project, or every project of a workspace (merged + linked). Records the links phase and the total time. */
+/** Index a folder: a single project, or every project of a workspace (merged + linked). Records the links phase and the total time. Early views and changed-path hints apply to single projects only. */
 export async function indexFolder(folder: string, opts?: FolderIndexOptions): Promise<CodeAtlasIndex> {
   const o = opts || {};
   const root = path.resolve(folder);
@@ -144,7 +144,7 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
     progress(`[${i + 1}/${plan.projects.length}] Indexing ${p.rel}…`);
     try {
       // The workspace folder's own codeatlas/rules apply to every project in it.
-      const sub = await indexProject(p.dir, { ...o, rulesDirs: [path.join(root, 'codeatlas', 'rules'), ...(o.rulesDirs || [])], onProgress: (m) => progress(`[${p.rel}] ${m}`) });
+      const sub = await indexProject(p.dir, { ...o, onPartial: undefined, changed: undefined, rulesDirs: [path.join(root, 'codeatlas', 'rules'), ...(o.rulesDirs || [])], onProgress: (m) => progress(`[${p.rel}] ${m}`) });
       const subRoot = path.resolve(sub.meta.root || p.dir);
       let prefix = path.relative(root, subRoot).split(path.sep).join('/');
       if (!prefix || prefix.startsWith('..')) prefix = p.rel;

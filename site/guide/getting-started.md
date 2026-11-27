@@ -67,7 +67,8 @@ Code Atlas times every indexing phase; the status bar shows the total and its to
 - Files are parsed on several threads, and only changed files are parsed and checked by rules again.
 - Vendored, generated and minified code (`node_modules/`, `vendor/`, `dist/`, `build/`, `*.min.js`, lockfiles…) is listed but not indexed. Change this in Settings ▸ Indexing ▸ *Shown but not indexed*; design.yml `ignore` is added.
 - Documentation rules on *Auto* cover only the public API above 5,000 files.
-- The first time you open a repository, its folders and files show at once; symbols, links and findings follow.
+- Opening a repository you indexed before draws its graph at once and attaches findings and the design report a moment later; nothing is re-indexed unless files, rules or settings changed.
+- The first time you open a repository, its folders and files show at once, then the graph, then findings and design.
 - Teams can share the parse cache from CI, so each contributor parses only their own changes:
 
 ```bash

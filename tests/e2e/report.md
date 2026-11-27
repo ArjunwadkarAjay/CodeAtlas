@@ -1,6 +1,6 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-27T18:58:36.875Z · linux · Electron (Playwright)
+Run: 2026-11-27T19:12:53.779Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
@@ -8,25 +8,26 @@ Run: 2026-11-27T18:58:36.875Z · linux · Electron (Playwright)
 | Activity bar, side views, command palette | ✅ pass | 4 checks | 1.1s |
 | Settings dialog | ✅ pass | 2 checks | 0.2s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.0s |
-| Graph navigation and filters | ✅ pass | 5 checks | 9.9s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 1.2s |
-| Findings and docs rules | ✅ pass | 4 checks | 1.6s |
-| Findings list, selection and project rules | ✅ pass | 10 checks | 1.8s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 1.0s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.7s |
+| Graph navigation and filters | ✅ pass | 5 checks | 10.0s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 1.3s |
+| Findings and docs rules | ✅ pass | 4 checks | 2.0s |
+| Findings list, selection and project rules | ✅ pass | 10 checks | 2.2s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 1.2s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.6s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.7s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 21.5s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 1.1s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 7 checks | 1.6s |
-| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.5s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.6s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 22.1s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 1.0s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 7 checks | 1.5s |
+| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
 | Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.0s |
+| Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 2 checks | 0.1s |
 | Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.5s |
 | Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 2.5s |
 | Terminal | ✅ pass | 2 checks | 0.4s |
-| Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
-| OpenWiki and workspaces | ✅ pass | 5 checks | 1.9s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 14 checks | 12.0s |
+| Movable panels and layout persistence | ✅ pass | 3 checks | 1.1s |
+| OpenWiki and workspaces | ✅ pass | 5 checks | 1.5s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 14 checks | 12.5s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -143,6 +144,10 @@ Run: 2026-11-27T18:58:36.875Z · linux · Electron (Playwright)
 - Apply reviews the proposal's own code: 2 files would change, the change without code is listed for the AI; nothing is written yet
 - Apply writes exactly the reviewed code (a diff and a new function), with no AI
 - Undo restores both files
+
+### Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing
+- the stored index is two compressed parts: the graph (drawn first) and its findings and design report (attached after)
+- opening an unchanged repository shows the stored graph (after 5ms here), attaches findings and design, and does not re-index
 
 ### Verify a proposal against the standards (rules, design.yml) and auto-approve what passes
 - a loaded proposal is verified: its code against the rules (as it would be after Apply) and its structure against design.yml; each change is marked pass / fail, failures grouped by rule

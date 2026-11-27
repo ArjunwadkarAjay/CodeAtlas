@@ -153,6 +153,8 @@ export interface AppState {
 
 /** Options of an index request. */
 export interface IndexRequest { incremental?: boolean; sync?: boolean }
+/** What indexing did: whether the stored index changed, how and why, and its metadata. */
+export interface IndexResultIpc { changed: boolean; reason: string; why?: string; meta: CodeAtlasIndex['meta'] }
 /** A slice of a source file; a whole-file read also carries its SHA-1 `hash` for the editor's save conflict check. */
 export interface SourceSlice { text: string | null; from?: number; to?: number; total?: number; tooLarge?: boolean; /** SHA-1 of the whole file (when read whole) */ hash?: string }
 /** A test file and the tests it holds. */
@@ -187,18 +189,21 @@ export type TestEvent =
 export interface MenuEvent { action: string; arg?: string }
 /** A progress message during indexing. */
 export interface ProgressEvent { repo: string; message: string }
-/** The folders-and-files skeleton of a repository being indexed (shown until the full index arrives). */
-export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex }
-/** An updated index pushed to the renderer. */
-export interface IndexUpdatedEvent { repo: string; index: CodeAtlasIndex; reason: string }
+/** The folders-and-files skeleton of a repository being indexed (shown until the full index arrives). `stage`: 'files' or 'graph'. */
+export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex; stage: 'files' | 'graph' }
+/** An updated index pushed to the renderer. The window reloads the stored parts. */
+export interface IndexUpdatedEvent { repo: string; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
   chooseRepo(): Promise<string | null>;
   chooseFolders(): Promise<string[]>;
-  indexRepo(repo: string, opts?: IndexRequest): Promise<CodeAtlasIndex>;
+  /** Bring a repository's stored index up to date (an open: sync; Re-index: forced, reusing the parse cache). The window then loads the parts with indexPart. */
+  indexRepo(repo: string, opts?: IndexRequest): Promise<IndexResultIpc>;
+  /** The stored bytes (gzip JSON) of one part of a repository's index: 'core' (the graph) or 'extra' (findings and design report); null when none. */
+  indexPart(repo: string, part: 'core' | 'extra'): Promise<Uint8Array | null>;
   loadCachedIndex(repo: string): Promise<CodeAtlasIndex | null>;
   openIndexFile(): Promise<{ path: string; index: CodeAtlasIndex } | null>;
   openProposalFiles(): Promise<{ path: string; data?: unknown; error?: string }[]>;
@@ -348,6 +353,7 @@ export const CHANNELS = {
   chooseFolders: 'repo:chooseFolders',
   indexRepo: 'repo:index',
   loadCachedIndex: 'repo:cached',
+  indexPart: 'repo:indexPart',
   openIndexFile: 'index:open',
   openProposalFiles: 'proposal:open',
   saveJSON: 'file:saveJSON',

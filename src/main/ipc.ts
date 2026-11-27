@@ -36,11 +36,6 @@ import type { DocsMode } from './rules.js';
 import { CHANNELS, EVENTS, type AppState, type DirEntry, type IndexRequest, type PlannedJob, type TestEvent } from '../shared/ipc.js';
 import type { CodeAtlasIndex } from '../shared/types.js';
 
-/** Cache file of an index for a repository. */
-function cacheFile(root: string): string {
-  const h = crypto.createHash('sha1').update(path.resolve(root)).digest('hex').slice(0, 16);
-  return path.join(app.getPath('userData'), 'indexes', `${h}.json`);
-}
 
 /** Absolute path of `rel` inside `root`, or null if it escapes. */
 function within(root: string, rel: string): string | null {
@@ -151,7 +146,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -178,15 +173,9 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   const handle = <A extends unknown[], R>(ch: string, fn: (...args: A) => R | Promise<R>) =>
     ipcMain.handle(ch, (_e: IpcMainInvokeEvent, ...args: unknown[]) => fn(...(args as A)));
 
-  const writeCache = (repo: string, index: CodeAtlasIndex) => {
-    try {
-      const f = cacheFile(repo);
-      fs.mkdirSync(path.dirname(f), { recursive: true });
-      fs.writeFileSync(f, JSON.stringify(index));
-    } catch { /* cache is best effort */ }
-  };
 
-  /** Keep the opened repository in sync while its files change (setting: autoSync). */
+
+  /** Keep the opened repository in sync while its files change (setting: autoSync). Tells the window to reload the stored parts. */
   const setWatch = (repo: string | null) => {
     if (watcher) { watcher.close(); watcher = null; }
     const s = settings.get();
@@ -198,8 +187,7 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
           if (res && res.changed && res.index) {
             res.index.meta.openedAs = repo;
             roots.remember(res.index);
-            writeCache(repo, res.index);
-            send(EVENTS.indexUpdated, { repo, index: res.index, reason: res.reason });
+            send(EVENTS.indexUpdated, { repo, reason: res.reason }); // the window reloads the stored parts
           }
         });
     } catch (e) {
@@ -244,30 +232,30 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     const o = (opts || {}) as IndexRequest;
     const s = settings.get();
     const onProgress = (message: string) => send(EVENTS.progress, { repo, message });
-    /** Send the folders-and-files skeleton of the repository being indexed to the window. */
-    const onPartial = (index: CodeAtlasIndex) => send(EVENTS.indexPartial, { repo, index });
-    let index: CodeAtlasIndex;
-    if (o.sync) {
-      const res = await store.sync(repo, { workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress, onPartial });
-      index = res.index || await indexFolder(repo, { workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress });
-    } else {
-      index = await indexFolder(repo, { incremental: !!o.incremental, workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress, onPartial });
-    }
-    index.meta.openedAs = path.resolve(repo);
-    roots.remember(index);
+    /** Send an early view of the repository being indexed to the window: folders and files, then the graph before findings. */
+    const onPartial = (index: CodeAtlasIndex, stage: 'files' | 'graph') => send(EVENTS.indexPartial, { repo, index, stage });
+    // Everything goes through the store: an open is a sync (instant when nothing changed); Re-index is forced but keeps the
+    // parse cache. The window then loads the stored parts itself (graph first, findings after), compressed.
+    const res = await store.sync(repo, { workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress, onPartial, lazy: true,
+      ...(o.incremental && !o.sync ? { force: true, incremental: true } : {}) });
+    const meta = res.meta || (res.index && res.index.meta) || ({} as CodeAtlasIndex['meta']);
+    meta.openedAs = path.resolve(repo);
+    roots.remember({ meta } as CodeAtlasIndex);
     roots.add(repo);
     settings.addRecent(path.resolve(repo));
     refreshMenu();
-    writeCache(repo, index);
     setWatch(path.resolve(repo));
-    return index;
+    return { changed: res.changed, reason: res.reason, why: res.why, meta };
+  });
+  handle(CHANNELS.indexPart, (repo: unknown, part: unknown) => {
+    if (typeof repo !== 'string') return null;
+    const b = store.storedPart(repo, part === 'extra' ? 'extra' : 'core');
+    return b ? new Uint8Array(b.buffer, b.byteOffset, b.byteLength) : null;
   });
 
   handle(CHANNELS.loadCachedIndex, (repo: unknown) => {
     if (typeof repo !== 'string') return null;
-    const stored = store.loadIndex(repo);
-    let index: CodeAtlasIndex | null = stored;
-    if (!index) { try { index = JSON.parse(fs.readFileSync(cacheFile(repo), 'utf8')) as CodeAtlasIndex; } catch { index = null; } }
+    const index = store.loadIndex(repo);
     if (index) { roots.remember(index); roots.add(repo); }
     return index;
   });

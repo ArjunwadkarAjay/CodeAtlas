@@ -724,6 +724,33 @@ const specs: Spec[] = [
     },
   },
   {
+    name: 'Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing',
+    async run(c) {
+      const parts = await c.win.evaluate(async (repo: string) => {
+        const core = await (window as Any).atlas.indexPart(repo, 'core'), extra = await (window as Any).atlas.indexPart(repo, 'extra');
+        /** Decompress a part as the window does. */
+        const dec = async (b: Any) => JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+        const c0 = await dec(core), e0 = await dec(extra);
+        return { gz: core[0] === 0x1f && core[1] === 0x8b, split: c0.meta.split, coreFindings: c0.findings.length, nodes: c0.nodes.length, extraFindings: e0.findings.length, design: !!e0.design };
+      }, c.repo);
+      assert.ok(parts.gz && parts.split && parts.coreFindings === 0 && parts.nodes > 50, JSON.stringify(parts));
+      assert.ok(parts.extraFindings > 0 && parts.design, 'findings and the design report are stored apart');
+      c.step('the stored index is two compressed parts: the graph (drawn first) and its findings and design report (attached after)');
+      const r = await c.win.evaluate(async (repo: string) => {
+        const t0 = performance.now();
+        let graphAt = -1;
+        const poll = setInterval(() => { const b = window.CA.app.state.base; if (graphAt < 0 && b && b.nodes.length && !b.meta.partial) graphAt = performance.now() - t0; }, 5);
+        await window.CA.app.openRepo(repo);
+        clearInterval(poll);
+        const b = window.CA.app.state.base;
+        return { graphAt, findings: (b.findings || []).length, design: !!b.design, toast: [...document.querySelectorAll('.toast')].map((t: Any) => t.textContent).join('|') };
+      }, c.repo);
+      assert.ok(r.findings > 0 && r.design, 'findings and design are attached when the open finishes');
+      assert.match(r.toast, /up to date/i, 'an unchanged repository is not re-indexed on open');
+      c.step(`opening an unchanged repository shows the stored graph (after ${Math.round(r.graphAt)}ms here), attaches findings and design, and does not re-index`);
+    },
+  },
+  {
     name: 'Verify a proposal against the standards (rules, design.yml) and auto-approve what passes',
     async run(c) {
       const pricing = path.join(c.repo, 'web/lib/pricing.ts');

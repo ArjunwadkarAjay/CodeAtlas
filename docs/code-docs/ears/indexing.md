@@ -27,5 +27,9 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | IDX-019 | Event-driven | When a repository is opened for the first time, the system shall show its folders and files as soon as they are listed and replace them with the full index when it is ready. | — |
 | IDX-020 | Ubiquitous | The stored index shall be gzip-compressed (plain JSON from older versions and exported files still load), and a first index shall reuse a parse cache that is present, matching files by content hash. | openwiki.test (store) |
 | IDX-021 | Optional | Where a team shares a parse cache (`codeatlas cache export` in CI, `cache import` locally), the next index shall parse only the files that differ from it. | — |
+| IDX-022 | Ubiquitous | The stored index shall be two gzip parts — the graph (nodes, edges, meta) and its findings and design report — and the window shall load them lazily: it decompresses the graph and draws it, then attaches the findings and design report when they arrive; while a reload of the same repository is under way the previous findings stay shown. | e2e: Lazy loading |
+| IDX-023 | Event-driven | When a repository is opened, the system shall sync its stored index (nothing is re-indexed when nothing changed); Re-index shall rebuild it reusing the parse cache. | e2e: Lazy loading |
+| IDX-024 | Event-driven | When a repository is indexed for the first time, the system shall show its folders and files as soon as they are listed, then its graph once symbols and links are resolved (before the rules and design analysis finish), then the full index. | — |
+| IDX-025 | Event-driven | When the file watcher names the changed files and all of them are files listed before, the system shall reuse the last listing and check only those files instead of walking the tree. | — |
 
 Back to [terms](../terms.md) · flow: [app-flows/indexing.md](../app-flows/indexing.md)
