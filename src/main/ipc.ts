@@ -146,7 +146,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -249,7 +249,8 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   });
   handle(CHANNELS.indexPart, (repo: unknown, part: unknown) => {
     if (typeof repo !== 'string') return null;
-    const b = store.storedPart(repo, part === 'extra' ? 'extra' : 'core');
+    const p = String(part);
+    const b = store.storedPart(repo, p === 'extra' ? 'extra' : /^chunk:\d{1,5}$/.test(p) ? p as `chunk:${number}` : 'outline');
     return b ? new Uint8Array(b.buffer, b.byteOffset, b.byteLength) : null;
   });
 

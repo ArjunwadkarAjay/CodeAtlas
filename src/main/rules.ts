@@ -18,6 +18,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as crypto from 'crypto';
+import { readCache, writeCache } from './cachefile.js';
 import { spawn } from 'child_process';
 import YAML from 'yaml';
 import { APP_ROOT } from './paths.js';
@@ -283,6 +284,7 @@ const INCREMENTAL_MAX_SHARE = 0.3;
  * Scan a project (or, with `target`, a scratch folder using the project's rules) and classify matches.
  * With `files` (path → a key that changes with the file, e.g. size and mtime) and `cacheFile`, only files whose key
  * changed are scanned when the rules are the same as last time; the others keep their cached results.
+ * The scan cache is kept in memory between syncs.
  */
 export async function scanProject(root: string, opts?: { extraDirs?: string[]; docs?: DocsMode; onProgress?: (m: string) => void; target?: string; tag?: string; files?: Record<string, string>; cacheFile?: string }): Promise<ScanResult> {
   const docs = (opts && opts.docs) || 'on';
@@ -295,7 +297,7 @@ export async function scanProject(root: string, opts?: { extraDirs?: string[]; d
   // Incremental: the same rules as the cached scan → scan only new or changed files.
   const files = opts && opts.files, cacheFile = opts && opts.cacheFile;
   let cache: ScanCache | null = null;
-  if (files && cacheFile) { try { const c = JSON.parse(fs.readFileSync(cacheFile, 'utf8')) as ScanCache; if (c.version === SCAN_CACHE_VERSION && c.rules === prep.hash) cache = c; } catch { /* first scan */ } }
+  if (files && cacheFile) { const c = readCache<ScanCache>(cacheFile); if (c && c.version === SCAN_CACHE_VERSION && c.rules === prep.hash) cache = c; }
   let only: string[] | undefined;
   if (cache && files) {
     const changed = Object.keys(files).filter((f) => !cache!.files[f] || cache!.files[f].key !== files[f]);
@@ -370,7 +372,7 @@ export async function scanProject(root: string, opts?: { extraDirs?: string[]; d
         result.findings.push(...e.findings); result.relations.push(...e.relations); result.sites.push(...e.sites);
       }
     }
-    try { fs.mkdirSync(path.dirname(cacheFile), { recursive: true }); fs.writeFileSync(cacheFile, JSON.stringify(next)); } catch { /* best effort */ }
+    try { writeCache(cacheFile, next); } catch { /* best effort */ }
   }
   return result;
 }

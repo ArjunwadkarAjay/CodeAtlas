@@ -23,6 +23,7 @@ import * as applyview from './applyview.js';
 import * as verifyview from './verifyview.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { createModel, INDEX_FORMAT } from '../../shared/model.js';
+import { mergeChunks, chunkOf, fileOf, type IndexChunk } from '../../shared/chunks.js';
 import { computeLevel, changeBadges, findingBadges, filterFindings, docsCoverage } from '../../shared/aggregate.js';
 import { apply as applyProposals, describe as describeChange, normalize, orderedChanges, validate } from '../../shared/proposal.js';
 import type { ImpactResult } from '../../shared/impact.js';
@@ -125,11 +126,13 @@ function renderIndexLine(): void {
 
 // ------------------------------------------------------------ navigation
 
+/** Open a folder or file as the graph level (loading its symbols first when the index is still loading per folder). */
 function openContainer(id: string): void {
   state.container = id || '';
   state.selected = null;
   renderLevel(false);
   if (id) sidebar.showNode(id); else sidebar.clear();
+  if (id && lazy) void ensureLoaded(id); // its symbols may not be loaded yet (lazy per folder)
 }
 
 /** Select a node: graph, Inspector and the chat's context chip. */
@@ -387,27 +390,109 @@ async function decodePart<T>(bytes: Uint8Array | null): Promise<T | null> {
 let loadSeq = 0;
 /** The findings and design report still loading for the shown graph (resolves when attached). */
 let extraLoading: Promise<void> = Promise.resolve();
+/** Below `minNodes` nodes the whole stored index is loaded at once (lazy loading would only add steps); tests lower it. */
+const lazyCfg = { minNodes: 3000 };
+
+/** The shown repository's stored index while it loads per folder: its outline, the chunks loaded so far, the ones being loaded. */
+let lazy: { repo: string; seq: number; outline: CodeAtlasIndex; keys: string[]; loaded: Map<string, IndexChunk>; pending: Map<number, Promise<void>> } | null = null;
+
+/** Load symbol chunks (by position in the outline's list) that are not loaded or loading yet. */
+async function loadChunks(L: NonNullable<typeof lazy>, which: number[]): Promise<void> {
+  const refs = L.outline.meta.chunks || [];
+  await Promise.all(which.map((i) => {
+    if (L.loaded.has(refs[i].key)) return Promise.resolve();
+    let p = L.pending.get(i);
+    if (!p) {
+      p = (async () => { const c = await decodePart<IndexChunk>(await window.atlas.indexPart(L.repo, `chunk:${i}`)); if (c) L.loaded.set(refs[i].key, c); })();
+      L.pending.set(i, p);
+    }
+    return p;
+  }));
+}
+
+/** The chunk positions holding these node ids (the folder or file being looked at). */
+function chunksFor(L: NonNullable<typeof lazy>, ids: (string | null | undefined)[]): number[] {
+  const refs = L.outline.meta.chunks || [];
+  const out = new Set<number>();
+  for (const id of ids) {
+    if (!id) continue;
+    const file = fileOf({ id });
+    // A folder: every chunk inside it; a file or symbol: its own chunk.
+    refs.forEach((r, i) => { if (r.key === chunkOf(file, L.keys) || (r.key && (r.key === file || r.key.startsWith(file + '/')))) out.add(i); });
+  }
+  return [...out];
+}
+
+/** Drilling into a folder or file whose symbols are not loaded yet: load its chunk now and show it. */
+async function ensureLoaded(id: string): Promise<void> {
+  const L = lazy;
+  if (!L || state.repo !== L.repo) return;
+  const need = chunksFor(L, [id]).filter((i) => !L.loaded.has((L.outline.meta.chunks || [])[i].key));
+  if (!need.length) return;
+  progress.show('Loading this folder…');
+  await loadChunks(L, need);
+  progress.hide();
+  if (lazy !== L || !state.base || state.base.meta.root !== L.outline.meta.root || !state.base.meta.outline) return;
+  setIndex(withPrevious(mergeChunks(L.outline, L.loaded)), { keepView: true });
+}
+
+/** Keep the shown findings and design report on a newer graph of the same repository until its own arrive. */
+function withPrevious(idx: CodeAtlasIndex): CodeAtlasIndex {
+  const prev = state.base;
+  if (prev && !prev.meta.partial && prev.meta.root === idx.meta.root && !(idx.findings || []).length && !idx.design) { idx.findings = prev.findings; idx.design = prev.design; }
+  return idx;
+}
+
 /**
- * Load a repository's stored index lazily: the graph (a few MB compressed) is drawn first; its findings and design
- * report follow in the background and are attached when they arrive. Returns false when nothing is stored.
+ * Load a repository's stored index lazily, per folder: the outline (folders, files and their relations) is drawn at
+ * once; the symbols of the folder being looked at load next, then the other folders, then findings and the design
+ * report. Drilling into a folder that is not loaded yet loads it first. A small index is loaded in one go.
+ * Returns false when nothing is stored.
  */
 async function loadStored(repo: string, keepView: boolean): Promise<boolean> {
   const seq = ++loadSeq;
-  const core = await decodePart<CodeAtlasIndex>(await window.atlas.indexPart(repo, 'core'));
-  if (!core || seq !== loadSeq || state.repo !== repo) return false;
-  core.meta = core.meta || {};
-  core.meta.root = core.meta.root || repo;
-  // Reloading the same repository: keep showing its previous findings and design report until the new ones arrive (no flicker).
-  const prev = state.base;
-  if (core.meta.split && prev && !prev.meta.partial && prev.meta.root === core.meta.root) { core.findings = prev.findings; core.design = prev.design; }
-  setIndex(core, { keepView });
-  if (core.meta.split) {
-    extraLoading = (async () => {
-      const extra = await decodePart<{ findings?: CodeAtlasIndex['findings']; design?: CodeAtlasIndex['design'] }>(await window.atlas.indexPart(repo, 'extra'));
-      if (!extra || seq !== loadSeq || state.base !== core) return;
-      setIndex({ ...core, findings: extra.findings || [], design: extra.design, meta: { ...core.meta, split: undefined } }, { keepView: true });
-    })().catch(() => undefined);
+  const top = await decodePart<CodeAtlasIndex>(await window.atlas.indexPart(repo, 'outline'));
+  if (!top || seq !== loadSeq || state.repo !== repo) return false;
+  top.meta = top.meta || {};
+  top.meta.root = top.meta.root || repo;
+  /** Has a newer load or another repository taken over? */
+  const stale = () => seq !== loadSeq || state.repo !== repo;
+  /** Attach the findings and design report to a full graph and show it. */
+  const finish = async (full: CodeAtlasIndex, keep: boolean) => {
+    const extra = full.meta.split ? await decodePart<{ findings?: CodeAtlasIndex['findings']; design?: CodeAtlasIndex['design'] }>(await window.atlas.indexPart(repo, 'extra')) : null;
+    if (stale()) return;
+    setIndex(extra ? { ...full, findings: extra.findings || [], design: extra.design, meta: { ...full.meta, split: undefined } } : withPrevious(full), { keepView: keep });
+  };
+  if (!top.meta.outline) {
+    // Stored by an older version: one graph part.
+    setIndex(withPrevious(top), { keepView });
+    extraLoading = finish(top, true).catch(() => undefined);
+    return true;
   }
+  const refs = top.meta.chunks || [];
+  const L = { repo, seq, outline: top, keys: refs.map((r) => r.key).sort((a, b) => b.length - a.length || a.localeCompare(b)), loaded: new Map<string, IndexChunk>(), pending: new Map<number, Promise<void>>() };
+  lazy = L;
+  const all = refs.map((_r, i) => i);
+  if ((top.meta.counts ? top.meta.counts.nodes : 0) < lazyCfg.minNodes) {
+    await loadChunks(L, all);
+    if (stale()) return false;
+    const full = mergeChunks(top, L.loaded);
+    setIndex(withPrevious(full), { keepView });
+    extraLoading = finish(full, true).catch(() => undefined);
+    return true;
+  }
+  setIndex(withPrevious(mergeChunks(top, L.loaded)), { keepView });
+  extraLoading = (async () => {
+    const first = chunksFor(L, [state.selected, state.container]);
+    if (first.length) {
+      await loadChunks(L, first);
+      if (stale()) return;
+      setIndex(withPrevious(mergeChunks(top, L.loaded)), { keepView: true });
+    }
+    await loadChunks(L, all);
+    if (stale()) return;
+    await finish(mergeChunks(top, L.loaded), true);
+  })().catch(() => undefined);
   return true;
 }
 
@@ -1029,7 +1114,7 @@ async function boot(): Promise<void> {
 // Exposed for end-to-end tests.
 window.CA = {
   app: {
-    state, reveal, openContainer, openRepo, setIndex,
+    state, reveal, openContainer, openRepo, setIndex, lazyCfg, loadStored, /** What is loaded per folder (tests). */ lazyState: () => (lazy ? { chunks: (lazy.outline.meta.chunks || []).length, loaded: lazy.loaded.size } : null),
     addProposal: (data: unknown, src: string) => { const p = addProposal(data, src); if (p) activate(p); return p && p.id; },
   },
   /** The graph (for tests). */

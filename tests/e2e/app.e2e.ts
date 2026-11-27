@@ -727,15 +727,18 @@ const specs: Spec[] = [
     name: 'Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing',
     async run(c) {
       const parts = await c.win.evaluate(async (repo: string) => {
-        const core = await (window as Any).atlas.indexPart(repo, 'core'), extra = await (window as Any).atlas.indexPart(repo, 'extra');
+        const outline = await (window as Any).atlas.indexPart(repo, 'outline'), extra = await (window as Any).atlas.indexPart(repo, 'extra');
         /** Decompress a part as the window does. */
         const dec = async (b: Any) => JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
-        const c0 = await dec(core), e0 = await dec(extra);
-        return { gz: core[0] === 0x1f && core[1] === 0x8b, split: c0.meta.split, coreFindings: c0.findings.length, nodes: c0.nodes.length, extraFindings: e0.findings.length, design: !!e0.design };
+        const o = await dec(outline), e0 = await dec(extra);
+        const chunk0 = await dec(await (window as Any).atlas.indexPart(repo, 'chunk:0'));
+        return { gz: outline[0] === 0x1f && outline[1] === 0x8b, outline: o.meta.outline, chunks: (o.meta.chunks || []).length, structural: o.nodes.every((n: Any) => ['dir', 'file', 'package', 'repository'].includes(n.kind)),
+          rollup: o.edges.every((e: Any) => e.resolution === 'rollup'), chunkSymbols: chunk0.nodes.length, coreFindings: o.findings.length, extraFindings: e0.findings.length, design: !!e0.design,
+          bad: await (window as Any).atlas.indexPart(repo, '../../etc/passwd').then((x: Any) => x && x.length) };
       }, c.repo);
-      assert.ok(parts.gz && parts.split && parts.coreFindings === 0 && parts.nodes > 50, JSON.stringify(parts));
+      assert.ok(parts.gz && parts.outline && parts.chunks >= 2 && parts.structural && parts.rollup && parts.chunkSymbols > 0 && parts.coreFindings === 0, JSON.stringify(parts));
       assert.ok(parts.extraFindings > 0 && parts.design, 'findings and the design report are stored apart');
-      c.step('the stored index is two compressed parts: the graph (drawn first) and its findings and design report (attached after)');
+      c.step('the stored index is per folder: an outline (folders, files, file relations) drawn first, one symbol chunk per folder, then findings and the design report — all compressed');
       const r = await c.win.evaluate(async (repo: string) => {
         const t0 = performance.now();
         let graphAt = -1;
@@ -748,6 +751,27 @@ const specs: Spec[] = [
       assert.ok(r.findings > 0 && r.design, 'findings and design are attached when the open finishes');
       assert.match(r.toast, /up to date/i, 'an unchanged repository is not re-indexed on open');
       c.step(`opening an unchanged repository shows the stored graph (after ${Math.round(r.graphAt)}ms here), attaches findings and design, and does not re-index`);
+      // Per folder: the outline first; drilling into a folder loads its symbols on demand; then everything
+      const lz = await c.win.evaluate(async (repo: string) => {
+        const app = window.CA.app;
+        app.lazyCfg.minNodes = 0;
+        app.state.base = null;
+        let atOutline: Any = null;
+        const p = app.loadStored(repo, false);
+        await p;
+        const b0 = app.state.base;
+        atOutline = { outline: !!b0.meta.outline, symbols: b0.nodes.filter((n: Any) => n.id.includes('::')).length, lazy: app.lazyState() };
+        app.openContainer('web/lib');
+        const t0 = performance.now();
+        while (performance.now() - t0 < 10000 && !app.state.model.childrenOf('web/lib/pricing.ts').length) await new Promise((r) => setTimeout(r, 20));
+        const drilled = app.state.model.childrenOf('web/lib/pricing.ts').length;
+        while (performance.now() - t0 < 20000 && !(app.state.base.findings || []).length) await new Promise((r) => setTimeout(r, 20));
+        app.lazyCfg.minNodes = 3000;
+        return { atOutline, drilled, full: !app.state.base.meta.outline, findings: (app.state.base.findings || []).length };
+      }, c.repo);
+      assert.ok(lz.atOutline.outline && lz.atOutline.lazy.chunks >= 2, JSON.stringify(lz));
+      assert.ok(lz.drilled > 0 && lz.full && lz.findings > 0, JSON.stringify(lz));
+      c.step(`lazy per folder: the outline shows first (${lz.atOutline.symbols} symbols loaded), opening a folder loads its symbols, then the rest and the findings attach`);
     },
   },
   {

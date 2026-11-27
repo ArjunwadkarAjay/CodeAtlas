@@ -9,7 +9,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import { indexProject, type IndexOptions, type Progress } from './project.js';
+import { indexProject, rescanProject, type IndexOptions, type Progress } from './project.js';
 import { linkProjects } from './links.js';
 import { ignoredPaths, listTree, DEFAULT_INDEX_IGNORE } from './tree.js';
 import { languageLabel } from './langs.js';
@@ -155,6 +155,21 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
     }
   }
   return mergeIndexes(entries, { root, name: path.basename(root), reason: plan.reason, progress, tree: await listTree(root, { showHidden: o.showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore: o.indexIgnore || DEFAULT_INDEX_IGNORE }) });
+}
+
+/** Rules or design config changed, not the code: re-run the rules, links and design analysis on the stored graph (single projects); null → index normally. */
+export async function rescanFolder(folder: string, prev: CodeAtlasIndex, opts?: FolderIndexOptions): Promise<CodeAtlasIndex | null> {
+  const o = opts || {};
+  const root = path.resolve(folder);
+  if (!prev.meta.workspace || prev.meta.workspace.mode !== 'single') return null;
+  const started = Date.now();
+  const index = await rescanProject(root, prev, o);
+  if (!index) return null;
+  const base = index.meta.root || root;
+  const t = Date.now();
+  index.meta.links = linkProjects(index, (rel) => readFileCapped(path.join(base, rel)));
+  index.meta.timings = { ...(index.meta.timings || {}), links: Date.now() - t, total: Date.now() - started };
+  return index;
 }
 
 /**

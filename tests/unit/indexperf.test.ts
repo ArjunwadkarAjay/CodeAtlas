@@ -69,3 +69,57 @@ test('vendored and generated code is listed but not indexed (index-ignore defaul
   const all = await indexProject(dir, { noScan: true, incremental: false, indexIgnore: [] });
   assert.ok([...all.nodes].some((n) => n.id.startsWith('node_modules/lib')), 'clearing the setting indexes everything');
 });
+
+test('lazy per folder: the outline and every chunk put back together give the same graph; partial merges keep file relations', async () => {
+  const { splitOutline, mergeChunks } = await import('../../src/shared/chunks.js');
+  const dir = repo(40);
+  process.env.CODEATLAS_CACHE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-chunk-cache-'));
+  const idx = await indexProject(dir, { noScan: true, incremental: false });
+  const { outline, chunks } = splitOutline(idx);
+  assert.ok(chunks.length >= 2, 'one chunk per top-level folder');
+  assert.ok(outline.nodes.every((n) => ['dir', 'file', 'package', 'repository'].includes(n.kind)), 'the outline holds folders and files only');
+  const all = mergeChunks(outline, new Map(chunks.map((c) => [c.key, c])));
+  assert.equal(shape(all), shape(idx), 'all chunks = the full graph');
+  assert.ok(!all.meta.outline);
+  // One chunk loaded: its symbols, plus rolled-up relations of files in the others.
+  const one = mergeChunks(outline, new Map([[chunks[0].key, chunks[0]]]));
+  assert.ok(one.meta.outline && one.edges.some((e) => e.resolution === 'rollup'));
+  assert.ok(one.nodes.length < idx.nodes.length && one.nodes.length > outline.nodes.length);
+});
+
+test('watcher hints: new, edited and deleted files patch the last listing (no walk); a new folder asks for a walk', async () => {
+  const { patchListing } = await import('../../src/main/indexer/project.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-patch-'));
+  fs.mkdirSync(path.join(dir, 'src', 'old'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src', 'a.ts'), 'export const a = 1;\n');
+  fs.writeFileSync(path.join(dir, 'src', 'new.ts'), 'export const n = 1;\n');
+  const last = { files: ['src/a.ts', 'src/gone.ts', 'src/old/x.ts'], dirs: ['src', 'src/old'], ignored: [] as string[] };
+  fs.rmSync(path.join(dir, 'src', 'old'), { recursive: true });
+  const t = await patchListing(dir, last, ['src/a.ts', 'src/new.ts', 'src/gone.ts', 'src/old'], { indexIgnore: ['*.min.js'] });
+  assert.ok(t);
+  assert.deepEqual(t!.files, ['src/a.ts', 'src/new.ts']);
+  assert.deepEqual(t!.dirs, ['src']);
+  fs.mkdirSync(path.join(dir, 'src', 'fresh'));
+  assert.equal(await patchListing(dir, last, ['src/fresh'], {}), null, 'a new folder is walked');
+});
+
+test('rules-only change: the stored graph is reused and gives the same findings as a full index', async () => {
+  const store = await import('../../src/main/store.js');
+  const dir = repo(30);
+  fs.writeFileSync(path.join(dir, 'src', 'm0', 'f0.ts'), fs.readFileSync(path.join(dir, 'src', 'm0', 'f0.ts'), 'utf8') + 'export function swallow(): void { try { JSON.parse("x"); } catch (e) {} }\n');
+  process.env.CODEATLAS_CACHE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-rescan-cache-'));
+  fs.mkdirSync(path.join(dir, 'codeatlas'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'codeatlas', 'rules.yml'), 'severity: {}\n');
+  await store.sync(dir, { workspaceMode: 'single' });
+  // Editing an existing rule file: the same files, so the graph is reused (a new file would take the normal path).
+  fs.writeFileSync(path.join(dir, 'codeatlas', 'rules.yml'), 'severity:\n  design-empty-catch: error\n');
+  const fast = await store.sync(dir, { workspaceMode: 'single' });
+  assert.equal(fast.why, 'rules');
+  assert.ok(fast.index!.meta.timings!.reuse != null, 'the graph was reused');
+  const full = await store.sync(dir, { workspaceMode: 'single', force: true, incremental: false });
+  /** The findings of an index, comparable. */
+  const key = (i: typeof full.index) => JSON.stringify((i!.findings || []).map((f) => [f.rule, f.file, f.line, f.severity]).sort());
+  assert.equal(key(fast.index), key(full.index));
+  assert.ok((fast.index!.findings || []).some((f) => f.rule === 'design-empty-catch' && f.severity === 'error'));
+  assert.equal(fast.index!.edges.length, full.index!.edges.length);
+});

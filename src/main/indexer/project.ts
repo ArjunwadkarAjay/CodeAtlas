@@ -19,7 +19,9 @@ import { isDirDocFile } from '../../shared/dirdoc.js';
 import { loadPacks, ruleErrors, type FileFacts, type Pack } from './astgrep.js';
 import { parseAll, poolSize, lastRun, POOL_MIN_FILES, type ParseJob } from './parse-pool.js';
 import { isSourceFile, langForPath, languageLabel, languageStatus } from './langs.js';
-import { listTree, DEFAULT_INDEX_IGNORE, type TreeOptions } from './tree.js';
+import { listTree, ignoredPaths, isHiddenName, DEFAULT_INDEX_IGNORE, type TreeOptions } from './tree.js';
+import ignore from 'ignore';
+import { readCache, writeCache } from '../cachefile.js';
 import { resolveFacts, type FileInput } from './resolve.js';
 import { APP_ROOT } from '../paths.js';
 import { scanProject, resolveDocs, type DocsMode } from '../rules.js';
@@ -114,6 +116,7 @@ function git3(root: string) {
  * design analysis, then applies `codeatlas/rules.yml` (disabled rules, severity overrides).
  * Large repositories: parsing on worker threads, the rules scan in parallel and incremental, index-ignore, auto docs mode, phase timings in meta.timings.
  * Early views ('files', then 'graph' before findings); with `changed`, the last listing is reused.
+ * The parse cache comes from memory between syncs and is written in the background; watcher paths patch the listing.
  */
 export async function indexProject(repo: string, opts?: IndexOptions): Promise<CodeAtlasIndex> {
   const o = opts || {};
@@ -132,23 +135,21 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
   const cfile = cachePath(root);
   let cache: CacheFile = { version: CACHE_VERSION, packHash: pHash, files: {} };
   if (o.incremental !== false) {
-    try {
-      const c = JSON.parse(fs.readFileSync(cfile, 'utf8')) as CacheFile;
-      if (c.version === CACHE_VERSION && c.packHash === pHash) cache = c;
-    } catch { /* no cache yet */ }
+    const c = readCache<CacheFile>(cfile);
+    if (c && c.version === CACHE_VERSION && c.packHash === pHash) cache = c;
   }
 
   // Vendored / generated code (setting, default list) and design.yml `ignore`: listed, not parsed or scanned.
   const indexIgnore = [...(o.indexIgnore || DEFAULT_INDEX_IGNORE), ...(loadDesignConfig(root).ignore || [])];
   const treeOpts = { showHidden: o.showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore };
   const treeKey = JSON.stringify(treeOpts);
-  // The watcher named the changed files and all of them are files we listed before: reuse that listing (no re-walk).
+  // The watcher named the changed paths: patch the last listing with them (edits, new and deleted files and folders) — no re-walk.
   const last = cache.tree && cache.tree.key === treeKey ? cache.tree : null;
-  const known = last ? new Set(last.files) : null;
-  const hinted = !!(o.changed && o.changed.length && known && o.changed.every((f) => known.has(f) && fs.existsSync(path.join(root, f))));
-  const tree = hinted ? { files: last!.files, dirs: last!.dirs, ignored: new Set(last!.ignored), truncated: false } : await listTree(root, treeOpts);
+  const patched = o.changed && o.changed.length && last ? await patchListing(root, last, o.changed, treeOpts) : null;
+  const hinted = !!patched;
+  const tree = patched || await listTree(root, treeOpts);
   const changedSet = new Set(hinted ? o.changed : []);
-  if (hinted) progress(`${o.changed!.length} changed file(s) — reusing the file listing`);
+  if (hinted) progress(`${o.changed!.length} changed path(s) — patched the file listing`);
   const files = tree.files;
   lap('tree');
   // "auto" documentation rules: every symbol, or the public API only in a large repository.
@@ -224,7 +225,7 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
   try {
     fs.mkdirSync(path.dirname(cfile), { recursive: true });
     nextCache.tree = { files, dirs: tree.dirs, ignored: [...tree.ignored], key: treeKey, stat: statKeys };
-    fs.writeFileSync(cfile, JSON.stringify(nextCache));
+    writeCache(cfile, nextCache);
   } catch { /* cache is best effort */ }
   lap('parse');
 
@@ -282,6 +283,7 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
   applyRuleConfig(index, root); // codeatlas/rules.yml: disabled rules and severity overrides (built-in checks too)
   lap('design');
   index.meta.timings = timings;
+  index.meta.listingKey = treeKey;
   index.meta.engine = { name: 'ast-grep', parsed, reused, skipped, languages: [...langs.keys()], ruleErrors: Object.keys(ruleErrors()).length };
   const c = index.meta.counts!;
   progress(`Indexed ${c.files} files, ${c.symbols} symbols, ${c.edges} links`);
@@ -292,9 +294,11 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
  * A portable copy of a repository's parse cache (gzip JSON), e.g. built in CI for `main`. Machine-specific
  * size / mtime are dropped, so on another machine each file is matched by its content hash: unchanged files
  * are not parsed again, changed ones are.
+ * Reads the in-memory copy when a background write is pending.
  */
 export function exportParseCache(repo: string): Buffer {
-  const c = JSON.parse(fs.readFileSync(cachePath(path.resolve(repo)), 'utf8')) as CacheFile;
+  const c = readCache<CacheFile>(cachePath(path.resolve(repo)));
+  if (!c) throw new Error('no parse cache for this repository yet — index it first');
   const files: Record<string, CacheEntry> = {};
   for (const [rel, e] of Object.entries(c.files)) files[rel] = { ...e, size: -1, mtimeMs: -1 };
   return zlib.gzipSync(Buffer.from(JSON.stringify({ ...c, files })), { level: 6 });
@@ -311,4 +315,88 @@ export function importParseCache(repo: string, data: Buffer, packDirs?: string[]
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, JSON.stringify(c));
   return Object.keys(c.files).length;
+}
+
+// ------------------------------------------------------------ watcher support: patched listings, in-memory caches
+
+/**
+ * Apply the paths the watcher saw change to the last listing: edited files stay, deleted files and folders drop out,
+ * new files in listed folders are added (git-ignored / index-ignored as the walk would mark them). Returns null when a
+ * full walk is needed (a new folder, a file in a folder that was not expanded, other ignore files in use).
+ */
+export async function patchListing(root: string, last: { files: string[]; dirs: string[]; ignored: string[] }, changed: string[], opts: TreeOptions): Promise<{ files: string[]; dirs: string[]; ignored: Set<string>; truncated: false } | null> {
+  const files = new Set(last.files), dirs = new Set(last.dirs), ignored = new Set(last.ignored);
+  const skip = opts.indexIgnore && opts.indexIgnore.length ? ignore().add(opts.indexIgnore) : null;
+  const added: string[] = [];
+  for (const raw of changed) {
+    const rel = raw.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/$/, '');
+    if (!rel || rel.startsWith('..')) return null;
+    let st: fs.Stats | null = null;
+    try { st = fs.statSync(path.join(root, rel)); } catch { st = null; }
+    if (!st) {
+      // Deleted: a file, or a folder with everything below it.
+      files.delete(rel); ignored.delete(rel);
+      if (dirs.delete(rel)) {
+        for (const f of [...files]) if (f.startsWith(rel + '/')) { files.delete(f); ignored.delete(f); }
+        for (const d of [...dirs]) if (d.startsWith(rel + '/')) { dirs.delete(d); ignored.delete(d); }
+      }
+      continue;
+    }
+    if (st.isDirectory()) { if (dirs.has(rel)) continue; return null; } // a new folder: walk it properly
+    if (!st.isFile() || files.has(rel)) continue; // edited (or not a regular file)
+    const parent = path.posix.dirname(rel);
+    if (parent !== '.' && (!dirs.has(parent) || ignored.has(parent))) return null; // not in an expanded, listed folder
+    if (!opts.showHidden && isHiddenName(path.posix.basename(rel))) continue;
+    added.push(rel);
+  }
+  if (added.length) {
+    if (opts.hideOtherIgnored) return null; // per-folder ignore files: let the walk decide
+    const git = await ignoredPaths(root, added.map((rel) => ({ rel, dir: false })));
+    for (const rel of added) {
+      const gi = git.has(rel);
+      if (gi && opts.hideGitIgnored !== false) continue;
+      files.add(rel);
+      if (gi || (skip && skip.ignores(rel))) ignored.add(rel);
+    }
+  }
+  return { files: [...files].sort(), dirs: [...dirs].sort(), ignored, truncated: false };
+}
+
+/** Edges the rules and the cross-project linker add on top of the parsed graph. */
+const ADDED_EDGE = (r: string | undefined) => !!r && (r.startsWith('rule:') || r === 'http' || r === 'topic' || r === 'manifest' || r === 'package');
+
+/**
+ * Rules or design.yml changed, the code did not: reuse the built graph and run only the rules scan and the design
+ * analysis again (no re-parse, re-resolve or rebuild). What the rules added before (relations, findings, link sites,
+ * the design report) is dropped first. Returns null when the graph cannot be reused (another listing, e.g. design.yml
+ * `ignore` changed): then index normally.
+ */
+export async function rescanProject(repo: string, prev: CodeAtlasIndex, opts?: IndexOptions): Promise<CodeAtlasIndex | null> {
+  const o = opts || {};
+  const root = path.resolve(repo);
+  const progress: Progress = o.onProgress || (() => undefined);
+  const indexIgnore = [...(o.indexIgnore || DEFAULT_INDEX_IGNORE), ...(loadDesignConfig(root).ignore || [])];
+  const treeOpts = { showHidden: o.showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore };
+  const treeKey = JSON.stringify(treeOpts);
+  if (!prev.meta || prev.meta.listingKey !== treeKey || (prev.meta.workspace && prev.meta.workspace.mode === 'multi')) return null;
+  const started = Date.now();
+  progress('Rules or design config changed — reusing the graph, re-running the rules and the design analysis…');
+  // The graph can be reused only for the same files: a new or deleted file (e.g. a new rule file) needs the normal path.
+  const tree = await listTree(root, treeOpts);
+  const before = new Set(prev.nodes.filter((n) => n.kind === 'file').map((n) => n.id));
+  if (tree.files.length !== before.size || tree.files.some((f) => !before.has(f))) return null;
+  // Size and mtime per file for the scan cache (rules changed: the scan runs on every file anyway, this keeps the cache for next time).
+  const scanKeys: Record<string, string> = {};
+  for (const f of tree.files) { if (tree.ignored.has(f)) continue; try { const st = fs.statSync(path.join(root, f)); scanKeys[f] = `${st.size}:${st.mtimeMs}`; } catch { /* gone */ } }
+  const docs = resolveDocs(o.docs, Object.keys(scanKeys).length);
+  const index: CodeAtlasIndex = { ...prev, edges: prev.edges.filter((e) => !ADDED_EDGE(e.resolution)), findings: [], sites: [], rules: [], design: undefined, meta: { ...prev.meta, links: undefined, ruleErrors: undefined } };
+  const t0 = Date.now();
+  const scan = await scanProject(root, { extraDirs: o.rulesDirs, docs, onProgress: progress, files: scanKeys, cacheFile: cachePath(root).replace(/\.json$/, '') + '.scan.json' });
+  attachScan(index, scan, { docs });
+  if (scan.errors.length) progress(`Rule problems: ${scan.errors[0]}`);
+  const t1 = Date.now();
+  attachDesign(index, root);
+  applyRuleConfig(index, root);
+  index.meta.timings = { scan: t1 - t0, design: Date.now() - t1, reuse: t0 - started };
+  return index;
 }

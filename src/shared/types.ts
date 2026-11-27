@@ -173,7 +173,7 @@ export interface LinkStats {
   clientCalls: number;
 }
 
-/** Metadata of an index: root, revision, counts, engine and workspace info. Also phase timings and whether it is an early skeleton. Also the early-view stage and whether findings are stored apart. */
+/** Metadata of an index: root, revision, counts, engine and workspace info. Also phase timings and whether it is an early skeleton. Also the early-view stage and whether findings are stored apart. Also per-folder storage (outline, chunks) and the listing key. */
 export interface IndexMeta {
   generatedAt?: string;
   generator?: string;
@@ -196,6 +196,11 @@ export interface IndexMeta {
   stage?: 'files' | 'graph';
   /** stored without its findings and design report (loaded after the graph is drawn) */
   split?: boolean;
+  /** stored per folder: this is the outline (folders, files, rolled-up file relations); `chunks` lists the symbol chunks */
+  outline?: boolean;
+  chunks?: { key: string; symbols: number; edges: number }[];
+  /** the listing options the graph was built with (a rules-only re-run may reuse the graph only when they are the same) */
+  listingKey?: string;
   counts?: IndexCounts;
   graph?: {
     nodes: number;

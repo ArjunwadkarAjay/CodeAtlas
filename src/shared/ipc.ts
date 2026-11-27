@@ -194,7 +194,7 @@ export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex; stage:
 /** An updated index pushed to the renderer. The window reloads the stored parts. */
 export interface IndexUpdatedEvent { repo: string; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
@@ -202,8 +202,8 @@ export interface AtlasApi {
   chooseFolders(): Promise<string[]>;
   /** Bring a repository's stored index up to date (an open: sync; Re-index: forced, reusing the parse cache). The window then loads the parts with indexPart. */
   indexRepo(repo: string, opts?: IndexRequest): Promise<IndexResultIpc>;
-  /** The stored bytes (gzip JSON) of one part of a repository's index: 'core' (the graph) or 'extra' (findings and design report); null when none. */
-  indexPart(repo: string, part: 'core' | 'extra'): Promise<Uint8Array | null>;
+  /** The stored bytes (gzip JSON) of one part of a repository's index: 'outline' (folders, files, file relations), 'chunk:<n>' (the symbols of one folder) or 'extra' (findings and design report); null when none. */
+  indexPart(repo: string, part: string): Promise<Uint8Array | null>;
   loadCachedIndex(repo: string): Promise<CodeAtlasIndex | null>;
   openIndexFile(): Promise<{ path: string; index: CodeAtlasIndex } | null>;
   openProposalFiles(): Promise<{ path: string; data?: unknown; error?: string }[]>;

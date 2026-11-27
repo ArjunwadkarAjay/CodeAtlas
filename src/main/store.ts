@@ -12,6 +12,7 @@
  * unchanged. Documentation wikis come from the OpenWiki CLI (openwiki.ts).
  */
 import { visibilityKey, DEFAULT_INDEX_IGNORE } from './indexer/tree.js';
+import { splitOutline, mergeChunks, type IndexChunk, type ChunkRef } from '../shared/chunks.js';
 import ignore from 'ignore';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -19,7 +20,7 @@ import * as path from 'path';
 import * as crypto from 'crypto';
 import * as zlib from 'zlib';
 import { execFile } from 'child_process';
-import { indexFolder, type WorkspaceMode } from './indexer/workspace.js';
+import { indexFolder, rescanFolder, type WorkspaceMode } from './indexer/workspace.js';
 import type { Progress } from './indexer/project.js';
 import type { DocsMode } from './rules.js';
 import { appVersion, APP_ROOT } from './paths.js';
@@ -46,24 +47,33 @@ export function paths(root: string): StorePaths {
   return { dir, index: path.join(dir, 'index.json.gz'), extra: path.join(dir, 'index.extra.json.gz'), state: path.join(dir, 'state.json') };
 }
 
-/** The parts the window loads one after the other: the graph first (draw it), then findings and the design report. */
-export type IndexPart = 'core' | 'extra';
+/** The parts the window loads one after the other: the outline (folders, files), symbol chunks per folder (`chunk:<n>`), then findings and the design report. */
+export type IndexPart = 'outline' | 'extra' | `chunk:${number}`;
+/** The file of the n-th symbol chunk. */
+const chunkFile = (p: StorePaths, n: number) => path.join(p.dir, `index.chunk-${n}.json.gz`);
 /** Split an index into the graph (meta.split marks it) and its findings and design report. */
 export function splitIndex(index: CodeAtlasIndex): { core: CodeAtlasIndex; extra: { findings: CodeAtlasIndex['findings']; design: CodeAtlasIndex['design'] } } {
   const { findings, design, ...rest } = index;
   return { core: { ...rest, findings: [], meta: { ...index.meta, split: true } } as CodeAtlasIndex, extra: { findings: findings || [], design } };
 }
-/** Write an index in its two parts (gzip). */
+/** Write an index per folder (gzip): the outline, one file per symbol chunk, and the findings + design report. */
 export function writeStored(p: StorePaths, index: CodeAtlasIndex): void {
   const { core, extra } = splitIndex(index);
+  const { outline, chunks } = splitOutline(core);
   fs.mkdirSync(p.dir, { recursive: true });
-  fs.writeFileSync(p.index, zlib.gzipSync(Buffer.from(JSON.stringify(core)), { level: 1 }));
-  fs.writeFileSync(p.extra, zlib.gzipSync(Buffer.from(JSON.stringify(extra)), { level: 1 }));
+  /** Compress a part as gzip JSON (level 1: fast). */
+  const gz = (v: unknown) => zlib.gzipSync(Buffer.from(JSON.stringify(v)), { level: 1 });
+  fs.writeFileSync(p.index, gz(outline));
+  chunks.forEach((c, i) => fs.writeFileSync(chunkFile(p, i), gz(c)));
+  for (const f of fs.readdirSync(p.dir)) { const m = /^index\.chunk-(\d+)\.json\.gz$/.exec(f); if (m && Number(m[1]) >= chunks.length) fs.rmSync(path.join(p.dir, f), { force: true }); }
+  fs.writeFileSync(p.extra, gz(extra));
 }
-/** The stored bytes (gzip) of one part of a repository's index, for the window to decompress itself; null when none. */
-export function storedPart(root: string, part: IndexPart): Buffer | null {
+/** The stored bytes (gzip) of one part of a repository's index, for the window to decompress itself; null when none. Parts: outline, chunk:<n>, extra. */
+export function storedPart(root: string, part: IndexPart | 'core'): Buffer | null {
   const p = paths(root);
-  try { return fs.readFileSync(part === 'core' ? p.index : p.extra); } catch { return null; }
+  const m = /^chunk:(\d+)$/.exec(part);
+  const f = m ? chunkFile(p, Number(m[1])) : part === 'extra' ? p.extra : p.index; // 'core' (older windows) = the outline file
+  try { return fs.readFileSync(f); } catch { return null; }
 }
 
 /** Write an index gzip-compressed (a 10k-file index is ~10× smaller; level 1 keeps it fast). */
@@ -132,11 +142,18 @@ export async function fingerprint(root: string): Promise<Fingerprint> {
   return { value: h.digest('hex'), rev: null, vcs: 'files' };
 }
 
-/** Load a repo's stored index (meta.root re-anchored to the repo). Reads gzip or older plain JSON and restores the timings of the run that built it. Merges the separately stored findings and design report. */
+/** Load a repo's stored index (meta.root re-anchored to the repo). Reads gzip or older plain JSON and restores the timings of the run that built it. Merges the separately stored findings and design report. Puts the per-folder outline and chunks back together. */
 export function loadIndex(root: string): CodeAtlasIndex | null {
   const p = paths(root);
   const idx = readIndexFile(p.index) || readIndexFile(p.index.replace(/\.gz$/, '')); // older caches were plain JSON
   if (!idx) return null;
+  if (idx.meta && idx.meta.outline) {
+    // Stored per folder: put the outline and every chunk back together.
+    const loaded = new Map<string, IndexChunk>();
+    ((idx.meta.chunks || []) as ChunkRef[]).forEach((r, i) => { const c = readIndexFile(chunkFile(p, i)) as unknown as IndexChunk | null; if (c) loaded.set(r.key, c); });
+    const full = mergeChunks(idx, loaded);
+    Object.assign(idx, { nodes: full.nodes, edges: full.edges, meta: full.meta });
+  }
   if (idx.meta && idx.meta.split) {
     // The findings and design report are stored apart (the window loads them after drawing the graph).
     const extra = readIndexFile(p.extra) as unknown as { findings?: CodeAtlasIndex['findings']; design?: CodeAtlasIndex['design'] } | null;
@@ -227,6 +244,7 @@ interface SyncState { meta?: CodeAtlasIndex['meta']; timings?: Record<string, nu
  * the stored state; a change in rules or files re-indexes incrementally, new code or visibility options rebuild everything.
  * A first index reuses a parse cache that is present; the timings (with save and total) are logged and kept.
  * Writes the index in two parts (graph, findings + design); with `lazy`, an up-to-date index is not loaded.
+ * When only rules or design config changed and the files are the same, the stored graph is reused (rules, links and design re-run).
  */
 export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult> {
   const o = opts || {};
@@ -259,7 +277,13 @@ export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult
   const incremental = o.incremental != null && why !== 'app' ? o.incremental : why === 'first' || why === 'files' || why === 'rules' || (why === 'options' && state.workspaceMode === mode && oldVis === vis);
   progress({ first: 'Building index…', files: 'Changes detected — updating index…', rules: 'Rules or design config changed — re-running rules…', app: 'Code Atlas was updated — rebuilding index…', options: 'Settings changed — rebuilding index…', forced: 'Rebuilding index…' }[why]);
   const started = Date.now();
-  const index = await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore: o.indexIgnore, onPartial: o.onPartial, changed: o.changed, onProgress: progress });
+  // Only rules or design config changed: re-run the rules and the design analysis on the stored graph.
+  let reused: CodeAtlasIndex | null = null;
+  if (why === 'rules' && hasIndex && !o.changed) {
+    const prev = loadIndex(r);
+    if (prev) reused = await rescanFolder(r, prev, { workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore: o.indexIgnore, onProgress: progress });
+  }
+  const index = reused || await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore: o.indexIgnore, onPartial: o.onPartial, changed: o.changed, onProgress: progress });
   const t = Date.now();
   writeStored(p, index);
   const timings: Record<string, number> = { ...(index.meta.timings || {}), save: Date.now() - t };
