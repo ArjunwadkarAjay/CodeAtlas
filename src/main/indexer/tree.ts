@@ -24,7 +24,7 @@ import ignore, { type Ignore } from 'ignore';
 
 /** The files and folders of a project after ignore rules. */
 export interface Tree { files: string[]; dirs: string[]; truncated: boolean; /** listed although ignored (not parsed; folders not expanded) */ ignored: Set<string> }
-/** Options for listing the tree. Without options: git-ignored files and dotfiles are hidden (CLI default). */
+/** Options for listing the tree. Without options: git-ignored files and dotfiles are hidden (CLI default). `indexIgnore`: shown but not indexed. */
 export interface TreeOptions {
   /** include dotfiles / dot-folders (default false) */
   showHidden?: boolean;
@@ -34,12 +34,17 @@ export interface TreeOptions {
   hideOtherIgnored?: boolean;
   /** names of the other ignore files (default .ignore, .dockerignore) */
   ignoreFiles?: string[];
+  /** gitignore-style patterns of what is shown but not indexed (vendored, generated, minified code): listed, not parsed, folders not expanded */
+  indexIgnore?: string[];
 }
 export const DEFAULT_IGNORE_FILES = ['.ignore', '.dockerignore'];
+/** What is listed but not indexed by default: vendored and generated code, minified files, lockfiles. */
+export const DEFAULT_INDEX_IGNORE = ['node_modules/', 'vendor/', 'third_party/', 'bower_components/', 'dist/', 'build/', 'out/', 'target/', 'coverage/', '.next/', '__generated__/',
+  '*.min.js', '*.min.css', '*.map', '*.bundle.js', '*.lock', 'package-lock.json', 'pnpm-lock.yaml', 'go.sum', '*_pb2.py', '*_pb2_grpc.py', '*.pb.go', '*.generated.*'];
 
-/** A short key of the visibility options (part of the index sync key). */
+/** A short key of the visibility options (part of the index sync key). Includes the index-ignore patterns. */
 export function visibilityKey(o?: TreeOptions): string {
-  return `${o && o.showHidden ? 'h' : '-'}${!o || o.hideGitIgnored !== false ? 'g' : '-'}${o && o.hideOtherIgnored ? 'o:' + (o.ignoreFiles || DEFAULT_IGNORE_FILES).join(',') : '-'}`;
+  return `${o && o.showHidden ? 'h' : '-'}${!o || o.hideGitIgnored !== false ? 'g' : '-'}${o && o.hideOtherIgnored ? 'o:' + (o.ignoreFiles || DEFAULT_IGNORE_FILES).join(',') : '-'}${o && o.indexIgnore && o.indexIgnore.length ? 'x:' + o.indexIgnore.join(',') : ''}`;
 }
 
 /** Rules of other ignore files (per directory, like .gitignore without git). */
@@ -97,13 +102,14 @@ function gitIgnored(cwd: string, rels: string[]): Promise<Set<string>> {
   });
 }
 
-/** List all non-ignored files and directories under `root` (posix, relative). */
+/** List all non-ignored files and directories under `root` (posix, relative). Entries matching `indexIgnore` are listed like ignored ones (not parsed, folders not expanded). */
 export async function listTree(root: string, opts?: TreeOptions): Promise<Tree> {
   const abs = real(root);
   const showHidden = !!(opts && opts.showHidden);
   const hideGit = !opts || opts.hideGitIgnored !== false;
   const other = opts && opts.hideOtherIgnored ? new OtherIgnores(abs, opts.ignoreFiles && opts.ignoreFiles.length ? opts.ignoreFiles : DEFAULT_IGNORE_FILES) : null;
   const shownIgnored = new Set<string>();
+  const skip = opts && opts.indexIgnore && opts.indexIgnore.length ? ignore().add(opts.indexIgnore) : null;
   const files: string[] = [], dirs: string[] = [];
   let truncated = false;
   const top = await gitTopLevel(abs);
@@ -158,8 +164,9 @@ export async function listTree(root: string, opts?: TreeOptions): Promise<Tree> 
     const next: string[] = [];
     for (const e of entries) {
       if (other && other.ignores(e.rel, e.dir)) continue;
-      if (ignored.has(e.rel)) {
-        if (hideGit) continue;
+      const gitIgnored = ignored.has(e.rel);
+      if (gitIgnored || (skip && skip.ignores(e.dir ? e.rel + '/' : e.rel))) {
+        if (gitIgnored && hideGit) continue; // index-ignored entries stay listed
         // Shown but ignored: listed, not parsed; an ignored folder is not expanded.
         shownIgnored.add(e.rel);
         if (e.dir) dirs.push(e.rel); else files.push(e.rel);

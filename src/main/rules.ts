@@ -47,7 +47,15 @@ export interface ScanMatch {
 export interface CustomRelation { ruleId: string; relation: string; target: string; file: string; line: number }
 
 /** Missing-documentation checks: all symbols, only public ones, or none. */
-export type DocsMode = 'on' | 'public' | 'off';
+/** Documentation rules: every symbol, public API only, none, or auto (every symbol; public API only in a large repository). */
+export type DocsMode = 'on' | 'public' | 'off' | 'auto';
+/** Above this many files, "auto" documentation rules cover the public API only. */
+export const LARGE_REPO_FILES = 5000;
+/** The docs mode to index with: "auto" becomes "public" in a large repository, else "on". */
+export function resolveDocs(mode: DocsMode | undefined, files: number): Exclude<DocsMode, 'auto'> {
+  if (mode === 'auto' || !mode) return mode === 'auto' && files > LARGE_REPO_FILES ? 'public' : 'on';
+  return mode;
+}
 
 /** Everything a rule scan returns: findings, custom relations, link sites and rule summaries. */
 export interface ScanResult { findings: Finding[]; relations: CustomRelation[]; sites: LinkSite[]; rules: RuleInfo[]; errors: string[] }
@@ -112,8 +120,9 @@ interface RuleDoc { id?: string; language?: string; languages?: string[]; severi
  * Expand rule files into a temp sgconfig project. Returns its config path and the rule list.
  * Later folders win on a duplicate id (a project rule replaces a default one); ids in `codeatlas/rules.yml` `disabled` are
  * skipped and its `severity` overrides applied. A `tag` gives a separate folder (a one-off scan, e.g. a standards check, beside the index).
+ * Also returns a hash of the expanded rules (the scan cache key).
  */
-export function prepareRules(root: string, extraDirs?: string[], docs: DocsMode = 'on', tag = ''): { config: string | null; rules: RuleInfo[]; errors: string[] } {
+export function prepareRules(root: string, extraDirs?: string[], docs: DocsMode = 'on', tag = ''): { config: string | null; rules: RuleInfo[]; errors: string[]; hash: string } {
   const { ruleDirs, utilDirs } = ruleSources(root, extraDirs, docs);
   const errors: string[] = [];
   const rules: RuleInfo[] = [];
@@ -157,11 +166,16 @@ export function prepareRules(root: string, extraDirs?: string[], docs: DocsMode 
       fs.writeFileSync(path.join(work, 'rules', `${String(++n).padStart(4, '0')}.yml`), YAML.stringify(out));
     }
   }
-  if (!n) return { config: null, rules, errors };
+  // What the scan results depend on: every expanded rule, the utility rules and the docs mode.
+  const hh = crypto.createHash('sha1').update(`docs:${docs}`);
+  for (const f of fs.readdirSync(path.join(work, 'rules')).sort()) hh.update(fs.readFileSync(path.join(work, 'rules', f)));
+  for (const d of utilDirs) for (const f of yamlFiles(d)) { hh.update(f); hh.update(fs.readFileSync(f)); }
+  const rulesHash = hh.digest('hex').slice(0, 16);
+  if (!n) return { config: null, rules, errors, hash: rulesHash };
   const cfg = { ruleDirs: [path.join(work, 'rules')], utilDirs };
   const config = path.join(work, 'sgconfig.yml');
   fs.writeFileSync(config, YAML.stringify(cfg));
-  return { config, rules, errors };
+  return { config, rules, errors, hash: rulesHash };
 }
 
 /** Disabled rules and severity overrides from codeatlas/rules.yml (see ruleset.ts; read here without importing it). */
@@ -191,10 +205,11 @@ export function napiName(lang: string): string | null {
   return hit && avail.has(hit) ? hit : null;
 }
 
-/** Run `ast-grep scan` with the expanded rules over `root`. */
-export function runScan(root: string, config: string, timeoutMs = 120000): Promise<{ matches: ScanMatch[]; error?: string }> {
+/** Run `ast-grep scan` with the expanded rules over `root`. With `paths`, only those files are scanned. */
+export function runScan(root: string, config: string, timeoutMs = 120000, paths?: string[]): Promise<{ matches: ScanMatch[]; error?: string }> {
   return new Promise((resolve) => {
-    const child = spawn(cliPath(), ['scan', '-c', config, '--json=stream', '--include-metadata', root], { cwd: root, windowsHide: true });
+    // With `paths`: only those files (relative to root), e.g. the ones that changed since the cached scan.
+    const child = spawn(cliPath(), ['scan', '-c', config, '--json=stream', '--include-metadata', ...(paths && paths.length ? paths : [root])], { cwd: root, windowsHide: true });
     let buf = '', err = '';
     const matches: ScanMatch[] = [];
     const take = (line: string) => {
@@ -258,7 +273,18 @@ function metaValue(v: unknown, vars: Record<string, string>): string | undefined
 }
 
 /** Scan a project (or, with `target`, a scratch folder using the project's rules) and classify matches. */
-export async function scanProject(root: string, opts?: { extraDirs?: string[]; docs?: DocsMode; onProgress?: (m: string) => void; target?: string; tag?: string }): Promise<ScanResult> {
+/** The per-file scan cache: the rules hash and, per file, the key it was scanned at and what the scan found there. */
+interface ScanCache { version: number; rules: string; files: Record<string, { key: string; findings: Finding[]; relations: CustomRelation[]; sites: LinkSite[] }> }
+const SCAN_CACHE_VERSION = 1;
+/** Above this share of changed files a full scan is cheaper than listing them. */
+const INCREMENTAL_MAX_SHARE = 0.3;
+
+/**
+ * Scan a project (or, with `target`, a scratch folder using the project's rules) and classify matches.
+ * With `files` (path → a key that changes with the file, e.g. size and mtime) and `cacheFile`, only files whose key
+ * changed are scanned when the rules are the same as last time; the others keep their cached results.
+ */
+export async function scanProject(root: string, opts?: { extraDirs?: string[]; docs?: DocsMode; onProgress?: (m: string) => void; target?: string; tag?: string; files?: Record<string, string>; cacheFile?: string }): Promise<ScanResult> {
   const docs = (opts && opts.docs) || 'on';
   const prep = prepareRules(root, opts && opts.extraDirs, docs, opts && opts.tag);
   // `target`: scan another folder (a scratch copy of some files) with this project's rules.
@@ -266,7 +292,22 @@ export async function scanProject(root: string, opts?: { extraDirs?: string[]; d
   const result: ScanResult = { findings: [], relations: [], sites: [], rules: prep.rules, errors: [...prep.errors] };
   if (!prep.config) return result;
   if (opts && opts.onProgress) opts.onProgress(`ast-grep scan: ${prep.rules.length} rules…`);
-  let { matches, error } = await runScan(scanDir, prep.config);
+  // Incremental: the same rules as the cached scan → scan only new or changed files.
+  const files = opts && opts.files, cacheFile = opts && opts.cacheFile;
+  let cache: ScanCache | null = null;
+  if (files && cacheFile) { try { const c = JSON.parse(fs.readFileSync(cacheFile, 'utf8')) as ScanCache; if (c.version === SCAN_CACHE_VERSION && c.rules === prep.hash) cache = c; } catch { /* first scan */ } }
+  let only: string[] | undefined;
+  if (cache && files) {
+    const changed = Object.keys(files).filter((f) => !cache!.files[f] || cache!.files[f].key !== files[f]);
+    if (changed.length <= Math.max(50, Object.keys(files).length * INCREMENTAL_MAX_SHARE)) only = changed;
+    if (opts && opts.onProgress) opts.onProgress(only ? `Rules: ${changed.length} changed file(s) to scan, ${Object.keys(files).length - changed.length} cached` : 'Rules: many files changed — full scan');
+  }
+  if (only && !only.length) {
+    // Nothing changed: the cached results are the scan.
+    for (const f of Object.keys(files!)) { const e = cache!.files[f]; result.findings.push(...e.findings); result.relations.push(...e.relations); result.sites.push(...e.sites); }
+    return result;
+  }
+  let { matches, error } = only ? await runScanChunks(scanDir, prep.config, only) : await runScan(scanDir, prep.config);
   // One invalid rule must not block the others: drop it and retry.
   for (let attempt = 0; error && attempt < 10; attempt++) {
     const bad = /Cannot parse rule (\S+\.ya?ml)/.exec(error);
@@ -275,7 +316,7 @@ export async function scanProject(root: string, opts?: { extraDirs?: string[]; d
     try { id = String((YAML.parse(fs.readFileSync(bad[1], 'utf8')) as { id?: string }).id || id); } catch { /* keep file name */ }
     result.errors.push(`rule ${id}: ${error.split('\n').filter((l) => /╰▻/.test(l)).map((l) => l.replace(/^.*╰▻\s*/, '')).pop() || 'invalid'}`);
     fs.unlinkSync(bad[1]);
-    ({ matches, error } = await runScan(scanDir, prep.config));
+    ({ matches, error } = only ? await runScanChunks(scanDir, prep.config, only) : await runScan(scanDir, prep.config));
   }
   if (error) result.errors.push(error);
   // A one-off scan (a tag) removes its expanded rules.
@@ -313,5 +354,34 @@ export async function scanProject(root: string, opts?: { extraDirs?: string[]; d
       });
     }
   }
+  if (files && cacheFile && !error) {
+    // Group this scan by file; unchanged files keep their cached results; deleted files drop out.
+    const next: ScanCache = { version: SCAN_CACHE_VERSION, rules: prep.hash, files: {} };
+    for (const f of Object.keys(files)) next.files[f] = { key: files[f], findings: [], relations: [], sites: [] };
+    const scanned = new Set(only || Object.keys(files));
+    for (const x of result.findings) if (next.files[x.file]) next.files[x.file].findings.push(x);
+    for (const x of result.relations) if (next.files[x.file]) next.files[x.file].relations.push(x);
+    for (const x of result.sites) if (next.files[x.file]) next.files[x.file].sites.push(x);
+    if (only && cache) {
+      for (const f of Object.keys(files)) {
+        if (scanned.has(f) || !cache.files[f]) continue;
+        const e = cache.files[f];
+        next.files[f] = { key: files[f], findings: e.findings, relations: e.relations, sites: e.sites };
+        result.findings.push(...e.findings); result.relations.push(...e.relations); result.sites.push(...e.sites);
+      }
+    }
+    try { fs.mkdirSync(path.dirname(cacheFile), { recursive: true }); fs.writeFileSync(cacheFile, JSON.stringify(next)); } catch { /* best effort */ }
+  }
   return result;
+}
+
+/** Scan a list of files in chunks (keeps each command line short), merging the matches. */
+async function runScanChunks(root: string, config: string, paths: string[]): Promise<{ matches: ScanMatch[]; error?: string }> {
+  const matches: ScanMatch[] = [];
+  for (let i = 0; i < paths.length; i += 200) {
+    const r = await runScan(root, config, 120000, paths.slice(i, i + 200));
+    if (r.error) return { matches, error: r.error };
+    matches.push(...r.matches);
+  }
+  return { matches };
 }

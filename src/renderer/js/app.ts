@@ -96,7 +96,7 @@ function renderCrumbs(): void {
   });
 }
 
-/** Render the status line with index counts and docs coverage. */
+/** Render the status line with index counts and docs coverage. Also how long indexing took (phases in the tooltip). */
 function renderIndexLine(): void {
   const el = $('#indexLine');
   el.textContent = '';
@@ -114,8 +114,13 @@ function renderIndexLine(): void {
   const lk = m.links;
   const amb = lk ? lk.httpAmbiguous + lk.messagesAmbiguous : 0;
   const links = lk && (lk.http || lk.messages || lk.packages) ? ` · cross-project ${lk.http} http / ${lk.messages} topic / ${lk.packages + lk.imports} pkg${amb ? ` (${amb} ambiguous)` : ''}` : '';
+  const t = m.timings;
+  /** Milliseconds as "820ms" or "11.9s". */
+  const sec = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`);
+  const phases = t ? Object.entries(t).filter(([k]) => k !== 'total').sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${sec(v)}`).join(' · ') : '';
   el.append(state.workspace ? `Workspace ${state.workspace} · ` : '', 'Index @ ', h('b', rev), ` · ${c ? c.nodes : 0} nodes · ${refs}${docs}${links} · ${m.engine ? `${m.engine.reused} cached / ${m.engine.parsed} parsed` : ''}`);
-  el.title = `${m.root || ''}\n${m.projectLabel || ''}\nGenerated ${m.generatedAt || ''}${ws && ws.reason ? '\n' + ws.reason : ''}`;
+  if (t && t.total != null) el.append(h('span.idx-time#indexTime', ` · indexed in ${sec(t.total)}`));
+  el.title = `${m.root || ''}\n${m.projectLabel || ''}\nGenerated ${m.generatedAt || ''}${ws && ws.reason ? '\n' + ws.reason : ''}${phases ? `\nPhases (slowest first): ${phases}` : ''}`;
 }
 
 // ------------------------------------------------------------ navigation
@@ -372,7 +377,7 @@ function setIndex(index: CodeAtlasIndex, opts?: { keepView?: boolean }): void {
   } else sidebar.clear();
 }
 
-/** Open a repository and index it. */
+/** Open a repository and index it. On a first open, the folders and files show as soon as they are listed. */
 async function openRepo(repo: string, opts?: { incremental?: boolean; sync?: boolean }): Promise<void> {
   if (!repo) return;
   const keepView = state.repo === repo;
@@ -381,10 +386,18 @@ async function openRepo(repo: string, opts?: { incremental?: boolean; sync?: boo
   progress.show(`Indexing ${repo}…`);
   ($('#btnReindex') as HTMLButtonElement).disabled = true;
   const off = window.atlas.onProgress((p) => progress.show(p.message));
+  let shown = keepView && !!state.base;
+  // First open of a repository: show its folders and files as soon as they are listed.
+  const offPartial = window.atlas.onIndexPartial((p) => {
+    if (shown || p.repo !== repo || state.repo !== repo) return;
+    shown = true;
+    setIndex(p.index);
+    progress.show('Showing folders and files — reading symbols, links and findings…');
+  });
   try {
     if (!state.base || !keepView) {
       const cached = await window.atlas.loadCachedIndex(repo);
-      if (cached) { setIndex(cached); progress.show('Showing cached index — re-indexing…'); }
+      if (cached) { shown = true; setIndex(cached); progress.show('Showing cached index — re-indexing…'); }
     }
     const index = await window.atlas.indexRepo(repo, { incremental: !!(opts && opts.incremental), sync: !!(opts && opts.sync) });
     setIndex(index, { keepView: true });
@@ -394,6 +407,7 @@ async function openRepo(repo: string, opts?: { incremental?: boolean; sync?: boo
     toast((e as Error).message || String(e), 'error');
   } finally {
     off();
+    offPartial();
     progress.hide();
     ($('#btnReindex') as HTMLButtonElement).disabled = !state.repo;
   }
@@ -566,8 +580,8 @@ async function toggleTheme(): Promise<void> {
   state.settings = await window.atlas.setSettings({ theme: next });
 }
 
-/** Names of the settings form fields (including the Standards tab). */
-type SettingField = 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'docsSync' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
+/** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. */
+type SettingField = 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'indexIgnore' | 'docsSync' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
 /** Open-source components, listed in Settings ▸ About (licenses). */
 const CREDITS: [string, string, string][] = [
@@ -583,7 +597,7 @@ const CREDITS: [string, string, string][] = [
 
 const SETTINGS_TABS = ['indexing', 'docs', 'ai', 'editor', 'about'];
 
-/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). */
+/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. */
 async function openSettings(tab?: string): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
@@ -606,7 +620,7 @@ async function openSettings(tab?: string): Promise<void> {
   prov.textContent = '';
   prov.appendChild(h('option', { value: '' }, 'Use the configuration already on this computer'));
   for (const p of st.providers) prov.appendChild(h('option', { value: p.id }, p.label));
-  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'standardsAfterAi', 'proposalCheck', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'standardsAfterAi', 'proposalCheck', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'indexIgnore', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
   for (const k of ['hideDotfiles', 'hideGitIgnored', 'hideOtherIgnored'] as const) (field(k) as HTMLInputElement).checked = !!s[k];
   (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
   const tokenInput = form.elements.namedItem('aiToken') as HTMLInputElement;
@@ -673,6 +687,7 @@ async function openSettings(tab?: string): Promise<void> {
         hideGitIgnored: (field('hideGitIgnored') as HTMLInputElement).checked,
         hideOtherIgnored: (field('hideOtherIgnored') as HTMLInputElement).checked,
         otherIgnoreFiles: field('otherIgnoreFiles').value.trim(),
+        indexIgnore: field('indexIgnore').value.trim(),
         testCommand: field('testCommand').value.trim(),
         editorCommand: field('editorCommand').value.trim(),
         impactDepth: Math.max(1, Math.min(8, parseInt(field('impactDepth').value, 10) || 3)),
@@ -736,7 +751,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Docs Rules: Auto as well. */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -843,7 +858,7 @@ function registerCommands(): void {
     C('set.gitignored', 'Settings', 'Toggle Hide Git-Ignored Files', () => setSetting({ hideGitIgnored: !state.settings.hideGitIgnored }, `Git-ignored files ${state.settings.hideGitIgnored ? 'shown' : 'hidden'} — re-index to apply`), undefined, { keywords: 'gitignore ignored files show hide node_modules' }),
     C('set.otherignored', 'Settings', 'Toggle Hide Files in Other Ignore Files', () => setSetting({ hideOtherIgnored: !state.settings.hideOtherIgnored }, `Files in other ignore files ${state.settings.hideOtherIgnored ? 'shown' : 'hidden'} — re-index to apply`), undefined, { keywords: 'ignore dockerignore files hide' }),
     C('set.autosync', 'Settings', 'Toggle Auto Sync on File Changes', () => setSetting({ autoSync: !state.settings.autoSync }, `Auto sync ${!state.settings.autoSync ? 'on' : 'off'} — re-open the repository to apply`)),
-    ...(['on', 'public', 'off'] as const).map((m) => C(`set.docs.${m}`, 'Settings', `Docs Rules: ${m === 'on' ? 'every symbol' : m === 'public' ? 'public API only' : 'off'}`, () => setSetting({ docsRules: m }, `Docs rules: ${m} — re-index to apply`))),
+    ...(['auto', 'on', 'public', 'off'] as const).map((m) => C(`set.docs.${m}`, 'Settings', `Docs Rules: ${m === 'auto' ? 'auto (public API only in large repositories)' : m === 'on' ? 'every symbol' : m === 'public' ? 'public API only' : 'off'}`, () => setSetting({ docsRules: m }, `Docs rules: ${m} — re-index to apply`))),
     ...(['auto', 'multi', 'single'] as const).map((m) => C(`set.ws.${m}`, 'Settings', `Folders of Projects: ${m === 'auto' ? 'auto-detect' : m === 'multi' ? 'always separate' : 'one project'}`, () => setSetting({ workspaceMode: m }, `Workspace mode: ${m} — re-index to apply`))),
     C('set.ai', 'Settings', 'AI Assistant: Engine, Provider and Token…', () => openSettings('ai'), undefined, { keywords: 'openai anthropic key api token model engine claude gemini opencode cli' }),
   ]);

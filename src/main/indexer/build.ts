@@ -174,7 +174,7 @@ function commonPrefix(a: string, b: string): number {
   return i;
 }
 
-/** Resolve an import specifier to an indexed file path. */
+/** Resolve an import specifier to an indexed file path. Non-relative specs use a path-suffix index (built once per file set), not a scan of every file. */
 export function resolveImport(spec: string, fromFile: string, filesSet: Set<string>, filesByDir: Map<string, string[]>): string | null {
   if (!spec) return null;
   const s = spec.replace(/^['"]|['"]$/g, '');
@@ -194,26 +194,61 @@ export function resolveImport(spec: string, fromFile: string, filesSet: Set<stri
   const dotted = /^[\w.]+$/.test(p) && p.includes('.') && !/\.(ts|tsx|js|jsx|py|go|rb)$/.test(p);
   if (dotted) p = p.replace(/\./g, '/');
   const suffixes = [p, p + '.py', p + '/__init__.py', p + '.ts', p + '.tsx', p + '.js', p + '.jsx', p + '.rb', p + '.kt', p + '.java', p + '.rs'];
-  const matches: string[] = [];
-  for (const f of filesSet) {
-    for (const suf of suffixes) {
-      if (f === suf || f.endsWith('/' + suf)) { matches.push(f); break; }
-    }
-  }
+  // Files whose path ends with one of the suffixes (whole segments), from the suffix index — not a scan of every file.
+  const idx = suffixIndex(filesSet);
+  const hit = new Set<string>();
+  for (const suf of suffixes) for (const f of idx.bySuffix.get(suf) || []) hit.add(f);
+  const matches = [...hit].sort((a, b) => idx.order.get(a)! - idx.order.get(b)!); // the file order, as before
   if (matches.length === 1) return matches[0];
   if (matches.length > 1) {
     matches.sort((a, b) => commonPrefix(b, fromFile) - commonPrefix(a, fromFile) || a.length - b.length);
     return matches[0];
   }
   // Go: import path's last segments match a directory → pick a file there.
+  const dirs = dirSuffixIndex(filesByDir);
   const segs = p.split('/');
   for (let k = Math.min(3, segs.length); k >= 1; k--) {
-    const tail = segs.slice(-k).join('/');
-    for (const [d, list] of filesByDir) {
-      if (d === tail || d.endsWith('/' + tail)) return list[0];
-    }
+    const d = dirs.get(segs.slice(-k).join('/'));
+    if (d) return d;
   }
   return null;
+}
+
+/** Every trailing run of whole path segments ("c.ts", "b/c.ts", "a/b/c.ts") → the files ending with it, plus each file's position. */
+interface SuffixIndex { bySuffix: Map<string, string[]>; order: Map<string, number> }
+const suffixCache = new WeakMap<Set<string>, { size: number; idx: SuffixIndex }>();
+/** The suffix index of a file set (built once per set; rebuilt if the set grew). */
+function suffixIndex(files: Set<string>): SuffixIndex {
+  const c = suffixCache.get(files);
+  if (c && c.size === files.size) return c.idx;
+  const bySuffix = new Map<string, string[]>(), order = new Map<string, number>();
+  let i = 0;
+  for (const f of files) {
+    order.set(f, i++);
+    const parts = f.split('/');
+    for (let k = 1; k <= parts.length; k++) {
+      const key = parts.slice(-k).join('/');
+      const list = bySuffix.get(key);
+      if (list) list.push(f); else bySuffix.set(key, [f]);
+    }
+  }
+  const idx = { bySuffix, order };
+  suffixCache.set(files, { size: files.size, idx });
+  return idx;
+}
+const dirSuffixCache = new WeakMap<Map<string, string[]>, { size: number; map: Map<string, string> }>();
+/** Directory path suffixes → the first file of the first directory with that suffix. */
+function dirSuffixIndex(filesByDir: Map<string, string[]>): Map<string, string> {
+  const c = dirSuffixCache.get(filesByDir);
+  if (c && c.size === filesByDir.size) return c.map;
+  const map = new Map<string, string>();
+  for (const [d, list] of filesByDir) {
+    if (!list.length) continue;
+    const parts = d.split('/');
+    for (let k = 1; k <= parts.length; k++) { const key = parts.slice(-k).join('/'); if (!map.has(key)) map.set(key, list[0]); }
+  }
+  dirSuffixCache.set(filesByDir, { size: filesByDir.size, map });
+  return map;
 }
 
 /** Optional fields of an edge besides its ends and relation. */

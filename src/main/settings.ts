@@ -2,16 +2,18 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type { AppSettings } from '../shared/ipc.js';
+import { DEFAULT_INDEX_IGNORE } from './indexer/tree.js';
 
 export type { AppSettings };
 
 export const DEFAULTS: AppSettings = {
   rulesDir: '',
-  docsRules: 'on',
+  docsRules: 'auto',
   hideDotfiles: false,
   hideGitIgnored: false,
   hideOtherIgnored: false,
   otherIgnoreFiles: '.ignore, .dockerignore',
+  indexIgnore: DEFAULT_INDEX_IGNORE.join(', '),
   docsSync: 'notify',
   docsAddMode: 'auto',
   standardsAfterAi: 'ask',

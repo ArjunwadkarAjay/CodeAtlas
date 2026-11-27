@@ -78,7 +78,7 @@ const C: typeof CHANNELS = {
   syntaxTree: 'pattern:tree',
   languages: 'pattern:languages',
 };
-const E: typeof EVENTS = { progress: 'index:progress', testEvent: 'tests:event', menu: 'menu:action', indexUpdated: 'index:updated', termData: 'term:data', termExit: 'term:exit', aiEvent: 'ai:event' };
+const E: typeof EVENTS = { progress: 'index:progress', indexPartial: 'index:partial', testEvent: 'tests:event', menu: 'menu:action', indexUpdated: 'index:updated', termData: 'term:data', termExit: 'term:exit', aiEvent: 'ai:event' };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (ch: string) => (...args: unknown[]): Promise<any> => ipcRenderer.invoke(ch, ...args);
@@ -163,6 +163,7 @@ const api: AtlasApi = {
   onTermExit: subscribe(E.termExit),
   onAiEvent: subscribe(E.aiEvent),
   onProgress: subscribe(E.progress),
+  onIndexPartial: subscribe(E.indexPartial),
   onTestEvent: subscribe(E.testEvent),
   onMenu: subscribe(E.menu),
   onIndexUpdated: subscribe(E.indexUpdated),

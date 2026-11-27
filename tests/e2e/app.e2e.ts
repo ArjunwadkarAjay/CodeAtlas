@@ -1290,7 +1290,7 @@ specs.push({
     await c.win.evaluate(() => { const rows = [...document.querySelectorAll('#findingList .find-row[data-category="design"] input')].slice(0, 2) as Any[]; rows.forEach((r) => r.click()); });
     await c.win.click('#fixOneByOne');
     await c.win.waitForSelector('#aiQueue:not([hidden]) .queue-head', { timeout: 30000 });
-    assert.match(await c.win.textContent('#aiQueue') || '', /Fixing one by one: 1 \/ 2/);
+    assert.match(await c.win.textContent('#aiQueue') || '', /Fixing one by one: [12] \/ 2/); // the first item may already be done (fast re-index)
     await c.win.waitForFunction(() => /Fixed 0 of 2; not fixed: 2/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 180000 });
     assert.ok(await c.win.evaluate(() => document.querySelector('#aiQueue').hidden));
     c.step('"Fix one by one" runs a queue in one chat: one turn per finding, re-index after each, result per finding');

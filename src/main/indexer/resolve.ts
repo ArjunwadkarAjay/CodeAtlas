@@ -52,7 +52,7 @@ function importSpec(lang: string, src: string): string {
 /** Statistics of reference resolution by confidence. */
 export interface ResolveStats { referencesSeen: number; referencesLinked: number; byConfidence: Record<string, number> }
 
-/** Turn per-file facts into the raw rows buildIndex() consumes. */
+/** Turn per-file facts into the raw rows buildIndex() consumes. Member-name candidates are computed once per name. */
 export function resolveFacts(inputs: FileInput[]): { raw: RawIndex; stats: ResolveStats } {
   const files: RawFile[] = [];
   const symbols: RawSymbol[] = [];
@@ -239,6 +239,14 @@ export function resolveFacts(inputs: FileInput[]): { raw: RawIndex; stats: Resol
   }
 
   // ---- references
+  /** Members (of a class, or receiver methods) named `name` anywhere in the project; computed once per name. */
+  const memberCache = new Map<string, Sym[]>();
+  /** Members (of a class, or receiver methods) named `name` anywhere in the project; computed once per name. */
+  const memberCands = (name: string): Sym[] => {
+    let c = memberCache.get(name);
+    if (!c) { c = (byName.get(name) || []).filter((s) => s.parent && CLASSLIKE.has(s.parent.kind) || s.receiverName); memberCache.set(name, c); }
+    return c;
+  };
   const stats: ResolveStats = { referencesSeen: 0, referencesLinked: 0, byConfidence: {} };
   const CONF_NAMES = ['local', 'scoped', 'import', 'unique', 'ambiguous'];
   for (const inp of inputs) {
@@ -283,7 +291,7 @@ export function resolveFacts(inputs: FileInput[]): { raw: RawIndex; stats: Resol
         }
         if (!res.syms.length) {
           // member name heuristic across the project
-          const cands = (byName.get(ref.name) || []).filter((s) => s.parent && CLASSLIKE.has(s.parent.kind) || s.receiverName);
+          const cands = memberCands(ref.name);
           if (cands.length) res = { syms: cands, conf: cands.length === 1 ? 3 : 4 };
         }
       } else {

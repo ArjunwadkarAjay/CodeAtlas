@@ -27,12 +27,12 @@ export interface LayoutState {
   settingsTab?: string;
 }
 
-/** The persisted app settings (including the Standards checks for proposals and AI edits). */
+/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. */
 export interface AppSettings {
   /** extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules) */
   rulesDir: string;
   /** missing-docs rules: every symbol, public API only, or off */
-  docsRules: 'on' | 'public' | 'off';
+  docsRules: 'auto' | 'on' | 'public' | 'off';
   /** show dotfiles / dot-folders in the graph and explorer */
   /** hide dotfiles / dot-folders (default: shown) */
   hideDotfiles: boolean;
@@ -42,6 +42,8 @@ export interface AppSettings {
   hideOtherIgnored: boolean;
   /** the other ignore files, comma separated (e.g. .ignore, .dockerignore) */
   otherIgnoreFiles: string;
+  /** shown but not indexed: vendored, generated, minified code (gitignore patterns, comma separated) */
+  indexIgnore: string;
   /** after AI edits: check docs of changed code and notify, fix or do nothing */
   docsSync: 'off' | 'notify' | 'autofix';
   /** what the Add documentation button does */
@@ -185,10 +187,12 @@ export type TestEvent =
 export interface MenuEvent { action: string; arg?: string }
 /** A progress message during indexing. */
 export interface ProgressEvent { repo: string; message: string }
+/** The folders-and-files skeleton of a repository being indexed (shown until the full index arrives). */
+export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex }
 /** An updated index pushed to the renderer. */
 export interface IndexUpdatedEvent { repo: string; index: CodeAtlasIndex; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
@@ -304,6 +308,8 @@ export interface AtlasApi {
   onTermData(cb: (e: TerminalData) => void): () => void;
   onTermExit(cb: (e: TerminalExit) => void): () => void;
   onProgress(cb: (e: ProgressEvent) => void): () => void;
+  /** The folders-and-files skeleton of a repository, right after its files are listed. */
+  onIndexPartial(cb: (e: PartialIndexEvent) => void): () => void;
   onTestEvent(cb: (e: TestEvent) => void): () => void;
   onMenu(cb: (e: MenuEvent) => void): () => void;
   onIndexUpdated(cb: (e: IndexUpdatedEvent) => void): () => void;
@@ -409,6 +415,7 @@ export const CHANNELS = {
 
 export const EVENTS = {
   progress: 'index:progress',
+  indexPartial: 'index:partial',
   testEvent: 'tests:event',
   menu: 'menu:action',
   indexUpdated: 'index:updated',

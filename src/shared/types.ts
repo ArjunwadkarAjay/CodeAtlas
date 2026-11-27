@@ -173,7 +173,7 @@ export interface LinkStats {
   clientCalls: number;
 }
 
-/** Metadata of an index: root, revision, counts, engine and workspace info. */
+/** Metadata of an index: root, revision, counts, engine and workspace info. Also phase timings and whether it is an early skeleton. */
 export interface IndexMeta {
   generatedAt?: string;
   generator?: string;
@@ -188,6 +188,10 @@ export interface IndexMeta {
   dirty?: boolean;
   /** how the index was built (ast-grep engine stats) */
   engine?: { name: string; parsed: number; reused: number; skipped: number; languages: string[]; ruleErrors: number };
+  /** milliseconds per indexing phase (tree, parse, resolve, build, scan, design, links, save) and in total */
+  timings?: Record<string, number>;
+  /** a skeleton shown while indexing: folders and files only (symbols, links and findings follow) */
+  partial?: boolean;
   counts?: IndexCounts;
   graph?: {
     nodes: number;

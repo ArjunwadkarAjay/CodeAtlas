@@ -87,6 +87,11 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Fix queue | "Fix one by one": selected findings fixed in one task chat, one turn each, re-index and check after each; it keeps running while another chat is shown. | `ai.ts` (`fixQueue`) |
 | Task chat | The new chat a task opens (fix findings, add docs, Document everything, implement a proposal, design review, wiki), titled by the task; other chats keep running in parallel. | `ai.ts` (`startTask`) |
 | Grouped findings card | The card a fix task shows in its chat: the findings grouped by rule with counts and locations; the prompt is grouped the same way. | `ai.ts` (`findingsCard`), `prompts.ts` (`groupByRule`) |
+| Index timings | Milliseconds per indexing phase in `meta.timings`; the status bar shows the total, its tooltip the phases. | `indexer/project.ts`, `store.ts timingLine` |
+| Parse pool | Worker threads that parse files in parallel for a large repository (`parse-pool.ts`, `parse-worker.ts`). | `indexer/parse-pool.ts` |
+| Scan cache | Per-file rule results keyed by size + mtime and the rules hash; only changed files are scanned again. | `rules.ts scanProject` |
+| Index ignore | Shown but not indexed: vendored, generated, minified code (setting `indexIgnore`, design.yml `ignore`). | `indexer/tree.ts DEFAULT_INDEX_IGNORE` |
+| Portable parse cache | A parse cache without machine-specific stats, shared from CI (`codeatlas cache export/import`). | `indexer/project.ts exportParseCache` |
 | Standards | The project's rules: the code rules (bundled packs, `codeatlas/rules/`, `codeatlas/rules.yml`) and `codeatlas/design.yml`. A standards check counts only the findings a change adds (before vs after). | `main/standards.ts`, `shared/verify.ts` |
 | Proposal verification | Each change of a proposal marked pass / fail / not checked against the standards before Apply; optionally auto-approves what passes. | `renderer/js/verifyview.ts`, ipc `proposalVerify` |
 | Standards check after AI | At the end of an Agent run, the findings its edits added; fixed automatically or shown with Fix / Ignore (Settings ▸ Standards). | `ai.ts` (`onStandards`), ipc event `standards` |

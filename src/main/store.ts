@@ -4,18 +4,20 @@
  * Nothing is written into the repository. The code graph and the sync state
  * live in the user cache, next to the ast-grep fact cache:
  *
- *   ~/.cache/codeatlas/<hash of repo path>/index.json   codeatlas.index/v1
+ *   ~/.cache/codeatlas/<hash of repo path>/index.json.gz   codeatlas.index/v1 (gzip; plain index.json from older versions is still read)
  *   ~/.cache/codeatlas/<hash of repo path>/state.json   fingerprint of the last indexed tree
  *
  * (CODEATLAS_CACHE_DIR overrides the base.) `sync` is a no-op when the git
  * HEAD + working tree status (or, without git, file mtimes/sizes) are
  * unchanged. Documentation wikis come from the OpenWiki CLI (openwiki.ts).
  */
-import { visibilityKey } from './indexer/tree.js';
+import { visibilityKey, DEFAULT_INDEX_IGNORE } from './indexer/tree.js';
+import ignore from 'ignore';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as crypto from 'crypto';
+import * as zlib from 'zlib';
 import { execFile } from 'child_process';
 import { indexFolder, type WorkspaceMode } from './indexer/workspace.js';
 import type { Progress } from './indexer/project.js';
@@ -38,10 +40,24 @@ export function repoCacheDir(root: string): string {
 /** Paths of a repository's stored index and sync state. */
 export interface StorePaths { dir: string; index: string; state: string }
 
-/** Resolve the store paths for a repository. */
+/** Resolve the store paths for a repository. The index is stored gzip-compressed (index.json.gz). */
 export function paths(root: string): StorePaths {
   const dir = repoCacheDir(root);
-  return { dir, index: path.join(dir, 'index.json'), state: path.join(dir, 'state.json') };
+  return { dir, index: path.join(dir, 'index.json.gz'), state: path.join(dir, 'state.json') };
+}
+
+/** Write an index gzip-compressed (a 10k-file index is ~10× smaller; level 1 keeps it fast). */
+export function writeIndex(f: string, index: CodeAtlasIndex): void {
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, zlib.gzipSync(Buffer.from(JSON.stringify(index)), { level: 1 }));
+}
+/** Read an index file: gzip (by its magic bytes) or plain JSON (older caches, exported files); null when missing or invalid. */
+export function readIndexFile(f: string): CodeAtlasIndex | null {
+  try {
+    const buf = fs.readFileSync(f);
+    const text = buf[0] === 0x1f && buf[1] === 0x8b ? zlib.gunzipSync(buf).toString('utf8') : buf.toString('utf8');
+    return JSON.parse(text) as CodeAtlasIndex;
+  } catch { return null; }
 }
 
 /** Read a JSON file, or return the fallback when it is missing or invalid. */
@@ -96,17 +112,22 @@ export async function fingerprint(root: string): Promise<Fingerprint> {
   return { value: h.digest('hex'), rev: null, vcs: 'files' };
 }
 
-/** Load a repo's stored index (meta.root re-anchored to the repo). */
+/** Load a repo's stored index (meta.root re-anchored to the repo). Reads gzip or older plain JSON and restores the timings of the run that built it. */
 export function loadIndex(root: string): CodeAtlasIndex | null {
-  const idx = readJSON<CodeAtlasIndex | null>(paths(root).index, null);
+  const p = paths(root);
+  const idx = readIndexFile(p.index) || readIndexFile(p.index.replace(/\.gz$/, '')); // older caches were plain JSON
   if (!idx) return null;
   idx.meta = idx.meta || {};
   idx.meta.root = path.resolve(root);
+  // The timings of the run that built it (save and total are known only after the index file is written).
+  const st = readJSON<SyncState>(paths(root).state, {});
+  if (st.timings) idx.meta.timings = st.timings;
   return idx;
 }
 
 // ------------------------------------------------------------ sync
 
+/** Options of a sync: workspace mode, rule and pack folders, docs mode, visibility, index-ignore, the early skeleton callback and progress. */
 export interface SyncOptions {
   force?: boolean;
   workspaceMode?: WorkspaceMode;
@@ -119,6 +140,10 @@ export interface SyncOptions {
   hideGitIgnored?: boolean;
   hideOtherIgnored?: boolean;
   ignoreFiles?: string[];
+  /** shown but not indexed (gitignore syntax) */
+  indexIgnore?: string[];
+  /** a folders-and-files skeleton as soon as the files are listed */
+  onPartial?: (index: CodeAtlasIndex) => void;
   onProgress?: Progress;
 }
 /** Outcome of a sync: whether the index changed, how, why (first, files, rules, app, options, forced) and the index itself. */
@@ -161,13 +186,14 @@ export function rulesKey(root: string, extraDirs?: string[]): string {
   return h.digest('hex').slice(0, 16);
 }
 
-/** Persisted sync state: fingerprint, revision, the options and the engine / rules hashes the index was built with. */
-interface SyncState { root?: string; fingerprint?: string; rev?: string | null; vcs?: string; indexedAt?: string; generatorVersion?: string; workspaceMode?: string; docs?: string; showHidden?: boolean; visibility?: string; engine?: string; rules?: string }
+/** Persisted sync state: fingerprint, revision, the options and the engine / rules hashes the index was built with. Also the phase timings of that run. */
+interface SyncState { timings?: Record<string, number>; root?: string; fingerprint?: string; rev?: string | null; vcs?: string; indexedAt?: string; generatorVersion?: string; workspaceMode?: string; docs?: string; showHidden?: boolean; visibility?: string; engine?: string; rules?: string }
 
 /**
  * Bring a repository's stored index up to date.
  * How: compares the working-tree fingerprint, the options, the indexing-code hash (`engineKey`) and the rule hash (`rulesKey`) with
  * the stored state; a change in rules or files re-indexes incrementally, new code or visibility options rebuild everything.
+ * A first index reuses a parse cache that is present; the timings (with save and total) are logged and kept.
  */
 export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult> {
   const o = opts || {};
@@ -193,14 +219,28 @@ export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult
   }
 
   // Changed files or rules reuse the per-file parse cache; new indexing code or visibility options rebuild everything.
-  const incremental = why === 'files' || why === 'rules' || (why === 'options' && state.workspaceMode === mode && oldVis === vis);
+  // A first index also uses a parse cache that is there (e.g. imported from CI): entries are checked by content hash.
+  const incremental = why === 'first' || why === 'files' || why === 'rules' || (why === 'options' && state.workspaceMode === mode && oldVis === vis);
   progress({ first: 'Building index…', files: 'Changes detected — updating index…', rules: 'Rules or design config changed — re-running rules…', app: 'Code Atlas was updated — rebuilding index…', options: 'Settings changed — rebuilding index…', forced: 'Rebuilding index…' }[why]);
-  const index = await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, onProgress: progress });
-  writeJSON(p.index, index);
-  writeJSON(p.state, { root: r, fingerprint: fp.value, rev: fp.rev, vcs: fp.vcs, indexedAt: new Date().toISOString(), generatorVersion: appVersion(), workspaceMode: mode, docs, showHidden, visibility: vis, engine, rules }, true);
+  const started = Date.now();
+  const index = await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore: o.indexIgnore, onPartial: o.onPartial, onProgress: progress });
+  const t = Date.now();
+  writeIndex(p.index, index);
+  const timings: Record<string, number> = { ...(index.meta.timings || {}), save: Date.now() - t };
+  timings.total = Date.now() - started;
+  index.meta.timings = timings;
+  progress(`Phases: ${timingLine(timings)}`);
+  writeJSON(p.state, { root: r, fingerprint: fp.value, rev: fp.rev, vcs: fp.vcs, indexedAt: new Date().toISOString(), generatorVersion: appVersion(), workspaceMode: mode, docs, showHidden, visibility: vis, engine, rules, timings }, true);
   const c = index.meta.counts;
   progress(`Synced${c ? `: ${c.files} files, ${c.symbols} symbols, ${c.edges} links` : ''}.`);
   return { changed: true, reason: incremental ? 'incremental' : 'full', index, why };
+}
+
+/** Phase timings as one line, slowest first ("scan 8.2s · parse 3.1s · …"). */
+export function timingLine(t: Record<string, number>): string {
+  /** Milliseconds as "820ms" or "11.9s". */
+  const sec = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`);
+  return Object.entries(t).filter(([k]) => k !== 'total').sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${sec(v)}`).join(' · ') + (t.total != null ? ` (total ${sec(t.total)})` : '');
 }
 
 /** Is the stored index current: same working tree, rules and indexing code as when it was built? */
@@ -215,7 +255,7 @@ export async function isCurrent(root: string, rulesDirs?: string[]): Promise<boo
 /** A file watcher that can be closed or triggered manually. */
 export interface Watcher { close(): void; trigger(): void }
 
-/** Watch a repository and sync on changes (debounced). */
+/** Watch a repository and sync on changes (debounced). Changes in what is not indexed (index-ignore patterns) do not trigger a sync. */
 export function watch(root: string, opts: SyncOptions & { debounceMs?: number }, onResult?: (err: Error | null, res?: SyncResult) => void): Watcher {
   const r = path.resolve(root);
   let timer: NodeJS.Timeout | null = null;
@@ -228,10 +268,12 @@ export function watch(root: string, opts: SyncOptions & { debounceMs?: number },
     running = false;
     if (again) { again = false; schedule(); }
   };
+  // Changes in what is not indexed (vendored / generated code, the index-ignore patterns) do not trigger a sync.
+  const skip = ignore().add(['.git/', '__pycache__/', '.venv/', ...(opts.indexIgnore || DEFAULT_INDEX_IGNORE)]);
   const watcher = fs.watch(r, { recursive: true }, (_ev, file) => {
     const f = String(file || '').split(path.sep).join('/');
     if (!f) return;
-    if (/(^|\/)(\.git|node_modules|__pycache__|\.venv|dist|build|target|\.next)(\/|$)/.test(f)) return;
+    try { if (skip.ignores(f)) return; } catch { /* not a relative path: sync anyway */ }
     schedule();
   });
   /** The watcher object returned to callers. */

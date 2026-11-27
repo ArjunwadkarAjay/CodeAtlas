@@ -11,7 +11,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { indexProject, type IndexOptions, type Progress } from './project.js';
 import { linkProjects } from './links.js';
-import { ignoredPaths, listTree } from './tree.js';
+import { ignoredPaths, listTree, DEFAULT_INDEX_IGNORE } from './tree.js';
 import { languageLabel } from './langs.js';
 import * as M from '../../shared/model.js';
 import type { CodeAtlasIndex, DocInfo, IndexNode, WorkspaceProject } from '../../shared/types.js';
@@ -118,7 +118,7 @@ function readFileCapped(abs: string): string | null {
   try { if (fs.statSync(abs).size > 4 * 1024 * 1024) return null; return fs.readFileSync(abs, 'utf8'); } catch { return null; }
 }
 
-/** Index a folder: a single project, or every project of a workspace (merged + linked). */
+/** Index a folder: a single project, or every project of a workspace (merged + linked). Records the links phase and the total time. */
 export async function indexFolder(folder: string, opts?: FolderIndexOptions): Promise<CodeAtlasIndex> {
   const o = opts || {};
   const root = path.resolve(folder);
@@ -126,10 +126,13 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
   const plan = await planWorkspace(root, o.workspaceMode || 'auto');
 
   if (plan.mode === 'single') {
+    const started = Date.now();
     const index = await indexProject(root, o);
     progress('Linking packages…');
     const base = index.meta.root || root;
+    const t = Date.now();
     index.meta.links = linkProjects(index, (rel) => readFileCapped(path.join(base, rel)));
+    index.meta.timings = { ...(index.meta.timings || {}), links: Date.now() - t, total: Date.now() - started };
     index.meta.workspace = { mode: 'single', reason: plan.reason };
     return index;
   }
@@ -151,7 +154,7 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
       entries.push({ prefix: p.rel, error: (err as Error).message });
     }
   }
-  return mergeIndexes(entries, { root, name: path.basename(root), reason: plan.reason, progress, tree: await listTree(root, { showHidden: o.showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles }) });
+  return mergeIndexes(entries, { root, name: path.basename(root), reason: plan.reason, progress, tree: await listTree(root, { showHidden: o.showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore: o.indexIgnore || DEFAULT_INDEX_IGNORE }) });
 }
 
 /**

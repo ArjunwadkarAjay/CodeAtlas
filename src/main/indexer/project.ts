@@ -12,24 +12,26 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as crypto from 'crypto';
+import * as zlib from 'zlib';
 import { execFile } from 'child_process';
 import { buildIndex } from './build.js';
 import { isDirDocFile } from '../../shared/dirdoc.js';
-import { extract, loadPacks, packForLang, ruleErrors, type FileFacts, type Pack } from './astgrep.js';
+import { loadPacks, ruleErrors, type FileFacts, type Pack } from './astgrep.js';
+import { parseAll, poolSize, lastRun, POOL_MIN_FILES, type ParseJob } from './parse-pool.js';
 import { isSourceFile, langForPath, languageLabel, languageStatus } from './langs.js';
-import { listTree, type TreeOptions } from './tree.js';
+import { listTree, DEFAULT_INDEX_IGNORE, type TreeOptions } from './tree.js';
 import { resolveFacts, type FileInput } from './resolve.js';
 import { APP_ROOT } from '../paths.js';
-import { scanProject, type DocsMode } from '../rules.js';
+import { scanProject, resolveDocs, type DocsMode } from '../rules.js';
 import { attachScan } from './attach.js';
-import { attachDesign } from '../design.js';
+import { attachDesign, loadDesignConfig } from '../design.js';
 import { applyRuleConfig } from '../ruleset.js';
 import type { CodeAtlasIndex } from '../../shared/types.js';
 
 /** A progress callback. */
 export type Progress = (message: string) => void;
 
-/** Options for indexing a project. */
+/** Options for indexing a project. Includes index-ignore patterns and an early folders-and-files callback. */
 export interface IndexOptions {
   /** reuse cached facts for unchanged files (default true) */
   incremental?: boolean;
@@ -50,11 +52,15 @@ export interface IndexOptions {
   hideOtherIgnored?: boolean;
   /** names of the other ignore files */
   ignoreFiles?: string[];
+  /** shown but not indexed (gitignore syntax); default DEFAULT_INDEX_IGNORE. design.yml `ignore` is added. */
+  indexIgnore?: string[];
+  /** called right after the files are listed with a folders-and-files skeleton, so something shows at once */
+  onPartial?: (index: CodeAtlasIndex) => void;
 }
 
 export const MANIFESTS = ['package.json', 'pyproject.toml', 'setup.py', 'go.mod', 'Cargo.toml', 'pom.xml', 'build.gradle', 'build.gradle.kts',
   'Package.swift', 'Gemfile', 'mix.exs', 'composer.json', 'pubspec.yaml'];
-const MAX_FILE = 2 * 1024 * 1024;
+const MAX_FILE = 1024 * 1024;
 const CACHE_VERSION = 3;
 
 /** Run git in a folder and return stdout, or null on failure. */
@@ -104,11 +110,17 @@ function git3(root: string) {
  * Index a project directory and return a normalized Code Atlas index.
  * How: parses files with the language packs (reusing the per-file cache), resolves references, runs the rules, attaches the
  * design analysis, then applies `codeatlas/rules.yml` (disabled rules, severity overrides).
+ * Large repositories: parsing on worker threads, the rules scan in parallel and incremental, index-ignore, auto docs mode, phase timings in meta.timings.
  */
 export async function indexProject(repo: string, opts?: IndexOptions): Promise<CodeAtlasIndex> {
   const o = opts || {};
   const progress: Progress = o.onProgress || (() => undefined);
   const root = path.resolve(repo);
+  // Timings per phase (index.meta.timings), to see which phase dominates on a large repository.
+  const timings: Record<string, number> = {};
+  let mark = Date.now();
+  /** Close a phase: add the time since the last mark. */
+  const lap = (phase: string) => { const now = Date.now(); timings[phase] = (timings[phase] || 0) + now - mark; mark = now; };
   const status = languageStatus();
   progress(`ast-grep: ${status.available.length} languages`);
 
@@ -123,19 +135,35 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
     } catch { /* no cache yet */ }
   }
 
-  const tree = await listTree(root, { showHidden: o.showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles });
+  // Vendored / generated code (setting, default list) and design.yml `ignore`: listed, not parsed or scanned.
+  const indexIgnore = [...(o.indexIgnore || DEFAULT_INDEX_IGNORE), ...(loadDesignConfig(root).ignore || [])];
+  const tree = await listTree(root, { showHidden: o.showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore });
   const files = tree.files;
+  lap('tree');
+  // "auto" documentation rules: every symbol, or the public API only in a large repository.
+  const docs = resolveDocs(o.docs, files.length);
+  if (o.docs === 'auto' && docs === 'public') progress(`Large repository (${files.length} files): documentation rules cover the public API only (Settings ▸ Indexing to change)`);
+  if (o.onPartial) {
+    // Something to look at while symbols, links and findings are worked out.
+    try { o.onPartial(buildIndex({ files: files.map((p, i) => ({ id: i + 1, path: p })), symbols: [], edges: [], inheritance: [], dirs: tree.dirs, meta: { root, name: path.basename(root), partial: true } })); } catch { /* optional */ }
+  }
   if (tree.truncated) progress(`Large tree — listing capped at ${files.length + tree.dirs.length} entries`);
   progress(`Parsing ${files.length} files…`);
   const inputs: FileInput[] = [];
   const nextCache: CacheFile = { version: CACHE_VERSION, packHash: pHash, files: {} };
-  const texts = new Map<string, string>();
   let parsed = 0, reused = 0, skipped = 0;
+  // Pass 1: cached files (same size and mtime) and files without a grammar are settled here; the rest are parse jobs.
+  const jobs: ParseJob[] = [];
+  const jobSlot: number[] = [];
+  const statOf = new Map<string, fs.Stats>();
+  /** Per file, a key that changes when the file does (size and mtime): the scan cache compares them. Ignored files are not scanned. */
+  const scanKeys: Record<string, string> = {};
   for (const rel of files) {
     const abs = path.join(root, rel);
     let st: fs.Stats;
     try { st = fs.statSync(abs); } catch { continue; }
     if (!st.isFile()) continue;
+    if (!tree.ignored.has(rel)) scanKeys[rel] = `${st.size}:${st.mtimeMs}`;
     const lang = tree.ignored.has(rel) ? null : langForPath(rel); // ignored files are shown, not parsed
     if (!lang) {
       // Shown in the graph, not parsed (no grammar: docs, images, configs…).
@@ -150,34 +178,37 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
       reused++;
       continue;
     }
-    let text = '';
-    if (st.size <= MAX_FILE) { try { text = fs.readFileSync(abs, 'utf8'); } catch { text = ''; } }
-    const hash = crypto.createHash('sha1').update(text).digest('hex');
-    if (prev && prev.hash === hash) {
-      nextCache.files[rel] = { ...prev, size: st.size, mtimeMs: st.mtimeMs };
-      inputs.push({ path: rel, facts: prev.facts });
-      reused++;
-      continue;
-    }
-    const pack = lang ? packForLang(packs, lang) : null;
-    let facts: FileFacts = { lang: lang || 'text', symbols: [], refs: [], imports: [], bases: [], typeHints: [] };
-    if (lang && pack && text && !/\u0000/.test(text.slice(0, 4000))) {
-      facts = extract(lang, text, pack);
-      parsed++;
-    } else skipped++;
-    texts.set(rel, text);
-    nextCache.files[rel] = { hash, size: st.size, mtimeMs: st.mtimeMs, facts };
-    inputs.push({ path: rel, facts });
-    if ((parsed + reused) % 500 === 0) progress(`Parsed ${parsed + reused}/${files.length} files…`);
+    statOf.set(rel, st);
+    jobSlot.push(inputs.length);
+    inputs.push({ path: rel, facts: { lang, symbols: [], refs: [], imports: [], bases: [], typeHints: [] } });
+    jobs.push({ rel, abs, lang, prevHash: prev ? prev.hash : undefined });
+  }
+  // The rules scan does not need the parse: start it now so it runs while files are parsed.
+  let scanMs = 0;
+  const scanStart = Date.now();
+  const scanning = o.noScan ? null : scanProject(root, { extraDirs: o.rulesDirs, docs, onProgress: progress, files: o.incremental === false ? undefined : scanKeys, cacheFile: o.incremental === false ? undefined : cfile.replace(/\.json$/, '') + '.scan.json' })
+    .then((r) => { scanMs = Date.now() - scanStart; return r; });
+  // Pass 2: read, hash and parse the rest (in parallel worker threads for a large repository).
+  if (jobs.length) progress(`Parsing ${jobs.length} files${jobs.length >= POOL_MIN_FILES ? ` on ${poolSize()} threads` : ''}…`);
+  const results = await parseAll(jobs, packDirsFor(root, o.packDirs), packs, (n) => progress(`Parsed ${reused + n}/${files.length} files…`));
+  if (lastRun.mode === 'fallback') progress(`Parsing on one thread (workers unavailable: ${lastRun.error || 'unknown'})`);
+  for (let i = 0; i < results.length; i++) {
+    const r = results[i], st = statOf.get(r.rel)!, prev = cache.files[r.rel];
+    let facts: FileFacts;
+    if (!r.facts && prev) { facts = prev.facts; reused++; } else { facts = r.facts!; if (r.parsed) parsed++; else skipped++; }
+    nextCache.files[r.rel] = { hash: r.hash, size: st.size, mtimeMs: st.mtimeMs, facts };
+    inputs[jobSlot[i]] = { path: r.rel, facts };
   }
   progress(`Parsed ${parsed} files (${reused} unchanged${skipped ? `, ${skipped} without a grammar` : ''})`);
   try {
     fs.mkdirSync(path.dirname(cfile), { recursive: true });
     fs.writeFileSync(cfile, JSON.stringify(nextCache));
   } catch { /* cache is best effort */ }
+  lap('parse');
 
   progress('Resolving references…');
   const { raw, stats } = resolveFacts(inputs);
+  lap('resolve');
 
   // Directories holding a package manifest become "package" nodes.
   const manifests: Record<string, string> = {};
@@ -190,8 +221,8 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
   for (const f of files) { const l = languageLabel(f); langs.set(l, (langs.get(l) || 0) + 1); }
   const label = [...langs].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([l]) => l).join(' + ');
   progress('Building graph…');
+  /** A file's text for docstrings and folder READMEs (read from disk; files over the parse limit are skipped). */
   const readSource = (rel: string): string | null => {
-    if (texts.has(rel)) return texts.get(rel)!;
     if (!langForPath(rel) && !isSourceFile(rel) && !isDirDocFile(rel)) return null; // source files carry docstrings; READMEs describe folders
     try { const abs = path.join(root, rel); return fs.statSync(abs).size > MAX_FILE ? null : fs.readFileSync(abs, 'utf8'); } catch { return null; }
   };
@@ -212,16 +243,46 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
       },
     },
   }, readSource);
-  if (!o.noScan) {
-    const scan = await scanProject(root, { extraDirs: o.rulesDirs, docs: o.docs, onProgress: progress });
-    attachScan(index, scan, { docs: o.docs });
+  lap('build');
+  if (scanning) {
+    const scan = await scanning;
+    attachScan(index, scan, { docs });
     if (scan.errors.length) progress(`Rule problems: ${scan.errors[0]}`);
   }
+  lap('scan-wait'); // time spent waiting for the scan after the graph was built (the scan itself ran alongside parsing)
+  timings.scan = scanMs;
   progress('Analysing design…');
   attachDesign(index, root);
   applyRuleConfig(index, root); // codeatlas/rules.yml: disabled rules and severity overrides (built-in checks too)
+  lap('design');
+  index.meta.timings = timings;
   index.meta.engine = { name: 'ast-grep', parsed, reused, skipped, languages: [...langs.keys()], ruleErrors: Object.keys(ruleErrors()).length };
   const c = index.meta.counts!;
   progress(`Indexed ${c.files} files, ${c.symbols} symbols, ${c.edges} links`);
   return index;
+}
+
+/**
+ * A portable copy of a repository's parse cache (gzip JSON), e.g. built in CI for `main`. Machine-specific
+ * size / mtime are dropped, so on another machine each file is matched by its content hash: unchanged files
+ * are not parsed again, changed ones are.
+ */
+export function exportParseCache(repo: string): Buffer {
+  const c = JSON.parse(fs.readFileSync(cachePath(path.resolve(repo)), 'utf8')) as CacheFile;
+  const files: Record<string, CacheEntry> = {};
+  for (const [rel, e] of Object.entries(c.files)) files[rel] = { ...e, size: -1, mtimeMs: -1 };
+  return zlib.gzipSync(Buffer.from(JSON.stringify({ ...c, files })), { level: 6 });
+}
+
+/** Install a portable parse cache for a repository (the language packs must match); returns how many files it covers. */
+export function importParseCache(repo: string, data: Buffer, packDirs?: string[]): number {
+  const root = path.resolve(repo);
+  const c = JSON.parse((data[0] === 0x1f && data[1] === 0x8b ? zlib.gunzipSync(data) : data).toString('utf8')) as CacheFile;
+  if (c.version !== CACHE_VERSION) throw new Error(`cache format ${c.version}, this version reads ${CACHE_VERSION}`);
+  const pHash = packsHash(loadPacks(packDirsFor(root, packDirs)));
+  if (c.packHash !== pHash) throw new Error('the cache was built with other language packs (another Code Atlas version or rules folder)');
+  const f = cachePath(root);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, JSON.stringify(c));
+  return Object.keys(c.files).length;
 }

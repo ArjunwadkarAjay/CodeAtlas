@@ -14,6 +14,7 @@ import * as workspaces from '../main/workspaces.js';
 import * as ow from '../main/openwiki.js';
 import { spawn } from 'child_process';
 import { indexFolder, type WorkspaceMode } from '../main/indexer/workspace.js';
+import { exportParseCache, importParseCache } from '../main/indexer/project.js';
 import { appVersion } from '../main/paths.js';
 import { loadScope, search, describe, resolveId, impact, impactMarkdown, ScopeError } from './query.js';
 import { serve } from './mcp.js';
@@ -33,7 +34,8 @@ Index
       --docs <m>             on (default) | public | off   missing-docs findings
       --hidden               Include dotfiles and dot-folders
   watch [dir]                Sync on every file change (debounced)
-  index [dir] [--out f]      Write a portable index JSON (for "Load index…" in the app)
+  index [dir] [--out f]      Write a portable index JSON (for "Load index…" in the app; .gz = compressed)
+  cache export|import <f> [dir]  Share the parse cache (e.g. built in CI for main): imported, only changed files are parsed
 
 Wiki & workspaces (OpenWiki CLI: https://github.com/langchain-ai/openwiki)
   wiki [openwiki args…]      Run openwiki, e.g. \`codeatlas wiki --update\`
@@ -95,7 +97,7 @@ const log = (m: string) => process.stderr.write(`· ${m}\n`);
 /** A flag value if it is a string, else undefined. */
 const str = (v: string | boolean | undefined) => (typeof v === 'string' ? v : undefined);
 
-/** Run the command given on the command line (sync, scan, rules, design, docs-check, wiki, mcp, …) and return its exit code. */
+/** Run the command given on the command line (sync, scan, rules, design, docs-check, wiki, mcp, …) and return its exit code. Includes `cache export|import` (a portable parse cache, e.g. from CI) and `index --out x.gz`. */
 async function main(): Promise<number> {
   const { _: pos, flags } = parse(process.argv.slice(2));
   const cmd = pos.shift() || 'help';
@@ -138,8 +140,23 @@ async function main(): Promise<number> {
       // Portable: store the root relative to the output file.
       if (index.meta.root) index.meta.root = path.relative(path.dirname(out), index.meta.root) || '.';
       if (process.env.CODEATLAS_FIXED_TIME) index.meta.generatedAt = process.env.CODEATLAS_FIXED_TIME;
-      store.writeJSON(out, index);
+      if (/\.gz$/.test(out)) store.writeIndex(out, index); else store.writeJSON(out, index);
       log(`wrote ${out}`);
+      return 0;
+    }
+    case 'cache': {
+      // Share the parse cache, e.g. CI builds it for main and contributors import it: only their changes are parsed.
+      const sub = pos[0], file = pos[1];
+      const dir = pos[2] ? path.resolve(cwd, pos[2]) : workspaces.findRepoRoot(cwd);
+      if ((sub !== 'export' && sub !== 'import') || !file) { process.stderr.write('usage: codeatlas cache export|import <file.gz> [dir]\n'); return 2; }
+      if (sub === 'export') {
+        await store.sync(dir, { workspaceMode: 'single', onProgress: log });
+        fs.writeFileSync(path.resolve(cwd, file), exportParseCache(dir));
+        log(`wrote ${path.resolve(cwd, file)}`);
+      } else {
+        const n = importParseCache(dir, fs.readFileSync(path.resolve(cwd, file)));
+        log(`imported the parse cache of ${n} files for ${dir} — the next index parses only files that differ`);
+      }
       return 0;
     }
     case 'wiki':

@@ -151,7 +151,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -161,7 +161,8 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   /** Settings → extra rules directory: <dir>/*.yml scan rules, <dir>/languages/*.yml language packs. */
   /** What the user chose to see (Settings ▸ Indexing): dotfiles, git-ignored and other-ignored files. */
   const visibility = () => { const s = settings.get(); return { showHidden: !s.hideDotfiles, hideGitIgnored: !!s.hideGitIgnored, hideOtherIgnored: !!s.hideOtherIgnored, ignoreFiles: String(s.otherIgnoreFiles || '').split(/[\s,]+/).filter(Boolean) }; };
-  const ruleOpts = (): { packDirs?: string[]; rulesDirs?: string[]; docs?: DocsMode; showHidden?: boolean; hideGitIgnored?: boolean; hideOtherIgnored?: boolean; ignoreFiles?: string[] } => { const s = settings.get(); const d = s.rulesDir; return { docs: s.docsRules || 'on', ...visibility(), ...(d ? { packDirs: [path.join(d, 'languages')], rulesDirs: [d] } : {}) }; };
+  /** The rule and indexing options from Settings: docs mode, visibility, index-ignore patterns, extra rule folders. */
+  const ruleOpts = (): { packDirs?: string[]; rulesDirs?: string[]; docs?: DocsMode; showHidden?: boolean; hideGitIgnored?: boolean; hideOtherIgnored?: boolean; ignoreFiles?: string[]; indexIgnore?: string[] } => { const s = settings.get(); const d = s.rulesDir; return { docs: s.docsRules || 'on', ...visibility(), indexIgnore: String(s.indexIgnore == null ? '' : s.indexIgnore).split(/\s*,\s*|\n/).map((x) => x.trim()).filter(Boolean), ...(d ? { packDirs: [path.join(d, 'languages')], rulesDirs: [d] } : {}) }; };
   const engineDescription = () => {
     const st = languageStatus();
     let v = '?';
@@ -243,12 +244,14 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     const o = (opts || {}) as IndexRequest;
     const s = settings.get();
     const onProgress = (message: string) => send(EVENTS.progress, { repo, message });
+    /** Send the folders-and-files skeleton of the repository being indexed to the window. */
+    const onPartial = (index: CodeAtlasIndex) => send(EVENTS.indexPartial, { repo, index });
     let index: CodeAtlasIndex;
     if (o.sync) {
-      const res = await store.sync(repo, { workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress });
+      const res = await store.sync(repo, { workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress, onPartial });
       index = res.index || await indexFolder(repo, { workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress });
     } else {
-      index = await indexFolder(repo, { incremental: !!o.incremental, workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress });
+      index = await indexFolder(repo, { incremental: !!o.incremental, workspaceMode: s.workspaceMode, ...ruleOpts(), onProgress, onPartial });
     }
     index.meta.openedAs = path.resolve(repo);
     roots.remember(index);
@@ -271,10 +274,11 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
 
   handle(CHANNELS.openIndexFile, async () => {
     const w = getWin();
-    const r = w ? await dialog.showOpenDialog(w, { title: 'Load index', properties: ['openFile'], filters: [{ name: 'Code Atlas index', extensions: ['json'] }] }) : null;
+    const r = w ? await dialog.showOpenDialog(w, { title: 'Load index', properties: ['openFile'], filters: [{ name: 'Code Atlas index', extensions: ['json', 'gz'] }] }) : null;
     if (!r || r.canceled || !r.filePaths[0]) return null;
     const file = r.filePaths[0];
-    const index = JSON.parse(fs.readFileSync(file, 'utf8')) as CodeAtlasIndex;
+    const index = store.readIndexFile(file); // plain JSON or gzip (e.g. a prebuilt index from CI)
+    if (!index) throw new Error(`Not a Code Atlas index: ${path.basename(file)}`);
     // Relative roots (portable indexes) are resolved against the index file.
     if (index.meta && index.meta.root && !path.isAbsolute(index.meta.root)) index.meta.root = path.resolve(path.dirname(file), index.meta.root);
     roots.remember(index);
