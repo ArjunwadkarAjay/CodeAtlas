@@ -550,7 +550,7 @@ const specs: Spec[] = [
       await c.win.waitForSelector('#settingsDialog[open]');
       assert.equal(await c.win.evaluate(() => document.querySelector('.set-tabs button.on').dataset.tab), 'ai', 'the command deep-links to the AI tab');
       const tabs = await c.win.evaluate(() => [...document.querySelectorAll('.set-tabs button')].map((b: Any) => b.textContent.trim()) as string[]);
-      assert.deepEqual(tabs, ['Indexing & rules', 'Documentation', 'AI assistant', 'Editor & terminal', 'About']);
+      assert.deepEqual(tabs, ['Indexing & rules', 'Standards', 'Documentation', 'AI assistant', 'Editor & terminal', 'About']);
       assert.ok(await c.win.evaluate(() => !document.querySelector('[data-pane="ai"]').hidden && document.querySelector('[data-pane="indexing"]').hidden));
       await c.shot('22-settings-ai.png');
       await c.win.click('.set-tabs button[data-tab="indexing"]');
@@ -721,6 +721,41 @@ const specs: Spec[] = [
       c.step('Undo restores both files');
       await c.win.evaluate(() => { const s = document.querySelector('#proposalSelect') as Any; s.value = 'qa-apply'; s.dispatchEvent(new Event('change')); (document.querySelector('#btnUnloadProposal') as Any).click(); });
       await c.palette('Re-index');
+    },
+  },
+  {
+    name: 'Verify a proposal against the standards (rules, design.yml) and auto-approve what passes',
+    async run(c) {
+      const pricing = path.join(c.repo, 'web/lib/pricing.ts');
+      const before = fs.readFileSync(pricing, 'utf8');
+      const proposal = {
+        format: 'codeatlas.proposal/v1', id: 'qa-std', title: 'Two helpers',
+        plan: { summary: 'One clean helper and one that swallows errors.' },
+        changes: [
+          { id: 'ok', seq: 1, op: 'add_node', node: { id: 'web/lib/pricing.ts::stdOk', kind: 'function', parent: 'web/lib/pricing.ts' }, rationale: 'Clean.',
+            code: { after: '/** One. */\nexport function stdOk(): number {\n  return 1;\n}' } },
+          { id: 'bad', seq: 2, op: 'add_node', node: { id: 'web/lib/pricing.ts::stdBad', kind: 'function', parent: 'web/lib/pricing.ts' }, rationale: 'Swallows.',
+            code: { after: '/** Two. */\nexport function stdBad(): void {\n  try { stdOk(); } catch (e) {}\n}' } },
+        ],
+      };
+      await c.win.click('#actProposals');
+      await c.win.evaluate((p: Any) => window.CA.app.addProposal(p, 'qa'), proposal);
+      await c.win.evaluate(() => { const s = document.querySelector('#proposalSelect') as Any; s.value = 'qa-std'; s.dispatchEvent(new Event('change')); });
+      await c.win.waitForFunction(() => { const t = (document.querySelector('#proposalStandards') || { textContent: '' }).textContent; return /pass/.test(t) && !/Verifying/.test(t); }, undefined, { timeout: 60000 });
+      const v = await c.win.evaluate(() => ({ text: document.querySelector('#proposalStandards').textContent as string, ok: document.querySelectorAll('#changeList .std-badge.ok').length, bad: document.querySelectorAll('#changeList .std-badge.bad').length, review: { ...window.CA.app.state.review } }));
+      assert.match(v.text, /1 change breaks your standards/);
+      assert.match(v.text, /design-empty-catch/);
+      assert.equal(v.ok, 1); assert.equal(v.bad, 1);
+      assert.ok(!v.review['qa-std/ok'], 'Verify alone accepts nothing');
+      assert.equal(fs.readFileSync(pricing, 'utf8'), before, 'verifying writes nothing');
+      c.step('a loaded proposal is verified: its code against the rules (as it would be after Apply) and its structure against design.yml; each change is marked pass / fail, failures grouped by rule');
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ proposalCheck: 'verify-approve' }).then((st: Any) => { window.CA.app.state.settings = st; }));
+      await c.win.evaluate((p: Any) => window.CA.app.addProposal(p, 'qa'), proposal);
+      await c.win.waitForFunction(() => window.CA.app.state.review['qa-std/ok'] === 'accepted', undefined, { timeout: 60000 });
+      assert.ok(!(await c.win.evaluate(() => window.CA.app.state.review['qa-std/bad'])), 'a failing change waits for review');
+      c.step('with "Verify and auto-approve" the changes that meet the standards are accepted; the failing one waits for review');
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ proposalCheck: 'verify' }).then((st: Any) => { window.CA.app.state.settings = st; }));
+      await c.win.evaluate(() => { const s = document.querySelector('#proposalSelect') as Any; s.value = 'qa-std'; s.dispatchEvent(new Event('change')); (document.querySelector('#btnUnloadProposal') as Any).click(); });
     },
   },
   {
@@ -1138,6 +1173,36 @@ specs.push({
     assert.match(fs.readFileSync(path.join(c.repo, 'web/lib/money.ts'), 'utf8'), /formatMoney/);
     c.step('Auto mode: the agent\'s writes (through the app and directly on disk) show as diffs and revert');
     await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    // Standards after AI edits: "check and ask" shows what the edits add, Fix asks the same chat; "check and fix" does it by itself
+    const bad = 'export function stdCheck(): void {\n  try { run(); } catch (e) {}\n}\nfunction run(): void {}\n';
+    const good = 'export function stdCheck(): void {\n  try { run(); } catch (e) { console.error(e); }\n}\nfunction run(): void {}\n';
+    const stdFile = path.join(c.repo, 'web/lib/std-check.ts');
+    script([[{ write: { path: 'web/lib/std-check.ts', content: bad } }, { say: 'Wrote it.' }], [{ write: { path: 'web/lib/std-check.ts', content: good } }, { say: 'Fixed it.' }]]);
+    await c.win.click('#aiNewChat');
+    await c.win.click('#aiModeAuto');
+    await c.win.evaluate(() => { (document.querySelector('#aiInput') as Any).value = 'Add stdCheck'; });
+    await c.win.click('#aiSend');
+    await c.win.waitForSelector('#aiLog .ai-std.bad #stdFix', { timeout: 90000 });
+    assert.match(await c.win.textContent('#aiLog .ai-std.bad') || '', /1 finding against your standards[\s\S]*Error swallowed/);
+    await c.win.click('#stdFix');
+    await c.win.waitForSelector('#aiLog .ai-std.ok', { timeout: 90000 });
+    assert.match(fs.readFileSync(stdFile, 'utf8'), /console\.error/);
+    c.step('after Agent edits the code is checked against the standards: new findings show in the chat (grouped by rule); "Fix as per standards" fixes them in that chat and the check then passes');
+    await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    fs.rmSync(stdFile, { force: true });
+    await c.win.evaluate(() => (window as Any).atlas.setSettings({ standardsAfterAi: 'autofix' }).then((st: Any) => { window.CA.app.state.settings = st; }));
+    script([[{ write: { path: 'web/lib/std-check.ts', content: bad } }, { say: 'Wrote it.' }], [{ write: { path: 'web/lib/std-check.ts', content: good } }, { say: 'Fixed it.' }]]);
+    await c.win.click('#aiNewChat');
+    await c.win.click('#aiModeAuto');
+    await c.win.evaluate(() => { (document.querySelector('#aiInput') as Any).value = 'Add stdCheck again'; });
+    await c.win.click('#aiSend');
+    await c.win.waitForFunction(() => /Fixing them automatically \(round 1 of 2\)/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 90000 });
+    await c.win.waitForSelector('#aiLog .ai-std.ok', { timeout: 90000 });
+    assert.equal(await c.win.evaluate(() => !!document.querySelector('#aiLog #stdFix')), false, 'nothing to decide when it fixes by itself');
+    c.step('with "Check and fix automatically" the same chat fixes what its edits added against the standards, without asking');
+    await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    fs.rmSync(stdFile, { force: true });
+    await c.win.evaluate(() => (window as Any).atlas.setSettings({ standardsAfterAi: 'ask' }).then((st: Any) => { window.CA.app.state.settings = st; }));
     // Code search in English through the same engine (no API key set)
     script([[{ mcp: { name: 'atlas_submit_query', arguments: { kind: 'pattern', lang: 'TypeScript', pattern: 'formatMoney($$$ARGS)', explanation: 'Calls to formatMoney.' } } }]]);
     await c.palette('Find Code by Description');

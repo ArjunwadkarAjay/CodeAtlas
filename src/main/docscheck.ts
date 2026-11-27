@@ -169,8 +169,8 @@ function git(cwd: string, args: string[]): Promise<string | null> {
 /** What to compare against: a git revision or the AI-edit snapshots of a session. */
 export type Base = { git: string } | { snapshots: string };
 
-/** Pair every changed file with its text at the base (null when it did not exist). */
-async function pairs(root: string, base: Base, only?: string[]): Promise<{ file: string; before: string | null }[]> {
+/** Pair every changed file with its text at the base (null when it did not exist); also used by the standards check. */
+export async function pairs(root: string, base: Base, only?: string[]): Promise<{ file: string; before: string | null }[]> {
   if ('snapshots' in base) {
     const dir = path.join(base.snapshots, 'snapshots');
     if (!fs.existsSync(dir)) return [];

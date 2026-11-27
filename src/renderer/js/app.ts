@@ -20,6 +20,7 @@ import * as findings from './findings.js';
 import * as rulesView from './rules.js';
 import * as scm from './scm.js';
 import * as applyview from './applyview.js';
+import * as verifyview from './verifyview.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { createModel, INDEX_FORMAT } from '../../shared/model.js';
 import { computeLevel, changeBadges, findingBadges, filterFindings, docsCoverage } from '../../shared/aggregate.js';
@@ -436,7 +437,7 @@ async function loadIndexFile(): Promise<void> {
   setIndex(res.index);
 }
 
-/** Validate and add a proposal. */
+/** Validate and add a proposal, and verify it against the standards when Settings ▸ Standards says so. */
 function addProposal(data: unknown, source: string): LoadedProposal | null {
   const v = validate(data);
   if (v.errors.length && !(data && typeof data === 'object' && Array.isArray((data as { changes?: unknown }).changes))) {
@@ -448,6 +449,9 @@ function addProposal(data: unknown, source: string): LoadedProposal | null {
   p._source = source;
   const i = state.proposals.findIndex((x) => x.id === p.id);
   if (i >= 0) state.proposals[i] = p; else state.proposals.push(p);
+  verifyview.results.delete(p.id);
+  // Settings ▸ Standards ▸ Proposals: verify on load (and accept what passes, when set).
+  if (state.settings.proposalCheck !== 'off' && state.root) setTimeout(() => { void verifyview.verifyProposal(p, { quiet: true }).then((r) => { if (r && r.approved) toast(`"${short(p.title, 40)}": auto-approved ${plural(r.approved, 'change')} that meet your standards`); }); }, 0);
   return p;
 }
 
@@ -562,8 +566,8 @@ async function toggleTheme(): Promise<void> {
   state.settings = await window.atlas.setSettings({ theme: next });
 }
 
-/** Names of the settings form fields. */
-type SettingField = 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'docsSync' | 'docsAddMode' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
+/** Names of the settings form fields (including the Standards tab). */
+type SettingField = 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'docsSync' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
 /** Open-source components, listed in Settings ▸ About (licenses). */
 const CREDITS: [string, string, string][] = [
@@ -579,7 +583,7 @@ const CREDITS: [string, string, string][] = [
 
 const SETTINGS_TABS = ['indexing', 'docs', 'ai', 'editor', 'about'];
 
-/** Open the settings dialog, on a tab. */
+/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). */
 async function openSettings(tab?: string): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
@@ -602,7 +606,7 @@ async function openSettings(tab?: string): Promise<void> {
   prov.textContent = '';
   prov.appendChild(h('option', { value: '' }, 'Use the configuration already on this computer'));
   for (const p of st.providers) prov.appendChild(h('option', { value: p.id }, p.label));
-  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'standardsAfterAi', 'proposalCheck', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
   for (const k of ['hideDotfiles', 'hideGitIgnored', 'hideOtherIgnored'] as const) (field(k) as HTMLInputElement).checked = !!s[k];
   (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
   const tokenInput = form.elements.namedItem('aiToken') as HTMLInputElement;
@@ -663,6 +667,8 @@ async function openSettings(tab?: string): Promise<void> {
         docsRules: field('docsRules').value as AppSettings['docsRules'],
         docsSync: field('docsSync').value as AppSettings['docsSync'],
         docsAddMode: field('docsAddMode').value as AppSettings['docsAddMode'],
+        standardsAfterAi: (field('standardsAfterAi').value || 'ask') as AppSettings['standardsAfterAi'],
+        proposalCheck: (field('proposalCheck').value || 'verify') as AppSettings['proposalCheck'],
         hideDotfiles: (field('hideDotfiles') as HTMLInputElement).checked,
         hideGitIgnored: (field('hideGitIgnored') as HTMLInputElement).checked,
         hideOtherIgnored: (field('hideOtherIgnored') as HTMLInputElement).checked,
@@ -730,7 +736,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply Proposal, views, settings). */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -772,6 +778,7 @@ function registerCommands(): void {
     C('docs.missing', 'Documentation', 'Document Missing Under Selection', () => { const id = state.selected || state.container || ''; const docs = ((state.base && state.base.findings) || []).filter((f) => f.category === 'docs' && (!id || (f.node || '').startsWith(id))); if (!docs.length) { toast('Nothing undocumented here'); return; } ai.documentMissing(id, docs); }, undefined, { when: has, keywords: 'docs documentation missing' }),
     C('docs.all', 'Documentation', 'Document Everything Missing…', () => { void ai.documentEverything(); }, undefined, { when: has, keywords: 'docs documentation all folders files symbols' }),
     C('docs.check', 'Documentation', 'Check Docs for Uncommitted Changes', () => { void ai.checkUncommitted(); }, undefined, { when: has, keywords: 'docs drift stale changes' }),
+    C('standards.check', 'Findings', 'Check Uncommitted Changes Against Standards', () => { void ai.checkStandardsNow(); }, 'Mod+Alt+C', { when: has, keywords: 'standards rules lint design verify changes' }),
     C('hover.toggle', 'Graph', 'Toggle Hover Cards', () => { hover.setEnabled(!hover.enabled()); toast(`Hover cards ${hover.enabled() ? 'on' : 'off'}`); }),
     ...layouts.map(([v, t]) => C(`layout.${v}`, 'Graph', `Layout: ${t}`, () => { state.layout = v; ($('#layout') as HTMLSelectElement).value = v; renderLevel(false); }, undefined, { when: has })),
     C('graph.tests', 'Graph', 'Toggle Show Tests', () => { const cb = $('#showTests') as HTMLInputElement; cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); }, 'Mod+Alt+T', { when: has }),
@@ -827,6 +834,7 @@ function registerCommands(): void {
     C('linkWorkspace', 'Wiki', 'Link Repositories…', linkWorkspace),
     C('ai.plan', 'AI', 'AI: Propose Mode (reviewable proposal with code)', () => { dock.select('ai'); ($('#aiModePlan') as HTMLElement).click(); }, undefined, { keywords: 'plan read-only proposal' }),
     C('ai.auto', 'AI', 'AI: Agent Mode (edits files)', () => { dock.select('ai'); ($('#aiModeAuto') as HTMLElement).click(); }, undefined, { keywords: 'auto edit write' }),
+    C('proposal.verify', 'Proposals', 'Verify Proposal Against Standards (rules, design.yml)', () => { const p = actions.activeProposals()[0]; if (!p) { toast('Load or create a proposal first'); return; } void verifyview.verifyProposal(p).then((r) => { if (r && !r.running && !r.errors.length) toast(r.findings.length ? `${plural(r.findings.length, 'finding')} against your standards` : 'The proposal meets your standards'); }); }, 'Mod+Alt+V', { keywords: 'check verify standards rules design lint approve' }),
     C('proposal.apply', 'Proposals', 'Apply Proposal (its code, no AI)…', () => { const p = actions.activeProposals()[0]; if (!p) { toast('Load or create a proposal first'); return; } void applyview.applyProposal(p); }, 'Mod+Alt+Enter', { keywords: 'apply diff patch proposal code' }),
     C('ai.stop', 'AI', 'Agent: Stop', () => window.atlas.aiStop()),
     C('help', 'Help', 'Proposal Format', showHelp),
@@ -845,7 +853,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, and the other views) and open the last repository. */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -905,6 +913,7 @@ async function boot(): Promise<void> {
   $('#btnApplyProposal').prepend(icon('play'));
   $('#btnLoadProposal').prepend(icon('plus'));
   $('#btnExport').prepend(icon('save'));
+  verifyview.hooks.changed = () => recompute(true);
   workbench.setViewActions('proposals', () => [
     { icon: 'plus', title: 'Load proposal… (Ctrl/Cmd+P)', run: () => { void loadProposals(); } },
     { icon: 'book', title: plan.isOpen() ? 'Hide the plan document' : 'Show the plan document', run: () => { plan.toggle(); workbench.refreshHeader(); }, on: plan.isOpen(), disabled: !activeProposals().length },

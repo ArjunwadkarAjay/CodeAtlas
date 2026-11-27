@@ -9,9 +9,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
 
-/** One saved line of a chat. */
+/** One saved line of a chat (including the result of a standards check after an Agent run). */
 export interface ChatEntry {
-  t: 'meta' | 'user' | 'assistant' | 'tool' | 'note' | 'error' | 'proposal' | 'changes';
+  t: 'meta' | 'user' | 'assistant' | 'tool' | 'note' | 'error' | 'proposal' | 'changes' | 'standards';
   at: string;
   text?: string;
   /** meta: */ mode?: string; engine?: string; model?: string; root?: string; title?: string;

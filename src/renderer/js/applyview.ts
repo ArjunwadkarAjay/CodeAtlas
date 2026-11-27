@@ -19,8 +19,8 @@ export const hooks: { implementWithAi: (p: LoadedProposal, ids: string[], applie
 
 const CLASSLIKE = new Set(['class', 'struct', 'interface', 'trait', 'enum', 'object', 'impl', 'module', 'record', 'protocol']);
 
-/** Where a change's code goes: its file, line range and (for a new member) its parent class. */
-function siteOf(c: ProposalChange): CodeChangeIpc['site'] {
+/** Where a change's code goes: its file, line range and (for a new member) its parent class (also used by the verification). */
+export function siteOf(c: ProposalChange): CodeChangeIpc['site'] {
   const model = state.model;
   const id = c.target || (c.node && c.node.id) || (c.edge && c.edge.from) || '';
   const base = state.base ? new Map(state.base.nodes.map((n) => [n.id, n])) : new Map();
@@ -35,8 +35,8 @@ function siteOf(c: ProposalChange): CodeChangeIpc['site'] {
   return site;
 }
 
-/** The accepted changes of a proposal (not rejected), in review order. */
-function accepted(p: LoadedProposal): ProposalChange[] {
+/** The accepted changes of a proposal (not rejected), in review order (what Apply writes and Verify checks). */
+export function accepted(p: LoadedProposal): ProposalChange[] {
   return orderedChanges(p).filter((c) => (state.review[`${p.id}/${c.id}`] || c.review) !== 'rejected');
 }
 

@@ -14,6 +14,8 @@ export const DEFAULTS: AppSettings = {
   otherIgnoreFiles: '.ignore, .dockerignore',
   docsSync: 'notify',
   docsAddMode: 'auto',
+  standardsAfterAi: 'ask',
+  proposalCheck: 'verify',
   testCommand: '',
   editorCommand: 'code',
   impactDepth: 3,

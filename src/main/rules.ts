@@ -111,13 +111,13 @@ interface RuleDoc { id?: string; language?: string; languages?: string[]; severi
 /**
  * Expand rule files into a temp sgconfig project. Returns its config path and the rule list.
  * Later folders win on a duplicate id (a project rule replaces a default one); ids in `codeatlas/rules.yml` `disabled` are
- * skipped and its `severity` overrides applied.
+ * skipped and its `severity` overrides applied. A `tag` gives a separate folder (a one-off scan, e.g. a standards check, beside the index).
  */
-export function prepareRules(root: string, extraDirs?: string[], docs: DocsMode = 'on'): { config: string | null; rules: RuleInfo[]; errors: string[] } {
+export function prepareRules(root: string, extraDirs?: string[], docs: DocsMode = 'on', tag = ''): { config: string | null; rules: RuleInfo[]; errors: string[] } {
   const { ruleDirs, utilDirs } = ruleSources(root, extraDirs, docs);
   const errors: string[] = [];
   const rules: RuleInfo[] = [];
-  const hash = crypto.createHash('sha1').update(path.resolve(root)).digest('hex').slice(0, 16);
+  const hash = crypto.createHash('sha1').update(path.resolve(root)).digest('hex').slice(0, 16) + (tag ? '-' + tag : '');
   const work = path.join(process.env.CODEATLAS_CACHE_DIR || path.join(os.homedir(), '.cache', 'codeatlas'), hash, 'sg');
   fs.rmSync(work, { recursive: true, force: true });
   fs.mkdirSync(path.join(work, 'rules'), { recursive: true });
@@ -257,14 +257,16 @@ function metaValue(v: unknown, vars: Record<string, string>): string | undefined
   return /^\$[A-Z_][A-Z0-9_]*$/.test(s) ? vars[s.slice(1)] : s;
 }
 
-/** Scan a project and classify matches. */
-export async function scanProject(root: string, opts?: { extraDirs?: string[]; docs?: DocsMode; onProgress?: (m: string) => void }): Promise<ScanResult> {
+/** Scan a project (or, with `target`, a scratch folder using the project's rules) and classify matches. */
+export async function scanProject(root: string, opts?: { extraDirs?: string[]; docs?: DocsMode; onProgress?: (m: string) => void; target?: string; tag?: string }): Promise<ScanResult> {
   const docs = (opts && opts.docs) || 'on';
-  const prep = prepareRules(root, opts && opts.extraDirs, docs);
+  const prep = prepareRules(root, opts && opts.extraDirs, docs, opts && opts.tag);
+  // `target`: scan another folder (a scratch copy of some files) with this project's rules.
+  const scanDir = (opts && opts.target) || root;
   const result: ScanResult = { findings: [], relations: [], sites: [], rules: prep.rules, errors: [...prep.errors] };
   if (!prep.config) return result;
   if (opts && opts.onProgress) opts.onProgress(`ast-grep scan: ${prep.rules.length} rules…`);
-  let { matches, error } = await runScan(root, prep.config);
+  let { matches, error } = await runScan(scanDir, prep.config);
   // One invalid rule must not block the others: drop it and retry.
   for (let attempt = 0; error && attempt < 10; attempt++) {
     const bad = /Cannot parse rule (\S+\.ya?ml)/.exec(error);
@@ -273,9 +275,11 @@ export async function scanProject(root: string, opts?: { extraDirs?: string[]; d
     try { id = String((YAML.parse(fs.readFileSync(bad[1], 'utf8')) as { id?: string }).id || id); } catch { /* keep file name */ }
     result.errors.push(`rule ${id}: ${error.split('\n').filter((l) => /╰▻/.test(l)).map((l) => l.replace(/^.*╰▻\s*/, '')).pop() || 'invalid'}`);
     fs.unlinkSync(bad[1]);
-    ({ matches, error } = await runScan(root, prep.config));
+    ({ matches, error } = await runScan(scanDir, prep.config));
   }
   if (error) result.errors.push(error);
+  // A one-off scan (a tag) removes its expanded rules.
+  if (opts && opts.tag) fs.rmSync(path.dirname(prep.config), { recursive: true, force: true });
   const kindOf = new Map(prep.rules.map((r) => [r.id, r.kind]));
   for (const m of matches) {
     const meta = (m.metadata && (m.metadata.codeatlas as Record<string, unknown>)) || {};

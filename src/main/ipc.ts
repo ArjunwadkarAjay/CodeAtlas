@@ -23,7 +23,8 @@ import { openwikiTools, openwikiEnv, openwikiToolNames } from './openwiki-tools.
 import { appendChat, loadChat, listChats, deleteChat, newChatId, chatContext, type ChatEntry } from './chats.js';
 import type { Settings } from './settings.js';
 import { SAMPLE_REPO } from './paths.js';
-import { checkChanges } from './docscheck.js';
+import { checkChanges, pairs as changedPairs, type Base } from './docscheck.js';
+import { checkStandards } from './standards.js';
 import * as ruleset from './ruleset.js';
 import * as gitSvc from './git.js';
 import { computeEdits, changeCounts, type CodeChange } from '../shared/applycode.js';
@@ -150,7 +151,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits, rules, design config, git, AI, wiki, terminals, settings). */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -348,6 +349,43 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     const { edits, outcomes } = computeEdits(list, read);
     for (const e of edits) roots.resolve(String(root), e.path); // refuses paths outside the repository
     return { outcomes, edits: edits.map((e) => ({ ...e, hash: e.original == null ? '' : sha1(Buffer.from(e.original)), writtenHash: sha1(Buffer.from(e.updated)), ...changeCounts(e.original, e.updated) })) };
+  });
+
+  /** The standards check of changed files against a base (git revision or AI snapshots), with the project's rule options. */
+  const standardsOf = async (dir: string, base: Base) => {
+    const o = ruleOpts();
+    const list = await changedPairs(dir, base);
+    const withAfter = list.map((p) => { const abs = path.join(dir, p.file); return { ...p, after: fs.existsSync(abs) && fs.statSync(abs).isFile() ? fs.readFileSync(abs, 'utf8') : null }; });
+    return checkStandards(dir, withAfter, { extraDirs: o.rulesDirs, docs: o.docs });
+  };
+  handle(CHANNELS.proposalVerify, async (root: unknown, changes: unknown) => {
+    const dir = repoDir(root);
+    const list = (Array.isArray(changes) ? changes : []) as CodeChange[];
+    /** A file's text inside the repository (null when missing, not a file or over 4 MB). */
+    const read = (rel: string): string | null => {
+      try { const { abs } = roots.resolve(String(root), rel); const st = fs.statSync(abs); if (!st.isFile() || st.size > 4 * 1024 * 1024) return null; return fs.readFileSync(abs, 'utf8'); } catch { return null; }
+    };
+    const { edits, outcomes } = computeEdits(list, read);
+    for (const e of edits) roots.resolve(String(root), e.path); // refuses paths outside the repository
+    const o = ruleOpts();
+    const r = await checkStandards(dir, edits.map((e) => ({ file: e.path, before: e.original, after: e.updated })), { extraDirs: o.rulesDirs, docs: o.docs });
+    const byFile = new Map(edits.map((e) => [e.path, e.changes]));
+    // Several changes in one file: blame the ones whose code has the flagged line (else all of them).
+    const flat = (t: string) => t.replace(/\s+/g, ' ').trim();
+    const codeOf = new Map(list.map((c) => [c.id, flat([c.code && c.code.diff, c.code && c.code.after, c.code && c.code.before].filter(Boolean).join('\n'))]));
+    /** The changes a finding comes from: those of its file whose code has the flagged line, else all of that file's. */
+    const blame = (f: { file: string; text?: string }) => {
+      const ids = byFile.get(f.file) || [];
+      const line = flat((f.text || '').split('\n')[0]);
+      const hit = line ? ids.filter((id) => (codeOf.get(id) || '').includes(line)) : [];
+      return hit.length ? hit : ids;
+    };
+    return { ...r, findings: r.findings.map((f) => ({ ...f, changes: blame(f) })), outcomes };
+  });
+  handle(CHANNELS.standardsCheck, (root: unknown, base: unknown, chat: unknown) => {
+    const dir = repoDir(root);
+    const l = liveOf(chat || null);
+    return standardsOf(dir, base === 'ai' && l ? { snapshots: l.session.outDir } : { git: 'HEAD' });
   });
 
   const planAll = (root: string, files: TestFile[]) => {
@@ -579,6 +617,14 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
           const sync = settings.get().docsSync;
           if (sync !== 'off' && !e.aborted) {
             void checkChanges(cwd, { snapshots: outDir }).then((result) => { if (result.items.length) emit({ type: 'docs', result, autofix: sync === 'autofix' }); }).catch(() => undefined);
+          }
+          // Standards: the rule findings this session's edits added (vs the files before the session).
+          const std = settings.get().standardsAfterAi;
+          if (std !== 'off' && !e.aborted && changes.length) {
+            void standardsOf(cwd, { snapshots: outDir }).then((result) => {
+              emit({ type: 'standards', result, autofix: std === 'autofix' });
+              record(key, chatId, [{ t: 'standards', text: result.findings.length ? `${result.findings.length} new finding(s) against the standards: ${[...new Set(result.findings.map((f) => f.rule))].join(', ')}` : `Standards check passed (${result.files} file(s))` }]);
+            }).catch(() => undefined);
           }
         }
         if (e.type === 'status' && e.state === 'exited' && live.get(chatId) === entry) live.delete(chatId);

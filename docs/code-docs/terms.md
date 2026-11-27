@@ -87,6 +87,9 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Fix queue | "Fix one by one": selected findings fixed in one task chat, one turn each, re-index and check after each; it keeps running while another chat is shown. | `ai.ts` (`fixQueue`) |
 | Task chat | The new chat a task opens (fix findings, add docs, Document everything, implement a proposal, design review, wiki), titled by the task; other chats keep running in parallel. | `ai.ts` (`startTask`) |
 | Grouped findings card | The card a fix task shows in its chat: the findings grouped by rule with counts and locations; the prompt is grouped the same way. | `ai.ts` (`findingsCard`), `prompts.ts` (`groupByRule`) |
+| Standards | The project's rules: the code rules (bundled packs, `codeatlas/rules/`, `codeatlas/rules.yml`) and `codeatlas/design.yml`. A standards check counts only the findings a change adds (before vs after). | `main/standards.ts`, `shared/verify.ts` |
+| Proposal verification | Each change of a proposal marked pass / fail / not checked against the standards before Apply; optionally auto-approves what passes. | `renderer/js/verifyview.ts`, ipc `proposalVerify` |
+| Standards check after AI | At the end of an Agent run, the findings its edits added; fixed automatically or shown with Fix / Ignore (Settings ▸ Standards). | `ai.ts` (`onStandards`), ipc event `standards` |
 | Sync reason | Why sync rebuilt the index: first, files, rules, app (indexing code), options, forced. | `store.ts` (`SyncResult.why`) |
 | Unsaved file | A file edited in the editor and not saved yet (● on its name, the tab and the explorer row). Saving checks the file's hash on disk first. | `editor.ts` (`isDirty`), `dock.ts` (`saveFile`) |
 | Save conflict | The file changed on disk since the editor loaded it: Compare, Reload or Overwrite. | `dock.ts` (`saveFile`), ipc `fileWrite` (`CONFLICT:`) |

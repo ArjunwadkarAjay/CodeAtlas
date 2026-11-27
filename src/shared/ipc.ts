@@ -2,7 +2,7 @@
  * The typed contract between the renderer and the Electron main process.
  * The preload script exposes exactly this object as `window.atlas`.
  */
-import type { CodeAtlasIndex } from './types.js';
+import type { CodeAtlasIndex, Finding } from './types.js';
 
 /** How a folder with several projects is indexed. */
 export type WorkspaceModeSetting = 'auto' | 'single' | 'multi';
@@ -27,7 +27,7 @@ export interface LayoutState {
   settingsTab?: string;
 }
 
-/** The persisted app settings. */
+/** The persisted app settings (including the Standards checks for proposals and AI edits). */
 export interface AppSettings {
   /** extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules) */
   rulesDir: string;
@@ -46,6 +46,10 @@ export interface AppSettings {
   docsSync: 'off' | 'notify' | 'autofix';
   /** what the Add documentation button does */
   docsAddMode: 'auto' | 'plan';
+  /** after AI edits: check the changes against the project's standards (rules, design.yml) and ask before fixing, fix right away, or do nothing */
+  standardsAfterAi: 'off' | 'ask' | 'autofix';
+  /** proposals: verify each change against the standards when loaded, and accept the changes that pass */
+  proposalCheck: 'off' | 'verify' | 'verify-approve';
   /** override, e.g. "npm test -- {files}"; empty = auto-detect */
   testCommand: string;
   /** called as: <editor> -g file:line */
@@ -92,7 +96,7 @@ export type AiMode = 'plan' | 'auto';
 export interface AiLink { from: string; to: string; relation: string; evidence: string[]; rationale: string }
 /** A file the assistant changed, with its diff. */
 export interface AiFileChange { file: string; diff: string; created: boolean; deleted: boolean }
-/** Agent events streamed to the renderer (from main/pi.ts plus app-level results). */
+/** Agent events streamed to the renderer (from main/pi.ts plus app-level results: changes, docs and standards checks). */
 export type AiEventIpc =
   | { type: 'status'; state: 'starting' | 'running' | 'idle' | 'exited'; detail?: string }
   | { type: 'text'; delta: string }
@@ -106,7 +110,8 @@ export type AiEventIpc =
   | { type: 'proposal'; data: unknown; file: string }
   | { type: 'links'; links: AiLink[] }
   | { type: 'changes'; changes: AiFileChange[] }
-  | { type: 'docs'; result: DocsCheckIpc; autofix: boolean };
+  | { type: 'docs'; result: DocsCheckIpc; autofix: boolean }
+  | { type: 'standards'; result: StandardsIpc; autofix: boolean };
 /** Verdict of a docs check. */
 export type DocsVerdict = 'docs-required' | 'docs-updated' | 'no-logic-change' | 'removed';
 /** One symbol's docs check result. */
@@ -121,8 +126,8 @@ export interface QueryDraftIpc { pattern?: string; rule?: string; lang?: string;
 export interface AiSessionInfo { id: number; mode: AiMode; cwd: string; workspace?: string; engine?: string; chat?: string }
 /** A saved chat as the history lists it. */
 export interface ChatSummaryIpc { id: string; title: string; updated: string; created: string; messages: number; engine?: string; mode?: string; model?: string; live?: boolean }
-/** One saved line of a chat. */
-export interface ChatEntryIpc { t: 'meta' | 'user' | 'assistant' | 'tool' | 'note' | 'error' | 'proposal' | 'changes'; at: string; text?: string; mode?: string; engine?: string; model?: string; title?: string; name?: string; args?: string; ok?: boolean }
+/** One saved line of a chat (including the result of a standards check after an Agent run). */
+export interface ChatEntryIpc { t: 'meta' | 'user' | 'assistant' | 'tool' | 'note' | 'error' | 'proposal' | 'changes' | 'standards'; at: string; text?: string; mode?: string; engine?: string; model?: string; title?: string; name?: string; args?: string; ok?: boolean }
 /** An AI engine and whether it is installed here. */
 export interface EngineInfoIpc { id: 'pi' | 'pi-cli' | 'claude' | 'gemini' | 'opencode'; label: string; installed: boolean; version?: string; detail: string; login: string }
 
@@ -183,7 +188,7 @@ export interface ProgressEvent { repo: string; message: string }
 /** An updated index pushed to the renderer. */
 export interface IndexUpdatedEvent { repo: string; index: CodeAtlasIndex; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits, rules and design config, source control, AI sessions, wiki, terminals and settings. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
@@ -255,6 +260,10 @@ export interface AtlasApi {
   fileDelete(root: string, rel: string, expectedHash: string): Promise<void>;
   /** A proposal's code as file edits, without writing: what applies, what conflicts, what needs the AI. */
   proposalEdits(root: string, changes: CodeChangeIpc[]): Promise<ProposalEditsIpc>;
+  /** The rule findings a proposal's code would add (its files after Apply vs now), each with the changes that wrote that file. Nothing is written. */
+  proposalVerify(root: string, changes: CodeChangeIpc[]): Promise<StandardsIpc & { outcomes: ProposalEditsIpc['outcomes'] }>;
+  /** The rule findings changed files add against the project's standards. base: git HEAD (uncommitted changes) or the shown chat's AI edits. */
+  standardsCheck(root: string, base: 'head' | 'ai', chat?: string): Promise<StandardsIpc>;
   /** Every rule of a project (default, project, extra, built-in) with override and disabled state. `project` picks a sub-project root. */
   rulesList(root: string, project?: string): Promise<RulesListIpc>;
   /** Copy a default rule into codeatlas/rules/<id>.yml of the project (explicit user action); returns the relative path. */
@@ -308,6 +317,8 @@ export interface ProposalEditsIpc {
   edits: { path: string; original: string | null; updated: string; changes: string[]; hash: string; writtenHash: string; added: number; removed: number }[];
   outcomes: { id: string; status: 'applied' | 'already' | 'conflict' | 'needs-ai' | 'no-code'; reason?: string; files: string[] }[];
 }
+/** The findings a change adds against the project's standards (ast-grep rules; design.yml is checked in the renderer), with the files and rules checked. `changes`: the proposal changes that wrote the finding's file. */
+export interface StandardsIpc { findings: (Finding & { changes?: string[] })[]; files: number; rules: number; errors: string[] }
 /** Source-control operations (see src/main/git.ts). */
 export type GitOpName = 'status' | 'stage' | 'stageAll' | 'unstage' | 'unstageAll' | 'discard' | 'commit' | 'branches' | 'checkout' | 'createBranch' | 'fetch' | 'pull' | 'push' | 'show' | 'log' | 'commitFile' | 'lineMarks';
 /** Git status as the Source Control view gets it. */
@@ -375,6 +386,8 @@ export const CHANNELS = {
   gitOp: 'git:op',
   fileDelete: 'file:delete',
   proposalEdits: 'proposal:edits',
+  proposalVerify: 'proposal:verify',
+  standardsCheck: 'standards:check',
   wikiStatus: 'wiki:status',
   ruleCustomize: 'rule:customize',
   ruleWrite: 'rule:write',

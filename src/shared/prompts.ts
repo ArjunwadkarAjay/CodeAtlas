@@ -35,3 +35,13 @@ export function fixFindingsPrompt(items: FixItem[], total: number): string {
   return `Fix these code findings${total > items.length ? ` (first ${items.length} of ${total}; then call atlas_findings for the rest)` : ''}, grouped by rule (${groups.length} rule${groups.length === 1 ? '' : 's'}): fix every finding of a rule the same way. For each: read the code (atlas_read / read) and its callers (atlas_impact) first; make the smallest change that resolves it and keeps behaviour, applying the suggested fix when there is one; for design findings (cycles, layers, large or long code) apply the named refactoring and say which principle it follows. Update the documentation of changed symbols. Run the affected tests with atlas_run_tests. Then call atlas_findings for the files you changed and confirm each finding is gone. If a finding is a false positive or should not be fixed, leave the code and say why.\n\n${list}`;
 }
 
+
+/** After the agent's edits: fix what they added against the project's standards (rules and design.yml), grouped by rule. */
+export function standardsFixPrompt(items: FixItem[], total: number): string {
+  return `Your last changes added findings against this project's standards: its ast-grep rules (atlas_rules) and codeatlas/design.yml (layers, allowed dependencies and limits; atlas_design). Fix them in the code you changed, keeping behaviour and the change you were asked for; do not touch unrelated code. If a finding is intended (the rule does not fit this case), leave it and say why.\n\n${fixFindingsPrompt(items, total)}`;
+}
+
+/** Revise a proposal so that it meets the standards: the same goal, changes whose code passes the rules and design.yml. */
+export function reviseProposalPrompt(proposal: unknown, items: FixItem[]): string {
+  return `This proposal breaks the project's standards (its ast-grep rules and codeatlas/design.yml). Write a revised proposal with atlas_propose that keeps its goal and its change ids where they still apply, and changes the code (and structure: layers, dependencies, sizes) so none of these findings remain. Check the rules with atlas_rules and the design with atlas_design. Give every code change its exact code (a unified diff against the current file).\n\nFindings, grouped by rule:\n${fixFindingsPrompt(items, items.length).split('\n\n').slice(1).join('\n\n')}\n\nProposal:\n${JSON.stringify(proposal, null, 2)}`;
+}

@@ -18,11 +18,13 @@ import { ruleTitle } from './findings.js';
 import { findingActions } from './sidebar.js';
 import { icon, iconButton } from './icons.js';
 import * as applyview from './applyview.js';
+import * as verifyview from './verifyview.js';
 import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
-import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule } from '../../shared/prompts.js';
-import type { AiEventIpc, AiFileChange, AiLink, AiMode, DocsCheckIpc, DocsCheckItemIpc } from '../../shared/ipc.js';
-import type { Finding } from '../../shared/types.js';
+import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt } from '../../shared/prompts.js';
+import { designDelta, configOf } from '../../shared/verify.js';
+import type { AiEventIpc, AiFileChange, AiLink, AiMode, DocsCheckIpc, DocsCheckItemIpc, StandardsIpc } from '../../shared/ipc.js';
+import type { CodeAtlasIndex, Finding } from '../../shared/types.js';
 
 let mode: AiMode = 'plan';
 let session: { id: number; mode: AiMode; root: string } | null = null;
@@ -156,7 +158,7 @@ function light(ids: string[]): void {
   actions.highlight(new Set(touched));
 }
 
-/** Handle one event streamed from the agent (text, tools, proposals with Review / Apply / Implement with AI, links, changes, settle). */
+/** Handle one event streamed from the agent (text, tools, proposals with Review / Apply / Implement with AI, links, changes with a re-index, the docs and standards checks, settle). */
 function onEvent(e: AiEventIpc): void {
   switch (e.type) {
     case 'status':
@@ -227,7 +229,10 @@ function onEvent(e: AiEventIpc): void {
       break;
     case 'changes':
       renderChanges(e.changes);
-      if (e.changes.length) void actions.reindex();
+      noteEdits(chatId, e.changes);
+      break;
+    case 'standards':
+      void onStandards(chatId, e.result, e.autofix);
       break;
     default:
       break;
@@ -573,6 +578,106 @@ export async function fixQueue(items: Finding[]): Promise<void> {
   }
 }
 
+// ------------------------------------------------------------ standards (rules + design.yml) after AI edits
+
+/** Per chat: the index before its last edits and the re-index after them (the design.yml part of the check compares the two). */
+const beforeEdits = new Map<string, { before: CodeAtlasIndex; done: Promise<void>; files: Set<string> }>();
+/** Automatic standards-fix rounds per chat; reset when the user writes in it. */
+const stdRounds = new Map<string, number>();
+/** At most this many automatic fix rounds in a row, then the user decides. */
+const MAX_STD_ROUNDS = 2;
+
+/** After a chat's edits: re-index, remembering the index before them for the design check. */
+function noteEdits(chat: string | null, changes: AiFileChange[]): void {
+  if (!changes.length) return;
+  const before = state.base;
+  const done = actions.reindex().catch(() => undefined);
+  if (chat && before) beforeEdits.set(chat, { before, done, files: new Set(changes.map((c) => c.file)) });
+}
+
+/**
+ * The standards check of a chat's edits arrived (rule findings from main). Add the design.yml
+ * findings (the index before vs after the edits), then: nothing new → a "passed" line; new
+ * findings → fix them in that chat automatically (Settings ▸ Standards ▸ "Check and fix", up to
+ * MAX_STD_ROUNDS rounds) or show them with Fix / Ignore. A chat that is not shown keeps going on
+ * its own (automatic) or is marked with news (ask).
+ */
+async function onStandards(chat: string | null, r: StandardsIpc, autofix: boolean): Promise<void> {
+  const b = chat ? beforeEdits.get(chat) : undefined;
+  let design: Finding[] = [];
+  if (b && chat) {
+    beforeEdits.delete(chat);
+    await b.done;
+    try { if (state.base) design = designDelta(b.before, state.base, configOf(state.base.design), b.files); } catch { /* the rules part still counts */ }
+  }
+  const all: Finding[] = [...r.findings, ...design];
+  const rounds = chat ? stdRounds.get(chat) || 0 : 0;
+  const auto = autofix && all.length > 0 && rounds < MAX_STD_ROUNDS;
+  const shown = !chat || chat === chatId;
+  if (shown) {
+    log().appendChild(standardsCard(all, r, { auto: auto ? rounds + 1 : 0, exhausted: autofix && all.length > 0 && !auto, fix: () => { void fixStandards(chat, all); } }));
+    scroll();
+  } else if (all.length && !auto) {
+    if (chat) unseen.add(chat);
+    toast(`A chat's changes add ${plural(all.length, 'finding')} against your standards — open it to fix or ignore`, 'info', 8000);
+    void refreshChats();
+  }
+  if (auto) {
+    if (chat) stdRounds.set(chat, rounds + 1);
+    pendingLabel = `Fix ${plural(all.length, 'finding')} against the standards (automatic, round ${rounds + 1})`;
+    try { await ask(standardsFixPrompt(fixItems(all.slice(0, 40)), all.length), 'auto', { quiet: true, chat }); } catch (e) { toast((e as Error).message, 'error'); }
+  }
+}
+
+/** "Fix as per standards": ask the chat that made the edits to fix what they added. */
+async function fixStandards(chat: string | null, items: Finding[]): Promise<void> {
+  if (!needAi()) return;
+  if (chat && chat !== chatId) await openChat(chat);
+  setMode('auto');
+  addMsg('user', `Fix ${plural(items.length, 'finding')} against the standards`);
+  pendingLabel = `Fix ${plural(items.length, 'finding')} against the standards`;
+  await ask(standardsFixPrompt(fixItems(items.slice(0, 40)), items.length), 'auto', { quiet: true });
+}
+
+/** The standards card in a chat: passed, or the new findings grouped by rule with Fix / Ignore (or the automatic round). */
+function standardsCard(all: Finding[], r: StandardsIpc, o: { auto: number; exhausted: boolean; fix: () => void; label?: string }): HTMLElement {
+  const scope = `${plural(r.files, 'changed file')} · ${plural(r.rules, 'rule')}${o.label ? '' : ' · design.yml'}`;
+  if (!all.length) return h('div.ai-std.ok', icon('shield'), h('span', h('b', 'Meets your standards'), h('span.muted', ` — ${scope}`)));
+  const card = h('div.ai-std.bad',
+    h('div.ai-std-head', icon('sev-warning'), h('b', o.label || `These changes add ${plural(all.length, 'finding')} against your standards`), h('span.muted.small', ` · ${scope}`)),
+    findingsCard(all));
+  if (r.errors.length) card.appendChild(h('div.small.err', r.errors[0]));
+  if (o.auto) card.appendChild(h('div.small.muted.ai-std-note', icon('sparkle'), ` Fixing them automatically (round ${o.auto} of ${MAX_STD_ROUNDS}) — change this in Settings ▸ Standards.`));
+  else {
+    if (o.exhausted) card.appendChild(h('div.small.muted.ai-std-note', `Still there after ${MAX_STD_ROUNDS} automatic rounds — your call.`));
+    const acts = h('div.ai-actions',
+      h('button.tiny.primary#stdFix', { title: 'Ask the assistant to fix these so the code meets the rules and design.yml', onclick: () => { acts.remove(); o.fix(); } }, icon('wand'), 'Fix as per standards'),
+      h('button.tiny#stdIgnore', { title: 'Keep the code as it is', onclick: () => { acts.replaceWith(h('div.small.muted', 'Ignored.')); } }, 'Ignore'));
+    card.appendChild(acts);
+  }
+  return card;
+}
+
+/** Command: check uncommitted changes (vs git HEAD) against the rules; the result shows in the AI tab, Fix starts a task chat. */
+export async function checkStandardsNow(): Promise<void> {
+  if (!state.root) { toast('Open a repository first', 'error'); return; }
+  let r: StandardsIpc;
+  try { r = await window.atlas.standardsCheck(state.root, 'head'); } catch (e) { toast((e as Error).message, 'error'); return; }
+  if (!r.files) { toast('No uncommitted changes to check'); return; }
+  open();
+  log().querySelector('.ai-welcome')?.remove();
+  log().appendChild(standardsCard(r.findings, r, { auto: 0, exhausted: false, label: r.findings.length ? `Uncommitted changes add ${plural(r.findings.length, 'finding')} against your rules` : undefined,
+    fix: () => { void startTask(`Fix ${plural(r.findings.length, 'finding')} against the standards`, 'auto', findingsCard(r.findings)).then(() => ask(standardsFixPrompt(fixItems(r.findings.slice(0, 40)), r.findings.length), 'auto', { quiet: true })); } }));
+  scroll();
+}
+
+/** "Revise with AI" from a failed proposal verification: a new Propose chat that writes a revised proposal meeting the standards. */
+async function reviseProposal(p: LoadedProposal, findings: Finding[]): Promise<void> {
+  if (!needAi()) return;
+  await startTask(`Revise "${p.title}" to meet the standards`, 'plan', findingsCard(findings));
+  await ask(reviseProposalPrompt({ id: p.id, title: p.title, plan: p.plan, changes: p.changes }, fixItems(findings.slice(0, 40))), 'plan', { quiet: true });
+}
+
 // ------------------------------------------------------------ docs wiki (OpenWiki tools; no OpenWiki model)
 
 /** Generate or update the repository wiki with the selected engine through OpenWiki's page-job lifecycle, in a new task chat. */
@@ -754,7 +859,7 @@ function renderChatPicker(): void {
   if (hb) { hb.classList.toggle('has-running', others > 0); hb.title = others ? `All chats of this repository · ${plural(others, 'other chat')} working` : 'All chats of this repository'; }
 }
 
-/** Show the saved entries of a chat in the log (the welcome screen for an empty chat). */
+/** Show the saved entries of a chat in the log, including standards results (the welcome screen for an empty chat). */
 function renderEntries(entries: Awaited<ReturnType<typeof window.atlas.aiChatLoad>>): void {
   const l = log();
   l.textContent = '';
@@ -766,6 +871,7 @@ function renderEntries(entries: Awaited<ReturnType<typeof window.atlas.aiChatLoa
     else if (e.t === 'tool') l.appendChild(h('details.ai-tool' + (e.ok === false ? '.error' : '.done'), h('summary', h('span.tool-name', e.name || 'tool'), ' ', h('span.muted.small', (e.args || '').slice(0, 90))), e.text ? h('pre.tool-out', e.text) : null));
     else if (e.t === 'proposal') l.appendChild(h('div.ai-msg.note', `Proposal: ${e.text}`));
     else if (e.t === 'changes') l.appendChild(h('div.ai-msg.note', `Changed: ${e.text}`));
+    else if (e.t === 'standards') l.appendChild(h('div.ai-msg.note', `Standards: ${e.text}`));
     else if (e.t === 'meta' && (e.engine || e.mode)) l.appendChild(h('div.ai-msg.note', `${e.engine || 'Assistant'} · ${e.mode === 'auto' ? 'Agent' : 'Propose'}${e.model ? ' · ' + e.model : ''} · ${new Date(e.at).toLocaleString()}`));
   }
   scroll();
@@ -846,7 +952,7 @@ async function loadModels(): Promise<void> {
 /** Settings changed (engine or default model): refresh the model picker. */
 export function onSettingsChanged(): void { void loadModels(); }
 
-/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters and the hooks for fixing findings and implementing proposals. */
+/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. */
 export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }): void {
   reopenWorkspace = hooks.reopenWorkspace;
   const pane = $('#aiPane');
@@ -893,6 +999,8 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
     }
     // Events of other chats only update their badges; their history is on disk.
     if (chat && chat !== chatId) {
+      if (event.type === 'changes') noteEdits(chat, event.changes);
+      if (event.type === 'standards') void onStandards(chat, event.result, event.autofix);
       if (event.type === 'settled' || event.type === 'error') { busyChats.delete(chat); unseen.add(chat); void refreshChats(); }
       if (event.type === 'status' && event.state === 'exited') { sessions.delete(chat); busyChats.delete(chat); }
       return;
@@ -907,15 +1015,17 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   findingActions.addDocs = addDocs;
   findingActions.fix = fixFindings;
   applyview.hooks.implementWithAi = (p, ids, applied) => { void applyProposal(p, ids, applied); };
+  verifyview.hooks.revise = (p, findings) => { void reviseProposal(p, findings); };
   design.setAi({ explain: explainDesign, refactor: suggestRefactoring, adr: draftAdr });
 }
 
-/** Send the text in the composer. */
+/** Send the text in the composer (the user steering again resets this chat's automatic standards-fix rounds). */
 async function submit(): Promise<void> {
   if (busy) { await window.atlas.aiAbort(chatId || undefined); return; }
   const ta = $('#aiInput') as HTMLTextAreaElement;
   const text = ta.value;
   ta.value = '';
+  if (chatId) stdRounds.delete(chatId); // the user is steering again: automatic standards fixes start over
   await ask(text, mode);
 }
 

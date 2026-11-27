@@ -56,4 +56,11 @@ Cockburn style, user-goal level. Short on purpose.
 
 **App logic:** `orderedChanges` (proposal.ts) is the only source of order; `stepTo` (app.ts) sets `reviewKey`, calls `focusChange`, opens the lowest common container for edges and `graph.fitTo`s the ends; `decide` calls `setReview` then `stepTo(next)`.
 
+## Use case: Verify a proposal against the standards
+1. The user loads a proposal (or the AI writes one). With Settings ▸ Standards ▸ Proposals on Verify (default), the system verifies it; the user can also press Verify (Ctrl/Cmd+Alt+V).
+2. The system applies each non-rejected change's code to a scratch copy and runs the project's rules on the files as they would be; it runs the design analysis (design.yml) on the graph with and without the proposal.
+3. The proposal card says "Meets your standards" or "N changes break your standards" with the findings grouped by rule; each change row shows a shield (pass), a warning with a count (fail) or – (no code).
+4. With "Verify and auto-approve", passing changes nobody reviewed are accepted; the user reviews the rest.
+5. Revise with AI starts a Propose chat for a revised proposal without the findings. Nothing is written until Apply.
+
 Requirements: [ears/proposals.md](../ears/proposals.md) · [terms](../terms.md)

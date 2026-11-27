@@ -325,7 +325,7 @@
   <dialog id="settingsDialog" class="settings-dlg">
     <form method="dialog" class="settings">
       <div class="set-body">
-        <nav class="set-tabs" role="tablist" aria-label="Settings sections"><div class="set-nav-title">Settings</div><button type="button" role="tab" data-tab="indexing" class="on">Indexing &amp; rules</button><button type="button" role="tab" data-tab="docs">Documentation</button><button type="button" role="tab" data-tab="ai">AI assistant</button><button type="button" role="tab" data-tab="editor">Editor &amp; terminal</button><button type="button" role="tab" data-tab="about">About</button></nav>
+        <nav class="set-tabs" role="tablist" aria-label="Settings sections"><div class="set-nav-title">Settings</div><button type="button" role="tab" data-tab="indexing" class="on">Indexing &amp; rules</button><button type="button" role="tab" data-tab="standards">Standards</button><button type="button" role="tab" data-tab="docs">Documentation</button><button type="button" role="tab" data-tab="ai">AI assistant</button><button type="button" role="tab" data-tab="editor">Editor &amp; terminal</button><button type="button" role="tab" data-tab="about">About</button></nav>
         <div class="set-panes">
         <section class="set-pane" data-pane="indexing">
           <h3 class="set-title">Indexing &amp; rules</h3>
@@ -337,6 +337,12 @@
           <label class="setting-row sw-row"><span class="setting-text"><span class="setting-title">Hide dotfiles</span><span class="setting-desc">Files and folders starting with a dot, such as <code>.github/</code> or <code>.env.example</code>. <code>.git</code> itself is never shown.</span></span><input type="checkbox" name="hideDotfiles"></label>
           <label class="setting-row sw-row"><span class="setting-text"><span class="setting-title">Keep the index in sync</span><span class="setting-desc">Watch the open repository and update the index when files change.</span></span><input type="checkbox" name="autoSync"></label>
           <div class="setting-row"><div class="setting-text"><div class="setting-title">Extra rules folder</div><div class="setting-desc">Added to the built-in rules and <code>codeatlas/rules/</code>. Language packs go in <code>languages/</code>.</div></div><div class="setting-control"><input name="rulesDir" placeholder="~/my-rules" spellcheck="false" ></div></div>
+        </section>
+        <section class="set-pane" data-pane="standards" hidden>
+          <h3 class="set-title">Standards</h3>
+          <p class="small muted set-intro">Your standards are the project's rules: the code rules (bundled, <code>codeatlas/rules/</code>, <code>codeatlas/rules.yml</code>) and <code>codeatlas/design.yml</code> (layers, allowed dependencies, limits). A check compares before and after, so only what a change adds counts.</p>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">After the assistant edits code</div><div class="setting-desc">At the end of each Agent run, check the changed files against the standards. New findings show in that chat.</div></div><div class="setting-control"><select name="standardsAfterAi"><option value="ask" data-desc="Show the new findings with Fix / Ignore">Check and ask me</option><option value="autofix" data-desc="Ask the assistant to fix them in the same chat (up to 2 rounds)">Check and fix automatically</option><option value="off">Off</option></select></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Proposals</div><div class="setting-desc">Verify every change of a loaded proposal: its code against the rules, its structure against design.yml.</div></div><div class="setting-control"><select name="proposalCheck"><option value="verify" data-desc="Mark each change passes / fails; you accept">Verify</option><option value="verify-approve" data-desc="Changes that pass are accepted for you; the rest wait for review">Verify and auto-approve what passes</option><option value="off">Off</option></select></div></div>
         </section>
         <section class="set-pane" data-pane="docs" hidden>
           <h3 class="set-title">Documentation</h3>

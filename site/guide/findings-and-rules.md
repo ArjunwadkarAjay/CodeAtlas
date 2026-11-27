@@ -1,3 +1,18 @@
 # Findings and rules
 
 <!--@include: ../../docs/RULES.md{2,}-->
+
+## Standards: verify proposals and AI changes
+
+Your **standards** are this project's rules plus `codeatlas/design.yml`. A standards check compares before and after a change and reports only what the change adds, so existing findings never block new work.
+
+- **Proposals.** A loaded proposal is verified: each change's code is checked against the rules (on the files as they would be after Apply, without writing them), and its structure against design.yml (layers, allowed dependencies, limits). Each change is marked pass, fail or not checked. *Verify again* re-runs it (`Ctrl/Cmd+Alt+V`). *Revise with AI* asks for a revised proposal.
+- **After the assistant edits code.** At the end of each Agent run, the changed files are checked. New findings show in that chat, grouped by rule, with *Fix as per standards* and *Ignore*.
+- **Uncommitted changes.** *Check Uncommitted Changes Against Standards* (`Ctrl/Cmd+Alt+C`) checks your own edits against git HEAD.
+
+Settings ▸ **Standards**:
+
+| Setting | Options |
+| --- | --- |
+| After the assistant edits code | Check and ask me (default) · Check and fix automatically (the same chat fixes them, up to 2 rounds) · Off |
+| Proposals | Verify (default) · Verify and auto-approve what passes · Off |

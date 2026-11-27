@@ -6,6 +6,7 @@ import { openFile } from './dock.js';
 import { icon, iconButton } from './icons.js';
 import { enhanceAll } from './select.js';
 import { designInfo } from './design.js';
+import * as verifyview from './verifyview.js';
 import { section as wikiSection } from './wiki.js';
 import { CONF_RANK, type Model } from '../../shared/model.js';
 import { REL_PRIORITY, describeEdge, filterFindings, findingsUnder, findingCategory, type LevelLink } from '../../shared/aggregate.js';
@@ -511,7 +512,7 @@ async function runTests(files: { path: string; tests: string[] }[], out: HTMLEle
 /** Plain labels for change operations. */
 const OP_LABEL: Record<string, string> = { add_node: 'Add', remove_node: 'Remove', modify_node: 'Change', move_node: 'Move', add_edge: 'Link', remove_edge: 'Unlink' };
 
-/** The active proposal's summary: title, review progress and how much carries code. */
+/** The active proposal's summary: title, review progress, how much carries code, and its standards verification card. */
 function renderProposalMeta(active: LoadedProposal[]): void {
   const meta = document.getElementById('proposalMeta');
   if (!meta) return;
@@ -536,9 +537,10 @@ function renderProposalMeta(active: LoadedProposal[]): void {
     h('div.prop-stats.small.muted',
       h('span', h('b', String(acc)), ' accepted'), h('span', h('b', String(rej)), ' rejected'), h('span', h('b', String(all.length - acc - rej)), ' to review'),
       h('span', { title: 'Changes whose code is in the proposal and can be applied without AI' }, icon('diff'), ` ${code}/${all.length} with code`)));
+  for (const p of active) meta.appendChild(verifyview.card(p));
 }
 
-/** List the active proposals' changes in review order (op chip, has-code mark, icon Accept / Reject) and fill the proposal summary card. */
+/** List the active proposals' changes in review order (op chip, has-code mark, standards badge, icon Accept / Reject) and fill the proposal summary card. */
 export function renderChanges(): void {
   const list = $('#changeList');
   list.textContent = '';
@@ -562,7 +564,7 @@ export function renderChanges(): void {
       const rv = state.review[key];
       const hasCode = !!(c.code && (c.code.diff || c.code.after || c.code.before));
       const el = h('div.change.op-' + c.op, { onclick: () => actions.reviewTo(p, c), title: 'Show this change on the graph and in the Inspector' },
-        h('div.op', h('span.seq', `#${c.seq ?? ''}`), h('span.op-chip', OP_LABEL[c.op] || c.op), hasCode ? h('span.code-chip', { title: 'The proposal has the code for this change' }, icon('diff')) : null),
+        h('div.op', h('span.seq', `#${c.seq ?? ''}`), h('span.op-chip', OP_LABEL[c.op] || c.op), hasCode ? h('span.code-chip', { title: 'The proposal has the code for this change' }, icon('diff')) : null, verifyview.badge(p, c)),
         h('div.target', describeChange(c)),
         c.rationale ? h('div.why', c.rationale) : null,
         h('div.rv',
