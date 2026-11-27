@@ -982,7 +982,7 @@ window.CA = {
   },
   /** The graph (for tests). */
   graph: { /** The Cytoscape instance. */ get cy() { return graph.instance(); } },
-  dock: { viewer: dock.viewer, openFile: dock.openFile, openTerminal: dock.openTerminal, moveTab: dock.moveTab, select: dock.select },
+  dock: { viewer: dock.viewer, openFile: dock.openFile, openTerminal: dock.openTerminal, moveTab: dock.moveTab, select: dock.select, compare: dock.compare, diffSideBySide: dock.diffSideBySide },
   commands: { run: commands.run, all: () => commands.all().map((c) => ({ id: c.id, title: c.title, keys: commands.keysOf(c) })) },
   wiki: { run: wiki.run },
   patterns: { refreshAsk: patterns.refreshAsk },

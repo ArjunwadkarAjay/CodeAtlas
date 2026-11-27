@@ -385,6 +385,7 @@ function repoTop(): string {
  * Register OpenWiki's MCP tools (listed by the app into CODEATLAS_OPENWIKI_TOOLS) as
  * agent tools that forward to one `openwiki mcp` server per session. Read-only
  * tools in every mode; the page-job lifecycle only in auto mode (it writes pages).
+ * `root` is filled in only for the tools whose schema has it; the page-job tools take only ids.
  */
 function registerOpenWiki(pi: ExtensionAPI): void {
   const launchJson = process.env.CODEATLAS_OPENWIKI_MCP, list = process.env.CODEATLAS_OPENWIKI_TOOLS;
@@ -394,15 +395,18 @@ function registerOpenWiki(pi: ExtensionAPI): void {
   try { tools = JSON.parse(fs.readFileSync(list, 'utf8')) as McpTool[]; launch = JSON.parse(launchJson) as McpLaunch; } catch { return; }
   for (const t of tools) {
     if (MODE !== 'auto' && !OPENWIKI_RETRIEVAL.has(t.name)) continue;
+    // Only the tools that declare `root` get it filled in: the page-job tools (submit plan, next page,
+    // submit page, finish…) take just a runId and refuse unknown keys.
+    const takesRoot = hasRoot(t.inputSchema);
     pi.registerTool({
       name: t.name,
       label: t.name.replace('openwiki_', 'Wiki ').replace(/_/g, ' '),
-      description: `${t.description || t.name} (root defaults to this repository).`,
+      description: `${t.description || t.name}${takesRoot ? ' (root defaults to this repository).' : ''}`,
       parameters: withoutRequiredRoot(t.inputSchema),
       execute: (_id, p) => guard(async () => {
         if (!owClient) owClient = new McpClient({ ...launch, cwd: repoTop() });
         const args = { ...(p || {}) } as Record<string, unknown>;
-        if (!args.root) args.root = repoTop();
+        if (takesRoot) { if (!args.root) args.root = repoTop(); } else delete args.root; // never send a key the tool does not take
         const r = await owClient.call(t.name, args);
         const text = (r.content || []).map((c) => c.text || '').join('\n');
         return r.isError ? fail(cap(text || 'OpenWiki tool failed')) : ok(cap(text), {});
@@ -410,6 +414,12 @@ function registerOpenWiki(pi: ExtensionAPI): void {
     });
   }
   process.on('exit', () => { if (owClient) owClient.close(); });
+}
+
+/** Does a tool's input schema have a `root` property? */
+export function hasRoot(schema: unknown): boolean {
+  const p = schema && typeof schema === 'object' ? (schema as { properties?: Record<string, unknown> }).properties : undefined;
+  return !!(p && Object.prototype.hasOwnProperty.call(p, 'root'));
 }
 
 /** The tool schema with `root` optional (the tool fills it in). */

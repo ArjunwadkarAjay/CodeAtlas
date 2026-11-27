@@ -347,10 +347,11 @@ async function dirList(rel: string): Promise<HTMLElement> {
   return ul;
 }
 
-/** Open a file in the editor, optionally highlighting lines from–to. Unsaved edits of a file are kept when it is reopened. */
+/** Open a file in the editor, optionally highlighting lines from–to (and bring back an explorer a diff hid). Unsaved edits of a file are kept when it is reopened. */
 export async function openFile(rel: string, from?: number, to?: number): Promise<void> {
   if (!state.root) { toast('Open a repository first', 'error'); return; }
   select('files');
+  $('#filesPane').classList.remove('explorer-hidden'); // a diff may have hidden it for room
   currentFile = { path: rel, from, to };
   for (const el of document.querySelectorAll('#explorer .row-item.active')) el.classList.remove('active');
   const row = document.querySelector<HTMLElement>(`#explorer .row-item[data-path="${CSS.escape(rel)}"]`);
@@ -450,18 +451,32 @@ export async function revertFile(rel?: string, force?: boolean): Promise<void> {
   renderHead();
 }
 
-/** Show a side-by-side diff of two texts of a file in the editor pane (read-only) with a breadcrumb header; Close returns to the file. */
+/** Is the open diff shown side by side with both panes visible (tests)? */
+export const diffSideBySide = (): boolean => editor.diffSideBySide();
+
+/** Show a diff of two texts of a file in the editor pane (read-only) with a breadcrumb header: side by side even in a narrow panel (or inline, remembered), the explorer can be hidden for room; Close returns to the file. */
 export async function compare(rel: string, left: string, right: string, leftLabel: string, rightLabel: string): Promise<void> {
   select('files');
   currentFile = currentFile && currentFile.path === rel ? currentFile : { path: rel };
   const head = $('#viewerHead');
   head.textContent = '';
+  let inline = false;
+  try { inline = localStorage.getItem('codeatlas.diffInline') === '1'; } catch { /* default: side by side */ }
+  const pane = $('#filesPane');
+  /** The Side by side / Inline switch. */
+  const seg = () => h('div.seg.diff-mode', { role: 'group', 'aria-label': 'Diff layout' },
+    h('button#diffSplit' + (inline ? '' : '.on'), { title: 'Old on the left, new on the right', onclick: () => setInline(false) }, 'Side by side'),
+    h('button#diffInline' + (inline ? '.on' : ''), { title: 'Old and new lines in one column', onclick: () => setInline(true) }, 'Inline'));
+  /** Switch the layout and remember it. */
+  const setInline = (v: boolean) => { inline = v; try { localStorage.setItem('codeatlas.diffInline', v ? '1' : '0'); } catch { /* per session only */ } editor.setDiffInline(v); head.querySelector('.diff-mode')!.replaceWith(seg()); };
   head.append(h('div.vcrumb', { title: rel }, icon('diff'), h('span.vpath', rel.split('/').pop() || rel), h('span.vrange', `${leftLabel} ↔ ${rightLabel}`)),
-    h('div.vtools', h('button.tiny#diffClose', { onclick: () => { void openFile(rel); } }, icon('x'), 'Close diff')));
+    h('div.vtools', seg(),
+      iconButton('list', 'Show or hide the explorer (more room for the diff)', () => { pane.classList.toggle('explorer-hidden'); }, { id: 'diffExplorer' }),
+      h('button.tiny#diffClose', { onclick: () => { void openFile(rel); } }, icon('x'), 'Close diff')));
   $('#viewerMsg').hidden = true;
   $('#viewerEditor').hidden = true;
   $('#viewerDiff').hidden = false;
-  await editor.showDiff($('#viewerDiff'), left, right, rel);
+  await editor.showDiff($('#viewerDiff'), left, right, rel, { inline });
 }
 
 /** Viewer state for tests. */

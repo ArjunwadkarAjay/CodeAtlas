@@ -1499,3 +1499,10 @@ body.dock-open .empty { bottom: calc(var(--dock-h, 300px) + 4px); }
 .ai-std .ai-actions button { display: inline-flex; align-items: center; gap: 4px; }
 .ai-std .ai-actions svg, .ai-std-note svg { width: 12px; height: 12px; vertical-align: -2px; }
 .set-intro { margin: -4px 0 8px; line-height: 1.5; }
+
+/* ---------- diff: side by side in narrow panels, layout switch, room for it ---------- */
+.files-pane.explorer-hidden { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; }
+.files-pane.explorer-hidden > .explorer-wrap { display: none; }
+.diff-mode { display: inline-flex; flex: none; }
+.diff-mode button { font-size: 11px; padding: 2px 8px; white-space: nowrap; }
+#diffExplorer.on, .files-pane.explorer-hidden #diffExplorer { color: var(--accent); }

@@ -14,6 +14,8 @@ let loading: Promise<any> | null = null;
 let editor: any = null;
 let decorations: any = null;
 let diffEditor: any = null;
+/** The open diff is inline (not side by side). */
+let diffInline = false;
 /** Open files: Monaco model, the version that was last saved / loaded, and the hash of the file on disk. */
 const files = new Map<string, { model: any; savedVersion: number; hash: string }>();
 let currentRel = '';
@@ -177,16 +179,27 @@ export function setReadOnly(v: boolean): void { readOnly = v; if (editor) editor
 /** Focus the editor. */
 export function focus(): void { if (editor) editor.focus(); }
 
-/** Show a side-by-side (or inline) diff of two texts in `host`; `rel` picks the language. */
+/** Show a side-by-side (or inline) diff of two texts in `host`, side by side even when narrow, lines wrapped; `rel` picks the language. */
 export async function showDiff(host: HTMLElement, left: string, right: string, rel: string, opts?: { inline?: boolean; leftLabel?: string; rightLabel?: string }): Promise<void> {
   const m = await load();
   if (diffEditor) { const old = diffEditor.getModel(); diffEditor.dispose(); if (old) { old.original.dispose(); old.modified.dispose(); } diffEditor = null; }
+  // Side by side stays side by side in a narrow panel (Monaco would switch to inline under 900px);
+  // long lines wrap so both sides stay readable; no sticky header over the changed lines.
   diffEditor = m.editor.createDiffEditor(host, {
-    readOnly: true, automaticLayout: true, renderSideBySide: !(opts && opts.inline), minimap: { enabled: false }, scrollBeyondLastLine: false,
+    readOnly: true, automaticLayout: true, renderSideBySide: !(diffInline = !!(opts && opts.inline)), useInlineViewWhenSpaceIsLimited: false, enableSplitViewResizing: true,
+    minimap: { enabled: false }, scrollBeyondLastLine: false, wordWrap: 'on', diffWordWrap: 'on', stickyScroll: { enabled: false },
     fontFamily: css('--mono') || 'monospace', fontSize: 12, lineHeight: 18, originalEditable: false, renderOverviewRuler: false,
   });
   applyTheme(m);
   diffEditor.setModel({ original: m.editor.createModel(left, undefined, m.Uri.file(`/__left/${rel}`)), modified: m.editor.createModel(right, undefined, m.Uri.file(`/__right/${rel}`)) });
+}
+/** Show the open diff side by side or inline. */
+export function setDiffInline(inline: boolean): void { diffInline = inline; if (diffEditor) diffEditor.updateOptions({ renderSideBySide: !inline }); }
+/** Is the open diff shown side by side with both panes visible (for tests)? */
+export function diffSideBySide(): boolean {
+  if (!diffEditor || diffInline) return false;
+  const o = diffEditor.getOriginalEditor().getLayoutInfo(), n = diffEditor.getModifiedEditor().getLayoutInfo();
+  return o.width > 80 && n.width > 80;
 }
 /** Lines changed in the open diff, for tests. */
 export function diffChanges(): number { return diffEditor ? (diffEditor.getLineChanges() || []).length : -1; }

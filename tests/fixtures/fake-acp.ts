@@ -35,6 +35,10 @@ async function startMcp(s: { command: string; args: string[]; env: { name: strin
   await mcpCall('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'fake', version: '1' } });
 }
 
+/** Ids from earlier tool results, for "$runId" / "$jobId" in later arguments. */
+const ids: Record<string, string> = {};
+
+/** Play one scripted turn: say, echo, call a tool (ids from earlier results filled in), write, permission. */
 async function play(actions: Action[]): Promise<void> {
   let n = 0;
   for (const a of actions) {
@@ -42,8 +46,11 @@ async function play(actions: Action[]): Promise<void> {
     if ('say' in a) say(a.say);
     else if ('echo' in a) say(`[prompt] ${lastPrompt.slice(-1500)}`);
     else if ('mcp' in a) {
-      update({ sessionUpdate: 'tool_call', toolCallId: id, title: `mcp__codeatlas__${a.mcp.name}`, kind: 'other', status: 'in_progress', rawInput: a.mcp.arguments });
-      const r = await mcpCall('tools/call', { name: a.mcp.name, arguments: a.mcp.arguments });
+      // "$runId" / "$jobId" in arguments: the ids an earlier tool result gave (OpenWiki's page-job lifecycle).
+      const args = JSON.parse(JSON.stringify(a.mcp.arguments || {}), (_k, v) => (typeof v === 'string' && /^\$\w+$/.test(v) && ids[v.slice(1)] ? ids[v.slice(1)] : v));
+      update({ sessionUpdate: 'tool_call', toolCallId: id, title: `mcp__codeatlas__${a.mcp.name}`, kind: 'other', status: 'in_progress', rawInput: args });
+      const r = await mcpCall('tools/call', { name: a.mcp.name, arguments: args });
+      for (const c of r.content || []) { try { const j = JSON.parse(c.text); if (j.runId) ids.runId = j.runId; if (j.job && j.job.id) ids.jobId = j.job.id; } catch { /* not JSON */ } }
       update({ sessionUpdate: 'tool_call_update', toolCallId: id, status: r.isError ? 'failed' : 'completed', content: (r.content || []).map((c: any) => ({ type: 'content', content: c })) });
     } else if ('write' in a) {
       update({ sessionUpdate: 'tool_call', toolCallId: id, title: `Write ${a.write.path}`, kind: 'edit', status: 'in_progress' });

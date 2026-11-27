@@ -3,7 +3,7 @@ name: openwiki
 description: Search and read the repository's OpenWiki, or initialize and update it through OpenWiki's resumable page-job lifecycle (openwiki_* tools).
 ---
 
-<!-- Vendored from the openwiki npm package (integrations/openwiki/SKILL.md, MIT License, LangChain) for OpenWiki 0.9.0. In Code Atlas the openwiki_* tools sit next to the atlas_* tools and `root` defaults to this repository. -->
+<!-- Vendored from the openwiki npm package (integrations/openwiki/SKILL.md, MIT License, LangChain) for OpenWiki 0.9.0. In Code Atlas the openwiki_* tools sit next to the atlas_* tools and `root` defaults to this repository for the tools that take it (search, read, list, begin); the page-job tools take only `runId`. -->
 
 # OpenWiki
 

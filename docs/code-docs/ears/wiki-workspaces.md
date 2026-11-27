@@ -20,5 +20,6 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | WKI-012 | Ubiquitous | The system shall run the OpenWiki program only to serve its tools and to browse the wiki as a site. | e2e |
 | WKI-013 | Ubiquitous | The Docs view shall have three sections — Code documentation (coverage by level, "Add inline docs to everything", document selection, docs check, most undocumented folders), Docs wiki (generate, update, ask, browse) and Workspaces — each with a one-line explanation. | e2e: OpenWiki and workspaces |
 | WKI-014 | State-driven | While a wiki page cites source files changed after the page was written, the Docs wiki section shall say the wiki is out of date, name the pages and offer Update wiki. | e2e: OpenWiki and workspaces |
+| WKI-015 | Ubiquitous | The proxied OpenWiki tools shall fill in `root` only for the tools whose schema has it (search, read, list, begin) and never send it to the page-job tools (submit plan, next page, inspect claims, submit page, finish), so a CLI engine can run the whole lifecycle and write the pages. | e2e: AI engines |
 
 Back to [terms](../terms.md) · flow: [app-flows/wiki-workspaces.md](../app-flows/wiki-workspaces.md)

@@ -785,7 +785,16 @@ const specs: Spec[] = [
       await c.win.waitForSelector('#chooseDialog[open]');
       await c.win.click('#chooseDialog [data-choice="compare"]');
       await c.win.waitForFunction(() => !document.querySelector('#viewerDiff').hidden && window.CA.dock.viewer.diffChanges() > 0, undefined, { timeout: 30000 });
+      // Side by side even in a narrow panel; Inline on request; the explorer can make room
+      await c.win.waitForFunction(() => window.CA.dock.diffSideBySide(), undefined, { timeout: 10000 });
+      await c.win.click('#diffInline');
+      assert.equal(await c.win.evaluate(() => window.CA.dock.diffSideBySide()), false, 'Inline shows one column');
+      await c.win.click('#diffSplit');
+      await c.win.click('#diffExplorer');
+      assert.ok(await c.win.evaluate(() => document.querySelector('#filesPane').classList.contains('explorer-hidden') && window.CA.dock.diffSideBySide()));
+      c.step('a diff is side by side even in a narrow panel (both panes visible), switches to Inline and back, and the explorer can be hidden for room');
       await c.win.click('#diffClose');
+      assert.ok(!(await c.win.evaluate(() => document.querySelector('#filesPane').classList.contains('explorer-hidden'))), 'closing the diff brings the explorer back');
       await c.win.waitForFunction(() => { const v = window.CA.dock.viewer.current(); return v && v.dirty; }, undefined, { timeout: 30000 });
       await c.win.click('#fileSave');
       await c.win.waitForSelector('#chooseDialog[open]');
@@ -1220,10 +1229,26 @@ specs.push({
     await c.win.waitForFunction(() => [...document.querySelectorAll('#aiLog .ai-tool')].some((t: Any) => /openwiki_search/.test(t.textContent) && /results/.test(t.textContent)), undefined, { timeout: 180000 });
     c.step('"Ask the wiki" runs on the engine and calls OpenWiki\'s own search tool (no wiki program, no key)');
     await c.win.evaluate(() => (window as Any).atlas.aiStop());
-    script([[{ echo: true }]]);
+    // The whole page-job lifecycle as a CLI agent runs it: begin → plan → next page → write the page → submit → finish
+    const page = '---\ntitle: Quickstart\n---\n# Quickstart\n\nPrices are computed in `web/lib/pricing.ts`.\n';
+    script([[{ echo: true },
+      { mcp: { name: 'openwiki_begin', arguments: { mode: 'init' } } },
+      { mcp: { name: 'openwiki_submit_plan', arguments: { runId: '$runId', pages: [{ path: '/openwiki/quickstart.md', title: 'Quickstart', purpose: 'How prices are computed.', seedPaths: ['web/lib/pricing.ts'] }] } } },
+      { mcp: { name: 'openwiki_next_page', arguments: { runId: '$runId' } } },
+      { write: { path: 'openwiki/quickstart.md', content: page } },
+      { mcp: { name: 'openwiki_submit_page', arguments: { runId: '$runId', jobId: '$jobId', claims: [{ statement: 'Prices are computed in pricing.ts', evidence: [{ resource: 'repo://web/lib/pricing.ts' }] }] } } },
+      { mcp: { name: 'openwiki_next_page', arguments: { runId: '$runId' } } },
+      { mcp: { name: 'openwiki_finish', arguments: { runId: '$runId' } } },
+      { say: 'Wiki generated.' }]]);
     await c.palette('Generate Wiki');
     await c.win.waitForFunction(() => /openwiki_begin/.test(document.querySelector('#aiLog').textContent) && /\[mode acceptEdits\]/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 60000 });
-    c.step('"Generate wiki" runs the engine in Auto mode through OpenWiki\'s page-job lifecycle');
+    await c.win.waitForFunction(() => /Wiki generated\./.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 120000 });
+    const owLog = await c.win.evaluate(() => [...document.querySelectorAll('#aiLog .ai-tool')].filter((t: Any) => /openwiki_/.test(t.textContent)).map((t: Any) => t.textContent as string).join('\n'));
+    assert.doesNotMatch(owLog, /Unrecognized key/, 'no tool gets a key it does not take');
+    assert.match(owLog, /"status":"accepted"/, 'the plan is accepted');
+    assert.match(owLog, /openwiki_finish[\s\S]*"status":"complete"/, `the run completes: ${owLog.slice(-600)}`);
+    assert.ok(fs.existsSync(path.join(c.repo, 'openwiki/quickstart.md')) && fs.existsSync(path.join(c.repo, 'openwiki/index.md')), 'pages are written');
+    c.step('"Generate wiki" runs the engine in Auto mode through OpenWiki\'s whole page-job lifecycle (begin, plan, next page, write, submit, finish): the pages are written');
     await c.win.evaluate(() => (window as Any).atlas.aiStop());
     // design.yml drafted by the engine (validated by atlas_submit_design), reviewed before saving
     script([[{ mcp: { name: 'atlas_submit_design', arguments: { yaml: 'description: Drafted.\nlayers:\n  - name: lib\n    description: Money helpers.\n    paths: [web/lib/**]\n' } } }, { say: 'Wrote the layers.' }]]);

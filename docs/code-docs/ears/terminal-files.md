@@ -18,5 +18,6 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | TRM-010 | Event-driven | When a file is saved, the system shall re-index incrementally and refresh source control. | e2e: Editor |
 | TRM-011 | Unwanted | If the window closes with unsaved files, the system shall ask before discarding them. | manual |
 | TRM-012 | Ubiquitous | The editor shall save only text files up to 4 MB inside the opened root, never inside `.git`. | — |
+| TRM-013 | Ubiquitous | A diff shall be side by side even in a narrow panel (long lines wrap, no sticky header), with a Side by side / Inline switch that is remembered and a button that hides the explorer for room until the diff closes. | e2e: Editor |
 
 Back to [terms](../terms.md) · flow: [app-flows/terminal-files.md](../app-flows/terminal-files.md)
