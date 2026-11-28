@@ -62,9 +62,9 @@ function limitRow(l: LimitReport): HTMLElement {
     h('div.small', l.summary));
 }
 
-/** One suggestion with its evidence and actions. Rules and layers show what they would flag, their YAML and (rules) a severity picker. */
+/** One suggestion with its evidence and actions. Rules and layers show what they would flag, their YAML and (rules) a severity picker. Forbidden dependencies and commit conventions say what adopting writes; stated rules cannot be adopted without the assistant. */
 function candidateRow(c: Candidate, project: string, rerender: () => void): HTMLElement {
-  const cb = h('input', { type: 'checkbox', 'aria-label': `Select ${c.title}`, onchange: (e: Event) => { if ((e.target as HTMLInputElement).checked) picked.add(c.id); else picked.delete(c.id); rerender(); } }) as HTMLInputElement;
+  const cb = h('input', { type: 'checkbox', disabled: c.kind === 'statement', 'aria-label': `Select ${c.title}`, onchange: (e: Event) => { if ((e.target as HTMLInputElement).checked) picked.add(c.id); else picked.delete(c.id); rerender(); } }) as HTMLInputElement;
   cb.checked = picked.has(c.id);
   const tags = [
     ...(c.newCodeOnly ? [h('span.disc-tag.new', { title: 'Existing code is not flagged; only new and changed code must meet it' }, 'new code only')] : []),
@@ -77,7 +77,10 @@ function candidateRow(c: Candidate, project: string, rerender: () => void): HTML
   const what = c.proposal.threshold ? h('div.small', 'Adopting sets ', h('code', `design.yml ▸ thresholds.${c.proposal.threshold.key}: ${c.proposal.threshold.value}`),
     c.proposal.threshold.target != null ? h('span', ' and ', h('code', `targets.${c.proposal.threshold.key}: ${c.proposal.threshold.target}`)) : '', '.')
     : c.proposal.ruleId ? h('div.small', 'Adopting writes ', h('code', `codeatlas/rules/${c.proposal.ruleId}.yml`), ' (checked against its own examples first).')
-      : c.proposal.design ? h('div.small', 'Adopting writes the layers and the allowed dependencies into ', h('code', 'design.yml'), '.') : null;
+      : c.kind === 'forbid' ? h('div.small', 'Adopting adds a ', h('code', 'forbid:'), ' entry to design.yml; breaking it is a finding.')
+        : c.proposal.design ? h('div.small', 'Adopting writes the layers and the allowed dependencies into ', h('code', 'design.yml'), '.')
+          : c.proposal.commit ? h('div.small', 'Adopting writes ', h('code', 'commitMessage'), ' into codeatlas/rules.yml; the commit box warns when a message does not fit.')
+            : c.kind === 'statement' ? h('div.small.muted', 'No rule can be written for this without the assistant.') : null;
   const sev = c.kind === 'rule' ? h('label.small.rd-sev', 'Severity ', h('select.tiny.disc-sev', { 'aria-label': 'Severity', onchange: (e: Event) => severityOf.set(c.id, (e.target as HTMLSelectElement).value) },
     ...['error', 'warning', 'info', 'hint'].map((x) => h('option', { value: x, selected: x === (severityOf.get(c.id) || c.severity) }, x)))) : null;
   const pv = c.preview;
@@ -97,15 +100,15 @@ function candidateRow(c: Candidate, project: string, rerender: () => void): HTML
       ...(code ? [h('details.small', h('summary', c.proposal.ruleYaml ? 'The rule (YAML)' : 'The layers (design.yml)'), h('pre.rule-yaml', code))] : []),
       h('div.rule-actions',
         ...(sev ? [sev] : []),
-        h('button.tiny.primary.disc-adopt', { onclick: () => { void adopt([c.id], project, rerender); } }, 'Adopt'),
+        ...(c.kind !== 'statement' ? [h('button.tiny.primary.disc-adopt', { onclick: () => { void adopt([c.id], project, rerender); } }, 'Adopt')] : []),
         h('button.tiny.ghost.disc-skip', { title: 'Hide it; it will not be suggested again (Show skipped brings it back)', onclick: () => { void skip([c.id], project, rerender); } }, 'Skip'))));
 }
 
-/** Adopt suggestions after one confirmation that lists what is written; then re-index and run again. Passes the chosen severities. */
+/** Adopt suggestions after one confirmation that lists what is written; then re-index and run again. Passes the chosen severities. Names codeatlas/rules.yml for the commit convention. */
 async function adopt(ids: string[], project: string, rerender: () => void): Promise<void> {
   if (!state.root || !result || !ids.length) return;
   const list = result.candidates.filter((c) => ids.includes(c.id));
-  const files = new Set(list.map((c) => (c.kind === 'rule' ? 'codeatlas/rules/' : 'codeatlas/design.yml')));
+  const files = new Set(list.map((c) => (c.kind === 'rule' ? 'codeatlas/rules/' : c.kind === 'commit' ? 'codeatlas/rules.yml' : 'codeatlas/design.yml')));
   if (!window.confirm(`Adopt ${plural(list.length, 'suggestion')}?\n\n${list.map((c) => '• ' + c.title).join('\n')}\n\nWrites ${[...files].join(' and ')} in the project. Review it in Source control before you commit.`)) return;
   try {
     const choices: Record<string, { severity?: string }> = {};
@@ -126,7 +129,7 @@ async function skip(ids: string[], project: string, rerender: () => void): Promi
   rerender();
 }
 
-/** Render the Suggested list into a box (runs discovery the first time). */
+/** Render the Suggested list into a box (runs discovery the first time). Shows what the docs and the history say. */
 export function render(box: HTMLElement, project: string, onRun?: () => void): void {
   /** Draw the list again (after a run, an adopt or a skip). */
   const rerender = () => render(box, project, onRun);
@@ -150,7 +153,12 @@ export function render(box: HTMLElement, project: string, onRun?: () => void): v
       st.testRunners.length ? ` · tests: ${st.testRunners.join(', ')}` : '',
       st.linters.length ? ` · already checked by ${st.linters.map((l) => l.name).join(', ')}` : '',
       st.docStyle ? ` · docs: ${st.docStyle}` : ''),
-    ...r.notes.map((n) => h('div.small.warn', n)),
+    ...(r.docs ? [h('div.disc-stack.small', h('b', 'Docs '), `${plural(r.docs.files, 'file')} read${r.docs.wikiPages ? ` and ${plural(r.docs.wikiPages, 'wiki page')}` : ''} · ${plural(r.docs.statements, 'rule-like statement')}${r.docs.requirements ? ` (${r.docs.requirements} requirements)` : ''}`)] : []),
+    ...(r.history ? [h('div.disc-stack.small', h('b', 'History '), `${plural(r.history.commits, 'commit')} in the last year`,
+      r.history.shape ? ` · messages: ${r.history.shape.name} (${Math.round(r.history.shape.share * 100)} %)` : ' · no single message style',
+      ` · ${plural(r.history.fixes, 'fix')}, ${plural(r.history.reverts, 'revert')}`,
+      r.history.fixFiles.length ? h('span', ' · fixes land most in ', ...r.history.fixFiles.slice(0, 3).map((f, i) => h('span', i ? ', ' : '', h('button.link.mono', { onclick: () => { void openFile(f.file); } }, f.file), ` (${f.fixes})`))) : '')] : []),
+    ...r.notes.map((n) => h('div.small.muted', n)),
     h('div.find-tools',
       h('button.tiny#discoverRun', { onclick: () => { result = null; rerender(); } }, icon('refresh'), 'Run again'),
       h('button.tiny.primary#discoverAdoptSel', { disabled: !picked.size, onclick: () => { void adopt([...picked], project, rerender); } }, `Adopt selected (${picked.size})`),

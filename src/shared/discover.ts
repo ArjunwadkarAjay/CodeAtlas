@@ -51,12 +51,12 @@ export interface LimitReport {
   summary: string;
 }
 
-/** One suggestion: a rule, a limit or layers, with the evidence behind it and what adopting it writes. */
+/** One suggestion: a rule, a limit or layers, with the evidence behind it and what adopting it writes. Kinds include forbid, commit and statement. */
 export interface Candidate {
   /** stable id (the same suggestion keeps its id between runs) */
   id: string;
   source: CandidateSource;
-  kind: 'rule' | 'limit' | 'layers';
+  kind: 'rule' | 'limit' | 'layers' | 'forbid' | 'commit' | 'statement';
   title: string;
   /** why it is suggested, in one or two sentences */
   why: string;
@@ -70,7 +70,10 @@ export interface Candidate {
     threshold?: { key: keyof Thresholds; value: number; target?: number; reason: string };
     ruleYaml?: string;
     ruleId?: string;
+    /** a design.yml snippet (layers / allow, or forbid) */
     design?: string;
+    /** a commit-message convention for codeatlas/rules.yml */
+    commit?: { pattern: string; example: string; name: string };
   };
   severity: 'error' | 'warning' | 'info' | 'hint';
   /** apply to new code only (existing matches are recorded in the baseline) */
@@ -78,7 +81,7 @@ export interface Candidate {
   confidence: 'high' | 'medium';
 }
 
-/** What a discovery run returns. */
+/** What a discovery run returns. `docs` and `history` summarise what the docs and the commits say. */
 export interface DiscoveryResult {
   stack: StackProfile;
   limits: LimitReport[];
@@ -87,6 +90,10 @@ export interface DiscoveryResult {
   skipped: number;
   /** sources that did not run, with the reason (e.g. no wiki, no git) */
   notes: string[];
+  /** what the docs and the wiki state: files read, normative statements, EARS requirements */
+  docs?: { files: number; wikiPages: number; statements: number; requirements: number };
+  /** what the commit history says */
+  history?: { commits: number; shape?: { name: string; share: number }; fixes: number; reverts: number; fixFiles: { file: string; fixes: number }[] };
 }
 
 /** The languages, frameworks, test runners and tools of a repository. */

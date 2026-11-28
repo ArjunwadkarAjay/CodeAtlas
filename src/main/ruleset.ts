@@ -21,8 +21,8 @@ const SEVERITIES = ['error', 'warning', 'info', 'hint'] as const;
 /** A finding severity. */
 export type Severity = typeof SEVERITIES[number];
 
-/** codeatlas/rules.yml: rules turned off and severity overrides, for default, project and built-in rules alike. */
-export interface RuleConfig { disabled: string[]; severity: Record<string, Severity>; errors?: string[] }
+/** codeatlas/rules.yml: rules turned off and severity overrides, for default, project and built-in rules alike. `commitMessage` is the commit-message convention. */
+export interface RuleConfig { disabled: string[]; severity: Record<string, Severity>; /** the commit-message convention (regex on the subject) adopted from Discover */ commitMessage?: { pattern: string; example?: string; name?: string }; errors?: string[] }
 
 /** Where a rule comes from. */
 export type RuleOrigin = 'default' | 'project' | 'extra' | 'builtin';
@@ -61,6 +61,7 @@ export interface RuleEntry {
 export const BUILTIN_CHECKS: { id: string; category: string; severity: Severity; message: string; note: string; setting?: string }[] = [
   { id: 'design-cycle', category: 'design', severity: 'warning', message: 'Files that depend on each other in a cycle', note: 'Tarjan strongly connected components over file imports and calls.' },
   { id: 'design-folder-cycle', category: 'design', severity: 'warning', message: 'Folders that depend on each other', note: 'Cycles between folders, from file dependencies rolled up.' },
+  { id: 'design-forbidden', category: 'design', severity: 'error', message: 'A dependency the project forbids', note: 'From codeatlas/design.yml forbid: (path globs), e.g. a rule the project docs state.', setting: 'forbid' },
   { id: 'design-layer', category: 'design', severity: 'error', message: 'A dependency the layer rules do not allow', note: 'Layers and allowed dependencies come from codeatlas/design.yml (layers, allow).', setting: 'layers / allow' },
   { id: 'design-long-function', category: 'design', severity: 'info', message: 'Function longer than the threshold', note: `Default ${DEFAULT_THRESHOLDS.functionLines} lines.`, setting: 'thresholds.functionLines' },
   { id: 'design-many-params', category: 'design', severity: 'info', message: 'Function with many parameters', note: `Default ${DEFAULT_THRESHOLDS.params} parameters.`, setting: 'thresholds.params' },
@@ -80,14 +81,19 @@ export const BUILTIN_CHECKS: { id: string; category: string; severity: Severity;
   { id: 'docs-missing', category: 'docs', severity: 'info', message: 'Missing documentation (docstring extractor)', note: 'For languages without a docs rule pack.' },
 ];
 
-/** Read codeatlas/rules.yml (empty config when absent). */
+/** Read codeatlas/rules.yml (empty config when absent). Reads `commitMessage` (the regex is checked). */
 export function loadRuleConfig(root: string): RuleConfig {
   const file = path.join(root, RULES_CONFIG);
   const cfg: RuleConfig = { disabled: [], severity: {} };
   if (!fs.existsSync(file)) return cfg;
   try {
-    const doc = (YAML.parse(fs.readFileSync(file, 'utf8')) || {}) as { disabled?: unknown; severity?: unknown };
+    const doc = (YAML.parse(fs.readFileSync(file, 'utf8')) || {}) as { disabled?: unknown; severity?: unknown; commitMessage?: { pattern?: unknown; example?: unknown; name?: unknown } };
     if (Array.isArray(doc.disabled)) cfg.disabled = doc.disabled.map(String);
+    const cm = doc.commitMessage;
+    if (cm && typeof cm === 'object' && typeof cm.pattern === 'string') {
+      try { new RegExp(cm.pattern); cfg.commitMessage = { pattern: cm.pattern, example: typeof cm.example === 'string' ? cm.example : undefined, name: typeof cm.name === 'string' ? cm.name : undefined }; }
+      catch { cfg.errors = [`${RULES_CONFIG}: commitMessage.pattern is not a valid regular expression`]; }
+    }
     if (doc.severity && typeof doc.severity === 'object') {
       for (const [k, v] of Object.entries(doc.severity as Record<string, unknown>)) if ((SEVERITIES as readonly string[]).includes(String(v))) cfg.severity[k] = String(v) as Severity;
     }
@@ -95,17 +101,18 @@ export function loadRuleConfig(root: string): RuleConfig {
   return cfg;
 }
 
-/** Write codeatlas/rules.yml (an explicit user action). Removes the file when the config is empty. */
+/** Write codeatlas/rules.yml (an explicit user action). Removes the file when the config is empty. Writes `commitMessage`. */
 export function saveRuleConfig(root: string, cfg: RuleConfig): string {
   const file = path.join(root, RULES_CONFIG);
   const disabled = [...new Set(cfg.disabled)].sort();
   const severity = Object.fromEntries(Object.entries(cfg.severity).filter(([, v]) => (SEVERITIES as readonly string[]).includes(v)).sort());
-  if (!disabled.length && !Object.keys(severity).length) { fs.rmSync(file, { force: true }); return RULES_CONFIG; }
+  if (!disabled.length && !Object.keys(severity).length && !cfg.commitMessage) { fs.rmSync(file, { force: true }); return RULES_CONFIG; }
   const body: Record<string, unknown> = {};
   if (disabled.length) body.disabled = disabled;
   if (Object.keys(severity).length) body.severity = severity;
+  if (cfg.commitMessage) body.commitMessage = cfg.commitMessage;
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, '# Code Atlas rule settings for this project: rules turned off and severity overrides.\n' + YAML.stringify(body));
+  fs.writeFileSync(file, '# Code Atlas rule settings for this project: rules turned off, severity overrides and the commit-message convention.\n' + YAML.stringify(body));
   return RULES_CONFIG;
 }
 

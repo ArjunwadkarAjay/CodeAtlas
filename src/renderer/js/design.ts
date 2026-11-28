@@ -317,7 +317,7 @@ async function loadConfig(): Promise<DesignConfigIpc | null> {
   return cfgData;
 }
 
-/** Config sub-tab: the effective config as readable rows (each limit default or project, with its reason), layers, and the ways to change it. Shows targets next to limits and a Discover limits button. */
+/** Config sub-tab: the effective config as readable rows (each limit default or project, with its reason), layers, and the ways to change it. Shows targets next to limits and a Discover limits button. Lists forbidden dependencies. */
 function renderConfig(host: HTMLElement, r: DesignReport): void {
   const box = h('div.dconfig#designConfig', h('div.muted.small', 'Loading…'));
   host.appendChild(box);
@@ -346,6 +346,8 @@ function renderConfig(host: HTMLElement, r: DesignReport): void {
           h('div', h('b', l.name), h('div.small.mono.muted', l.paths.join(', ')), l.description ? h('div.small', l.description) : null))))
         : h('p.muted.small', 'None (default). Without layers only cycles, size and coupling are checked.'),
       c.allow && c.allow.length ? h('div.small', h('b', 'Allowed dependencies: '), c.allow.map((a) => `${a.from} → ${a.to.join(', ')}`).join(' · ')) : h('div.small.muted', (c.layerDefs || []).length ? 'Each layer may use the layers listed after it.' : ''),
+      ...((c.forbid || []).length ? [h('div.sec-label', `Forbidden dependencies · ${(c.forbid || []).length}`),
+        h('ul.plain-list.small#designForbid', ...(c.forbid || []).map((f) => h('li', h('span.mono', `${f.from.join(', ')} ✕→ ${f.to.join(', ')}`), f.reason ? h('div.muted', f.reason) : null)))] : []),
       h('div.sec-label', 'Limits'),
       h('table.kv-table#designThresholds',
         ...Object.entries(c.thresholds).map(([k, v]) => {

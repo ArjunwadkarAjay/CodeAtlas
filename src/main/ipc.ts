@@ -147,7 +147,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -760,7 +760,7 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     const dir = projectDir(root, project);
     const o = ruleOpts();
     const cfg = ruleset.loadRuleConfig(dir);
-    return { project: dir, projects: projectsOf(root), rules: ruleset.listRules(dir, o.rulesDirs, o.docs), configFile: ruleset.RULES_CONFIG, errors: cfg.errors || [] };
+    return { project: dir, projects: projectsOf(root), rules: ruleset.listRules(dir, o.rulesDirs, o.docs), configFile: ruleset.RULES_CONFIG, errors: cfg.errors || [], commitMessage: cfg.commitMessage };
   });
   handle(CHANNELS.ruleCustomize, (root: unknown, project: unknown, id: unknown) => { const o = ruleOpts(); return ruleset.customizeRule(projectDir(root, project), String(id), o.rulesDirs, o.docs); });
   handle(CHANNELS.ruleWrite, async (root: unknown, project: unknown, id: unknown, yaml: unknown) => {

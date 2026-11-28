@@ -44,7 +44,7 @@ export function sevIcon(s: string): SVGElement {
 
 /** Titles of the checks Code Atlas computes itself (their findings have no YAML rule). */
 const BUILTIN_TITLES: Record<string, string> = {
-  'design-cycle': 'Files in a dependency cycle', 'design-folder-cycle': 'Folders in a dependency cycle', 'design-layer': 'Layer rule broken',
+  'design-cycle': 'Files in a dependency cycle', 'design-folder-cycle': 'Folders in a dependency cycle', 'design-layer': 'Layer rule broken', 'design-forbidden': 'Forbidden dependency',
   'design-long-function': 'Long function', 'design-many-params': 'Too many parameters', 'design-large-class': 'Large class', 'design-large-file': 'Large file',
   'design-high-fan-out': 'Calls too many other functions', 'design-zone-of-pain': 'Concrete and widely used (hard to change)',
   'health-complexity': 'Many paths (cyclomatic complexity)', 'health-cognitive': 'Hard to understand (cognitive complexity)', 'health-crap': 'Risky to change (CRAP)',

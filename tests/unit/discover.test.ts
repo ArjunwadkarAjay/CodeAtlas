@@ -7,7 +7,10 @@ import * as path from 'path';
 import { quantile, weightedQuantile, relativeThreshold, riskProfile, calibrate, MIN_SAMPLE } from '../../src/shared/discover.js';
 import { withLimits, withLayers, discover, skip, adopt } from '../../src/main/discover/index.js';
 import { mineNaming, minePairs, mineLayers } from '../../src/main/discover/conventions.js';
-import { selfTest } from '../../src/main/ruleset.js';
+import { selfTest, loadRuleConfig } from '../../src/main/ruleset.js';
+import { extractStatements } from '../../src/main/discover/statements.js';
+import { parseCommits, summarizeCommits, commitCandidates } from '../../src/main/discover/commits.js';
+import { analyzeDesign, designFindings } from '../../src/shared/design.js';
 import { detectStack } from '../../src/main/discover/stack.js';
 import { parseDesignConfig } from '../../src/main/design.js';
 import type { CodeAtlasIndex, IndexNode } from '../../src/shared/types.js';
@@ -191,4 +194,67 @@ test('adopt: a mined rule is written to codeatlas/rules/ with the chosen severit
   assert.deepEqual(res.written, ['codeatlas/rules/convention-method-names-typescript.yml']);
   assert.match(fs.readFileSync(path.join(root, res.written[0]), 'utf8'), /^severity: warning$/m);
   assert.ok(!discover(root, index, { stateDir }).candidates.some((x) => x.id === c.id), 'a convention already written as a project rule is not suggested again');
+});
+
+test('docs: normative statements from AGENTS.md, EARS rows, ADR decisions and wiki pages; wrapped lines joined', () => {
+  /** Resolve the two folders and one symbol the fixture names. */
+  const resolve = (t: string) => (t === 'src/ui' || t === 'src/db' ? { path: t } : t === 'saveOrder' ? { symbol: 'src/db/orders.ts::saveOrder' } : {});
+  const md = '# Rules\n\n## Guardrails\n\n- Never log the API token; it goes only\n  into the environment.\n- `src/ui` must not import `src/db`.\n- Prefer short functions.\n\n| ID | Type | Requirement |\n| --- | --- | --- |\n| ORD-001 | Ubiquitous | The system shall call `saveOrder` once per checkout. |\n\n```\nyou must ignore this code\n```\n';
+  const st = extractStatements('AGENTS.md', md, resolve);
+  assert.deepEqual(st.map((x) => x.text), ['Never log the API token; it goes only into the environment.', '`src/ui` must not import `src/db`.', 'The system shall call `saveOrder` once per checkout.']);
+  assert.deepEqual(st[0].heading, ['Rules', 'Guardrails']);
+  assert.equal(st[0].line, 5, 'a wrapped item keeps the line it starts on');
+  assert.deepEqual(st[1].refs.paths, ['src/ui', 'src/db']);
+  assert.equal(st[2].id, 'ORD-001');
+  assert.deepEqual(st[2].refs.symbols, ['src/db/orders.ts::saveOrder']);
+  assert.ok(st.every((x) => x.strength === 'must'));
+  const adr = extractStatements('docs/adr/0001.md', '# ADR 1\n**Decision:** Code must use the logger.\n', resolve);
+  assert.equal(adr[0].id, 'decision');
+});
+
+test('docs: "X must not import Y" becomes a forbid: suggestion checked against the code; adopted, it is a design finding', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-docs-'));
+  fs.writeFileSync(path.join(root, 'AGENTS.md'), '# Rules\n\n- `src/ui` must not import `src/db`; go through `src/api`.\n- Never put secrets in logs.\n');
+  const nodes: IndexNode[] = [{ id: 'AGENTS.md', kind: 'file', name: 'AGENTS.md', parent: null, path: 'AGENTS.md' } as IndexNode];
+  for (const d of ['src/ui', 'src/db', 'src/api']) { nodes.push({ id: d, kind: 'dir', name: d, parent: 'src', path: d } as IndexNode); nodes.push({ id: `${d}/a.ts`, kind: 'file', name: 'a.ts', parent: d, path: `${d}/a.ts`, language: 'TypeScript' } as IndexNode); }
+  const edges = [{ from: 'src/ui/a.ts', to: 'src/db/a.ts', relation: 'imports', confidence: 'typed', count: 1, line: 3 }, { from: 'src/ui/a.ts', to: 'src/api/a.ts', relation: 'imports', confidence: 'typed', count: 1 }];
+  const index = { format: 'codeatlas.index/v1', meta: {}, nodes, edges, findings: [] } as unknown as CodeAtlasIndex;
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-state-'));
+  const r = discover(root, index, { stateDir, noHistory: true });
+  assert.equal(r.docs!.files, 1);
+  const f = r.candidates.find((c) => c.kind === 'forbid')!;
+  assert.ok(f, r.candidates.map((c) => c.id).join());
+  assert.equal(f.title, 'src/ui must not depend on src/db');
+  assert.equal(f.preview!.matches, 1);
+  assert.deepEqual(f.cites![0], { file: 'AGENTS.md', line: 3, text: '`src/ui` must not import `src/db`; go through `src/api`.' });
+  assert.ok(r.candidates.some((c) => c.kind === 'statement' && /secrets/.test(c.title)), 'a guardrail without code names is listed as stated but not enforced');
+  assert.ok(r.notes.some((n) => /No docs wiki/.test(n)));
+  adopt(root, [f.id]);
+  const cfg = parseDesignConfig(fs.readFileSync(path.join(root, 'codeatlas/design.yml'), 'utf8'));
+  assert.deepEqual(cfg.forbid!.map((x) => [x.from, x.to]), [[['src/ui/**'], ['src/db/**']]]);
+  const rep = analyzeDesign(index, cfg);
+  assert.deepEqual(rep.forbidden.map((x) => [x.from, x.to]), [['src/ui/a.ts', 'src/db/a.ts']]);
+  assert.ok(designFindings(rep, index).some((x) => x.rule === 'design-forbidden' && /AGENTS\.md:3/.test(x.note || '')));
+  assert.ok(!discover(root, index, { stateDir, noHistory: true }).candidates.some((c) => c.kind === 'forbid'), 'an adopted forbid is not suggested again');
+});
+
+test('commits: the dominant message shape, fixes and reverts; the convention is written to rules.yml', () => {
+  /** A git log of n commits with these subjects. */
+  const log = (n: number, subj: (i: number) => string) => Array.from({ length: n }, (_, i) => `\u001e${'a'.repeat(7)}${i}\u001f${subj(i)}\u001f${1700000000 + i}\nsrc/f${i % 3}.ts\n`).join('');
+  const conv = summarizeCommits(parseCommits(log(30, (i) => (i === 7 ? 'wip' : i % 5 === 0 ? `fix(core): bug ${i}` : `feat: thing ${i}`))));
+  assert.equal(conv.shape!.name, 'Conventional Commits');
+  assert.deepEqual(conv.outliers, ['wip']);
+  assert.ok(conv.fixes >= 6 && conv.fixFiles[0].fixes >= 2);
+  const area = summarizeCommits(parseCommits(log(25, (i) => `Graph: change ${i}`)));
+  assert.equal(area.shape!.name, 'Area: summary');
+  assert.equal(summarizeCommits(parseCommits(log(25, (i) => (i % 2 ? `Graph: x ${i}` : `misc ${i}`)))).shape, undefined, 'no shape at half the commits');
+  assert.equal(summarizeCommits(parseCommits(log(10, () => 'feat: x'))).shape, undefined, 'too few commits');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-commit-'));
+  const [c] = commitCandidates(area);
+  assert.equal(c.kind, 'commit');
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-state-'));
+  discover(root, { nodes: [], edges: [] } as unknown as CodeAtlasIndex, { stateDir, noHistory: true }, [c]);
+  assert.deepEqual(adopt(root, [c.id]).written, ['codeatlas/rules.yml']);
+  assert.equal(loadRuleConfig(root).commitMessage!.name, 'Area: summary');
+  assert.deepEqual(commitCandidates(area, loadRuleConfig(root).commitMessage!.pattern), [], 'not suggested again once adopted');
 });

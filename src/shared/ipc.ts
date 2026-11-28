@@ -356,8 +356,8 @@ export interface RuleEntryIpc {
   origin: 'default' | 'project' | 'extra' | 'builtin'; file: string; yaml: string; overrides?: boolean; overridden?: boolean; disabled: boolean; editable: boolean; setting?: string;
   examples?: { bad?: string; good?: string };
 }
-/** The rule set of one project, and the projects that can be picked. */
-export interface RulesListIpc { project: string; projects: { path: string; root: string }[]; rules: RuleEntryIpc[]; configFile: string; errors: string[] }
+/** The rule set of one project, and the projects that can be picked. `commitMessage` is the commit convention. */
+export interface RulesListIpc { project: string; projects: { path: string; root: string }[]; rules: RuleEntryIpc[]; configFile: string; errors: string[]; /** the commit-message convention of codeatlas/rules.yml */ commitMessage?: { pattern: string; example?: string; name?: string } }
 
 export const CHANNELS = {
   getState: 'app:getState',

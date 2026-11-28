@@ -23,13 +23,13 @@ export function loadDesignConfig(root: string): DesignConfig {
 
 const THRESHOLD_KEYS = Object.keys(DEFAULT_THRESHOLDS) as (keyof typeof DEFAULT_THRESHOLDS)[];
 
-/** Parse design.yml text into a config (defaults filled in) and list every problem in `errors`. Accepts `targets:` (where a limit set looser for now should end up). */
+/** Parse design.yml text into a config (defaults filled in) and list every problem in `errors`. Accepts `targets:` (where a limit set looser for now should end up). Accepts `forbid:` (from / to path globs with a reason). */
 export function parseDesignConfig(text: string, source = DESIGN_FILE): DesignConfig {
   const errors: string[] = [];
   let doc: Record<string, unknown> = {};
   try { doc = (YAML.parse(text) || {}) as Record<string, unknown>; } catch (e) { return { ...DEFAULT_CONFIG, source, errors: [`${source}: ${(e as Error).message}`] }; }
   if (typeof doc !== 'object' || Array.isArray(doc)) return { ...DEFAULT_CONFIG, source, errors: [`${source}: expected a mapping (layers, allow, thresholds, ignore)`] };
-  for (const k of Object.keys(doc)) if (!['description', 'layers', 'allow', 'thresholds', 'targets', 'reasons', 'ignore'].includes(k)) errors.push(`unknown key "${k}" (use description, layers, allow, thresholds, targets, reasons, ignore)`);
+  for (const k of Object.keys(doc)) if (!['description', 'layers', 'allow', 'forbid', 'thresholds', 'targets', 'reasons', 'ignore'].includes(k)) errors.push(`unknown key "${k}" (use description, layers, allow, forbid, thresholds, targets, reasons, ignore)`);
   const layers = Array.isArray(doc.layers) ? (doc.layers as Record<string, unknown>[]).flatMap((l, i) => {
     const name = typeof l?.name === 'string' ? l.name : '';
     const paths = Array.isArray(l?.paths) ? (l.paths as unknown[]).map(String) : typeof l?.paths === 'string' ? [l.paths] : [];
@@ -44,6 +44,14 @@ export function parseDesignConfig(text: string, source = DESIGN_FILE): DesignCon
     for (const x of [from, ...to]) if (!names.has(x)) errors.push(`allow[${i}]: unknown layer "${x}"`);
     return from ? [{ from, to }] : [];
   }) : undefined;
+  /** A list of strings from a YAML value (a string or a list). */
+  const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : typeof v === 'string' ? [v] : []);
+  const forbid = Array.isArray(doc.forbid) ? (doc.forbid as Record<string, unknown>[]).flatMap((f, i) => {
+    const from = list(f && f.from), to = list(f && f.to);
+    if (!from.length || !to.length) { errors.push(`forbid[${i}] needs from and to (path globs)`); return []; }
+    return [{ from, to, reason: typeof f.reason === 'string' ? f.reason : undefined }];
+  }) : [];
+  if (doc.forbid !== undefined && !Array.isArray(doc.forbid)) errors.push('forbid must be a list');
   const th = (doc.thresholds || {}) as Record<string, unknown>;
   const thresholds = { ...DEFAULT_THRESHOLDS };
   const projectThresholds: (keyof typeof thresholds)[] = [];
@@ -62,7 +70,7 @@ export function parseDesignConfig(text: string, source = DESIGN_FILE): DesignCon
   const reasons: Record<string, string> = {};
   for (const [k, v] of Object.entries((doc.reasons || {}) as Record<string, unknown>)) if (typeof v === 'string') reasons[k] = v;
   const ignore = Array.isArray(doc.ignore) ? (doc.ignore as unknown[]).map(String) : [];
-  return { description: typeof doc.description === 'string' ? doc.description : undefined, layers, allow: allow && allow.length ? allow : undefined, thresholds, targets: Object.keys(targets).length ? targets : undefined, reasons, projectThresholds, ignore, source, errors };
+  return { description: typeof doc.description === 'string' ? doc.description : undefined, layers, allow: allow && allow.length ? allow : undefined, thresholds, targets: Object.keys(targets).length ? targets : undefined, forbid: forbid.length ? forbid : undefined, reasons, projectThresholds, ignore, source, errors };
 }
 
 /** The project's design.yml text, or null when it has none. */
@@ -80,7 +88,7 @@ export function writeDesignConfig(root: string, text: string): string {
   return DESIGN_FILE;
 }
 
-/** The default design.yml, every value written out and commented (what applies when the project sets nothing). Includes the code health limits (cyclomatic, cognitive, CRAP, Maintainability Index). Mentions `targets:`. */
+/** The default design.yml, every value written out and commented (what applies when the project sets nothing). Includes the code health limits (cyclomatic, cognitive, CRAP, Maintainability Index). Mentions `targets:`. Mentions `forbid:`. */
 export function defaultDesignYaml(): string {
   const t = DEFAULT_THRESHOLDS;
   return `# Code Atlas design rules for this project (codeatlas/design.yml).
@@ -109,6 +117,10 @@ thresholds:
   cognitive: ${t.cognitive}       # health-cognitive (how hard a function is to read)
   crap: ${t.crap}            # health-crap (complexity not covered by tests; needs a coverage report)
   maintainability: ${t.maintainability} # health-maintainability (Maintainability Index 0-100; flagged below)
+# forbid: dependencies the project rules out (path globs), e.g. a rule your docs state
+#   - from: [src/renderer/**]
+#     to: [src/main/**]
+#     reason: The renderer is sandboxed; it reaches the main process only over IPC.
 # targets: where a limit set looser for now should end up (Discover suggests these)
 #   cyclomatic: 10
 reasons: {}

@@ -86,13 +86,18 @@ async function discard(files: GitFile[]): Promise<void> {
   if (ok) for (const f of files) if (editor.textOf(f.path) != null && !editor.isDirty(f.path)) { /* reopened on next view */ }
 }
 
-/** Commit staged changes (or, when nothing is staged, everything after asking). */
+/** Commit staged changes (or, when nothing is staged, everything after asking). Asks when the message does not fit the project's commit convention. */
 export async function commit(): Promise<void> {
   if (!st) await refresh();
   if (!st || !st.repo) { toast('Not a git repository'); return; }
   const box = document.getElementById('scmMessage') as HTMLTextAreaElement | null;
   let msg = box ? box.value.trim() : '';
   if (!msg) { msg = (await askText('Commit message', { placeholder: 'Describe the change', ok: 'Commit' })) || ''; if (!msg) return; }
+  // the project's commit-message convention (codeatlas/rules.yml, adopted from Discover): warn, never block
+  try {
+    const cm = state.root ? (await window.atlas.rulesList(state.root)).commitMessage : undefined;
+    if (cm && !new RegExp(cm.pattern).test(msg.split('\n')[0]) && !window.confirm(`This project's commit messages follow "${cm.name || cm.pattern}"${cm.example ? `, e.g. "${cm.example}"` : ''}.\n\n"${msg.split('\n')[0]}" does not. Commit anyway?`)) return;
+  } catch { /* no rules config: nothing to check */ }
   const staged = st.files.some((f) => f.staged);
   if (!staged) {
     if (!st.files.length) { toast('Nothing to commit'); return; }

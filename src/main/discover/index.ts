@@ -13,11 +13,13 @@ import { DEFAULT_THRESHOLDS, type Thresholds } from '../../shared/design.js';
 import type { CodeAtlasIndex } from '../../shared/types.js';
 import { detectStack } from './stack.js';
 import { mineConventions } from './conventions.js';
+import { collectStatements, statementCandidates } from './statements.js';
+import { readCommits, summarizeCommits, commitCandidates } from './commits.js';
 import * as ruleset from '../ruleset.js';
 import { loadDesignConfig, readDesignFile, writeDesignConfig, DESIGN_FILE } from '../design.js';
 
-/** Options of a run: where skipped ids are remembered (user data, never the repository). */
-export interface DiscoverOptions { stateDir: string }
+/** Options of a run: where skipped ids are remembered (user data, never the repository); `noHistory` skips git. */
+export interface DiscoverOptions { stateDir: string; noHistory?: boolean }
 
 /** The last result per repository (adopt applies candidates from it, so AI candidates need not be recomputed). */
 const last = new Map<string, DiscoveryResult>();
@@ -42,7 +44,7 @@ export function skip(stateDir: string, root: string, ids: string[], reset = fals
   return set.size;
 }
 
-/** Run discovery on a repository's index. `extra` adds candidates from other sources (AI) before skips are applied. Adds the conventions mined from the code (not the ones already written as project rules). */
+/** Run discovery on a repository's index. `extra` adds candidates from other sources (AI) before skips are applied. Adds the conventions mined from the code (not the ones already written as project rules). Adds rules the docs and the wiki state, and the commit-message convention. */
 export function discover(root: string, index: CodeAtlasIndex, o: DiscoverOptions, extra: Candidate[] = []): DiscoveryResult {
   const cfg = loadDesignConfig(root);
   const current: Thresholds = { ...DEFAULT_THRESHOLDS, ...cfg.thresholds };
@@ -54,10 +56,22 @@ export function discover(root: string, index: CodeAtlasIndex, o: DiscoverOptions
   const conventions = mineConventions(index, { react, hasLayers: (cfg.layers || []).length > 0 }).filter((c) => !(c.proposal.ruleId && projectRules.has(c.proposal.ruleId)));
   const notes: string[] = [];
   if (cfg.errors && cfg.errors.length) notes.push(`${DESIGN_FILE} has problems (${cfg.errors[0]}); limits were calibrated against the defaults where it is unclear.`);
-  const all = [...conventions, ...candidates, ...extra];
+  // what the docs and the wiki state
+  const st = collectStatements(root, index);
+  const docs = { files: st.files, wikiPages: st.wikiPages, statements: st.statements.length, requirements: st.statements.filter((x) => x.id && /^[A-Z]/.test(x.id)).length };
+  const stated = statementCandidates(index, st.statements, cfg);
+  if (!st.wikiPages) notes.push('No docs wiki: generate one (Docs ▸ Docs wiki) to add the conventions it describes.');
+  // what the commit history says
+  const commits = o.noHistory ? [] : readCommits(root);
+  const hist = summarizeCommits(commits);
+  if (!commits.length && !o.noHistory) notes.push('No git history found: commit conventions and fix hot spots are skipped.');
+  const ruleCfg = ruleset.loadRuleConfig(root);
+  const fromCommits = commitCandidates(hist, ruleCfg.commitMessage && ruleCfg.commitMessage.pattern);
+  const all = [...stated, ...conventions, ...candidates, ...fromCommits, ...extra];
   const skipped = skippedIds(o.stateDir, root);
   const shown = all.filter((c) => !skipped.has(c.id));
-  const res: DiscoveryResult = { stack, limits, candidates: shown, skipped: all.length - shown.length, notes };
+  const history = commits.length ? { commits: hist.commits, shape: hist.shape && { name: hist.shape.name, share: hist.shape.share }, fixes: hist.fixes, reverts: hist.reverts, fixFiles: hist.fixFiles } : undefined;
+  const res: DiscoveryResult = { stack, limits, candidates: shown, skipped: all.length - shown.length, notes, docs, history };
   last.set(path.resolve(root), { ...res, candidates: all });
   return res;
 }
@@ -90,6 +104,20 @@ export function withLayers(text: string | null, design: string): string {
   return doc.toString();
 }
 
+/** design.yml text with `forbid:` entries added from snippets (duplicates skipped; comments and other keys kept). */
+export function withForbid(text: string | null, designs: string[]): string {
+  const doc = text && text.trim() ? YAML.parseDocument(text) : YAML.parseDocument('# Code Atlas design rules for this project (codeatlas/design.yml).\n');
+  if (!doc.contents || !YAML.isMap(doc.contents)) doc.contents = doc.createNode({}) as never;
+  const have = ((doc.toJS() as { forbid?: { from: string[]; to: string[] }[] }).forbid || []).map((f) => `${f.from}>${f.to}`);
+  for (const d of designs) for (const f of (YAML.parse(d) as { forbid?: { from: string[]; to: string[]; reason?: string }[] }).forbid || []) {
+    if (have.includes(`${f.from}>${f.to}`)) continue;
+    have.push(`${f.from}>${f.to}`);
+    if (!doc.has('forbid')) doc.set('forbid', doc.createNode([]));
+    (doc.get('forbid') as YAML.YAMLSeq).add(doc.createNode(f));
+  }
+  return doc.toString();
+}
+
 /** A rule's YAML with another severity. */
 const withSeverity = (yaml: string, sev?: string) => (sev && /^(error|warning|info|hint)$/.test(sev) ? yaml.replace(/^severity:.*$/m, `severity: ${sev}`) : yaml);
 
@@ -100,6 +128,7 @@ export interface AdoptResult { written: string[]; adopted: string[]; missing: st
  * Adopt candidates of the last run by id (explicit user action). Limits go into design.yml
  * (thresholds, reasons, targets). Severity and new-code-only choices can be overridden per id.
  * Rules go to codeatlas/rules/ (self-tested, with the chosen severity); layers into design.yml.
+ * Forbidden dependencies into design.yml; the commit convention into rules.yml.
  */
 export function adopt(root: string, ids: string[], choices: Record<string, { severity?: string; newCodeOnly?: boolean }> = {}): AdoptResult {
   const pool = new Map(lastCandidates(root).map((c) => [c.id, c]));
@@ -109,11 +138,20 @@ export function adopt(root: string, ids: string[], choices: Record<string, { sev
   const written: string[] = [];
   const limits = picked.filter((c) => c.kind === 'limit' && c.proposal.threshold).map((c) => c.proposal.threshold!);
   const layers = picked.find((c) => c.kind === 'layers' && c.proposal.design);
-  if (limits.length || layers) {
+  const forbids = picked.filter((c) => c.kind === 'forbid' && c.proposal.design).map((c) => c.proposal.design!);
+  if (limits.length || layers || forbids.length) {
     let text = readDesignFile(root);
     if (limits.length) text = withLimits(text, limits);
     if (layers) text = withLayers(text, layers.proposal.design!);
+    if (forbids.length) text = withForbid(text, forbids);
     written.push(writeDesignConfig(root, text!));
+  }
+  const commit = picked.find((c) => c.kind === 'commit' && c.proposal.commit);
+  if (commit) {
+    const rc = ruleset.loadRuleConfig(root);
+    if (rc.errors && rc.errors.length) throw new Error(rc.errors[0]);
+    rc.commitMessage = commit.proposal.commit;
+    written.push(ruleset.saveRuleConfig(root, rc));
   }
   for (const c of picked.filter((x) => x.kind === 'rule' && x.proposal.ruleYaml && x.proposal.ruleId)) {
     const yaml = withSeverity(c.proposal.ruleYaml!, (choices[c.id] || {}).severity);

@@ -41,7 +41,7 @@ export const DEFAULT_THRESHOLDS: Thresholds = { functionLines: 60, params: 5, cl
 
 /** A named group of paths (one architectural layer) with an optional description of what belongs there and what it may use. */
 export interface LayerDef { name: string; paths: string[]; /** what belongs in the layer and what it may use */ description?: string }
-/** The project's design rules (codeatlas/design.yml): description, layers, allowed dependencies, limits with reasons, ignored paths. `targets` are where looser limits should end up. */
+/** The project's design rules (codeatlas/design.yml): description, layers, allowed dependencies, limits with reasons, ignored paths. `targets` are where looser limits should end up. `forbid` lists dependencies the project rules out. */
 export interface DesignConfig {
   /** ordered top (depends on others) → bottom (depended on) */
   layers: LayerDef[];
@@ -56,6 +56,8 @@ export interface DesignConfig {
   reasons?: Partial<Record<keyof Thresholds, string>>;
   /** thresholds set by the project (others are defaults) */
   projectThresholds?: (keyof Thresholds)[];
+  /** dependencies the project forbids (design.yml `forbid:`), e.g. from a rule its docs state */
+  forbid?: Forbid[];
   /** where a limit should end up when it is set looser for now (design.yml `targets:`, from Discover) */
   targets?: Partial<Record<keyof Thresholds, number>>;
   /** where the config came from, e.g. codeatlas/design.yml */
@@ -76,6 +78,10 @@ export interface UnitMetrics {
 }
 /** A dependency cycle between files or folders, with the edges that close it. */
 export interface Cycle { level: 'file' | 'folder'; nodes: string[]; edges: [string, string][] }
+/** A dependency the project forbids: files matching `from` must not depend on files matching `to` (globs). */
+export interface Forbid { from: string[]; to: string[]; reason?: string }
+/** A file dependency a `forbid:` entry rules out. */
+export interface ForbiddenDep { from: string; to: string; reason: string; line?: number }
 /** A file dependency that goes against the layer order. */
 export interface LayerViolation { fromLayer: string; toLayer: string; from: string; to: string; count: number; line?: number }
 /** Code over a threshold. */
@@ -85,15 +91,17 @@ export interface PatternRole { id: string; role: string }
 /** A design pattern recognised from the structure, with its participants and evidence. */
 export interface PatternHit { pattern: string; id: string; participants: PatternRole[]; evidence: string; confidence: 'high' | 'medium' }
 
-/** The design analysis of an index: score, metrics, cycles, layer violations, hotspots and patterns, and the config it used (layers with descriptions, which limits the project set). The config carries targets. */
+/** The design analysis of an index: score, metrics, cycles, layer violations, hotspots and patterns, and the config it used (layers with descriptions, which limits the project set). The config carries targets. `forbidden` lists dependencies a forbid entry rules out. */
 export interface DesignReport {
   score: number;
   grade: 'A' | 'B' | 'C' | 'D' | 'E';
   breakdown: { cycles: number; layers: number; hotspots: number; smells: number };
-  config: { source?: string; layers: string[]; errors: string[]; thresholds: Thresholds; description?: string; layerDefs?: LayerDef[]; allow?: { from: string; to: string[] }[]; reasons?: Partial<Record<keyof Thresholds, string>>; projectThresholds?: (keyof Thresholds)[]; targets?: Partial<Record<keyof Thresholds, number>>; ignore?: string[] };
+  config: { source?: string; layers: string[]; errors: string[]; thresholds: Thresholds; description?: string; layerDefs?: LayerDef[]; allow?: { from: string; to: string[] }[]; reasons?: Partial<Record<keyof Thresholds, string>>; projectThresholds?: (keyof Thresholds)[]; targets?: Partial<Record<keyof Thresholds, number>>; forbid?: Forbid[]; ignore?: string[] };
   units: UnitMetrics[];
   cycles: Cycle[];
   violations: LayerViolation[];
+  /** dependencies design.yml `forbid:` rules out */
+  forbidden: ForbiddenDep[];
   hotspots: Hotspot[];
   patterns: PatternHit[];
   /** node id → layer name (files and folders) */
@@ -177,7 +185,7 @@ export function stronglyConnected(nodes: Iterable<string>, out: Map<string, Set<
   return result;
 }
 
-/** Analyse the design of an index against a config (the defaults when none): coupling, cycles, layers, hotspots, patterns, score and grade. Passes the targets through. */
+/** Analyse the design of an index against a config (the defaults when none): coupling, cycles, layers, hotspots, patterns, score and grade. Passes the targets through. Checks the forbid entries. */
 export function analyzeDesign(index: CodeAtlasIndex, cfg: DesignConfig = DEFAULT_CONFIG): DesignReport {
   const t = { ...DEFAULT_THRESHOLDS, ...(cfg.thresholds || {}) };
   const ignore = (cfg.ignore || []).map(globToRegExp);
@@ -239,6 +247,13 @@ export function analyzeDesign(index: CodeAtlasIndex, cfg: DesignConfig = DEFAULT
     const la = layerOf[a], lb = layerOf[b];
     if (!la || !lb || allowed(la, lb)) continue;
     violations.push({ fromLayer: la, toLayer: lb, from: a, to: b, count: 1, line: edgeLine.get(a + '\u0000' + b) });
+  }
+  // ---- forbidden dependencies (design.yml forbid:)
+  const forbidRes = (cfg.forbid || []).map((f) => ({ from: f.from.map(globToRegExp), to: f.to.map(globToRegExp), reason: f.reason || 'forbidden in codeatlas/design.yml' }));
+  const forbidden: ForbiddenDep[] = [];
+  if (forbidRes.length) for (const [a, outs] of fileOut) for (const b of outs) {
+    const f = forbidRes.find((x) => x.from.some((re) => re.test(a)) && x.to.some((re) => re.test(b)));
+    if (f) forbidden.push({ from: a, to: b, reason: f.reason, line: edgeLine.get(a + '\u0000' + b) });
   }
 
   // ---- folder metrics
@@ -345,7 +360,7 @@ export function analyzeDesign(index: CodeAtlasIndex, cfg: DesignConfig = DEFAULT
   const sized = Math.max(10, sourceFiles);
   const breakdown = {
     cycles: Math.min(35, cycles.reduce((s, c) => s + (c.level === 'folder' ? 6 : 3) + c.nodes.length * 0.5, 0)),
-    layers: Math.min(30, violations.length * 2),
+    layers: Math.min(30, (violations.length + forbidden.length) * 2),
     hotspots: Math.min(20, (hot / sized) * 25),
     smells: Math.min(15, (smells / sized) * 30),
   };
@@ -354,8 +369,8 @@ export function analyzeDesign(index: CodeAtlasIndex, cfg: DesignConfig = DEFAULT
   return {
     score, grade,
     breakdown: { cycles: Math.round(breakdown.cycles), layers: Math.round(breakdown.layers), hotspots: Math.round(breakdown.hotspots), smells: Math.round(breakdown.smells) },
-    config: { source: cfg.source, layers: (cfg.layers || []).map((l) => l.name), errors: cfg.errors || [], thresholds: t, description: cfg.description, layerDefs: cfg.layers, allow: cfg.allow, reasons: cfg.reasons, projectThresholds: cfg.projectThresholds, targets: cfg.targets, ignore: cfg.ignore },
-    units, cycles, violations, hotspots, patterns, layerOf, fileCoupling,
+    config: { source: cfg.source, layers: (cfg.layers || []).map((l) => l.name), errors: cfg.errors || [], thresholds: t, description: cfg.description, layerDefs: cfg.layers, allow: cfg.allow, reasons: cfg.reasons, projectThresholds: cfg.projectThresholds, targets: cfg.targets, forbid: cfg.forbid, ignore: cfg.ignore },
+    units, cycles, violations, forbidden, hotspots, patterns, layerOf, fileCoupling,
   };
 }
 
@@ -475,9 +490,9 @@ export function detectPatterns(
 const short = (id: string) => id.split('/').pop() || id;
 
 /** Rule ids of the findings produced by the analysis (not by smell rules). */
-export const ANALYSIS_RULES = new Set(['design-cycle', 'design-folder-cycle', 'design-layer', 'design-long-function', 'design-many-params', 'design-large-class', 'design-large-file', 'design-high-fan-out', 'design-zone-of-pain']);
+export const ANALYSIS_RULES = new Set(['design-cycle', 'design-folder-cycle', 'design-layer', 'design-forbidden', 'design-long-function', 'design-many-params', 'design-large-class', 'design-large-file', 'design-high-fan-out', 'design-zone-of-pain']);
 
-/** Design problems as findings (category "design") so they show on boxes and in Findings. */
+/** Design problems as findings (category "design") so they show on boxes and in Findings. Includes design-forbidden. */
 export function designFindings(r: DesignReport, index: CodeAtlasIndex): Finding[] {
   const byId = new Map(index.nodes.map((n) => [n.id, n]));
   const out: Finding[] = [];
@@ -491,6 +506,7 @@ export function designFindings(r: DesignReport, index: CodeAtlasIndex): Finding[
     if (c.level !== 'folder') continue;
     for (const [a, b] of c.edges) out.push({ rule: 'design-folder-cycle', category: 'design', severity: 'warning', message: `Folders depend on each other: ${a} ↔ ${b}`, note: 'Folders in a cycle cannot be understood, tested or released separately.', file: a, line: 1, endLine: 1, node: a });
   }
+  for (const v of r.forbidden || []) out.push({ rule: 'design-forbidden', category: 'design', severity: 'error', message: `${short(v.from)} must not depend on ${short(v.to)}`, note: v.reason, file: v.from, line: v.line || 1, endLine: v.line || 1, node: v.from });
   for (const v of r.violations) out.push({ rule: 'design-layer', category: 'design', severity: 'error', message: `Layer "${v.fromLayer}" must not depend on "${v.toLayer}": ${short(v.from)} → ${short(v.to)}`, note: 'See codeatlas/design.yml for the allowed direction.', file: v.from, line: v.line || 1, endLine: v.line || 1, node: v.from });
   const H: Record<string, [string, Finding['severity'], (h: Hotspot) => string, string]> = {
     lines: ['design-long-function', 'info', (h) => `Long ${h.kind}: ${h.value} lines (limit ${h.limit})`, 'Split it into steps with names; long functions hide several responsibilities.'],
