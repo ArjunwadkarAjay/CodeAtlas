@@ -9,7 +9,8 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import { indexProject, rescanProject, type IndexOptions, type Progress } from './project.js';
+import { indexProject, rescanProject, cachedFingerprints, cacheFolder, type IndexOptions, type Progress } from './project.js';
+import { attachHealth } from '../health.js';
 import { linkProjects } from './links.js';
 import { ignoredPaths, listTree, DEFAULT_INDEX_IGNORE } from './tree.js';
 import { languageLabel } from './langs.js';
@@ -118,7 +119,7 @@ function readFileCapped(abs: string): string | null {
   try { if (fs.statSync(abs).size > 4 * 1024 * 1024) return null; return fs.readFileSync(abs, 'utf8'); } catch { return null; }
 }
 
-/** Index a folder: a single project, or every project of a workspace (merged + linked). Records the links phase and the total time. Early views and changed-path hints apply to single projects only. */
+/** Index a folder: a single project, or every project of a workspace (merged + linked). Records the links phase and the total time. Early views and changed-path hints apply to single projects only. Multi-project graphs get one health report over the merged graph. */
 export async function indexFolder(folder: string, opts?: FolderIndexOptions): Promise<CodeAtlasIndex> {
   const o = opts || {};
   const root = path.resolve(folder);
@@ -154,7 +155,14 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
       entries.push({ prefix: p.rel, error: (err as Error).message });
     }
   }
-  return mergeIndexes(entries, { root, name: path.basename(root), reason: plan.reason, progress, tree: await listTree(root, { showHidden: o.showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore: o.indexIgnore || DEFAULT_INDEX_IGNORE }) });
+  const merged = mergeIndexes(entries, { root, name: path.basename(root), reason: plan.reason, progress, tree: await listTree(root, { showHidden: o.showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore: o.indexIgnore || DEFAULT_INDEX_IGNORE }) });
+  // Code health of the whole workspace: copies across projects, one score; each project's coverage is kept.
+  if (!o.noScan) {
+    const fps = new Map<string, number[] | undefined>();
+    for (const e of entries) if (e.index && e.root) for (const [f, fp] of cachedFingerprints(e.root)) fps.set(e.prefix ? `${e.prefix}/${f}` : f, fp);
+    try { await attachHealth(merged, root, { fps, cacheDir: cacheFolder(root), reuseCoverage: true }); } catch (err) { progress(`Code health: ${(err as Error).message}`); }
+  }
+  return merged;
 }
 
 /** Rules or design config changed, not the code: re-run the rules, links and design analysis on the stored graph (single projects); null → index normally. */

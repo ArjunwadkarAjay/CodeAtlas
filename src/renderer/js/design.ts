@@ -19,6 +19,7 @@ import type { DesignConfigIpc } from '../../shared/ipc.js';
 import * as graph from './graphview.js';
 import { openFile } from './dock.js';
 import { suggestConfig, type DesignReport, type PatternHit } from '../../shared/design.js';
+import type { CodeMetrics, HealthReport } from '../../shared/types.js';
 
 /** Graph colourings of the Design view. */
 export type Overlay = 'off' | 'instability' | 'layers' | 'cycles' | 'hotspots' | 'patterns';
@@ -35,9 +36,9 @@ const LAYER_COLORS = ['#4f7cff', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#d
 /** Green (0) → amber → red (1). */
 const ramp = (v: number) => `hsl(${Math.round(130 - 130 * Math.max(0, Math.min(1, v)))}, 70%, 45%)`;
 
-/** Sub-tabs of the Design view. */
-type Sub = 'overview' | 'structure' | 'code' | 'config';
-const SUBS: [Sub, string][] = [['overview', 'Overview'], ['structure', 'Structure'], ['code', 'Hotspots'], ['config', 'Config']];
+/** Sub-tabs of the Design view. Includes the Health tab. */
+type Sub = 'overview' | 'health' | 'structure' | 'code' | 'config';
+const SUBS: [Sub, string][] = [['overview', 'Overview'], ['health', 'Health'], ['structure', 'Structure'], ['code', 'Size'], ['config', 'Config']];
 let sub: Sub = 'overview';
 /** Switch the Design view's sub-tab. */
 export function showSub(s2: Sub): void { sub = s2; renderView(); }
@@ -46,6 +47,7 @@ let cfgProject = '';
 const TH_LABEL: Record<string, [string, string]> = {
   functionLines: ['Function length (lines)', 'design-long-function'], params: ['Parameters per function', 'design-many-params'],
   classMembers: ['Members per class', 'design-large-class'], fileSymbols: ['Functions and types per file', 'design-large-file'], fanOut: ['Files a file depends on', 'design-high-fan-out'],
+  cyclomatic: ['Cyclomatic complexity', 'health-complexity'], cognitive: ['Cognitive complexity', 'health-cognitive'], crap: ['CRAP score', 'health-crap'], maintainability: ['Lowest Maintainability Index', 'health-maintainability'],
 };
 
 /** Hook the AI actions (set by the AI module) and register the view's title-bar actions (explain, refactor, ADR, config). */
@@ -127,11 +129,89 @@ function focusIds(ids: string[]): void {
   actions.reveal(live[0]);
 }
 
+/** The code-health score card: grade, score and each part's loss (click opens the Health tab when `link`). */
+function healthCard(hr: HealthReport, link: boolean): HTMLElement {
+  return h('div.dscore' + (link ? '.dlink' : ''), { title: link ? 'Open the code-health details' : '', onclick: link ? () => { sub = 'health'; renderView(); } : null },
+    h('div.dgrade.g-' + hr.grade, h('b', hr.grade), h('span', String(hr.score))),
+    h('div.dbreak',
+      h('div.dtitle', 'Code health', h('span.muted', ` · ${plural(hr.functions, 'function')}`)),
+      ...hr.parts.map((p) => h('div.dpen', { title: `${p.value}\n${p.note}\n${p.lost} of at most ${p.max} points lost` },
+        h('span.dpen-k', p.label), h('span.dpen-bar', h('span', { style: { width: `${Math.min(100, (100 * p.lost) / p.max)}%` } })), h('span.dpen-v', p.lost ? `−${p.lost}` : '0')))));
+}
+
+/** A function's display name and where it is. */
+const fnLabel = (id: string) => { const n = state.model && state.model.get(id); return n ? `${n.name}` : id.split('::').pop() || id; };
+/** Show a node: select it in the graph and open its code. */
+const go = (id: string) => { const n = state.model && state.model.get(id); actions.reveal(id); if (n && n.path) void openFile(n.path, n.line, n.endLine); };
+
+/** A small table of functions with metric columns. */
+function fnTable(ids: string[], cols: [string, (m: CodeMetrics) => string, ((m: CodeMetrics) => boolean)?][]): HTMLElement {
+  return h('table.dtable.htable', h('tr', h('th', 'function'), ...cols.map(([t]) => h('th', t))),
+    ...ids.map((id) => { const m = state.model && state.model.get(id)?.metrics; return m ? h('tr', { onclick: () => go(id), title: id }, h('td.mono', fnLabel(id)), ...cols.map(([, f, bad]) => h('td' + (bad && bad(m) ? '.bad' : ''), f(m)))) : null; }));
+}
+
+/**
+ * The Health tab: the code-health score and the evidence behind each part — coverage and CRAP, complexity,
+ * estimated growth, maintainability, duplication, git hotspots and coupling, and class metrics.
+ */
+function renderHealth(host: HTMLElement): void {
+  const hr = state.base && state.base.health;
+  const th = report()!.config.thresholds;
+  if (!hr) { host.appendChild(h('div.empty-state', icon('info'), h('span', 'Re-index to measure code health (Ctrl/Cmd+R).'))); return; }
+  host.appendChild(healthCard(hr, false));
+  for (const p of hr.parts) host.appendChild(h('div.hpart', h('b', p.label), h('span.small', ` ${p.value}`), h('div.small.muted', p.note)));
+  // Coverage and CRAP.
+  const c = hr.coverage;
+  host.appendChild(section('Risky to change (CRAP)', c ? c.crapOver : '—', !!c && c.crapOver > 0,
+    c ? h('p.small.muted', `${c.format} report ${c.file} · ${c.ageDays ? `${c.ageDays} day${c.ageDays === 1 ? '' : 's'} old` : 'today'}${c.stale ? ' · older than some files it covers (re-run tests for current numbers)' : ''} · ${c.lineCov}% of reported lines covered · ${c.measured} functions measured.`)
+      : h('div.empty-state', icon('info'), h('span', 'No coverage report. Run your tests with coverage (e.g. ', h('code', 'vitest --coverage'), ', ', h('code', 'pytest --cov --cov-report=json'), ', ', h('code', 'go test -coverprofile=coverage.out'), ') — CRAP needs it. Settings ▸ Indexing ▸ Coverage report.')),
+    h('p.small.muted', `CRAP = complexity² · (1 − coverage)³ + complexity. Over ${th.crap} means complex and under-tested: the riskiest code to change.`),
+    hr.top.crap.length ? fnTable(hr.top.crap.slice(0, 15).map((x) => x.id), [['CC', (m) => String(m.cc)], ['cov', (m) => (m.cov == null ? '—' : `${m.cov}%`)], ['CRAP', (m) => String(m.crap ?? '—'), (m) => (m.crap || 0) > th.crap]]) : null));
+  // Complexity.
+  const cx = hr.complexity;
+  host.appendChild(section('Hard to understand', cx.overCog, cx.overCog > 0,
+    h('p.small.muted', `Cognitive complexity (SonarSource) counts breaks in linear flow, more when nested; limit ${th.cognitive}. Cyclomatic complexity (McCabe) counts paths, i.e. tests needed; limit ${th.cyclomatic}. Average ${cx.avgCog} cognitive · ${cx.avgCc} cyclomatic (90th percentile ${cx.p90Cc}).`),
+    fnTable(hr.top.cognitive.slice(0, 15).map((x) => x.id), [['cognitive', (m) => String(m.cog), (m) => m.cog > th.cognitive], ['CC', (m) => String(m.cc), (m) => m.cc > th.cyclomatic], ['nest', (m) => String(m.nest)], ['lines', (m) => String(m.loc)]])));
+  // Estimated growth.
+  const orderOf = (k: string) => (/2ⁿ/.test(k) ? 9 : /\^/.test(k) ? 8 : /³/.test(k) ? 7 : /² log/.test(k) ? 6 : /²/.test(k) ? 5 : /n log/.test(k) ? 3 : /n/.test(k) ? 2 : 1);
+  const dist = Object.entries(hr.bigO).sort((a, b) => orderOf(a[0]) - orderOf(b[0]));
+  const maxN = Math.max(1, ...dist.map(([, n]) => n));
+  host.appendChild(section('Estimated growth (Big-O)', (hr.top.bigO.filter((x) => x.value >= 25).length), false,
+    h('p.small.muted', 'Estimated from loop nesting, sorting inside loops and recursion — a guide to where input size hurts, not a proof (real bound analysis needs symbolic execution, e.g. SPEED).'),
+    h('div.hbars', ...dist.map(([k, n]) => h('div.hbar', h('span.hbar-k.mono', k), h('span.hbar-b', h('span', { style: { width: `${(100 * n) / maxN}%` } })), h('span.hbar-v', String(n))))),
+    h('ul.dlist', ...hr.top.bigO.filter((x) => x.value >= 20).slice(0, 15).map((x) => { const m = state.model && state.model.get(x.id)?.metrics; return h('li', { onclick: () => go(x.id) }, h('span.dchip' + (x.value >= 25 ? '.bad' : ''), x.label || ''), ' ', h('span.mono', fnLabel(x.id)), m && m.bigOWhy ? h('span.muted.small', ` · ${m.bigOWhy}`) : null); }))));
+  // Maintainability.
+  const mi = hr.maintainability;
+  host.appendChild(section('Maintainability Index', mi.low, mi.low > 0,
+    h('p.small.muted', `0–100 from Halstead volume, cyclomatic complexity and lines (Visual Studio scale: 20+ good, 10–19 moderate, under 10 low). Average ${mi.avg} · ${mi.good} good · ${mi.moderate} moderate · ${mi.low} low. It averages size measures, so read it with the complexity lists.`),
+    fnTable(hr.top.mi.slice(0, 12).map((x) => x.id), [['MI', (m) => String(m.mi), (m) => m.mi < th.maintainability], ['volume', (m) => String(m.hv)], ['effort', (m) => String(m.he)], ['bugs', (m) => String(m.hb)]])));
+  // Duplication.
+  const d = hr.duplication;
+  host.appendChild(section('Duplication', `${d.share}%`, d.share > 3,
+    h('p.small.muted', `${d.dupLines} lines in copies of 40+ tokens (names may differ). A fix in one copy is easily missed in the other.`),
+    d.clones.length ? h('ul.dlist', ...d.clones.slice(0, 20).map((cl) => h('li', { onclick: () => { void openFile(cl.a.file, cl.a.from, cl.a.to); }, title: `${cl.a.file}:${cl.a.from}-${cl.a.to}\n${cl.b.file}:${cl.b.from}-${cl.b.to}` },
+      h('span.badge.n', `${cl.lines} lines`), ' ', h('span.mono', `${short(cl.a.file)}:${cl.a.from}`), ' ↔ ', h('span.mono', `${short(cl.b.file)}:${cl.b.from}`)))) : h('p.muted.small', 'No copies found.')));
+  // Git: hotspots, coupling, knowledge.
+  const g = hr.history;
+  host.appendChild(section('Change risk (git)', g ? g.hotspots.length : '—', !!g && g.hotspots.length > 0,
+    !g ? h('p.muted.small', 'Not a git repository: churn, hotspots and coupling need history.') : h('div',
+      h('p.small.muted', `Last ${g.months} months: ${plural(g.commits, 'commit')} by ${plural(g.authors, 'author')}. Hotspots are complex files that change often — where defects and effort concentrate (Tornhill). Truck factor ${g.truckFactor}: that many people leaving would orphan most files${g.truckAuthors.length ? ` (${g.truckAuthors.map((a) => a.split('@')[0]).join(', ')})` : ''}. ${g.soloFiles} files changed by one person only.`),
+      g.hotspots.length ? h('table.dtable.htable', h('tr', h('th', 'file'), h('th', 'commits'), h('th', 'complexity'), h('th', 'score')),
+        ...g.hotspots.slice(0, 12).map((x) => h('tr', { onclick: () => { actions.reveal(x.file); void openFile(x.file); }, title: x.file }, h('td.mono', short(x.file)), h('td', String(x.commits)), h('td', String(x.cc)), h('td' + (x.score >= 0.5 ? '.bad' : ''), String(x.score))))) : null,
+      g.coupling.length ? h('div', h('div.dlabel', 'Change together'), h('ul.dlist', ...g.coupling.slice(0, 12).map((x) => h('li', { onclick: () => focusIds([x.a, x.b]), title: x.dependent ? 'One depends on the other' : 'No dependency between them: hidden coupling' },
+        h('span.dchip' + (x.dependent ? '' : '.bad'), `${Math.round(x.degree * 100)}%`), ' ', h('span.mono', `${short(x.a)} ↔ ${short(x.b)}`), h('span.muted.small', ` · ${x.shared} commits${x.dependent ? '' : ' · no dependency'}`))))) : null)));
+  // Classes.
+  host.appendChild(section('Classes (CK metrics)', hr.classes.length, false,
+    h('p.small.muted', 'Chidamber & Kemerer: WMC sum of method complexity · DIT inheritance depth · NOC subclasses · CBO classes coupled to · RFC methods it can trigger. High WMC, CBO and RFC predict defects most consistently.'),
+    hr.classes.length ? h('table.dtable.htable', h('tr', h('th', 'class'), h('th', 'WMC'), h('th', 'DIT'), h('th', 'NOC'), h('th', 'CBO'), h('th', 'RFC')),
+      ...hr.classes.slice(0, 20).map((k) => h('tr', { onclick: () => go(k.id), title: k.id }, h('td.mono', fnLabel(k.id)), h('td' + (k.wmc > 50 ? '.bad' : ''), String(k.wmc)), h('td', String(k.dit)), h('td', String(k.noc)), h('td' + (k.cbo > 14 ? '.bad' : ''), String(k.cbo)), h('td', String(k.rfc))))) : h('p.muted.small', 'No classes with methods.')));
+}
+
 /** A collapsible section with a count. */
 const section = (title: string, count: number | string, open: boolean, ...body: (HTMLElement | null)[]) =>
   h('details.dsec', { open: open ? true : null }, h('summary', title, h('span.count', String(count))), ...body);
 
-/** Render the Design view in the side bar: an explanation (behind ?), sub-tabs (Overview, Structure, Hotspots, Config) and the chosen one; the Overview has the health card, stat rows and overlays. */
+/** Render the Design view in the side bar: an explanation (behind ?), sub-tabs (Overview, Structure, Hotspots, Config) and the chosen one; the Overview has the health card, stat rows and overlays. Shows the health card on the Overview and the Health tab. */
 export function renderView(): void {
   const host = document.getElementById('designView');
   if (!host) return;
@@ -141,6 +221,7 @@ export function renderView(): void {
   host.appendChild(h('p.view-intro.small', 'How the code is structured: dependency direction, cycles, layers, size and coupling, and the design patterns in use — all computed from the index, no AI needed. Your rules (layers, limits) live in ', h('code', 'codeatlas/design.yml'), ' (Config).'));
   host.appendChild(h('div.subtabs#designTabs', { role: 'tablist' }, ...SUBS.map(([k, t]) => h('button', { class: k === sub ? 'on' : '', 'data-sub': k, role: 'tab', onclick: () => { sub = k; renderView(); } }, t))));
   if (sub === 'config') { renderConfig(host, r); return; }
+  if (sub === 'health') { renderHealth(host); return; }
   for (const e of r.config.errors) host.appendChild(h('div.warn.small', e));
 
   if (sub === 'overview') {
@@ -152,7 +233,9 @@ export function renderView(): void {
       h('div.dbreak',
         h('div.dtitle', 'Architecture health', h('span.muted', r.config.source ? ` · ${r.config.source}` : ' · default rules')),
         ...(Object.entries(b) as [string, number][]).map(([k, v]) => h('div.dpen', { title: `${v} of at most ${CAP[k]} points lost to ${k}` },
-          h('span.dpen-k', k), h('span.dpen-bar', h('span', { style: { width: `${Math.min(100, (100 * v) / CAP[k])}%` } })), h('span.dpen-v', v ? `−${v}` : '0'))))));
+          h('span.dpen-k', k[0].toUpperCase() + k.slice(1)), h('span.dpen-bar', h('span', { style: { width: `${Math.min(100, (100 * v) / CAP[k])}%` } })), h('span.dpen-v', v ? `−${v}` : '0'))))));
+    const hr = state.base && state.base.health;
+    if (hr) host.appendChild(healthCard(hr, true));
     if (!r.config.source) host.appendChild(h('div.dnote', icon('layers'), h('div', h('div', h('b', 'No design rules yet.'), ' Define layers and limits for this repository.'),
       h('div.dnote-actions', h('button.tiny', { onclick: () => { void createConfig(); } }, 'Suggest from structure'), h('button.tiny', { onclick: () => { void generateDesign(); } }, icon('sparkle'), 'Generate with AI')))));
     /** One clickable statistic row that opens the sub-tab with the details. */
@@ -274,14 +357,14 @@ function renderConfig(host: HTMLElement, r: DesignReport): void {
   });
 }
 
-/** Edit (or create) the project's design.yml in the text dialog; saves after validation and re-indexes. */
+/** Edit (or create) the project's design.yml in the text dialog; saves after validation and re-indexes. Lists the health thresholds. */
 async function editConfig(text: string, note: string): Promise<void> {
   if (!state.root) return;
   const d = cfgData || await loadConfig();
   if (!d) return;
   const saved = await editText(`${d.text == null ? 'Create' : 'Edit'} ${d.file}`, {
     value: text, ok: 'Save design.yml', label: note || `${d.file} in ${d.project}`,
-    note: 'Keys: description, layers [{name, description, paths}], allow [{from, to}], thresholds (functionLines, params, classMembers, fileSymbols, fanOut), reasons, ignore. Checked before saving.',
+    note: 'Keys: description, layers [{name, description, paths}], allow [{from, to}], thresholds (functionLines, params, classMembers, fileSymbols, fanOut, cyclomatic, cognitive, crap, maintainability), reasons, ignore. Checked before saving.',
     save: async (t) => { await window.atlas.designConfigWrite(state.root!, d.project, t); return null; },
   });
   if (saved == null) return;

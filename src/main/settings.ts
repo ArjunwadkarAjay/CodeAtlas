@@ -14,6 +14,8 @@ export const DEFAULTS: AppSettings = {
   hideOtherIgnored: false,
   otherIgnoreFiles: '.ignore, .dockerignore',
   indexIgnore: DEFAULT_INDEX_IGNORE.join(', '),
+  coverageFile: '',
+  sarifFiles: '',
   docsSync: 'notify',
   docsAddMode: 'auto',
   standardsAfterAi: 'ask',

@@ -15,3 +15,21 @@ The **Design** view measures the architecture from the index — no AI needed.
   reasons). Every version is checked before it is saved.
 
 See the [design.yml reference](/reference/design-yml).
+
+## Code health
+
+Next to the architecture score, the Design view has a **Code health** score (and a **Health** tab with the evidence). Every number comes from published, well-known metrics, computed from the code and its git history — no AI:
+
+| Part | What it measures | Source |
+| --- | --- | --- |
+| Complexity (25) | Share of function code over the cognitive-complexity limit (15) — how hard code is to follow; cyclomatic complexity (paths, tests needed; limit 10) alongside | SonarSource cognitive complexity; McCabe (1976) |
+| CRAP (20) | Functions that are complex and under-tested: CRAP = cc² · (1 − coverage)³ + cc, over 30 is risky. Needs a coverage report (lcov, Istanbul, Cobertura, coverage.py, JaCoCo, Go) | Savoia & Evans (crap4j, 2007) |
+| Duplication (20) | Share of lines in copies of 40+ tokens (names may differ) | Winnowing, Schleimer et al. (2003) |
+| Maintainability (15) | Share of function code with a Maintainability Index under 20 (0–100 from Halstead volume, complexity, size) | Oman & Hagemeister (1992); Visual Studio |
+| Change risk (20) | Complex files that change often (git, 12 months); also change coupling and the truck factor | Tornhill; Nagappan & Ball (2005); Avelino et al. (2016) |
+
+Every function also gets an **estimated Big-O** (from loop nesting, sorting inside loops and recursion — a guide to where input size hurts, not a proof), and classes get Chidamber & Kemerer metrics (WMC, DIT, NOC, CBO, RFC). Select a function to see its metrics in the Inspector. Limits are in `codeatlas/design.yml` (`thresholds: cyclomatic, cognitive, crap, maintainability`); findings show under **Health** in Findings.
+
+## Other analyzers (SARIF)
+
+Code Atlas reads the SARIF reports other analyzers write — ESLint (`--format @microsoft/eslint-formatter-sarif`), Ruff (`--output-format sarif`), Semgrep / Opengrep (`--sarif`), CodeQL, golangci-lint, PMD, SpotBugs — from `*.sarif` in the repository root, `codeatlas/reports/`, `reports/` or `build/reports/` (or the paths in Settings ▸ Indexing). Their results show under **Other analyzers** in Findings, on the right symbol. Code Atlas does not run these tools.

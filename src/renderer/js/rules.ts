@@ -33,7 +33,7 @@ const ORIGIN_DESC: Record<string, string> = {
   extra: 'From the extra rules folder in Settings ▸ Indexing.',
   builtin: 'Computed by Code Atlas from the whole index (design analysis, folder docs). Tune it in codeatlas/design.yml.',
 };
-const CAT_LABEL: Record<string, string> = { docs: 'Docs', design: 'Design', project: 'Project', '': 'Other' };
+const CAT_LABEL: Record<string, string> = { docs: 'Docs', design: 'Design', health: 'Health', external: 'Other analyzers', project: 'Project', '': 'Other' };
 const SEV_RANK: Record<string, number> = { error: 0, warning: 1, info: 2, hint: 3 };
 
 /** Load (or reuse) the rule list of the chosen project. */

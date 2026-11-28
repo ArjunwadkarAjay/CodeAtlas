@@ -27,13 +27,16 @@ import { APP_ROOT } from '../paths.js';
 import { scanProject, resolveDocs, type DocsMode } from '../rules.js';
 import { attachScan } from './attach.js';
 import { attachDesign, loadDesignConfig } from '../design.js';
+import { attachHealth } from '../health.js';
+import { repoHistory } from '../history.js';
+import { attachSarif } from '../sarif.js';
 import { applyRuleConfig } from '../ruleset.js';
 import type { CodeAtlasIndex } from '../../shared/types.js';
 
 /** A progress callback. */
 export type Progress = (message: string) => void;
 
-/** Options for indexing a project. Includes index-ignore patterns and an early folders-and-files callback. Also the watcher's changed paths and staged early views. */
+/** Options for indexing a project. Includes index-ignore patterns and an early folders-and-files callback. Also the watcher's changed paths and staged early views. `coverageFile` and `sarifFiles` name a coverage report and SARIF reports (else the usual places). */
 export interface IndexOptions {
   /** reuse cached facts for unchanged files (default true) */
   incremental?: boolean;
@@ -56,6 +59,10 @@ export interface IndexOptions {
   ignoreFiles?: string[];
   /** shown but not indexed (gitignore syntax); default DEFAULT_INDEX_IGNORE. design.yml `ignore` is added. */
   indexIgnore?: string[];
+  /** coverage report to use (relative to the repository); default: the newest in the usual places */
+  coverageFile?: string;
+  /** SARIF reports of other analyzers (comma separated, relative); default: every *.sarif in the usual folders */
+  sarifFiles?: string;
   /** files the watcher saw change: when all of them are known files, the last listing is reused and only they are checked */
   changed?: string[];
   /** early views: right after the files are listed (folders and files), then once the graph is built (before findings and design) */
@@ -65,7 +72,7 @@ export interface IndexOptions {
 export const MANIFESTS = ['package.json', 'pyproject.toml', 'setup.py', 'go.mod', 'Cargo.toml', 'pom.xml', 'build.gradle', 'build.gradle.kts',
   'Package.swift', 'Gemfile', 'mix.exs', 'composer.json', 'pubspec.yaml'];
 const MAX_FILE = 1024 * 1024;
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 
 /** Run git in a folder and return stdout, or null on failure. */
 function git(cwd: string, args: string[]): Promise<string | null> {
@@ -117,6 +124,7 @@ function git3(root: string) {
  * Large repositories: parsing on worker threads, the rules scan in parallel and incremental, index-ignore, auto docs mode, phase timings in meta.timings.
  * Early views ('files', then 'graph' before findings); with `changed`, the last listing is reused.
  * The parse cache comes from memory between syncs and is written in the background; watcher paths patch the listing.
+ * Adds the code-health report (coverage, CRAP, clones, git history) and imported SARIF findings.
  */
 export async function indexProject(repo: string, opts?: IndexOptions): Promise<CodeAtlasIndex> {
   const o = opts || {};
@@ -152,6 +160,8 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
   if (hinted) progress(`${o.changed!.length} changed path(s) — patched the file listing`);
   const files = tree.files;
   lap('tree');
+  // Git history for the health analysis runs alongside parsing.
+  const history = o.noScan ? null : repoHistory(root, files.filter((f) => !tree.ignored.has(f)), path.dirname(cfile)).catch(() => null);
   // "auto" documentation rules: every symbol, or the public API only in a large repository.
   const docs = resolveDocs(o.docs, files.length);
   if (o.docs === 'auto' && docs === 'public') progress(`Large repository (${files.length} files): documentation rules cover the public API only (Settings ▸ Indexing to change)`);
@@ -280,8 +290,12 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
   timings.scan = scanMs;
   progress('Analysing design…');
   attachDesign(index, root);
-  applyRuleConfig(index, root); // codeatlas/rules.yml: disabled rules and severity overrides (built-in checks too)
   lap('design');
+  // Code health: coverage and CRAP, duplication, classes, git hotspots; its findings follow rules.yml too.
+  try { await attachHealth(index, root, { fps: new Map(inputs.map((i) => [i.path, i.facts.fp])), coverageFile: o.coverageFile, cacheDir: path.dirname(cfile), history }); } catch (e) { progress(`Code health: ${(e as Error).message}`); }
+  if (!o.noScan) { const n = attachSarif(index, root, o.sarifFiles); if (n) progress(`Read ${n} SARIF report${n === 1 ? '' : 's'} of other analyzers`); }
+  applyRuleConfig(index, root); // codeatlas/rules.yml: disabled rules and severity overrides (built-in checks too)
+  lap('health');
   index.meta.timings = timings;
   index.meta.listingKey = treeKey;
   index.meta.engine = { name: 'ast-grep', parsed, reused, skipped, languages: [...langs.keys()], ruleErrors: Object.keys(ruleErrors()).length };
@@ -370,6 +384,7 @@ const ADDED_EDGE = (r: string | undefined) => !!r && (r.startsWith('rule:') || r
  * analysis again (no re-parse, re-resolve or rebuild). What the rules added before (relations, findings, link sites,
  * the design report) is dropped first. Returns null when the graph cannot be reused (another listing, e.g. design.yml
  * `ignore` changed): then index normally.
+ * Re-computes code health and SARIF findings too.
  */
 export async function rescanProject(repo: string, prev: CodeAtlasIndex, opts?: IndexOptions): Promise<CodeAtlasIndex | null> {
   const o = opts || {};
@@ -396,7 +411,20 @@ export async function rescanProject(repo: string, prev: CodeAtlasIndex, opts?: I
   if (scan.errors.length) progress(`Rule problems: ${scan.errors[0]}`);
   const t1 = Date.now();
   attachDesign(index, root);
+  const t2 = Date.now();
+  const pc = readCache<CacheFile>(cachePath(root));
+  const fps = new Map<string, number[] | undefined>(tree.files.map((f) => [f, pc && pc.files[f] ? pc.files[f].facts.fp : undefined]));
+  try { await attachHealth(index, root, { fps, coverageFile: o.coverageFile, cacheDir: path.dirname(cachePath(root)) }); } catch (e) { progress(`Code health: ${(e as Error).message}`); }
+  attachSarif(index, root, o.sarifFiles);
   applyRuleConfig(index, root);
-  index.meta.timings = { scan: t1 - t0, design: Date.now() - t1, reuse: t0 - started };
+  index.meta.timings = { scan: t1 - t0, design: t2 - t1, health: Date.now() - t2, reuse: t0 - started };
   return index;
 }
+
+/** Duplication fingerprints per file from a project's parse cache (for analyses that run after indexing, e.g. a workspace). */
+export function cachedFingerprints(repo: string): Map<string, number[] | undefined> {
+  const c = readCache<CacheFile>(cachePath(path.resolve(repo)));
+  return new Map(c ? Object.entries(c.files).map(([f, e]) => [f, e.facts.fp]) : []);
+}
+/** The cache folder of a repository. */
+export const cacheFolder = (repo: string): string => path.dirname(cachePath(path.resolve(repo)));

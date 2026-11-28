@@ -11,15 +11,18 @@ import * as path from 'path';
 import * as docstrings from '../../shared/docstrings.js';
 import { dirDoc } from '../../shared/dirdoc.js';
 import * as M from '../../shared/model.js';
-import type { CodeAtlasIndex, Confidence, IndexEdge, IndexMeta, IndexNode } from '../../shared/types.js';
+import type { CodeAtlasIndex, Confidence, IndexEdge, IndexMeta, IndexNode, CodeMetrics, FileMetrics } from '../../shared/types.js';
 
 // ------------------------------------------------------------ raw rows (resolve.ts)
 
-export interface RawFile { id: number; path: string; root_path?: string }
-/** A symbol row from the extractor. */
+/** A file as the builder receives it: path, language, hash and its file metrics. */
+export interface RawFile { id: number; path: string; root_path?: string; /** file metrics */ metrics?: FileMetrics }
+/** A symbol row from the extractor. Carries the symbol's code metrics. */
 export interface RawSymbol {
   id: number; file_id: number; name: string; qualified_name?: string | null; kind: string;
   line: number; end_line?: number | null; parent_id?: number | null; signature?: string | null;
+  /** function metrics */
+  metrics?: CodeMetrics;
 }
 /** A relation row between two symbols. */
 export interface RawEdge {
@@ -256,7 +259,7 @@ type EdgeExtra = Partial<Omit<IndexEdge, 'from' | 'to' | 'relation'>>;
 /** An index node with its qualified name while building. */
 interface WorkNode extends IndexNode { qual?: string }
 
-/** Build the normalized index from raw rows. */
+/** Build the normalized index from raw rows. Copies file and function metrics onto the nodes. */
 export function buildIndex(raw: RawIndex, readSource?: ReadSource): CodeAtlasIndex {
   const read: ReadSource = readSource || (() => null);
   const nodes = new Map<string, WorkNode>();
@@ -312,6 +315,7 @@ export function buildIndex(raw: RawIndex, readSource?: ReadSource): CodeAtlasInd
       id: p, kind: 'file', name: path.posix.basename(p), parent: dir === '.' ? null : dir, path: p,
       line: 1, endLine: lines ? lines.length : undefined, language: LANG_BY_EXT[extOf(p)] || extOf(p) || 'text',
       doc: doc || undefined,
+      fileMetrics: f.metrics,
     });
   }
 
@@ -377,6 +381,7 @@ export function buildIndex(raw: RawIndex, readSource?: ReadSource): CodeAtlasInd
         signature: s.signature ? String(s.signature).trim() : undefined,
         qualifiedName: s.qualified_name || undefined,
         doc: doc || undefined,
+        metrics: s.metrics,
         qual,
       });
       symNode.set(s.id, id);

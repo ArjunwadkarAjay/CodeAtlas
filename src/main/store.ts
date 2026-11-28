@@ -12,6 +12,8 @@
  * unchanged. Documentation wikis come from the OpenWiki CLI (openwiki.ts).
  */
 import { visibilityKey, DEFAULT_INDEX_IGNORE } from './indexer/tree.js';
+import { findCoverage } from './coverage.js';
+import { sarifStamp } from './sarif.js';
 import { splitOutline, mergeChunks, type IndexChunk, type ChunkRef } from '../shared/chunks.js';
 import ignore from 'ignore';
 import * as fs from 'fs';
@@ -51,10 +53,10 @@ export function paths(root: string): StorePaths {
 export type IndexPart = 'outline' | 'extra' | `chunk:${number}`;
 /** The file of the n-th symbol chunk. */
 const chunkFile = (p: StorePaths, n: number) => path.join(p.dir, `index.chunk-${n}.json.gz`);
-/** Split an index into the graph (meta.split marks it) and its findings and design report. */
-export function splitIndex(index: CodeAtlasIndex): { core: CodeAtlasIndex; extra: { findings: CodeAtlasIndex['findings']; design: CodeAtlasIndex['design'] } } {
-  const { findings, design, ...rest } = index;
-  return { core: { ...rest, findings: [], meta: { ...index.meta, split: true } } as CodeAtlasIndex, extra: { findings: findings || [], design } };
+/** Split an index into the graph (meta.split marks it) and its findings and design report. The health report goes into the extra part. */
+export function splitIndex(index: CodeAtlasIndex): { core: CodeAtlasIndex; extra: { findings: CodeAtlasIndex['findings']; design: CodeAtlasIndex['design']; health?: CodeAtlasIndex['health'] } } {
+  const { findings, design, health, ...rest } = index;
+  return { core: { ...rest, findings: [], meta: { ...index.meta, split: true } } as CodeAtlasIndex, extra: { findings: findings || [], design, health } };
 }
 /** Write an index per folder (gzip): the outline, one file per symbol chunk, and the findings + design report. */
 export function writeStored(p: StorePaths, index: CodeAtlasIndex): void {
@@ -142,7 +144,7 @@ export async function fingerprint(root: string): Promise<Fingerprint> {
   return { value: h.digest('hex'), rev: null, vcs: 'files' };
 }
 
-/** Load a repo's stored index (meta.root re-anchored to the repo). Reads gzip or older plain JSON and restores the timings of the run that built it. Merges the separately stored findings and design report. Puts the per-folder outline and chunks back together. */
+/** Load a repo's stored index (meta.root re-anchored to the repo). Reads gzip or older plain JSON and restores the timings of the run that built it. Merges the separately stored findings and design report. Puts the per-folder outline and chunks back together. Merges the health report back. */
 export function loadIndex(root: string): CodeAtlasIndex | null {
   const p = paths(root);
   const idx = readIndexFile(p.index) || readIndexFile(p.index.replace(/\.gz$/, '')); // older caches were plain JSON
@@ -156,8 +158,8 @@ export function loadIndex(root: string): CodeAtlasIndex | null {
   }
   if (idx.meta && idx.meta.split) {
     // The findings and design report are stored apart (the window loads them after drawing the graph).
-    const extra = readIndexFile(p.extra) as unknown as { findings?: CodeAtlasIndex['findings']; design?: CodeAtlasIndex['design'] } | null;
-    if (extra) { idx.findings = extra.findings || []; idx.design = extra.design; }
+    const extra = readIndexFile(p.extra) as unknown as { findings?: CodeAtlasIndex['findings']; design?: CodeAtlasIndex['design']; health?: CodeAtlasIndex['health'] } | null;
+    if (extra) { idx.findings = extra.findings || []; idx.design = extra.design; idx.health = extra.health; }
     delete idx.meta.split;
   }
   idx.meta = idx.meta || {};
@@ -170,7 +172,7 @@ export function loadIndex(root: string): CodeAtlasIndex | null {
 
 // ------------------------------------------------------------ sync
 
-/** Options of a sync: workspace mode, rule and pack folders, docs mode, visibility, index-ignore, the early skeleton callback and progress. Also changed-path hints, forced incremental re-index and lazy loading. */
+/** Options of a sync: workspace mode, rule and pack folders, docs mode, visibility, index-ignore, the early skeleton callback and progress. Also changed-path hints, forced incremental re-index and lazy loading. `coverageFile` / `sarifFiles` pick the reports read for health and external findings. */
 export interface SyncOptions {
   force?: boolean;
   workspaceMode?: WorkspaceMode;
@@ -189,6 +191,10 @@ export interface SyncOptions {
   incremental?: boolean;
   /** files the watcher saw change (lets indexing skip the re-walk) */
   changed?: string[];
+  /** coverage report (relative); default: the newest in the usual places */
+  coverageFile?: string;
+  /** SARIF reports of other analyzers (comma separated); default: the usual folders */
+  sarifFiles?: string;
   /** when up to date, do not load the index (the result carries its metadata; the window loads the stored parts itself) */
   lazy?: boolean;
   /** early views while indexing: folders and files, then the graph before findings */
@@ -245,6 +251,7 @@ interface SyncState { meta?: CodeAtlasIndex['meta']; timings?: Record<string, nu
  * A first index reuses a parse cache that is present; the timings (with save and total) are logged and kept.
  * Writes the index in two parts (graph, findings + design); with `lazy`, an up-to-date index is not loaded.
  * When only rules or design config changed and the files are the same, the stored graph is reused (rules, links and design re-run).
+ * Changed coverage or SARIF reports re-run the rules step.
  */
 export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult> {
   const o = opts || {};
@@ -260,7 +267,8 @@ export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult
   const vis = visibilityKey(o);
 
   const engine = engineKey();
-  const rules = rulesKey(r, o.rulesDirs);
+  // Rules, design config and the coverage report: a change re-runs the rules and the health analysis on the stored graph.
+  const rules = rulesKey(r, o.rulesDirs) + coverageStamp(r, o.coverageFile) + reportsStamp(r, o.sarifFiles);
   const oldVis = state.visibility || visibilityKey({ showHidden: !!state.showHidden });
   const sameOptions = state.workspaceMode === mode && (state.docs || 'on') === docs && oldVis === vis;
   const why: SyncResult['why'] = o.force ? 'forced' : !hasIndex ? 'first' : state.engine !== engine ? 'app' : !sameOptions ? 'options' : state.rules !== rules ? 'rules' : state.fingerprint !== fp.value ? 'files' : undefined;
@@ -281,9 +289,9 @@ export async function sync(root: string, opts?: SyncOptions): Promise<SyncResult
   let reused: CodeAtlasIndex | null = null;
   if (why === 'rules' && hasIndex && !o.changed) {
     const prev = loadIndex(r);
-    if (prev) reused = await rescanFolder(r, prev, { workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore: o.indexIgnore, onProgress: progress });
+    if (prev) reused = await rescanFolder(r, prev, { workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore: o.indexIgnore, coverageFile: o.coverageFile, sarifFiles: o.sarifFiles, onProgress: progress });
   }
-  const index = reused || await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore: o.indexIgnore, onPartial: o.onPartial, changed: o.changed, onProgress: progress });
+  const index = reused || await indexFolder(r, { incremental, workspaceMode: mode, packDirs: o.packDirs, rulesDirs: o.rulesDirs, docs, showHidden, hideGitIgnored: o.hideGitIgnored, hideOtherIgnored: o.hideOtherIgnored, ignoreFiles: o.ignoreFiles, indexIgnore: o.indexIgnore, onPartial: o.onPartial, changed: o.changed, coverageFile: o.coverageFile, sarifFiles: o.sarifFiles, onProgress: progress });
   const t = Date.now();
   writeStored(p, index);
   const timings: Record<string, number> = { ...(index.meta.timings || {}), save: Date.now() - t };
@@ -303,13 +311,26 @@ export function timingLine(t: Record<string, number>): string {
   return Object.entries(t).filter(([k]) => k !== 'total').sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${sec(v)}`).join(' · ') + (t.total != null ? ` (total ${sec(t.total)})` : '');
 }
 
-/** Is the stored index current: same working tree, rules and indexing code as when it was built? */
+/** Which coverage report would be used, and when it was written ('' when none). */
+export function coverageStamp(root: string, explicit?: string): string {
+  const f = findCoverage(root, explicit);
+  if (!f) return '';
+  try { return ':' + crypto.createHash('sha1').update(`${f}:${fs.statSync(f).mtimeMs}`).digest('hex').slice(0, 8); } catch { return ''; }
+}
+
+/** A short key of the SARIF reports in use ('' when none). */
+export function reportsStamp(root: string, explicit?: string): string {
+  const s = sarifStamp(root, explicit);
+  return s ? ':' + crypto.createHash('sha1').update(s).digest('hex').slice(0, 8) : '';
+}
+
+/** Is the stored index current: same working tree, rules and indexing code as when it was built? Coverage and SARIF report stamps are part of the key. */
 export async function isCurrent(root: string, rulesDirs?: string[]): Promise<boolean> {
   const r = path.resolve(root);
   const state = readJSON<SyncState>(paths(r).state, {});
   if (!state.fingerprint) return false;
   const fp = await fingerprint(r);
-  return state.fingerprint === fp.value && state.engine === engineKey() && (!state.rules || state.rules === rulesKey(r, rulesDirs));
+  return state.fingerprint === fp.value && state.engine === engineKey() && (!state.rules || state.rules === rulesKey(r, rulesDirs) + coverageStamp(r) + reportsStamp(r));
 }
 
 /** A file watcher that can be closed or triggered manually. */

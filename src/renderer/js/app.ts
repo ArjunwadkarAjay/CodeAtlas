@@ -436,10 +436,10 @@ async function ensureLoaded(id: string): Promise<void> {
   setIndex(withPrevious(mergeChunks(L.outline, L.loaded)), { keepView: true });
 }
 
-/** Keep the shown findings and design report on a newer graph of the same repository until its own arrive. */
+/** Keep the shown findings and design report on a newer graph of the same repository until its own arrive. Keeps the previous health report while reloading. */
 function withPrevious(idx: CodeAtlasIndex): CodeAtlasIndex {
   const prev = state.base;
-  if (prev && !prev.meta.partial && prev.meta.root === idx.meta.root && !(idx.findings || []).length && !idx.design) { idx.findings = prev.findings; idx.design = prev.design; }
+  if (prev && !prev.meta.partial && prev.meta.root === idx.meta.root && !(idx.findings || []).length && !idx.design) { idx.findings = prev.findings; idx.design = prev.design; idx.health = prev.health; }
   return idx;
 }
 
@@ -448,6 +448,7 @@ function withPrevious(idx: CodeAtlasIndex): CodeAtlasIndex {
  * once; the symbols of the folder being looked at load next, then the other folders, then findings and the design
  * report. Drilling into a folder that is not loaded yet loads it first. A small index is loaded in one go.
  * Returns false when nothing is stored.
+ * Attaches the stored health report.
  */
 async function loadStored(repo: string, keepView: boolean): Promise<boolean> {
   const seq = ++loadSeq;
@@ -457,11 +458,11 @@ async function loadStored(repo: string, keepView: boolean): Promise<boolean> {
   top.meta.root = top.meta.root || repo;
   /** Has a newer load or another repository taken over? */
   const stale = () => seq !== loadSeq || state.repo !== repo;
-  /** Attach the findings and design report to a full graph and show it. */
+  /** Attach the findings and design report to a full graph and show it. Includes the health report. */
   const finish = async (full: CodeAtlasIndex, keep: boolean) => {
-    const extra = full.meta.split ? await decodePart<{ findings?: CodeAtlasIndex['findings']; design?: CodeAtlasIndex['design'] }>(await window.atlas.indexPart(repo, 'extra')) : null;
+    const extra = full.meta.split ? await decodePart<{ findings?: CodeAtlasIndex['findings']; design?: CodeAtlasIndex['design']; health?: CodeAtlasIndex['health'] }>(await window.atlas.indexPart(repo, 'extra')) : null;
     if (stale()) return;
-    setIndex(extra ? { ...full, findings: extra.findings || [], design: extra.design, meta: { ...full.meta, split: undefined } } : withPrevious(full), { keepView: keep });
+    setIndex(extra ? { ...full, findings: extra.findings || [], design: extra.design, health: extra.health, meta: { ...full.meta, split: undefined } } : withPrevious(full), { keepView: keep });
   };
   if (!top.meta.outline) {
     // Stored by an older version: one graph part.
@@ -703,8 +704,8 @@ async function toggleTheme(): Promise<void> {
   state.settings = await window.atlas.setSettings({ theme: next });
 }
 
-/** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. */
-type SettingField = 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'indexIgnore' | 'docsSync' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
+/** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. Includes the coverage and SARIF report paths. */
+type SettingField = 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'indexIgnore' | 'coverageFile' | 'sarifFiles' | 'docsSync' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
 /** Open-source components, listed in Settings ▸ About (licenses). */
 const CREDITS: [string, string, string][] = [
@@ -720,7 +721,7 @@ const CREDITS: [string, string, string][] = [
 
 const SETTINGS_TABS = ['indexing', 'docs', 'ai', 'editor', 'about'];
 
-/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. */
+/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. Loads and saves the coverage and SARIF report paths. */
 async function openSettings(tab?: string): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
@@ -743,7 +744,7 @@ async function openSettings(tab?: string): Promise<void> {
   prov.textContent = '';
   prov.appendChild(h('option', { value: '' }, 'Use the configuration already on this computer'));
   for (const p of st.providers) prov.appendChild(h('option', { value: p.id }, p.label));
-  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'standardsAfterAi', 'proposalCheck', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'indexIgnore', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'standardsAfterAi', 'proposalCheck', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'indexIgnore', 'coverageFile', 'sarifFiles', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
   for (const k of ['hideDotfiles', 'hideGitIgnored', 'hideOtherIgnored'] as const) (field(k) as HTMLInputElement).checked = !!s[k];
   (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
   const tokenInput = form.elements.namedItem('aiToken') as HTMLInputElement;
@@ -811,6 +812,8 @@ async function openSettings(tab?: string): Promise<void> {
         hideOtherIgnored: (field('hideOtherIgnored') as HTMLInputElement).checked,
         otherIgnoreFiles: field('otherIgnoreFiles').value.trim(),
         indexIgnore: field('indexIgnore').value.trim(),
+        coverageFile: field('coverageFile').value.trim(),
+        sarifFiles: field('sarifFiles').value.trim(),
         testCommand: field('testCommand').value.trim(),
         editorCommand: field('editorCommand').value.trim(),
         impactDepth: Math.max(1, Math.min(8, parseInt(field('impactDepth').value, 10) || 3)),

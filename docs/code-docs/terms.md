@@ -87,6 +87,16 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Fix queue | "Fix one by one": selected findings fixed in one task chat, one turn each, re-index and check after each; it keeps running while another chat is shown. | `ai.ts` (`fixQueue`) |
 | Task chat | The new chat a task opens (fix findings, add docs, Document everything, implement a proposal, design review, wiki), titled by the task; other chats keep running in parallel. | `ai.ts` (`startTask`) |
 | Grouped findings card | The card a fix task shows in its chat: the findings grouped by rule with counts and locations; the prompt is grouped the same way. | `ai.ts` (`findingsCard`), `prompts.ts` (`groupByRule`) |
+| Code health | A 0–100 score from complexity, CRAP, duplication, maintainability and change risk, with the evidence for each part. | `main/health.ts`, `HealthReport` |
+| Cyclomatic / cognitive complexity | Paths through a function (McCabe; tests needed) / how hard it is to follow (SonarSource: breaks in linear flow, weighted by nesting). | `indexer/metrics.ts` |
+| CRAP | Change Risk Anti-Patterns: cc² · (1 − coverage)³ + cc; over 30 is risky. Needs a coverage report. | `coverage.ts crap` |
+| Maintainability Index | 0–100 from Halstead volume, complexity and lines (Visual Studio scale). | `indexer/metrics.ts` |
+| Estimated Big-O | Growth with input size guessed from loop nesting, sorting inside loops and recursion — a heuristic, not a bound analysis. | `indexer/metrics.ts` |
+| Hotspot (git) | A complex file that changes often (churn × complexity, Tornhill). | `history.ts`, `health.ts` |
+| Change coupling | Files that change in the same commits; without a dependency it is hidden coupling. | `history.ts` |
+| Truck factor | How many top authors leaving would orphan more than half of the files (Degree of Authorship). | `history.ts` |
+| Clone | Code copied elsewhere (40+ tokens, names normalized), found with winnowing fingerprints. | `indexer/metrics.ts fingerprints`, `health.ts findClones` |
+| SARIF import | Results of other analyzers read from their SARIF reports (category "Other analyzers"). | `main/sarif.ts` |
 | Index timings | Milliseconds per indexing phase in `meta.timings`; the status bar shows the total, its tooltip the phases. | `indexer/project.ts`, `store.ts timingLine` |
 | Parse pool | Worker threads that parse files in parallel for a large repository (`parse-pool.ts`, `parse-worker.ts`). | `indexer/parse-pool.ts` |
 | Scan cache | Per-file rule results keyed by size + mtime and the rules hash; only changed files are scanned again. | `rules.ts scanProject` |

@@ -24,6 +24,7 @@ import { checkChanges, formatDocsCheck } from '../main/docscheck.js';
 import { validateQuery } from '../main/query.js';
 import * as ruleset from '../main/ruleset.js';
 import { analyzeDesign, designMarkdown } from '../shared/design.js';
+import { healthMarkdown } from '../shared/health.js';
 import { parseDesignConfig } from '../main/design.js';
 import { planTests, runJobs } from '../main/tests/runner.js';
 import { snapshotFile } from '../main/snapshots.js';
@@ -75,7 +76,7 @@ const guard = async (fn: () => Promise<ToolResult> | ToolResult): Promise<ToolRe
   try { return await fn(); } catch (e) { return fail((e as Error).message); }
 };
 
-/** Register the Code Atlas tools with the agent; atlas_propose asks for the code of every change (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). */
+/** Register the Code Atlas tools with the agent; atlas_propose asks for the code of every change (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). `atlas_design` also returns the code-health report. */
 export default function codeAtlas(pi: ExtensionAPI): void {
   const S = Type.String, O = Type.Optional, N = Type.Number;
 
@@ -199,13 +200,13 @@ export default function codeAtlas(pi: ExtensionAPI): void {
   pi.registerTool({
     name: 'atlas_design',
     label: 'Design review',
-    description: 'Architecture health of the repository or a folder: score, dependency cycles, layer violations (codeatlas/design.yml), coupling per folder (Ca, Ce, instability, abstractness, distance), hotspots (long functions, many parameters, large classes/files, high fan-out) and recognised design patterns with their participants.',
+    description: 'Architecture and code health of the repository or a folder. Code health (whole repository): score from complexity, CRAP (with coverage), duplication, maintainability and git hotspots, with the riskiest functions, copies, hotspots, hidden change coupling and class metrics. Architecture: score, dependency cycles, layer violations (codeatlas/design.yml), coupling per folder (Ca, Ce, instability, abstractness, distance), hotspots (long functions, many parameters, large classes/files, high fan-out) and recognised design patterns with their participants.',
     promptGuidelines: ['For design or architecture questions, refactoring plans and reviews, start with atlas_design (optionally scoped to a folder) and cite its numbers; check design findings with atlas_findings category=design.'],
     parameters: Type.Object({ scope: O(S({ description: 'folder or file id to focus on (default: whole repository)' })) }),
     execute: (_id, p) => guard(async () => {
       const { index } = await loadScope(ROOT, WORKSPACE, { build: true });
       const r = index.design || analyzeDesign(index);
-      return ok(cap(designMarkdown(r, p.scope ? String(p.scope) : null)), { ids: p.scope ? [String(p.scope)] : [] });
+      return ok(cap(designMarkdown(r, p.scope ? String(p.scope) : null) + (p.scope ? '' : healthMarkdown(index.health))), { ids: p.scope ? [String(p.scope)] : [] });
     }),
   });
 

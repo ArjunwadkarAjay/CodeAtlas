@@ -16,7 +16,7 @@
  */
 import type { CodeAtlasIndex, Finding, IndexEdge, IndexNode } from './types.js';
 
-/** Limits above which code counts as a hotspot. */
+/** Limits above which code counts as a hotspot. Includes cyclomatic, cognitive, CRAP and maintainability limits. */
 export interface Thresholds {
   /** lines in one function or method */
   functionLines: number;
@@ -28,8 +28,16 @@ export interface Thresholds {
   fileSymbols: number;
   /** distinct symbols one function calls */
   fanOut: number;
+  /** cyclomatic complexity of one function (McCabe suggests 10) */
+  cyclomatic: number;
+  /** cognitive complexity of one function (SonarSource default 15) */
+  cognitive: number;
+  /** CRAP score of one function, with a coverage report (crap4j: 30) */
+  crap: number;
+  /** lowest Maintainability Index of a function, 0–100 (Visual Studio: below 10 is low) */
+  maintainability: number;
 }
-export const DEFAULT_THRESHOLDS: Thresholds = { functionLines: 60, params: 5, classMembers: 25, fileSymbols: 40, fanOut: 15 };
+export const DEFAULT_THRESHOLDS: Thresholds = { functionLines: 60, params: 5, classMembers: 25, fileSymbols: 40, fanOut: 15, cyclomatic: 10, cognitive: 15, crap: 30, maintainability: 10 };
 
 /** A named group of paths (one architectural layer) with an optional description of what belongs there and what it may use. */
 export interface LayerDef { name: string; paths: string[]; /** what belongs in the layer and what it may use */ description?: string }

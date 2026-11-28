@@ -52,7 +52,7 @@ function importSpec(lang: string, src: string): string {
 /** Statistics of reference resolution by confidence. */
 export interface ResolveStats { referencesSeen: number; referencesLinked: number; byConfidence: Record<string, number> }
 
-/** Turn per-file facts into the raw rows buildIndex() consumes. Member-name candidates are computed once per name. */
+/** Turn per-file facts into the raw rows buildIndex() consumes. Member-name candidates are computed once per name. Passes file and symbol metrics through. */
 export function resolveFacts(inputs: FileInput[]): { raw: RawIndex; stats: ResolveStats } {
   const files: RawFile[] = [];
   const symbols: RawSymbol[] = [];
@@ -72,7 +72,7 @@ export function resolveFacts(inputs: FileInput[]): { raw: RawIndex; stats: Resol
   const langOf = new Map<string, string>();
   for (const inp of inputs) {
     const fileId = ++fid;
-    files.push({ id: fileId, path: inp.path });
+    files.push({ id: fileId, path: inp.path, metrics: inp.facts.file });
     langOf.set(inp.path, inp.facts.lang);
     const list: Sym[] = [];
     const stack: Sym[] = [];
@@ -83,7 +83,7 @@ export function resolveFacts(inputs: FileInput[]): { raw: RawIndex; stats: Resol
       while (stack.length && stack[stack.length - 1].endLine < s.line) stack.pop();
       const sym: Sym = {
         id: ++sid, file_id: fileId, name, kind: s.kind, line: s.line, end_line: s.endLine, endLine: s.endLine,
-        signature: s.signature, parent: stack.length ? stack[stack.length - 1] : null, filePath: inp.path, receiverName,
+        signature: s.signature, metrics: s.metrics, parent: stack.length ? stack[stack.length - 1] : null, filePath: inp.path, receiverName,
       };
       list.push(sym);
       symbols.push(sym);
@@ -315,7 +315,7 @@ export function resolveFacts(inputs: FileInput[]): { raw: RawIndex; stats: Resol
 
   const raw: RawIndex = {
     files, inheritance, edges,
-    symbols: symbols.map((s) => ({ id: s.id, file_id: s.file_id, name: s.name, kind: s.kind, line: s.line, end_line: s.end_line, signature: s.signature })),
+    symbols: symbols.map((s) => ({ id: s.id, file_id: s.file_id, name: s.name, kind: s.kind, line: s.line, end_line: s.end_line, signature: s.signature, metrics: s.metrics })),
   };
   return { raw, stats };
 }

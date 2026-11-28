@@ -25,6 +25,8 @@ export const CATEGORIES: Record<string, { label: string; color: () => string; de
   docs: { label: 'Docs', color: () => css('--sev-docs'), desc: 'Missing docstrings, doc comments, file headers and folder READMEs' },
   design: { label: 'Design', color: () => '#9333ea', desc: 'Code design: dependency cycles, layer rules, long or large code and smells' },
   rules: { label: 'Project', color: () => css('--muted'), desc: 'Your own rules in codeatlas/rules/ and the extra rules folder' },
+  health: { label: 'Health', color: () => '#0891b2', desc: 'Code health: complexity, CRAP (with coverage), maintainability, duplication, growth, git hotspots and hidden coupling' },
+  external: { label: 'Other analyzers', color: () => '#64748b', desc: 'Results of other analyzers read from their SARIF reports (ESLint, Ruff, Semgrep / Opengrep, CodeQL…)' },
 };
 /** The label of a category. */
 export const categoryLabel = (c: string) => (CATEGORIES[c] ? CATEGORIES[c].label : c);
@@ -45,6 +47,9 @@ const BUILTIN_TITLES: Record<string, string> = {
   'design-cycle': 'Files in a dependency cycle', 'design-folder-cycle': 'Folders in a dependency cycle', 'design-layer': 'Layer rule broken',
   'design-long-function': 'Long function', 'design-many-params': 'Too many parameters', 'design-large-class': 'Large class', 'design-large-file': 'Large file',
   'design-high-fan-out': 'Calls too many other functions', 'design-zone-of-pain': 'Concrete and widely used (hard to change)',
+  'health-complexity': 'Many paths (cyclomatic complexity)', 'health-cognitive': 'Hard to understand (cognitive complexity)', 'health-crap': 'Risky to change (CRAP)',
+  'health-maintainability': 'Low maintainability index', 'health-big-o': 'Grows fast with input (estimated Big-O)', 'health-duplicate': 'Copied code',
+  'health-hotspot': 'Hotspot: complex and changed often', 'health-change-coupling': 'Changes together without a dependency',
   'docs-folder-missing': 'Folder without a README', 'docs-missing': 'Missing documentation',
 };
 

@@ -97,7 +97,7 @@ const log = (m: string) => process.stderr.write(`· ${m}\n`);
 /** A flag value if it is a string, else undefined. */
 const str = (v: string | boolean | undefined) => (typeof v === 'string' ? v : undefined);
 
-/** Run the command given on the command line (sync, scan, rules, design, docs-check, wiki, mcp, …) and return its exit code. Includes `cache export|import` (a portable parse cache, e.g. from CI) and `index --out x.gz`. */
+/** Run the command given on the command line (sync, scan, rules, design, docs-check, wiki, mcp, …) and return its exit code. Includes `cache export|import` (a portable parse cache, e.g. from CI) and `index --out x.gz`. `design` also prints the code-health report. */
 async function main(): Promise<number> {
   const { _: pos, flags } = parse(process.argv.slice(2));
   const cmd = pos.shift() || 'help';
@@ -234,7 +234,8 @@ async function main(): Promise<number> {
       const { analyzeDesign, designMarkdown } = await import('../shared/design.js');
       const { index } = await loadScope(cwd, str(flags.workspace), { build: true });
       const r = index.design || analyzeDesign(index);
-      print(r, designMarkdown(r, pos[0] || null));
+      const { healthMarkdown } = await import('../shared/health.js');
+      print(r, designMarkdown(r, pos[0] || null) + (pos[0] ? '' : healthMarkdown(index.health)) + '\n');
       return r.violations.length ? 1 : 0;
     }
     case 'docs-check': {

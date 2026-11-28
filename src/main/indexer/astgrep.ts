@@ -23,6 +23,8 @@ import * as path from 'path';
 import { parse, kind as kindId, type NapiConfig, type SgNode } from '@ast-grep/napi';
 import YAML from 'yaml';
 import { ensureLanguages, LANGUAGES } from './langs.js';
+import { fileMetrics, fingerprints } from './metrics.js';
+import type { CodeMetrics, FileMetrics } from '../../shared/types.js';
 
 /** What a language-pack rule emits: a symbol, reference, import, base type or type hint. */
 export type Emit = 'symbol' | 'reference' | 'import' | 'base' | 'typehint';
@@ -43,8 +45,8 @@ export interface PackRule {
 /** A language pack: its languages and extraction rules. */
 export interface Pack { name: string; languages: string[]; rules: PackRule[]; source: string }
 
-/** A symbol found in a file. */
-export interface SymbolFact { name: string; kind: string; line: number; endLine: number; col: number; signature: string; receiver?: string; rule: string }
+/** A symbol found in a file. `metrics` holds the function's complexity, Halstead and growth measures. */
+export interface SymbolFact { name: string; kind: string; line: number; endLine: number; col: number; signature: string; receiver?: string; rule: string; /** function metrics */ metrics?: CodeMetrics }
 /** A reference (call, use) found in a file. */
 export interface RefFact { name: string; relation: string; line: number; col: number; receiver?: string; rule: string }
 /** An import found in a file. */
@@ -54,7 +56,7 @@ export interface BaseFact { name: string; relation: string; line: number; col: n
 /** A variable's declared type. */
 export interface TypeHintFact { variable: string; type: string; line: number }
 
-/** Everything extracted from one file. */
+/** Everything extracted from one file. `file` holds file metrics and `fp` the clone fingerprints. */
 export interface FileFacts {
   lang: string;
   symbols: SymbolFact[];
@@ -63,6 +65,10 @@ export interface FileFacts {
   bases: BaseFact[];
   typeHints: TypeHintFact[];
   errors?: string[];
+  /** file totals (metrics.ts) */
+  file?: FileMetrics;
+  /** duplication fingerprints, flat [hash, line, …] */
+  fp?: number[];
 }
 
 /** A rule as written in a pack's YAML. */
@@ -179,7 +185,7 @@ const badRules = new Map<string, string>();
 /** Rules that failed to load, with the reason. */
 export function ruleErrors(): Record<string, string> { return Object.fromEntries(badRules); }
 
-/** Run a pack over source text. */
+/** Run a pack over source text. Also measures each function and fingerprints the file for clone detection. */
 export function extract(lang: string, source: string, pack: Pack): FileFacts {
   ensureLanguages();
   const facts: FileFacts = { lang, symbols: [], refs: [], imports: [], bases: [], typeHints: [] };
@@ -248,6 +254,14 @@ export function extract(lang: string, source: string, pack: Pack): FileFacts {
     }
   }
   facts.symbols.sort((a, b) => a.line - b.line || b.endLine - a.endLine);
+  // Metrics per function and the file's duplication fingerprints (never fail the extraction).
+  try {
+    const calls = facts.refs.filter((r) => r.relation === 'calls').map((r) => ({ name: r.name, line: r.line }));
+    const fm = fileMetrics(root, lang, source, (k) => validKind(lang, k), facts.symbols, calls);
+    for (const s of facts.symbols) { const m = fm.byLine.get(s.line); if (m) s.metrics = m; }
+    facts.file = fm.file;
+    facts.fp = fingerprints(source, /^(Python|Ruby|Bash|Elixir|Nim|R|Perl|Yaml)$/i.test(lang));
+  } catch { /* metrics are optional */ }
   return facts;
 }
 

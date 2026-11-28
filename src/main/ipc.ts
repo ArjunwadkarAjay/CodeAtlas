@@ -146,7 +146,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -156,8 +156,8 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   /** Settings → extra rules directory: <dir>/*.yml scan rules, <dir>/languages/*.yml language packs. */
   /** What the user chose to see (Settings ▸ Indexing): dotfiles, git-ignored and other-ignored files. */
   const visibility = () => { const s = settings.get(); return { showHidden: !s.hideDotfiles, hideGitIgnored: !!s.hideGitIgnored, hideOtherIgnored: !!s.hideOtherIgnored, ignoreFiles: String(s.otherIgnoreFiles || '').split(/[\s,]+/).filter(Boolean) }; };
-  /** The rule and indexing options from Settings: docs mode, visibility, index-ignore patterns, extra rule folders. */
-  const ruleOpts = (): { packDirs?: string[]; rulesDirs?: string[]; docs?: DocsMode; showHidden?: boolean; hideGitIgnored?: boolean; hideOtherIgnored?: boolean; ignoreFiles?: string[]; indexIgnore?: string[] } => { const s = settings.get(); const d = s.rulesDir; return { docs: s.docsRules || 'on', ...visibility(), indexIgnore: String(s.indexIgnore == null ? '' : s.indexIgnore).split(/\s*,\s*|\n/).map((x) => x.trim()).filter(Boolean), ...(d ? { packDirs: [path.join(d, 'languages')], rulesDirs: [d] } : {}) }; };
+  /** The rule and indexing options from Settings: docs mode, visibility, index-ignore patterns, extra rule folders. Includes the coverage report and SARIF report settings. */
+  const ruleOpts = (): { packDirs?: string[]; rulesDirs?: string[]; docs?: DocsMode; showHidden?: boolean; hideGitIgnored?: boolean; hideOtherIgnored?: boolean; ignoreFiles?: string[]; indexIgnore?: string[]; coverageFile?: string; sarifFiles?: string } => { const s = settings.get(); const d = s.rulesDir; return { docs: s.docsRules || 'on', ...visibility(), coverageFile: String(s.coverageFile || '').trim() || undefined, sarifFiles: String(s.sarifFiles || '').trim() || undefined, indexIgnore: String(s.indexIgnore == null ? '' : s.indexIgnore).split(/\s*,\s*|\n/).map((x) => x.trim()).filter(Boolean), ...(d ? { packDirs: [path.join(d, 'languages')], rulesDirs: [d] } : {}) }; };
   const engineDescription = () => {
     const st = languageStatus();
     let v = '?';

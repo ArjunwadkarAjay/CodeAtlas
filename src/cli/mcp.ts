@@ -112,7 +112,7 @@ const TOOLS = [
 /** Wrap text as an MCP tool result. */
 const text = (t: string, isError?: boolean) => ({ content: [{ type: 'text', text: t }], isError: !!isError });
 
-/** Run one MCP tool and return its result. */
+/** Run one MCP tool and return its result. `codeatlas_design` appends the code-health report. */
 async function callTool(cwd: string, name: string, args: Record<string, unknown>) {
   const ws = typeof args.workspace === 'string' ? args.workspace : undefined;
   try {
@@ -178,7 +178,8 @@ async function callTool(cwd: string, name: string, args: Record<string, unknown>
       case 'codeatlas_design': {
         const { analyzeDesign, designMarkdown } = await import('../shared/design.js');
         const { index } = await loadScope(cwd, undefined, { build: true });
-        return text(designMarkdown(index.design || analyzeDesign(index), args.scope ? String(args.scope) : null));
+        const { healthMarkdown } = await import('../shared/health.js');
+        return text(designMarkdown(index.design || analyzeDesign(index), args.scope ? String(args.scope) : null) + (args.scope ? '' : healthMarkdown(index.health)));
       }
       case 'codeatlas_docs_check': {
         const { checkChanges, formatDocsCheck } = await import('../main/docscheck.js');

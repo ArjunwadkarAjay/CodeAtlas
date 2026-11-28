@@ -594,6 +594,20 @@ const specs: Spec[] = [
       const grade = await c.win.evaluate(() => document.querySelector('#designView .dgrade b').textContent as string);
       assert.match(grade, /^[A-E]$/);
       c.step(`Design view shows the architecture health grade (${grade}) with what costs points`);
+      // Code health: a second score with its parts, a Health tab with the evidence, metrics in the Inspector, Health findings
+      const hc = await c.win.evaluate(() => { const cards = [...document.querySelectorAll('#designView .dscore')]; const h = window.CA.app.state.base.health; return { cards: cards.length, title: cards.map((x: Any) => x.textContent).join('|'), parts: h ? h.parts.map((p: Any) => p.id) : [], fns: h ? h.functions : 0 }; });
+      assert.ok(hc.cards >= 2 && /Code health/.test(hc.title), JSON.stringify(hc));
+      assert.deepEqual(hc.parts, ['complexity', 'coverage', 'duplication', 'maintainability', 'hotspots']);
+      await c.win.evaluate(() => (document.querySelector('#designTabs button[data-sub="health"]') as Any).click());
+      const ht = await c.win.evaluate(() => document.querySelector('#designView').textContent as string);
+      assert.match(ht, /Risky to change \(CRAP\)[\s\S]*Hard to understand[\s\S]*Estimated growth[\s\S]*Maintainability Index[\s\S]*Duplication[\s\S]*Change risk[\s\S]*Classes/);
+      assert.match(ht, /No coverage report/, 'without a report the CRAP part says how to get one');
+      await c.win.evaluate(async (id: string) => window.CA.app.reveal(id), await c.findId('pricing.ts::quote'));
+      await c.win.waitForSelector('#inspector .mtiles', { timeout: 10000 });
+      const tiles = await c.win.evaluate(() => [...document.querySelectorAll('#inspector .mtile span')].map((x: Any) => x.textContent));
+      assert.ok(['cyclomatic', 'cognitive', 'growth', 'maintainability', 'CRAP'].every((t) => tiles.includes(t)), tiles.join(','));
+      c.step(`code health: a second score from complexity, CRAP, duplication, maintainability and git change risk (${hc.fns} functions measured); the Health tab shows the evidence; the Inspector shows a function's metrics`);
+      await c.win.evaluate(() => (document.querySelector('#designTabs button[data-sub="overview"]') as Any).click());
       // design.yml: suggested from the structure in the editor; nothing is written until Save
       const cfg = path.join(c.repo, 'codeatlas', 'design.yml');
       await c.palette('Suggest design.yml from the Structure');

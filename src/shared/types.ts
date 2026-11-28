@@ -43,7 +43,79 @@ export interface AmbiguousLink {
   candidates: string[];
 }
 
-/** A node of the graph: a folder, file or symbol with location, docs, relations metadata and review state. */
+/**
+ * Code metrics of a function (src/main/indexer/metrics.ts): McCabe cyclomatic complexity, SonarSource cognitive
+ * complexity, nesting, an estimated Big-O, Halstead measures, the Maintainability Index (0–100), and — with a
+ * coverage report — line coverage and CRAP.
+ */
+export interface CodeMetrics {
+  /** cyclomatic complexity: 1 + decisions */
+  cc: number;
+  /** cognitive complexity */
+  cog: number;
+  /** deepest nesting of control structures */
+  nest: number;
+  /** deepest loop nesting */
+  loops: number;
+  /** estimated growth with input size (heuristic: loops, sorting in loops, recursion) */
+  bigO: string;
+  bigOWhy?: string;
+  recursive?: boolean;
+  /** lines of code (no blanks, no comments) */
+  loc: number;
+  /** Halstead volume, difficulty, effort and estimated delivered bugs */
+  hv: number; hd: number; he: number; hb: number;
+  /** Maintainability Index, 0–100 (Visual Studio scale: < 10 low, < 20 moderate) */
+  mi: number;
+  /** line coverage % from a coverage report */
+  cov?: number;
+  /** CRAP: cc² · (1 − cov)³ + cc (Savoia & Evans); > 30 is risky */
+  crap?: number;
+}
+/** Totals of a file: code and comment lines, functions, complexity, duplicated lines, git history. */
+export interface FileMetrics {
+  loc: number; comments: number; functions: number;
+  /** sum and maximum of the functions' cyclomatic complexity */
+  cc: number; maxCc: number;
+  /** lines in clones of code elsewhere */
+  dupLines?: number;
+  /** line coverage % of the file */
+  cov?: number;
+}
+
+/** A function or file named in a health list, with the value it is listed for. */
+export interface HealthRef { id: string; value: number; label?: string }
+/** One part of the code-health score: points lost of its maximum, the measured value and what it means. */
+export interface HealthPart { id: string; label: string; lost: number; max: number; value: string; note: string }
+/** A piece of code copied elsewhere: the two places and their length. */
+export interface CloneRef { a: { file: string; from: number; to: number }; b: { file: string; from: number; to: number }; lines: number }
+/**
+ * Code health of an index: a 0–100 score from complexity, coverage (CRAP), duplication, maintainability and
+ * change risk (git hotspots), with the lists behind each part.
+ */
+export interface HealthReport {
+  score: number;
+  grade: 'A' | 'B' | 'C' | 'D' | 'E';
+  parts: HealthPart[];
+  functions: number;
+  /** code lines in functions and in files */
+  fnLoc: number; loc: number;
+  complexity: { avgCc: number; p90Cc: number; overCc: number; avgCog: number; overCog: number };
+  maintainability: { avg: number; low: number; moderate: number; good: number };
+  /** functions per estimated Big-O */
+  bigO: Record<string, number>;
+  coverage?: { file: string; format: string; ageDays: number; stale: boolean; files: number; lineCov: number; measured: number; crapOver: number };
+  duplication: { dupLines: number; share: number; clones: CloneRef[] };
+  history?: { months: number; commits: number; authors: number; truckFactor: number; truckAuthors: string[];
+    hotspots: { file: string; commits: number; cc: number; churn: number; score: number }[];
+    coupling: { a: string; b: string; shared: number; degree: number; dependent: boolean }[];
+    soloFiles: number };
+  /** Chidamber & Kemerer metrics of the largest classes */
+  classes: { id: string; wmc: number; dit: number; noc: number; cbo: number; rfc: number; methods: number }[];
+  top: { cognitive: HealthRef[]; cyclomatic: HealthRef[]; crap: HealthRef[]; bigO: HealthRef[]; mi: HealthRef[] };
+}
+
+/** A node of the graph: a folder, file or symbol with location, docs, relations metadata and review state. `metrics` / `fileMetrics` hold code-health measures. */
 export interface IndexNode {
   id: string;
   kind: string;
@@ -74,6 +146,10 @@ export interface IndexNode {
   changes?: string[];
   before?: Partial<IndexNode> & { parent?: string | null };
   moved?: boolean;
+  /** function metrics (symbols) */
+  metrics?: CodeMetrics;
+  /** file metrics (files) */
+  fileMetrics?: FileMetrics;
 }
 
 /** A rule finding (ast-grep scan), attached to the innermost enclosing node. */
@@ -216,7 +292,7 @@ export interface IndexMeta {
   ruleErrors?: string[];
 }
 
-/** The index: nodes, edges, findings, link sites and rules. */
+/** The index: nodes, edges, findings, link sites and rules. `health` is the code-health report. */
 export interface CodeAtlasIndex {
   format: 'codeatlas.index/v1';
   meta: IndexMeta;
@@ -225,6 +301,8 @@ export interface CodeAtlasIndex {
   proposals?: { id: string; title: string; status?: string; base?: ProposalBase }[];
   /** design analysis: coupling, cycles, layers, hotspots, patterns (src/shared/design.ts) */
   design?: import('./design.js').DesignReport;
+  /** code health: complexity, coverage and CRAP, duplication, maintainability, git hotspots (src/main/health.ts) */
+  health?: HealthReport;
   findings?: Finding[];
   sites?: LinkSite[];
   rules?: RuleSummary[];

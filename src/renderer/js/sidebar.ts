@@ -175,7 +175,7 @@ export function clear(): void {
   $('#inspector').innerHTML = '<p class="muted">Click a node to inspect it.</p>';
 }
 
-/** Show a node in the Inspector: a header card (tags, name, id, location, Impact and icon tools), then its sections. */
+/** Show a node in the Inspector: a header card (tags, name, id, location, Impact and icon tools), then its sections. Shows code-metric tiles for functions and files. */
 export function showNode(id: string): void {
   const model = state.model;
   const n = model && model.get(id);
@@ -239,6 +239,8 @@ export function showNode(id: string): void {
     box.appendChild(sec);
   }
 
+  const mInfo = metricsInfo(n);
+  if (mInfo) box.appendChild(mInfo);
   const dInfo = designInfo(id);
   if (dInfo) box.appendChild(dInfo);
 
@@ -576,6 +578,37 @@ export function renderChanges(): void {
       list.appendChild(el);
     }
   }
+}
+
+/** One metric: value, label and an explanation in its tooltip; `bad` colours it. */
+const metric = (label: string, value: string, tip: string, bad?: boolean) => h('div.mtile' + (bad ? '.bad' : ''), { title: tip }, h('b', value), h('span', label));
+
+/** The Metrics section of a function (complexity, growth, maintainability, coverage, CRAP) or a file (size, comments, duplication, coverage). */
+function metricsInfo(n: IndexNode): HTMLElement | null {
+  const th = (state.base && state.base.design && state.base.design.config.thresholds) || { cyclomatic: 10, cognitive: 15, crap: 30, maintainability: 10 };
+  const m = n.metrics, f = n.fileMetrics;
+  if (m) {
+    return section('Metrics', h('div.mtiles',
+      metric('cyclomatic', String(m.cc), `McCabe: ${m.cc} independent paths (tests to cover them). Limit ${th.cyclomatic}.`, m.cc > th.cyclomatic),
+      metric('cognitive', String(m.cog), `SonarSource: how hard it is to follow — breaks in linear flow, more when nested. Limit ${th.cognitive}.`, m.cog > th.cognitive),
+      metric('growth', m.bigO, `Estimated from ${m.bigOWhy || 'its loops'} — a heuristic, check the real input sizes.`, /2ⁿ|³|\^|² log/.test(m.bigO)),
+      metric('nesting', String(m.nest), 'Deepest nesting of control structures.', m.nest > 4),
+      metric('lines', String(m.loc), 'Lines of code (no blanks or comments).'),
+      metric('maintainability', String(m.mi), `Maintainability Index 0–100 (Visual Studio): 20+ good, 10–19 moderate, under 10 low.`, m.mi < th.maintainability),
+      metric('coverage', m.cov == null ? '—' : `${m.cov}%`, m.cov == null ? 'Not in the coverage report (or none found).' : 'Share of its reported lines run by the tests.'),
+      metric('CRAP', m.crap == null ? '—' : String(m.crap), `cc² · (1 − coverage)³ + cc — over ${th.crap} is risky to change.${m.crap == null ? ' Needs a coverage report.' : ''}`, (m.crap || 0) > th.crap)),
+      h('div.small.muted', `Halstead: volume ${m.hv} · difficulty ${m.hd} · effort ${m.he} · estimated bugs ${m.hb}${m.recursive ? ' · recursive' : ''}`));
+  }
+  if (f) {
+    return section('Metrics', h('div.mtiles',
+      metric('lines', String(f.loc), 'Lines of code (no blanks or comments).'),
+      metric('comments', f.loc ? `${Math.round((100 * f.comments) / (f.loc + f.comments))}%` : '—', 'Comment lines of all non-blank lines.'),
+      metric('functions', String(f.functions), 'Functions and methods measured.'),
+      metric('complexity', `${f.cc}`, `Sum of the functions' cyclomatic complexity (most complex: ${f.maxCc}).`, f.maxCc > th.cyclomatic * 2),
+      metric('copied', f.dupLines ? `${f.dupLines} lines` : '0', 'Lines in copies of code elsewhere.', (f.dupLines || 0) > 20),
+      metric('coverage', f.cov == null ? '—' : `${f.cov}%`, f.cov == null ? 'Not in the coverage report (or none found).' : 'Reported lines run by the tests.')));
+  }
+  return null;
 }
 
 /** Show a proposed change in the Inspector. */

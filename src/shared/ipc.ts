@@ -27,7 +27,7 @@ export interface LayoutState {
   settingsTab?: string;
 }
 
-/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. */
+/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. `coverageFile` and `sarifFiles` point at reports to read (blank: the usual places). */
 export interface AppSettings {
   /** extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules) */
   rulesDir: string;
@@ -44,6 +44,10 @@ export interface AppSettings {
   otherIgnoreFiles: string;
   /** shown but not indexed: vendored, generated, minified code (gitignore patterns, comma separated) */
   indexIgnore: string;
+  /** coverage report for CRAP and coverage (relative to the repository); '' = the newest in the usual places */
+  coverageFile: string;
+  /** SARIF reports of other analyzers (comma separated, relative); '' = every *.sarif in the usual folders */
+  sarifFiles: string;
   /** after AI edits: check docs of changed code and notify, fix or do nothing */
   docsSync: 'off' | 'notify' | 'autofix';
   /** what the Add documentation button does */
