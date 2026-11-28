@@ -58,7 +58,7 @@ let pathFrom: string | null = null;
 /** The current view. */
 export const current = (): View => view;
 
-/** Hook the app's actions and wire the view bar, the lens picker and pan / zoom. */
+/** Hook the app's actions and wire the view bar (icon tabs per view, the lens picker chip and its key) and pan / zoom. */
 export function init(h0: NonNullable<typeof handlers>): void {
   handlers = h0;
   const bar = $('#viewBar');
@@ -131,7 +131,7 @@ export function setLens(l: lens.Lens): void {
   handlers && handlers.changed();
 }
 
-/** Reflect the view and lens in the bar; show the graph or the other view. */
+/** Reflect the view and lens in the bar (selected tab, lens picker tinted when a lens is set, the key); show the graph or the other view. */
 function syncBar(): void {
   for (const b of document.querySelectorAll<HTMLElement>('#viewBar [data-view]')) { b.classList.toggle('on', b.dataset.view === view); b.setAttribute('aria-selected', String(b.dataset.view === view)); }
   const sel = document.getElementById('lensSelect') as HTMLSelectElement | null;

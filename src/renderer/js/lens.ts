@@ -116,7 +116,7 @@ export function applyGraph(): boolean {
   return true;
 }
 
-/** The colour key of the lens (empty for none). */
+/** The colour key of the lens: a green-to-red gradient between its two labels (a dot for one-sided lenses); empty for none. */
 export function key(): HTMLElement {
   const el = h('div.lens-key');
   const l = LENSES.find((x) => x[0] === lens);
