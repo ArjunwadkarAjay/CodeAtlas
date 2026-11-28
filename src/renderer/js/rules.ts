@@ -17,6 +17,8 @@ import type { Finding } from '../../shared/types.js';
 import type { RuleEntryIpc, RulesListIpc } from '../../shared/ipc.js';
 
 let data: RulesListIpc | null = null;
+/** What the developer did with each rule's findings here (fixed, dismissed as not useful). */
+let feedback: Record<string, { fixed: number; dismissed: number }> = {};
 let loading: Promise<RulesListIpc | null> | null = null;
 let loadedFor = '';
 let loadedBase: object | null = null;
@@ -37,7 +39,7 @@ const ORIGIN_DESC: Record<string, string> = {
 const CAT_LABEL: Record<string, string> = { docs: 'Docs', design: 'Design', health: 'Health', security: 'Security', external: 'Other analyzers', project: 'Project', '': 'Other' };
 const SEV_RANK: Record<string, number> = { error: 0, warning: 1, info: 2, hint: 3 };
 
-/** Load (or reuse) the rule list of the chosen project. */
+/** Load (or reuse) the rule list of the chosen project. Also loads the rules' feedback (fixed, dismissed). */
 async function load(force?: boolean): Promise<RulesListIpc | null> {
   if (!state.root) return null;
   const key = `${state.root}|${project}`;
@@ -45,8 +47,17 @@ async function load(force?: boolean): Promise<RulesListIpc | null> {
   if (!force && data && loadedFor === key) return data;
   if (!force && loading && loadedFor === key) return loading;
   loadedFor = key;
-  loading = window.atlas.rulesList(state.root, project || undefined).then((d) => (data = d)).catch((e) => { toast(errText(e), 'error'); return null; });
+  const root = state.root;
+  void window.atlas.findingFeedback(root).then((fb) => { feedback = fb.rules; }).catch(() => undefined);
+  loading = window.atlas.rulesList(root, project || undefined).then((d) => (data = d)).catch((e) => { toast(errText(e), 'error'); return null; });
   return loading;
+}
+
+/** A rule's noise in this repository: fixed and dismissed counts, and the share dismissed once there are 5 or more (Sadowski et al.: keep it under about 10 %). */
+function noise(id: string): { fixed: number; dismissed: number; rate: number | null } {
+  const f = feedback[id.replace(/@.*$/, '')] || { fixed: 0, dismissed: 0 };
+  const n = f.fixed + f.dismissed;
+  return { ...f, rate: n >= 5 ? f.dismissed / n : null };
 }
 
 /** Matches of a rule in the open index. */
@@ -171,7 +182,7 @@ function ruleSwitch(r: RuleEntryIpc): HTMLElement {
   return h('label.check.rule-sw', { onclick: (e: Event) => e.stopPropagation() }, cb);
 }
 
-/** Detail of a rule: why it matters, where it comes from, what it checks, and what you can do. */
+/** Detail of a rule: why it matters, where it comes from, what it checks, and what you can do. Shows fixed / dismissed and the noise rate. */
 function detail(r: RuleEntryIpc, d: RulesListIpc, opts: { finding?: Finding; group?: boolean } = {}): HTMLElement {
   const f = opts.finding;
   const sev = h('select.tiny.rule-sev', { title: 'Severity in this project (codeatlas/rules.yml)', 'aria-label': 'Severity', onchange: (e: Event) => { void setSeverity(r, (e.target as HTMLSelectElement).value); } },
@@ -187,6 +198,7 @@ function detail(r: RuleEntryIpc, d: RulesListIpc, opts: { finding?: Finding; gro
       h('div.rd-v.small.muted', badge(r), ' ', ORIGIN_DESC[r.origin], r.origin !== 'builtin' ? h('span', ' · ', h('code', r.file)) : ''),
       h('div.rd-v.small.muted', `${r.languages.length ? r.languages.join(', ') + ' · ' : ''}${r.disabled ? 'turned off' : `${plural(m, 'match', )} in this repository`}`),
       ...(r.setting ? [h('div.rd-v.small', 'Tuned by ', h('code', `design.yml ▸ ${r.setting}`), ' (Design ▸ Config).')] : []),
+      ...((() => { const z = noise(r.id); return z.fixed || z.dismissed ? [h('div.rd-v.small' + (z.rate != null && z.rate > 0.1 ? '.warn' : '.muted'), `Here: ${plural(z.fixed, 'finding')} fixed, ${z.dismissed} dismissed as not useful${z.rate != null ? ` — ${Math.round(z.rate * 100)} % noise` : ''}${z.rate != null && z.rate > 0.1 ? '. Developers drop rules this noisy: narrow it, use it for new code only, or turn it off.' : '.'}`)] : []; })()),
       ...(overriddenBy ? [h('div.rd-v.small.warn', `Replaced in this project by ${overriddenBy.file}.`)] : []),
       ...(r.overrides ? [h('div.rd-v.small', 'This project\'s version replaces the bundled rule with the same id.')] : []),
       ...(r.disabled ? [h('div.rd-v.small.warn', `Turned off in ${d.configFile}.`)] : [])),
@@ -265,7 +277,7 @@ function pass(r: RuleEntryIpc, k: typeof filter): boolean {
   return k === 'all' || (k === 'default' ? r.origin === 'default' || r.origin === 'extra' : k === 'project' ? r.origin === 'project' : k === 'overridden' ? !!(r.overridden || r.overrides) : k === 'disabled' ? r.disabled : r.origin === 'builtin');
 }
 
-/** Render the rule rows (filtered), grouped by category. The Suggested filter shows the discovery list instead. */
+/** Render the rule rows (filtered), grouped by category. The Suggested filter shows the discovery list instead. Marks noisy rules. */
 function renderRows(rows: RuleEntryIpc[], d: RulesListIpc): void {
   const box = $('#rulesRows');
   if (!box) return;
@@ -287,7 +299,7 @@ function renderRows(rows: RuleEntryIpc[], d: RulesListIpc): void {
         h('div.rule-line', { role: 'button', tabindex: 0, 'aria-expanded': String(isOpen), title: `${r.message}\n${r.id}`, onclick: () => { if (isOpen) open.delete(key); else open.add(key); renderRows(rows, d); } },
           ruleSwitch(r),
           sevIco(r.effectiveSeverity),
-          h('div.rule-text', h('div.rule-title', titleOf(r)), h('div.rule-sub', badge(r), h('span.rule-id', r.id))),
+          h('div.rule-text', h('div.rule-title', titleOf(r)), h('div.rule-sub', badge(r), h('span.rule-id', r.id), ...((() => { const z = noise(r.id); return z.rate != null && z.rate > 0.1 ? [h('span.rule-noisy', { title: `${Math.round(z.rate * 100)} % of its findings here were dismissed as not useful` }, 'noisy')] : []; })()))),
           h('span.rule-matches', { title: r.disabled ? 'Turned off' : r.overridden ? 'Replaced by the project rule' : `${m} findings in this repository` }, r.disabled ? 'off' : r.overridden ? '—' : String(m))));
       if (isOpen) li.appendChild(detail(r, d));
       ul.appendChild(li);

@@ -108,7 +108,7 @@ function candidateRow(c: Candidate, project: string, rerender: () => void): HTML
         h('button.tiny.ghost.disc-skip', { title: 'Hide it; it will not be suggested again (Show skipped brings it back)', onclick: () => { void skip([c.id], project, rerender); } }, 'Skip'))));
 }
 
-/** Adopt suggestions after one confirmation that lists what is written; then re-index and run again. Passes the chosen severities. Names codeatlas/rules.yml for the commit convention. Names rules.yml for packs. */
+/** Adopt suggestions after one confirmation that lists what is written; then re-index and run again. Passes the chosen severities. Names codeatlas/rules.yml for the commit convention. Names rules.yml for packs. New code only: baselines what the adopted rules flag today. */
 async function adopt(ids: string[], project: string, rerender: () => void): Promise<void> {
   if (!state.root || !result || !ids.length) return;
   const list = result.candidates.filter((c) => ids.includes(c.id));
@@ -121,6 +121,13 @@ async function adopt(ids: string[], project: string, rerender: () => void): Prom
     toast(`Adopted ${plural(r.adopted.length, 'suggestion')}${r.written.length ? ` — wrote ${r.written.join(', ')}` : ''}; re-indexing…`);
     for (const id of ids) picked.delete(id);
     try { await actions.reindex(); } catch (e) { toast(errText(e), 'error'); }
+    // new code only: what the adopted rules flag today goes into codeatlas/baseline.json, then re-check
+    if (r.baseline.length) {
+      try {
+        const b = await window.atlas.baselineWrite(state.root, project, r.baseline);
+        if (b.added) { toast(`${plural(b.added, 'existing finding')} recorded in ${b.file} — only new ones will show`); await actions.reindex(); }
+      } catch (e) { toast(errText(e), 'error'); }
+    }
     await run(project);
   } catch (e) { toast(errText(e), 'error'); }
   rerender();

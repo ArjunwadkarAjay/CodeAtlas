@@ -23,6 +23,11 @@
 
 The method follows the research on metric thresholds: [Alves, Ypma & Visser, *Deriving Metric Thresholds from Benchmark Data*](https://list.inf.unibe.ch/hyperkitty/list/moose-dev@list.inf.unibe.ch/message/5JKRBNHFQI3AFFUZJELPGASSYK4HWQPO/attachment/4/Alves101.pdf) (quantiles weighted by code volume), the [SIG maintainability model](https://www.di.uminho.pt/~joost/publications/HeitlagerKuipersVisser-Quatic2007.pdf) (risk profiles), [Oliveira, Valente et al., relative thresholds](https://homepages.dcc.ufmg.br/~mtov/pub/2014_csmrwcre_thresholds.pdf), and SonarSource's [Clean as You Code](https://docs.sonarsource.com/sonarqube-server/10.6/user-guide/clean-as-you-code) (gate new code, keep the goal).
 
+## New code only, and noisy rules
+
+- **Baseline.** A suggestion adopted *for new code only* records what it flags today in `codeatlas/baseline.json`; those findings are hidden and only new ones show. *Baseline Current Findings* (command palette) does it for every current finding — a clean start for an old codebase. A finding keeps its place in the baseline when lines above it move. Commit the file so the team and CI share it; *Show baselined / dismissed* (in the Findings summary) brings them back.
+- **Not useful.** The ⊖ on a finding hides it and counts it against its rule; findings that disappear after your edits count as fixed. The Rules tab shows, per rule, how many were fixed and dismissed here and, from 5, its noise rate — above 10 % it is marked *noisy* (narrow it, keep it for new code only, or turn it off).
+
 ## Other sources of findings
 
 - **Code health** (category *Health*): too complex, hard to read, high CRAP, low Maintainability Index, fast-growing loops, copied code, git hotspots and files that change together. Limits are in design.yml; see [Code health](/guide/design#code-health).

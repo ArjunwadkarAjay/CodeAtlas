@@ -10,7 +10,7 @@
  *              with the AI assistant together (one prompt) or one by one (a queue)
  *   rules      the Rules sub-tab (rules.ts): what runs, where it comes from, on / off
  */
-import { $, $$, h, css, plural, toast } from './util.js';
+import { $, $$, h, css, plural, toast, errText } from './util.js';
 import { state, actions } from './context.js';
 import { filterFindings, findingCategory } from '../../shared/aggregate.js';
 import type { Finding, RuleSummary } from '../../shared/types.js';
@@ -97,6 +97,18 @@ function rowLabel(f: Finding): string {
   return colon > 0 && colon < 40 ? m.slice(colon + 2) : m;
 }
 
+/** Dismiss a finding as not useful (or bring it back): hidden, and counted against its rule's noise rate. */
+async function dismiss(f: Finding): Promise<void> {
+  if (!state.root || !f.fp) return;
+  const undo = state.filters.dismissed.has(f.fp);
+  try {
+    const fb = await window.atlas.findingFeedback(state.root, undo ? { undismiss: { rule: f.rule, fp: f.fp } } : { dismiss: { rule: f.rule, fp: f.fp } });
+    state.filters.dismissed = new Set(fb.dismissed);
+    if (!undo) toast('Dismissed as not useful — it counts toward the rule\'s noise rate (Rules tab)');
+    actions.renderLevel(true);
+  } catch (e) { toast(errText(e), 'error'); }
+}
+
 /** The findings the filters and the search let through, most serious first, then by file and line. */
 function visible(): Finding[] {
   const all = (state.base && state.base.findings) || [];
@@ -124,7 +136,7 @@ function empty(text: string, good = false): HTMLElement {
   return h('div.empty-state' + (good ? '.good' : ''), icon(good ? 'check2' : 'info'), h('span', text));
 }
 
-/** Summary: severity counts and category pills (both filter), and how many rules checked the code. */
+/** Summary: severity counts and category pills (both filter), and how many rules checked the code. Offers Show / Hide baselined and dismissed. */
 function renderSummary(all: Finding[]): void {
   const box = $('#findingSummary');
   if (!box) return;
@@ -135,7 +147,9 @@ function renderSummary(all: Finding[]): void {
   for (const x of all) { sev[x.severity] = (sev[x.severity] || 0) + 1; cat[findingCategory(x)] = (cat[findingCategory(x)] || 0) + 1; }
   const ran = (state.base.rules || []).filter((r) => r.kind === 'finding');
   const hit = ran.filter((r) => r.matches > 0).length;
-  const ranLine = h('div.find-ran.small.muted', { id: 'rulesRan' }, `${ran.length} rules checked, ${hit} found something · `, h('button.link', { onclick: () => showSub('rules') }, 'Manage rules'));
+  const hidden = ((state.base.findings || []).filter((x) => x.baselined || (x.fp && f.dismissed.has(x.fp)))).length;
+  const ranLine = h('div.find-ran.small.muted', { id: 'rulesRan' }, `${ran.length} rules checked, ${hit} found something · `, h('button.link', { onclick: () => showSub('rules') }, 'Manage rules'),
+    ...(hidden ? [' · ', h('button.link#showBaselined', { title: 'Findings recorded in codeatlas/baseline.json (they predate a rule adopted for new code only) or dismissed as not useful', onclick: () => { f.showBaselined = !f.showBaselined; actions.renderLevel(true); } }, f.showBaselined ? `Hide ${hidden} baselined / dismissed` : `Show ${hidden} baselined / dismissed`)] : []));
   if (!all.length) {
     box.append(empty(ran.length ? `No problems found. ${ran.length} rules checked this repository.` : 'No rules ran. Check Settings ▸ Indexing or add rules in codeatlas/rules/.', true), ranLine);
     return;
@@ -209,7 +223,7 @@ function group(k: string, label: string, items: Finding[], list: Finding[]): HTM
   return sec;
 }
 
-/** One finding row: checkbox, what is specific with its location, hover actions, and its details. */
+/** One finding row: checkbox, what is specific with its location, hover actions, and its details. Has Not useful. */
 function row(f: Finding, list: Finding[]): HTMLElement {
   const key = findingKey(f);
   const cb = h('input', { type: 'checkbox', title: 'Select (Shift-click selects a range)', 'aria-label': 'Select finding', onclick: (e: MouseEvent) => {
@@ -236,7 +250,9 @@ function row(f: Finding, list: Finding[]): HTMLElement {
         findingCategory(f) === 'docs'
           ? iconButton('edit', 'Write this doc with AI', () => ai.fixTogether([f], 'docs'), { cls: 'find-fix' })
           : iconButton('sparkle', 'Fix this finding with AI', () => ai.fixTogether([f], ''), { cls: 'find-fix' }),
+        ...(f.fp ? [iconButton('minus', state.filters.dismissed.has(f.fp) ? 'Not useful (dismissed) — click to bring it back' : 'Not useful: hide it and count it against the rule (it shows how noisy each rule is)', () => { void dismiss(f); }, { cls: 'find-dismiss' + (state.filters.dismissed.has(f.fp) ? ' on' : '') })] : []),
         iconButton('info', open ? 'Hide details' : 'Why it matters, the suggested fix and the rule', () => { if (open) expanded.delete(key); else expanded.add(key); render(); }, { cls: 'find-more' + (open ? ' on' : '') }))));
+  if (f.baselined) li.classList.add('baselined');
   if (open) li.appendChild(rules.findingPanel(f));
   return li;
 }

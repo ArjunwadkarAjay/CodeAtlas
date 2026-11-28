@@ -28,6 +28,8 @@ import { checkStandards } from './standards.js';
 import * as ruleset from './ruleset.js';
 import * as discovery from './discover/index.js';
 import { aiCandidates } from './discover/ai.js';
+import { writeBaseline } from './baseline.js';
+import { loadFeedback, recordFeedback } from './feedback.js';
 import * as gitSvc from './git.js';
 import { computeEdits, changeCounts, type CodeChange } from '../shared/applycode.js';
 import { saveDesignConfig, readDesignFile, writeDesignConfig, parseDesignConfig, defaultDesignYaml, DESIGN_FILE } from './design.js';
@@ -148,7 +150,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. Includes the baseline and finding feedback. */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -810,6 +812,22 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     const cands = aiCandidates(outDir);
     discovery.setAiCandidates(dir, cands);
     return discovery.discoverAll(dir, index, { stateDir: discoverState() });
+  });
+  handle(CHANNELS.baselineWrite, (root: unknown, project: unknown, rules: unknown) => {
+    const dir = projectDir(root, project);
+    const index = store.loadIndex(repoDir(root));
+    if (!index) throw new Error('Index the repository first.');
+    return writeBaseline(dir, index, Array.isArray(rules) ? rules.map(String) : null);
+  });
+  handle(CHANNELS.findingFeedback, (root: unknown, change: unknown) => {
+    const dir = repoDir(root);
+    if (!change || typeof change !== 'object') return loadFeedback(discoverState(), dir);
+    const c = change as { dismiss?: { rule?: unknown; fp?: unknown }; undismiss?: { rule?: unknown; fp?: unknown }; fixed?: Record<string, unknown> };
+    /** A rule and fingerprint pair from the renderer, or undefined. */
+    const pair = (x?: { rule?: unknown; fp?: unknown }) => (x && typeof x.rule === 'string' && typeof x.fp === 'string' ? { rule: x.rule, fp: x.fp } : undefined);
+    const fixed: Record<string, number> = {};
+    for (const [k, v] of Object.entries(c.fixed || {})) if (typeof v === 'number' && v > 0) fixed[k] = v;
+    return recordFeedback(discoverState(), dir, { dismiss: pair(c.dismiss), undismiss: pair(c.undismiss), fixed });
   });
   handle(CHANNELS.discoverSkip, (root: unknown, project: unknown, ids: unknown, reset: unknown) => discovery.skip(discoverState(), projectDir(root, project), Array.isArray(ids) ? ids.map(String) : [], !!reset));
   handle(CHANNELS.designConfigGet, (root: unknown, project: unknown) => {

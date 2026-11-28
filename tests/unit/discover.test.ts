@@ -12,6 +12,9 @@ import { extractStatements } from '../../src/main/discover/statements.js';
 import { checkSubmitted, saveAccepted, aiCandidates } from '../../src/main/discover/ai.js';
 import { standardsCandidates, packRules } from '../../src/main/discover/standards.js';
 import { scanProject, enabledPacks } from '../../src/main/rules.js';
+import { writeBaseline, applyBaseline, loadBaseline, fingerprint } from '../../src/main/baseline.js';
+import { recordFeedback, noiseRate } from '../../src/main/feedback.js';
+import { filterFindings } from '../../src/shared/aggregate.js';
 import { parseCommits, summarizeCommits, commitCandidates } from '../../src/main/discover/commits.js';
 import { analyzeDesign, designFindings } from '../../src/shared/design.js';
 import { detectStack } from '../../src/main/discover/stack.js';
@@ -305,4 +308,49 @@ test('standards packs: off by default, previewed on the repository for its langu
   const after = await scanProject(root);
   assert.ok(after.findings.some((f) => f.rule === 'node-sequelize-hardcoded-secret-argument-typescript' && f.category === 'security'), 'once on, its rules run on every scan');
   assert.deepEqual(await standardsCandidates(root, index, detectStack(root, index)), [], 'an enabled pack is not suggested again');
+});
+
+test('baseline: fingerprints survive moved lines; baselined findings are marked; a rule-scoped baseline keeps the others', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-baseline-'));
+  fs.writeFileSync(path.join(root, 'a.ts'), 'function f() {\n  console.log(1);\n}\n');
+  const f = { rule: 'no-console', file: 'a.ts', line: 2, endLine: 2, severity: 'warning', message: 'x', node: 'a.ts::f' } as const;
+  const index = { nodes: [], edges: [], findings: [{ ...f }, { ...f, rule: 'other', line: 1 }] } as unknown as CodeAtlasIndex;
+  const w = writeBaseline(root, index, ['no-console']);
+  assert.deepEqual([w.file, w.added, w.total], ['codeatlas/baseline.json', 1, 1]);
+  // two lines added above: the same finding moves to line 4 and keeps its fingerprint
+  fs.writeFileSync(path.join(root, 'a.ts'), '// header\n\nfunction f() {\n  console.log(1);\n}\n');
+  const moved = { nodes: [], edges: [], findings: [{ ...f, line: 4 }, { ...f, line: 5, message: 'new one' }, { ...f, rule: 'other', line: 3 }] } as unknown as CodeAtlasIndex;
+  fs.appendFileSync(path.join(root, 'a.ts'), '  console.log(2);\n');
+  assert.equal(applyBaseline(moved, root), 1);
+  assert.deepEqual(moved.findings!.map((x) => !!x.baselined), [true, false, false], 'the old finding is baselined; a new one and other rules are not');
+  assert.equal(fingerprint({ rule: 'r@TypeScript', file: 'a', node: 'x::f' }, '  a  b '), fingerprint({ rule: 'r', file: 'a', node: 'y::f' }, 'a b'), 'language suffix, parent path and whitespace do not change it');
+  writeBaseline(root, moved, null);
+  assert.equal(loadBaseline(root).findings.length, 3, 'all current findings');
+  assert.equal(applyBaseline(moved, root), 3);
+  assert.equal(filterFindings(moved.findings, {}).length, 0, 'baselined findings are hidden by default');
+  assert.equal(filterFindings(moved.findings, { showBaselined: true }).length, 3);
+});
+
+test('feedback: dismissals and fixes per rule give a noise rate once there are enough', () => {
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-fb-'));
+  const root = '/repo/x';
+  recordFeedback(stateDir, root, { fixed: { 'r@TypeScript': 3 } });
+  let fb = recordFeedback(stateDir, root, { dismiss: { rule: 'r', fp: 'aa' } });
+  assert.deepEqual(fb.rules.r, { fixed: 3, dismissed: 1 });
+  assert.equal(noiseRate(fb.rules.r), null, 'fewer than 5 events: no rate yet');
+  fb = recordFeedback(stateDir, root, { dismiss: { rule: 'r', fp: 'bb' } });
+  assert.equal(noiseRate(fb.rules.r), 0.4);
+  recordFeedback(stateDir, root, { dismiss: { rule: 'r', fp: 'bb' } });
+  fb = recordFeedback(stateDir, root, { undismiss: { rule: 'r', fp: 'aa' } });
+  assert.deepEqual([fb.rules.r.dismissed, fb.dismissed], [1, ['bb']], 'dismissing twice counts once; taking it back uncounts');
+  assert.deepEqual(filterFindings([{ rule: 'r', fp: 'bb' } as never, { rule: 'r', fp: 'cc' } as never], { dismissed: new Set(fb.dismissed) }).map((x: { fp?: string }) => x.fp), ['cc']);
+});
+
+test('adopt for new code only names the rules to baseline', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-nco-'));
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-state-'));
+  const r = discover(root, indexOf(100, (i) => (i < 70 ? 5 : 12 + i % 20)), { stateDir, noHistory: true });
+  const gate = r.candidates.find((c) => c.id.startsWith('limit:cyclomatic:'))!;
+  assert.ok(gate.newCodeOnly);
+  assert.deepEqual(adopt(root, [gate.id]).baseline, ['health-complexity']);
 });

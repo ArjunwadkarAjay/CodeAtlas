@@ -31,6 +31,7 @@ import { attachHealth } from '../health.js';
 import { repoHistory } from '../history.js';
 import { attachSarif } from '../sarif.js';
 import { applyRuleConfig } from '../ruleset.js';
+import { applyBaseline } from '../baseline.js';
 import type { CodeAtlasIndex } from '../../shared/types.js';
 
 /** A progress callback. */
@@ -125,6 +126,7 @@ function git3(root: string) {
  * Early views ('files', then 'graph' before findings); with `changed`, the last listing is reused.
  * The parse cache comes from memory between syncs and is written in the background; watcher paths patch the listing.
  * Adds the code-health report (coverage, CRAP, clones, git history) and imported SARIF findings.
+ * Marks findings in codeatlas/baseline.json.
  */
 export async function indexProject(repo: string, opts?: IndexOptions): Promise<CodeAtlasIndex> {
   const o = opts || {};
@@ -295,6 +297,7 @@ export async function indexProject(repo: string, opts?: IndexOptions): Promise<C
   try { await attachHealth(index, root, { fps: new Map(inputs.map((i) => [i.path, i.facts.fp])), coverageFile: o.coverageFile, cacheDir: path.dirname(cfile), history }); } catch (e) { progress(`Code health: ${(e as Error).message}`); }
   if (!o.noScan) { const n = attachSarif(index, root, o.sarifFiles); if (n) progress(`Read ${n} SARIF report${n === 1 ? '' : 's'} of other analyzers`); }
   applyRuleConfig(index, root); // codeatlas/rules.yml: disabled rules and severity overrides (built-in checks too)
+  applyBaseline(index, root); // codeatlas/baseline.json: findings that predate a rule adopted for new code only
   lap('health');
   index.meta.timings = timings;
   index.meta.listingKey = treeKey;
@@ -385,6 +388,7 @@ const ADDED_EDGE = (r: string | undefined) => !!r && (r.startsWith('rule:') || r
  * the design report) is dropped first. Returns null when the graph cannot be reused (another listing, e.g. design.yml
  * `ignore` changed): then index normally.
  * Re-computes code health and SARIF findings too.
+ * Marks baselined findings.
  */
 export async function rescanProject(repo: string, prev: CodeAtlasIndex, opts?: IndexOptions): Promise<CodeAtlasIndex | null> {
   const o = opts || {};
@@ -417,6 +421,7 @@ export async function rescanProject(repo: string, prev: CodeAtlasIndex, opts?: I
   try { await attachHealth(index, root, { fps, coverageFile: o.coverageFile, cacheDir: path.dirname(cachePath(root)) }); } catch (e) { progress(`Code health: ${(e as Error).message}`); }
   attachSarif(index, root, o.sarifFiles);
   applyRuleConfig(index, root);
+  applyBaseline(index, root);
   index.meta.timings = { scan: t1 - t0, design: t2 - t1, health: Date.now() - t2, reuse: t0 - started };
   return index;
 }

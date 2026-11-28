@@ -14,6 +14,7 @@
 import { visibilityKey, DEFAULT_INDEX_IGNORE } from './indexer/tree.js';
 import { findCoverage } from './coverage.js';
 import { sarifStamp } from './sarif.js';
+import { baselineStamp } from './baseline.js';
 import { splitOutline, mergeChunks, type IndexChunk, type ChunkRef } from '../shared/chunks.js';
 import ignore from 'ignore';
 import * as fs from 'fs';
@@ -318,9 +319,9 @@ export function coverageStamp(root: string, explicit?: string): string {
   try { return ':' + crypto.createHash('sha1').update(`${f}:${fs.statSync(f).mtimeMs}`).digest('hex').slice(0, 8); } catch { return ''; }
 }
 
-/** A short key of the SARIF reports in use ('' when none). */
+/** A short key of the SARIF reports in use ('' when none). The baseline file is part of it. */
 export function reportsStamp(root: string, explicit?: string): string {
-  const s = sarifStamp(root, explicit);
+  const s = sarifStamp(root, explicit) + baselineStamp(root);
   return s ? ':' + crypto.createHash('sha1').update(s).digest('hex').slice(0, 8) : '';
 }
 

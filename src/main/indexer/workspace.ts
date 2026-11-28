@@ -10,6 +10,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { indexProject, rescanProject, cachedFingerprints, cacheFolder, type IndexOptions, type Progress } from './project.js';
+import { applyBaseline } from '../baseline.js';
 import { attachHealth } from '../health.js';
 import { linkProjects } from './links.js';
 import { ignoredPaths, listTree, DEFAULT_INDEX_IGNORE } from './tree.js';
@@ -119,7 +120,7 @@ function readFileCapped(abs: string): string | null {
   try { if (fs.statSync(abs).size > 4 * 1024 * 1024) return null; return fs.readFileSync(abs, 'utf8'); } catch { return null; }
 }
 
-/** Index a folder: a single project, or every project of a workspace (merged + linked). Records the links phase and the total time. Early views and changed-path hints apply to single projects only. Multi-project graphs get one health report over the merged graph. */
+/** Index a folder: a single project, or every project of a workspace (merged + linked). Records the links phase and the total time. Early views and changed-path hints apply to single projects only. Multi-project graphs get one health report over the merged graph. The merged graph's findings are matched against the baseline. */
 export async function indexFolder(folder: string, opts?: FolderIndexOptions): Promise<CodeAtlasIndex> {
   const o = opts || {};
   const root = path.resolve(folder);
@@ -161,6 +162,7 @@ export async function indexFolder(folder: string, opts?: FolderIndexOptions): Pr
     const fps = new Map<string, number[] | undefined>();
     for (const e of entries) if (e.index && e.root) for (const [f, fp] of cachedFingerprints(e.root)) fps.set(e.prefix ? `${e.prefix}/${f}` : f, fp);
     try { await attachHealth(merged, root, { fps, cacheDir: cacheFolder(root), reuseCoverage: true }); } catch (err) { progress(`Code health: ${(err as Error).message}`); }
+    applyBaseline(merged, root);
   }
   return merged;
 }

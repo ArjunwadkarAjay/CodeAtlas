@@ -1,5 +1,5 @@
 /* Code Atlas renderer — application state and wiring (entry module). */
-import { $, h, short, plural, toast } from './util.js';
+import { $, h, short, plural, toast, errText } from './util.js';
 import * as graph from './graphview.js';
 import * as filters from './filters.js';
 import * as search from './search.js';
@@ -375,13 +375,41 @@ const progress = {
 /** Is a path absolute? */
 function isAbsolute(p: string | undefined): boolean { return !!p && /^([A-Za-z]:)?[\\/]/.test(p); }
 
-/** Use an index as the base graph. */
+/**
+ * Count findings fixed between two indexes of the same repository: a finding (by fingerprint) that is gone while its
+ * file is still there. Sent per rule to the feedback store (with dismissals, it gives each rule's noise rate).
+ */
+function countFixed(prev: CodeAtlasIndex, next: CodeAtlasIndex): void {
+  const before = prev.findings || [], after = next.findings || [];
+  if (!state.root || prev.meta.partial || next.meta.partial || !before.length || !after.length) return;
+  const now = new Set(after.map((f) => f.fp).filter(Boolean));
+  const files = new Set(next.nodes.filter((n) => n.kind === 'file').map((n) => n.id));
+  const fixed: Record<string, number> = {};
+  for (const f of before) if (f.fp && !f.baselined && !now.has(f.fp) && files.has(f.file)) fixed[f.rule] = (fixed[f.rule] || 0) + 1;
+  if (Object.keys(fixed).length) void window.atlas.findingFeedback(state.root, { fixed }).catch(() => undefined);
+}
+
+/** Record every current finding in codeatlas/baseline.json (explicit action): from now on only new findings show. */
+async function baselineAll(): Promise<void> {
+  if (!state.root || !state.base) return;
+  const n = (state.base.findings || []).filter((f) => !f.baselined).length;
+  if (!n) { toast('No findings to baseline'); return; }
+  if (!window.confirm(`Record all ${plural(n, 'current finding')} in codeatlas/baseline.json?\n\nThey are hidden from then on (Show baselined brings them back); only findings in new or changed code show. Commit the file so the team and CI share it.`)) return;
+  try { const b = await window.atlas.baselineWrite(state.root, '', null); toast(`Recorded ${plural(b.added, 'finding')} in ${b.file}; re-checking…`); await actions.reindex(); }
+  catch (e) { toast(errText(e), 'error'); }
+}
+
+/** Use an index as the base graph. Loads the dismissed findings and counts the ones fixed since the last index. */
 function setIndex(index: CodeAtlasIndex, opts?: { keepView?: boolean }): void {
   if (!index || index.format !== INDEX_FORMAT) { toast(`Not a Code Atlas index (expected format ${INDEX_FORMAT})`, 'error'); return; }
   const keep = opts && opts.keepView ? { container: state.container, selected: state.selected } : null;
+  const prev = state.base;
   state.base = index;
   const r = index.meta && index.meta.root;
+  const sameRoot = !!prev && !!prev.meta && prev.meta.root === r;
   state.root = r && (isAbsolute(r) || r.startsWith('workspace:')) ? r : null;
+  if (state.root) { const root = state.root; void window.atlas.findingFeedback(root).then((fb) => { if (state.root === root) { state.filters.dismissed = new Set(fb.dismissed); renderLevel(true); } }).catch(() => undefined); }
+  if (sameRoot && prev) countFixed(prev, index);
   state.container = '';
   state.selected = null;
   state.impact = null;
@@ -901,7 +929,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -937,6 +965,8 @@ function registerCommands(): void {
     C('findings.stopQueue', 'Findings', 'Stop Fix Queue', () => ai.stopQueue(), undefined, { when: () => ai.queueRunning() }),
     C('rules.show', 'Findings', 'Show Project Rules', () => { workbench.showView('findings'); findings.showSub('rules'); }, 'Mod+Alt+Y', { when: has, keywords: 'rules default project override disable structural yaml' }),
     C('rules.discover', 'Findings', 'Discover Rules and Limits…', () => { workbench.showView('findings'); findings.showSub('rules'); rulesView.showSuggested(); }, 'Mod+Alt+R', { when: has, keywords: 'suggest calibrate thresholds conventions standards cwe owasp iso health limits' }),
+    C('findings.baseline', 'Findings', 'Baseline Current Findings (Show Only New Ones)', () => { void baselineAll(); }, undefined, { when: has, keywords: 'baseline new code only clean as you code legacy hide existing' }),
+    C('findings.showBaselined', 'Findings', 'Toggle Show Baselined and Dismissed Findings', () => { state.filters.showBaselined = !state.filters.showBaselined; renderLevel(true); toast(state.filters.showBaselined ? 'Showing baselined and dismissed findings' : 'Hiding baselined and dismissed findings'); }, undefined, { when: has, keywords: 'baseline dismissed not useful hidden' }),
     C('rules.new', 'Findings', 'New Project Rule…', () => { workbench.showView('findings'); findings.showSub('rules'); void rulesView.edit(null); }, undefined, { when: has, keywords: 'rule create yaml' }),
     C('findings.fixShown', 'Findings', 'Fix Shown Findings with AI…', () => fixShown(), undefined, { when: has, keywords: 'fix findings ai rules design smells' }),
     C('findings.fixSelection', 'Findings', 'Fix Findings of Selection with AI', () => { const id = state.selected || state.container || ''; const list = ((state.base && state.base.findings) || []).filter((f) => f.category !== 'docs' && (!id || f.node === id || (f.node || '').startsWith(id + '/') || (f.node || '').startsWith(id + '::'))); if (!list.length) { toast('No findings to fix here'); return; } ai.fixFindings(filterFindings(list, state.filters), id); }, undefined, { when: has, keywords: 'fix findings ai' }),

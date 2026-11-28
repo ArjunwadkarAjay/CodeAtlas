@@ -208,17 +208,19 @@ export function changeBadges(model: Model, visibleIds: string[], anchors?: Pick<
 
 // ------------------------------------------------------------ findings
 
-export interface FindingFilters { hiddenSeverities?: Set<string>; hiddenCategories?: Set<string>; hiddenRules?: Set<string> }
+/** Which findings to show: severities, categories and rules hidden, and whether baselined / dismissed ones show. */
+export interface FindingFilters { hiddenSeverities?: Set<string>; hiddenCategories?: Set<string>; hiddenRules?: Set<string>; /** also findings in the baseline or dismissed as not useful */ showBaselined?: boolean; /** fingerprints dismissed as not useful */ dismissed?: Set<string> }
 /** Counts of findings on a box by severity. */
 export interface FindingBadge { total: number; docs: number; error: number; warning: number; info: number; hint: number }
 
 /** 'docs' for missing-docs rules, otherwise the rule's category or 'rules'. */
 export const findingCategory = (f: Finding): string => f.category || 'rules';
 
-/** Apply severity, category and rule filters to findings. */
+/** Apply severity, category and rule filters to findings. Baselined and dismissed findings are hidden unless showBaselined. */
 export function filterFindings(findings: Finding[] | undefined, f?: FindingFilters): Finding[] {
   const ff = f || {};
-  return (findings || []).filter((x) => !(ff.hiddenSeverities && ff.hiddenSeverities.has(x.severity))
+  return (findings || []).filter((x) => (ff.showBaselined || !(x.baselined || (x.fp && ff.dismissed && ff.dismissed.has(x.fp))))
+    && !(ff.hiddenSeverities && ff.hiddenSeverities.has(x.severity))
     && !(ff.hiddenCategories && ff.hiddenCategories.has(findingCategory(x)))
     && !(ff.hiddenRules && ff.hiddenRules.has(x.rule)));
 }

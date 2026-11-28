@@ -152,7 +152,7 @@ export interface IndexNode {
   fileMetrics?: FileMetrics;
 }
 
-/** A rule finding (ast-grep scan), attached to the innermost enclosing node. */
+/** A rule finding (ast-grep scan), attached to the innermost enclosing node. `fp` is its fingerprint; `baselined` marks findings in the baseline. */
 export interface Finding {
   rule: string;
   /** e.g. 'docs' for missing-documentation findings */
@@ -167,6 +167,10 @@ export interface Finding {
   /** suggested replacement text (rule `fix`) */
   fix?: string;
   node?: string;
+  /** fingerprint: rule, file, symbol and the normalized line text (stays when lines move) */
+  fp?: string;
+  /** in codeatlas/baseline.json: it predates a rule adopted for new code only (hidden by default) */
+  baselined?: boolean;
 }
 
 /** A place in code that takes part in cross-project linking (from link rules). */

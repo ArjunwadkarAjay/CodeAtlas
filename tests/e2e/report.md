@@ -1,6 +1,6 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-28T11:09:26.622Z · linux · Electron (Playwright)
+Run: 2026-11-28T11:16:58.090Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
@@ -8,26 +8,26 @@ Run: 2026-11-28T11:09:26.622Z · linux · Electron (Playwright)
 | Activity bar, side views, command palette | ✅ pass | 4 checks | 0.9s |
 | Settings dialog | ✅ pass | 2 checks | 0.1s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.0s |
-| Graph navigation and filters | ✅ pass | 6 checks | 13.0s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 1.0s |
-| Findings and docs rules | ✅ pass | 4 checks | 2.0s |
-| Findings list, selection and project rules | ✅ pass | 10 checks | 2.0s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.2s |
+| Graph navigation and filters | ✅ pass | 6 checks | 12.5s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 0.9s |
+| Findings and docs rules | ✅ pass | 4 checks | 1.9s |
+| Findings list, selection and project rules | ✅ pass | 10 checks | 1.8s |
 | Patterns (ast-grep) | ✅ pass | 4 checks | 1.0s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.5s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.4s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.5s |
 | Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 11.5s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 1.0s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.1s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 0.9s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.2s |
 | Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
-| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.1s |
-| Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.3s |
+| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.2s |
+| Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.4s |
 | Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.4s |
-| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 3 checks | 4.1s |
-| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 3.0s |
+| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.6s |
+| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 2.9s |
 | Terminal | ✅ pass | 2 checks | 0.5s |
-| Movable panels and layout persistence | ✅ pass | 3 checks | 1.1s |
-| OpenWiki and workspaces | ✅ pass | 5 checks | 1.7s |
+| Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
+| OpenWiki and workspaces | ✅ pass | 5 checks | 1.8s |
 | AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 15 checks | 14.1s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
@@ -44,7 +44,7 @@ Run: 2026-11-28T11:09:26.622Z · linux · Electron (Playwright)
 ### Activity bar, side views, command palette
 - each activity item opens its side-bar view
 - side bar hides via the active item and toggles with Mod+B
-- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 131 commands
+- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 133 commands
 - a rebound shortcut is saved to settings and works; reset restores defaults
 
 ### Settings dialog
@@ -161,6 +161,8 @@ Run: 2026-11-28T11:09:26.622Z · linux · Electron (Playwright)
 - Suggested: 6 calibrated limits with a risk profile and the common limit as the target; the stack is detected
 - Skip hides a suggestion; it is remembered and can be shown again
 - Adopt writes design.yml (thresholds.cyclomatic: 6 with its reason) after confirmation and re-indexes
+- "Not useful" hides a finding (float-money-formatting) and counts it against its rule
+- "Baseline Current Findings" records 17 findings in codeatlas/baseline.json: they are hidden and only new ones show; "Show baselined" brings them back
 
 ### Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard
 - a file is edited in place: the unsaved dot shows, nothing is written until Save, Save writes it

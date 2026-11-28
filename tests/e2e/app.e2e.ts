@@ -877,6 +877,25 @@ const specs: Spec[] = [
       assert.match(yml, /reasons:[\s\S]*cyclomatic:/);
       c.step(`Adopt writes design.yml (thresholds.cyclomatic: ${value} with its reason) after confirmation and re-indexes`);
       await c.shot('27-discover.png');
+      // Not useful: hidden and counted against the rule; Baseline: every current finding hidden, only new ones show
+      await c.win.click('#findingsTabs [data-sub="list"]');
+      await c.win.waitForSelector('#findingList .find-row .find-dismiss', { timeout: 30000 });
+      const before = await c.win.evaluate(() => document.querySelectorAll('#findingList .find-row').length);
+      const dismissed = await c.win.evaluate(() => (document.querySelector('#findingList .find-row') as Any).dataset.key as string);
+      await c.win.click('#findingList .find-row .find-dismiss');
+      await c.win.waitForFunction((n: number) => document.querySelectorAll('#findingList .find-row').length === n - 1 && /Show 1 baselined \/ dismissed/.test(document.querySelector('#rulesRan')!.textContent || ''), before);
+      c.step(`"Not useful" hides a finding (${dismissed.split('|')[0]}) and counts it against its rule`);
+      await c.palette('Baseline Current Findings');
+      await c.win.waitForFunction(() => !document.querySelector('#findingList .find-row') && /Show \d+ baselined/.test((document.querySelector('#rulesRan') || { textContent: '' }).textContent || ''), undefined, { timeout: 120000 });
+      const baseFile = path.join(c.repo, 'codeatlas', 'baseline.json');
+      const recorded = JSON.parse(fs.readFileSync(baseFile, 'utf8')).findings.length;
+      assert.ok(recorded >= before - 1, `the current findings are recorded (${recorded})`);
+      await c.win.click('#showBaselined');
+      await c.win.waitForFunction((n: number) => document.querySelectorAll('#findingList .find-row').length === n, before);
+      c.step(`"Baseline Current Findings" records ${recorded} findings in codeatlas/baseline.json: they are hidden and only new ones show; "Show baselined" brings them back`);
+      await c.win.evaluate((k: string) => (document.querySelector(`#findingList .find-row[data-key="${CSS.escape(k)}"] .find-dismiss`) as Any).click(), dismissed);
+      await c.win.click('#showBaselined');
+      fs.rmSync(baseFile);
       fs.rmSync(designFile);
       await c.win.evaluate(() => { const r = window.CA.app.state.root; return (window as Any).atlas.discoverSkip(r, '', [], true); });
       await c.win.evaluate(() => window.CA.commands.run('reindex'));

@@ -201,7 +201,7 @@ export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex; stage:
 /** An updated index pushed to the renderer. The window reloads the stored parts. */
 export interface IndexUpdatedEvent { repo: string; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
@@ -292,10 +292,14 @@ export interface AtlasApi {
   ruleConfigSet(root: string, project: string, change: { id: string; disabled?: boolean; severity?: string | null }): Promise<void>;
   /** Discover rules and health limits for the repository (stack profile, calibrated limits, suggestions with evidence). Nothing is written. */
   discoverRun(root: string, project?: string): Promise<DiscoveryResult>;
-  /** Adopt suggestions of the last run by id (explicit user action): limits into design.yml, rules into codeatlas/rules/. */
-  discoverAdopt(root: string, project: string, ids: string[], choices?: Record<string, { severity?: string; newCodeOnly?: boolean }>): Promise<{ written: string[]; adopted: string[]; missing: string[] }>;
+  /** Adopt suggestions of the last run by id (explicit user action): limits into design.yml, rules into codeatlas/rules/. Returns the rules to baseline. */
+  discoverAdopt(root: string, project: string, ids: string[], choices?: Record<string, { severity?: string; newCodeOnly?: boolean }>): Promise<{ written: string[]; adopted: string[]; missing: string[]; baseline: string[] }>;
   /** Ask the assistant (read-only session) to write rules from the docs, the fix history and the stack; each is checked before it joins the suggestions. `focus` narrows it (e.g. one stated rule). */
   discoverAsk(root: string, project: string, focus?: string): Promise<DiscoveryResult>;
+  /** Add findings to codeatlas/baseline.json (explicit user action): those of `rules`, or all with null. Baselined findings are hidden; only new ones show. */
+  baselineWrite(root: string, project: string, rules: string[] | null): Promise<{ file: string; added: number; total: number }>;
+  /** Record what the developer did with findings (dismissed as not useful, fixed per rule) and return the repository's feedback; no change reads it. */
+  findingFeedback(root: string, change?: { dismiss?: { rule: string; fp: string }; undismiss?: { rule: string; fp: string }; fixed?: Record<string, number> }): Promise<{ rules: Record<string, { fixed: number; dismissed: number }>; dismissed: string[] }>;
   /** Skip suggestions (remembered per repository in user data, not in the repository); `reset` shows every skipped one again. */
   discoverSkip(root: string, project: string, ids: string[], reset?: boolean): Promise<number>;
   /** The project's design.yml text (null when absent), the defaults written out, and the projects to pick from. */
@@ -424,6 +428,8 @@ export const CHANNELS = {
   discoverAdopt: 'discover:adopt',
   discoverSkip: 'discover:skip',
   discoverAsk: 'discover:ask',
+  baselineWrite: 'baseline:write',
+  findingFeedback: 'finding:feedback',
   aiRevert: 'ai:revert',
   aiLinksSave: 'ai:linksSave',
   aiLinksGet: 'ai:linksGet',

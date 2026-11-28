@@ -15,7 +15,7 @@ import { detectStack } from './stack.js';
 import { mineConventions } from './conventions.js';
 import { collectStatements, statementCandidates } from './statements.js';
 import { readCommits, summarizeCommits, commitCandidates } from './commits.js';
-import { standardsCandidates } from './standards.js';
+import { standardsCandidates, packRules } from './standards.js';
 import * as ruleset from '../ruleset.js';
 import { loadDesignConfig, readDesignFile, writeDesignConfig, DESIGN_FILE } from '../design.js';
 
@@ -134,8 +134,11 @@ export function withForbid(text: string | null, designs: string[]): string {
 /** A rule's YAML with another severity. */
 const withSeverity = (yaml: string, sev?: string) => (sev && /^(error|warning|info|hint)$/.test(sev) ? yaml.replace(/^severity:.*$/m, `severity: ${sev}`) : yaml);
 
-/** What adopting wrote: relative paths and a summary. */
-export interface AdoptResult { written: string[]; adopted: string[]; missing: string[] }
+/** What adopting wrote: relative paths and a summary; `baseline` lists the rule ids whose current findings should be baselined (adopted for new code only). */
+export interface AdoptResult { written: string[]; adopted: string[]; missing: string[]; baseline: string[] }
+
+/** The rules a limit tunes (for its baseline). */
+const LIMIT_RULES: Record<string, string> = { cyclomatic: 'health-complexity', cognitive: 'health-cognitive', crap: 'health-crap', maintainability: 'health-maintainability', functionLines: 'design-long-function', params: 'design-many-params', classMembers: 'design-large-class', fileSymbols: 'design-large-file', fanOut: 'design-high-fan-out' };
 
 /**
  * Adopt candidates of the last run by id (explicit user action). Limits go into design.yml
@@ -143,6 +146,7 @@ export interface AdoptResult { written: string[]; adopted: string[]; missing: st
  * Rules go to codeatlas/rules/ (self-tested, with the chosen severity); layers into design.yml.
  * Forbidden dependencies into design.yml; the commit convention into rules.yml.
  * Standards packs are turned on in rules.yml (enable).
+ * Returns the rules to baseline for suggestions adopted for new code only.
  */
 export function adopt(root: string, ids: string[], choices: Record<string, { severity?: string; newCodeOnly?: boolean }> = {}): AdoptResult {
   const pool = new Map(lastCandidates(root).map((c) => [c.id, c]));
@@ -176,5 +180,16 @@ export function adopt(root: string, ids: string[], choices: Record<string, { sev
     if (problems.length) throw new Error(`${c.proposal.ruleId}: ${problems.join(' ')}`);
     written.push(ruleset.writeProjectRule(root, c.proposal.ruleId!, yaml));
   }
-  return { written, adopted: picked.map((c) => c.id), missing };
+  // new code only: the rules whose findings today go into the baseline once the index has them
+  const baseline: string[] = [];
+  for (const c of picked) {
+    const newOnly = (choices[c.id] || {}).newCodeOnly ?? c.newCodeOnly;
+    if (!newOnly) continue;
+    if (c.proposal.ruleId) baseline.push(c.proposal.ruleId);
+    if (c.proposal.threshold && LIMIT_RULES[c.proposal.threshold.key]) baseline.push(LIMIT_RULES[c.proposal.threshold.key]);
+    if (c.kind === 'forbid') baseline.push('design-forbidden');
+    if (c.kind === 'layers') baseline.push('design-layer');
+    if (c.proposal.pack) baseline.push(...packRules(c.proposal.pack).map((r) => r.id));
+  }
+  return { written, adopted: picked.map((c) => c.id), missing, baseline: [...new Set(baseline)] };
 }

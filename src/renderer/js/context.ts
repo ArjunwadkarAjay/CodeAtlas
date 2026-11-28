@@ -12,7 +12,7 @@ import type { AppSettings } from '../../shared/ipc.js';
 /** A proposal with its validation and source. */
 export interface LoadedProposal extends Proposal { _validation?: Validation; _source?: string }
 
-/** The graph filters in effect. */
+/** The graph filters in effect. `showBaselined` / `dismissed` hide baselined and not-useful findings. */
 export interface Filters {
   hiddenKinds: Set<string>; hiddenRelations: Set<string>; hiddenConfidences: Set<string>; showTests: boolean;
   hiddenSeverities: Set<string>; hiddenCategories: Set<string>; hiddenRules: Set<string>;
@@ -20,6 +20,10 @@ export interface Filters {
   findingBadges: boolean;
   /** also list kinds / relations absent from this index */
   showAbsent: boolean;
+  /** also findings in the baseline (codeatlas/baseline.json) or dismissed as not useful */
+  showBaselined: boolean;
+  /** fingerprints of findings dismissed as not useful (user data) */
+  dismissed: Set<string>;
 }
 
 /** The renderer's shared state. `innerDepth` is how deep boxes open by default; `boxOpen` / `boxClosed` are the boxes opened or closed with their button. */
@@ -71,7 +75,7 @@ export const state: AppStateRenderer = {
   container: '',
   selected: null,
   filters: { hiddenKinds: new Set(), hiddenRelations: new Set(), hiddenConfidences: new Set(), showTests: false,
-    hiddenSeverities: new Set(), hiddenCategories: new Set(), hiddenRules: new Set(), findingBadges: true, showAbsent: false },
+    hiddenSeverities: new Set(), hiddenCategories: new Set(), hiddenRules: new Set(), findingBadges: true, showAbsent: false, showBaselined: false, dismissed: new Set() },
   linksMode: 'strongest',
   innerDepth: 1,
   boxOpen: new Set(),
