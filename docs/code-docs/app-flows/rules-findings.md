@@ -83,3 +83,30 @@ Cockburn style, user-goal level. Short on purpose.
 **App logic:** `main/ruleset.ts` lists rules (`listRules`), copies (`customizeRule`), checks and writes (`checkRuleYaml`, `writeProjectRule`), and reads `codeatlas/rules.yml` (`applyRuleConfig` after design analysis); `rules.ts` `prepareRules` lets later folders win so project rules replace defaults; the renderer is `renderer/js/rules.ts`.
 
 Requirements: [ears/rules-findings.md](../ears/rules-findings.md) · [terms](../terms.md)
+
+## Use case: Discover rules and limits that fit the codebase
+
+- **Primary actor:** Developer (tech lead setting up a project)
+- **Scope:** Findings ▸ Rules ▸ Suggested
+- **Level:** User goal
+- **Stakeholders and interests:** The team wants limits it can meet and rules it already follows, not a flood of findings on day one.
+- **Preconditions:** An index exists
+- **Trigger:** "Discover Rules and Limits…" (Mod+Alt+R), the Suggested filter, or Design ▸ Config ▸ Discover limits
+
+**Main success scenario**
+
+1. The system detects the stack: languages, frameworks, test runners, linters, docstring style.
+2. The system measures every health limit on the code: risk profile (share of lines per band), share within the common limit, percentiles.
+3. The system lists suggestions grouped by source, each with why, evidence and what adopting writes.
+4. The developer adopts one or several; the system asks once, writes design.yml and re-indexes.
+
+**Extensions**
+
+- 2a. Fewer than 30 measured items (or no coverage report for CRAP): the limit is shown but not calibrated.
+- 3a. The code is far within a limit: the suggestion tightens it to what the code already meets.
+- 3b. Fewer than 90 % meet the common limit: the suggestion is a gate at today's 95th percentile for new code, with the common limit as the target (design.yml `targets:`).
+- 4a. The developer skips a suggestion: it is not suggested again for this repository until "Show skipped".
+
+**Postconditions:** design.yml holds the adopted limits with their reasons and targets; nothing else changed.
+
+**App logic:** `discover/index.ts discover()` runs `detectStack` and `calibrate` (shared/discover.ts) on the stored index; `adopt()` writes design.yml with `withLimits` (YAML document edit) through `writeDesignConfig`.

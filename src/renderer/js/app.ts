@@ -900,7 +900,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -935,6 +935,7 @@ function registerCommands(): void {
     C('findings.clearSelection', 'Findings', 'Clear Findings Selection', () => findings.clearSelection(), undefined, { when: has }),
     C('findings.stopQueue', 'Findings', 'Stop Fix Queue', () => ai.stopQueue(), undefined, { when: () => ai.queueRunning() }),
     C('rules.show', 'Findings', 'Show Project Rules', () => { workbench.showView('findings'); findings.showSub('rules'); }, 'Mod+Alt+Y', { when: has, keywords: 'rules default project override disable structural yaml' }),
+    C('rules.discover', 'Findings', 'Discover Rules and Limits…', () => { workbench.showView('findings'); findings.showSub('rules'); rulesView.showSuggested(); }, 'Mod+Alt+R', { when: has, keywords: 'suggest calibrate thresholds conventions standards cwe owasp iso health limits' }),
     C('rules.new', 'Findings', 'New Project Rule…', () => { workbench.showView('findings'); findings.showSub('rules'); void rulesView.edit(null); }, undefined, { when: has, keywords: 'rule create yaml' }),
     C('findings.fixShown', 'Findings', 'Fix Shown Findings with AI…', () => fixShown(), undefined, { when: has, keywords: 'fix findings ai rules design smells' }),
     C('findings.fixSelection', 'Findings', 'Fix Findings of Selection with AI', () => { const id = state.selected || state.container || ''; const list = ((state.base && state.base.findings) || []).filter((f) => f.category !== 'docs' && (!id || f.node === id || (f.node || '').startsWith(id + '/') || (f.node || '').startsWith(id + '::'))); if (!list.length) { toast('No findings to fix here'); return; } ai.fixFindings(filterFindings(list, state.filters), id); }, undefined, { when: has, keywords: 'fix findings ai' }),

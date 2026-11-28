@@ -3,6 +3,7 @@
  * The preload script exposes exactly this object as `window.atlas`.
  */
 import type { CodeAtlasIndex, Finding } from './types.js';
+import type { DiscoveryResult } from './discover.js';
 
 /** How a folder with several projects is indexed. */
 export type WorkspaceModeSetting = 'auto' | 'single' | 'multi';
@@ -200,7 +201,7 @@ export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex; stage:
 /** An updated index pushed to the renderer. The window reloads the stored parts. */
 export interface IndexUpdatedEvent { repo: string; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
@@ -289,6 +290,12 @@ export interface AtlasApi {
   ruleDelete(root: string, project: string, id: string): Promise<string>;
   /** Turn a rule off / on or override its severity (null resets) in codeatlas/rules.yml. */
   ruleConfigSet(root: string, project: string, change: { id: string; disabled?: boolean; severity?: string | null }): Promise<void>;
+  /** Discover rules and health limits for the repository (stack profile, calibrated limits, suggestions with evidence). Nothing is written. */
+  discoverRun(root: string, project?: string): Promise<DiscoveryResult>;
+  /** Adopt suggestions of the last run by id (explicit user action): limits into design.yml, rules into codeatlas/rules/. */
+  discoverAdopt(root: string, project: string, ids: string[], choices?: Record<string, { severity?: string; newCodeOnly?: boolean }>): Promise<{ written: string[]; adopted: string[]; missing: string[] }>;
+  /** Skip suggestions (remembered per repository in user data, not in the repository); `reset` shows every skipped one again. */
+  discoverSkip(root: string, project: string, ids: string[], reset?: boolean): Promise<number>;
   /** The project's design.yml text (null when absent), the defaults written out, and the projects to pick from. */
   designConfigGet(root: string, project?: string): Promise<DesignConfigIpc>;
   /** Create or replace codeatlas/design.yml after validating it (explicit user action); returns the relative path. */
@@ -411,6 +418,9 @@ export const CHANNELS = {
   ruleWrite: 'rule:write',
   ruleDelete: 'rule:delete',
   ruleConfigSet: 'rule:configSet',
+  discoverRun: 'discover:run',
+  discoverAdopt: 'discover:adopt',
+  discoverSkip: 'discover:skip',
   aiRevert: 'ai:revert',
   aiLinksSave: 'ai:linksSave',
   aiLinksGet: 'ai:linksGet',

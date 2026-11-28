@@ -26,6 +26,7 @@ import { SAMPLE_REPO } from './paths.js';
 import { checkChanges, pairs as changedPairs, type Base } from './docscheck.js';
 import { checkStandards } from './standards.js';
 import * as ruleset from './ruleset.js';
+import * as discovery from './discover/index.js';
 import * as gitSvc from './git.js';
 import { computeEdits, changeCounts, type CodeChange } from '../shared/applycode.js';
 import { saveDesignConfig, readDesignFile, writeDesignConfig, parseDesignConfig, defaultDesignYaml, DESIGN_FILE } from './design.js';
@@ -146,7 +147,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -777,6 +778,20 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     ruleset.setRuleConfig(projectDir(root, project), { id: c.id, disabled: typeof c.disabled === 'boolean' ? c.disabled : undefined,
       severity: c.severity === null ? null : typeof c.severity === 'string' ? c.severity as ruleset.Severity : undefined });
   });
+  // ---- discovery of rules and limits (suggestions; writes only on adopt)
+  /** Where discovery remembers skipped suggestions (user data, never the repository). */
+  const discoverState = () => path.join(app.getPath('userData'), 'state');
+  handle(CHANNELS.discoverRun, (root: unknown, project: unknown) => {
+    const dir = projectDir(root, project);
+    const index = store.loadIndex(repoDir(root));
+    if (!index) throw new Error('Index the repository first.');
+    return discovery.discover(dir, index, { stateDir: discoverState() });
+  });
+  handle(CHANNELS.discoverAdopt, (root: unknown, project: unknown, ids: unknown, choices: unknown) => {
+    if (!Array.isArray(ids)) throw new Error('ids must be a list');
+    return discovery.adopt(projectDir(root, project), ids.map(String), (choices && typeof choices === 'object' ? choices : {}) as Record<string, { severity?: string; newCodeOnly?: boolean }>);
+  });
+  handle(CHANNELS.discoverSkip, (root: unknown, project: unknown, ids: unknown, reset: unknown) => discovery.skip(discoverState(), projectDir(root, project), Array.isArray(ids) ? ids.map(String) : [], !!reset));
   handle(CHANNELS.designConfigGet, (root: unknown, project: unknown) => {
     const dir = projectDir(root, project);
     const text = readDesignFile(dir);

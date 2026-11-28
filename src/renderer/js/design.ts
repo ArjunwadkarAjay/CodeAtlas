@@ -13,6 +13,7 @@
  */
 import { $, h, plural, toast, askText, editText, errText } from './util.js';
 import * as workbench from './workbench.js';
+import * as commands from './commands.js';
 import { icon, type IconName } from './icons.js';
 import { state, actions, aiReady } from './context.js';
 import type { DesignConfigIpc } from '../../shared/ipc.js';
@@ -316,7 +317,7 @@ async function loadConfig(): Promise<DesignConfigIpc | null> {
   return cfgData;
 }
 
-/** Config sub-tab: the effective config as readable rows (each limit default or project, with its reason), layers, and the ways to change it. */
+/** Config sub-tab: the effective config as readable rows (each limit default or project, with its reason), layers, and the ways to change it. Shows targets next to limits and a Discover limits button. */
 function renderConfig(host: HTMLElement, r: DesignReport): void {
   const box = h('div.dconfig#designConfig', h('div.muted.small', 'Loading…'));
   host.appendChild(box);
@@ -335,7 +336,8 @@ function renderConfig(host: HTMLElement, r: DesignReport): void {
       h('div.dactions',
         h('button.tiny.primary#designEdit', { title: 'Edit codeatlas/design.yml (checked before it is saved)', onclick: () => { void editConfig(d.text != null ? d.text : d.defaults, d.text == null ? 'Start from the defaults; remove the comments you do not need.' : ''); } }, d.text == null ? 'Create design.yml…' : 'Edit design.yml…'),
         h('button.tiny#designSuggest', { title: 'Layers from the folder structure and coupling (no AI)', onclick: () => { void editConfig(suggestConfig(r), 'Suggested from the folder structure: order the layers top (depends on others) to bottom.'); } }, 'Suggest from structure'),
-        h('button.tiny#designGenerate', { title: 'The assistant reads the code and writes layers with descriptions and tuned limits; you review it before saving', onclick: () => { void generateConfig(); } }, 'Generate with AI…')),
+        h('button.tiny#designGenerate', { title: 'The assistant reads the code and writes layers with descriptions and tuned limits; you review it before saving', onclick: () => { void generateConfig(); } }, 'Generate with AI…'),
+        h('button.tiny#designDiscover', { title: 'Limits calibrated on this codebase (its own numbers, with the common limits as targets), and rules that fit it; nothing changes until you adopt one', onclick: () => commands.run('rules.discover') }, 'Discover limits…')),
       h('div.sec-label', 'Intended architecture'),
       h('p.small', c.description ? c.description : h('span.muted', 'Not described (design.yml ▸ description).')),
       h('div.sec-label', `Layers · ${(c.layerDefs || []).length}`),
@@ -350,7 +352,8 @@ function renderConfig(host: HTMLElement, r: DesignReport): void {
           const why = (c.reasons && (c.reasons as Record<string, string>)[k]) || '';
           return h('tr', { 'data-key': k },
             h('td', h('div', (TH_LABEL[k] || [k])[0]), h('div.muted.small', why || h('span.mono', (TH_LABEL[k] || ['', ''])[1]))),
-            h('td.kv-v', h('b', String(v)), h(own.has(k as never) ? 'span.dsrc.project' : 'span.dsrc', own.has(k as never) ? 'project' : 'default')));
+            h('td.kv-v', h('b', String(v)), h(own.has(k as never) ? 'span.dsrc.project' : 'span.dsrc', own.has(k as never) ? 'project' : 'default'),
+              ...(c.targets && (c.targets as Record<string, number>)[k] != null ? [h('div.small.muted', { title: 'design.yml ▸ targets: where this limit should end up' }, `target ${(c.targets as Record<string, number>)[k]}`)] : [])));
         })),
       h('div.sec-label', 'Ignored paths'),
       h('p.small.mono', (c.ignore || []).length ? (c.ignore || []).join(', ') : h('span.muted', 'none')),

@@ -35,7 +35,8 @@ export function projectDirOf(root: string, relFile: string): { dir: string; mani
   return { dir: top, manifest: null };
 }
 
-function detectNode(dir: string): { framework: string; cmd: string[] } {
+/** The test framework of a Node project (vitest, jest, mocha, playwright, else node:test) and the command that runs it. */
+export function detectNode(dir: string): { framework: string; cmd: string[] } {
   let pkg: { dependencies?: Record<string, string>; devDependencies?: Record<string, string>; scripts?: Record<string, string> } = {};
   try { pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')); } catch { /* none */ }
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };

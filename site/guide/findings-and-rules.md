@@ -2,6 +2,18 @@
 
 <!--@include: ../../docs/RULES.md{2,}-->
 
+## Discover rules and limits
+
+**Discover Rules and Limits…** (`Ctrl/Cmd+Alt+R`, or Findings ▸ Rules ▸ **Suggested**, or Design ▸ Config ▸ *Discover limits*) looks at the open repository and suggests what fits it. Nothing changes until you adopt a suggestion.
+
+- **Stack:** the languages (with files), frameworks, test runners, linters already set up, and the docstring style.
+- **Health limits calibrated on your code.** For each limit (cyclomatic and cognitive complexity, function length, parameters, functions called, Maintainability Index, CRAP, members per class, functions per file) you see the share of code in each risk band, how much is within the common limit, and the 90th percentile by count and by lines.
+  - If the code is far within a limit, the suggestion tightens it to what the code already meets.
+  - If fewer than 90 % meet the common limit, the suggestion is a *gate* at today's 95th percentile for new code, and the common limit is kept as the *target* (`targets:` in design.yml).
+- **Adopt** writes `codeatlas/design.yml` (the limit, its reason and target) after one confirmation and re-indexes. **Skip** hides a suggestion for this repository; *Show skipped* brings them back.
+
+The method follows the research on metric thresholds: [Alves, Ypma & Visser, *Deriving Metric Thresholds from Benchmark Data*](https://list.inf.unibe.ch/hyperkitty/list/moose-dev@list.inf.unibe.ch/message/5JKRBNHFQI3AFFUZJELPGASSYK4HWQPO/attachment/4/Alves101.pdf) (quantiles weighted by code volume), the [SIG maintainability model](https://www.di.uminho.pt/~joost/publications/HeitlagerKuipersVisser-Quatic2007.pdf) (risk profiles), [Oliveira, Valente et al., relative thresholds](https://homepages.dcc.ufmg.br/~mtov/pub/2014_csmrwcre_thresholds.pdf), and SonarSource's [Clean as You Code](https://docs.sonarsource.com/sonarqube-server/10.6/user-guide/clean-as-you-code) (gate new code, keep the goal).
+
 ## Other sources of findings
 
 - **Code health** (category *Health*): too complex, hard to read, high CRAP, low Maintainability Index, fast-growing loops, copied code, git hotspots and files that change together. Limits are in design.yml; see [Code health](/guide/design#code-health).

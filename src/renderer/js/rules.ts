@@ -12,6 +12,7 @@ import { icon, iconButton } from './icons.js';
 import { state, actions, aiReady } from './context.js';
 import * as patterns from './patterns.js';
 import { select as selectTab } from './dock.js';
+import * as discover from './discover.js';
 import type { Finding } from '../../shared/types.js';
 import type { RuleEntryIpc, RulesListIpc } from '../../shared/ipc.js';
 
@@ -21,7 +22,7 @@ let loadedFor = '';
 let loadedBase: object | null = null;
 /** Chosen sub-project root ('' = the repository). */
 let project = '';
-let filter: 'all' | 'default' | 'project' | 'overridden' | 'disabled' | 'builtin' = 'all';
+let filter: 'all' | 'default' | 'project' | 'overridden' | 'disabled' | 'builtin' | 'suggested' = 'all';
 let query = '';
 const open = new Set<string>();
 
@@ -228,7 +229,7 @@ metadata:
   codeatlas: { kind: finding, category: project }
 `;
 
-/** Render the Rules sub-tab: a sentence on how rules work, search, a filter, rules grouped by category. */
+/** Render the Rules sub-tab: a sentence on how rules work, search, a filter, rules grouped by category. Includes the Suggested filter (discovered rules and limits). */
 export function render(): void {
   const box = $('#rulesView');
   if (!box) return;
@@ -249,8 +250,11 @@ export function render(): void {
         h('input#rulesSearch', { type: 'search', placeholder: 'Filter rules…', 'aria-label': 'Filter rules', value: query, oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; renderRows(rows, d); } }),
         iconButton('plus', 'New project rule (YAML)', () => { void edit(null); }, { id: 'ruleNew' }),
         iconButton('sparkle', 'Describe a rule in plain English (Code search ▸ Ask)', () => { selectTab('patterns'); patterns.focusAsk(); })),
-      h('div.find-cats.rules-filter', ...(['all', 'builtin', 'default', 'project', 'overridden', 'disabled'] as const).filter((k) => k === 'all' || n(k)).map((k) =>
-        h('button.find-cat' + (filter === k ? '.on' : ''), { 'data-filter': k, onclick: () => { filter = k; render(); } }, { all: 'All', default: 'Bundled', project: 'Project', overridden: 'Changed', disabled: 'Off', builtin: 'Analysis' }[k], h('span.n', String(n(k)))))),
+      h('div.find-cats.rules-filter', ...(['all', 'suggested', 'builtin', 'default', 'project', 'overridden', 'disabled'] as const).filter((k) => k === 'all' || k === 'suggested' || n(k)).map((k) => {
+        const c = k === 'suggested' ? discover.count() : n(k);
+        return h('button.find-cat' + (filter === k ? '.on' : '') + (k === 'suggested' ? '.suggested' : ''), { 'data-filter': k, title: k === 'suggested' ? 'Rules and limits discovered for this codebase (nothing changes until you adopt one)' : '', onclick: () => { filter = k; render(); } },
+          ...(k === 'suggested' ? [icon('sparkle')] : []), { all: 'All', suggested: 'Suggested', default: 'Bundled', project: 'Project', overridden: 'Changed', disabled: 'Off', builtin: 'Analysis' }[k], ...(c != null ? [h('span.n', String(c))] : []));
+      })),
       h('div#rulesRows'));
     renderRows(rows, d);
   });
@@ -261,11 +265,12 @@ function pass(r: RuleEntryIpc, k: typeof filter): boolean {
   return k === 'all' || (k === 'default' ? r.origin === 'default' || r.origin === 'extra' : k === 'project' ? r.origin === 'project' : k === 'overridden' ? !!(r.overridden || r.overrides) : k === 'disabled' ? r.disabled : r.origin === 'builtin');
 }
 
-/** Render the rule rows (filtered), grouped by category. */
+/** Render the rule rows (filtered), grouped by category. The Suggested filter shows the discovery list instead. */
 function renderRows(rows: RuleEntryIpc[], d: RulesListIpc): void {
   const box = $('#rulesRows');
   if (!box) return;
   box.textContent = '';
+  if (filter === 'suggested') { discover.render(box, project || (d.project || ''), () => render()); return; }
   const q = query.trim().toLowerCase();
   const list = rows.filter((r) => pass(r, filter) && (!q || `${r.id} ${titleOf(r)} ${r.message} ${r.category || ''} ${r.languages.join(' ')}`.toLowerCase().includes(q)));
   if (!list.length) { box.appendChild(h('div.empty-state', icon('info'), h('span', 'No rules match.'))); return; }
@@ -294,5 +299,8 @@ function renderRows(rows: RuleEntryIpc[], d: RulesListIpc): void {
 /** Wire up (nothing static yet; kept for symmetry with other views). */
 export function init(): void { /* rendered on demand */ }
 
-/** Forget the loaded rule list (reload on next render). */
-export function invalidate(): void { data = null; loadedFor = ''; }
+/** Forget the loaded rule list (reload on next render) and the last discovery run. */
+export function invalidate(): void { data = null; loadedFor = ''; discover.invalidate(); }
+
+/** Show the Suggested list (discover rules and limits for this codebase). */
+export function showSuggested(): void { filter = 'suggested'; discover.invalidate(); render(); }

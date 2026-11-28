@@ -25,6 +25,10 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | --- | --- | --- |
 | Node | One thing in the graph: repository, package, dir, file, class, function, method, field, …; has an id like `web/lib/pricing.ts::quote`. | `src/shared/types.ts` IndexNode |
 | Container | A node whose children are shown at the current drill-down level. | `state.container` (context.ts) |
+| Discovery / suggestion (candidate) | A rule, limit or layer set suggested for the repository with its evidence; nothing is written until it is adopted. | `discover/index.ts`, `shared/discover.ts Candidate` |
+| Calibrated limit, gate, target | A health limit derived from the code's own distribution. The gate is the limit in effect (what today's code meets); the target is the common limit it should reach (design.yml `targets:`). | `calibrate()` |
+| Risk profile | The share of code (lines) in each risk band of a metric (SIG model), e.g. cyclomatic 1–10 / 11–20 / 21–50 / > 50. | `riskProfile()` |
+| Stack profile | Languages (files, lines), frameworks, test runners, linters and docstring style of a repository. | `discover/stack.ts detectStack` |
 | Level | The set of children of a container plus rolled-up edges. | `computeLevel` (aggregate.ts) |
 | Open box (inner depth) | A box drawn with its contents inside it; links roll up to the innermost drawn box. Boxes open to a default depth and each can be opened or closed with its corner button; large boxes start closed (folded). | `LevelFilters.depth` / `open` / `closed`, `Level.parents`, `settings.graphDepth`, `state.boxOpen` / `boxClosed` |
 | Relation | A typed edge: calls, imports, extends, renders, http_calls, messages, tested_by, … | `model.ts` RELATIONS |

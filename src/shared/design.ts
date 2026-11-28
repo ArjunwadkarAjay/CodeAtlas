@@ -41,7 +41,7 @@ export const DEFAULT_THRESHOLDS: Thresholds = { functionLines: 60, params: 5, cl
 
 /** A named group of paths (one architectural layer) with an optional description of what belongs there and what it may use. */
 export interface LayerDef { name: string; paths: string[]; /** what belongs in the layer and what it may use */ description?: string }
-/** The project's design rules (codeatlas/design.yml): description, layers, allowed dependencies, limits with reasons, ignored paths. */
+/** The project's design rules (codeatlas/design.yml): description, layers, allowed dependencies, limits with reasons, ignored paths. `targets` are where looser limits should end up. */
 export interface DesignConfig {
   /** ordered top (depends on others) → bottom (depended on) */
   layers: LayerDef[];
@@ -56,6 +56,8 @@ export interface DesignConfig {
   reasons?: Partial<Record<keyof Thresholds, string>>;
   /** thresholds set by the project (others are defaults) */
   projectThresholds?: (keyof Thresholds)[];
+  /** where a limit should end up when it is set looser for now (design.yml `targets:`, from Discover) */
+  targets?: Partial<Record<keyof Thresholds, number>>;
   /** where the config came from, e.g. codeatlas/design.yml */
   source?: string;
   errors?: string[];
@@ -83,12 +85,12 @@ export interface PatternRole { id: string; role: string }
 /** A design pattern recognised from the structure, with its participants and evidence. */
 export interface PatternHit { pattern: string; id: string; participants: PatternRole[]; evidence: string; confidence: 'high' | 'medium' }
 
-/** The design analysis of an index: score, metrics, cycles, layer violations, hotspots and patterns, and the config it used (layers with descriptions, which limits the project set). */
+/** The design analysis of an index: score, metrics, cycles, layer violations, hotspots and patterns, and the config it used (layers with descriptions, which limits the project set). The config carries targets. */
 export interface DesignReport {
   score: number;
   grade: 'A' | 'B' | 'C' | 'D' | 'E';
   breakdown: { cycles: number; layers: number; hotspots: number; smells: number };
-  config: { source?: string; layers: string[]; errors: string[]; thresholds: Thresholds; description?: string; layerDefs?: LayerDef[]; allow?: { from: string; to: string[] }[]; reasons?: Partial<Record<keyof Thresholds, string>>; projectThresholds?: (keyof Thresholds)[]; ignore?: string[] };
+  config: { source?: string; layers: string[]; errors: string[]; thresholds: Thresholds; description?: string; layerDefs?: LayerDef[]; allow?: { from: string; to: string[] }[]; reasons?: Partial<Record<keyof Thresholds, string>>; projectThresholds?: (keyof Thresholds)[]; targets?: Partial<Record<keyof Thresholds, number>>; ignore?: string[] };
   units: UnitMetrics[];
   cycles: Cycle[];
   violations: LayerViolation[];
@@ -102,9 +104,9 @@ export interface DesignReport {
 
 /** Relations that make one piece of code depend on another. */
 export const DEPENDENCY_RELATIONS = new Set(['imports', 'exports', 'calls', 'uses_type', 'extends', 'implements', 'overrides', 'instantiates', 'injects', 'reads', 'writes', 'uses', 'throws', 'renders', 'decorated_by', 'depends_on']);
-const TYPE_KINDS = new Set(['class', 'struct', 'interface', 'trait', 'protocol', 'record', 'object', 'enum', 'type', 'union']);
+export const TYPE_KINDS = new Set(['class', 'struct', 'interface', 'trait', 'protocol', 'record', 'object', 'enum', 'type', 'union']);
 const ABSTRACT_KINDS = new Set(['interface', 'trait', 'protocol']);
-const CALLABLE = new Set(['function', 'method', 'constructor', 'hook', 'component', 'accessor']);
+export const CALLABLE = new Set(['function', 'method', 'constructor', 'hook', 'component', 'accessor']);
 const FOLDER = new Set(['dir', 'package', 'repository']);
 /** Languages where files of one folder see each other without imports. */
 const PACKAGE_SCOPED = /\.(go|java|kt|kts|cs|swift|scala|rs|php|rb|ex|exs|c|h|cc|cpp|hpp|m|mm)$/i;
@@ -175,7 +177,7 @@ export function stronglyConnected(nodes: Iterable<string>, out: Map<string, Set<
   return result;
 }
 
-/** Analyse the design of an index against a config (the defaults when none): coupling, cycles, layers, hotspots, patterns, score and grade. */
+/** Analyse the design of an index against a config (the defaults when none): coupling, cycles, layers, hotspots, patterns, score and grade. Passes the targets through. */
 export function analyzeDesign(index: CodeAtlasIndex, cfg: DesignConfig = DEFAULT_CONFIG): DesignReport {
   const t = { ...DEFAULT_THRESHOLDS, ...(cfg.thresholds || {}) };
   const ignore = (cfg.ignore || []).map(globToRegExp);
@@ -352,7 +354,7 @@ export function analyzeDesign(index: CodeAtlasIndex, cfg: DesignConfig = DEFAULT
   return {
     score, grade,
     breakdown: { cycles: Math.round(breakdown.cycles), layers: Math.round(breakdown.layers), hotspots: Math.round(breakdown.hotspots), smells: Math.round(breakdown.smells) },
-    config: { source: cfg.source, layers: (cfg.layers || []).map((l) => l.name), errors: cfg.errors || [], thresholds: t, description: cfg.description, layerDefs: cfg.layers, allow: cfg.allow, reasons: cfg.reasons, projectThresholds: cfg.projectThresholds, ignore: cfg.ignore },
+    config: { source: cfg.source, layers: (cfg.layers || []).map((l) => l.name), errors: cfg.errors || [], thresholds: t, description: cfg.description, layerDefs: cfg.layers, allow: cfg.allow, reasons: cfg.reasons, projectThresholds: cfg.projectThresholds, targets: cfg.targets, ignore: cfg.ignore },
     units, cycles, violations, hotspots, patterns, layerOf, fileCoupling,
   };
 }

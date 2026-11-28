@@ -23,13 +23,13 @@ export function loadDesignConfig(root: string): DesignConfig {
 
 const THRESHOLD_KEYS = Object.keys(DEFAULT_THRESHOLDS) as (keyof typeof DEFAULT_THRESHOLDS)[];
 
-/** Parse design.yml text into a config (defaults filled in) and list every problem in `errors`. */
+/** Parse design.yml text into a config (defaults filled in) and list every problem in `errors`. Accepts `targets:` (where a limit set looser for now should end up). */
 export function parseDesignConfig(text: string, source = DESIGN_FILE): DesignConfig {
   const errors: string[] = [];
   let doc: Record<string, unknown> = {};
   try { doc = (YAML.parse(text) || {}) as Record<string, unknown>; } catch (e) { return { ...DEFAULT_CONFIG, source, errors: [`${source}: ${(e as Error).message}`] }; }
   if (typeof doc !== 'object' || Array.isArray(doc)) return { ...DEFAULT_CONFIG, source, errors: [`${source}: expected a mapping (layers, allow, thresholds, ignore)`] };
-  for (const k of Object.keys(doc)) if (!['description', 'layers', 'allow', 'thresholds', 'reasons', 'ignore'].includes(k)) errors.push(`unknown key "${k}" (use description, layers, allow, thresholds, reasons, ignore)`);
+  for (const k of Object.keys(doc)) if (!['description', 'layers', 'allow', 'thresholds', 'targets', 'reasons', 'ignore'].includes(k)) errors.push(`unknown key "${k}" (use description, layers, allow, thresholds, targets, reasons, ignore)`);
   const layers = Array.isArray(doc.layers) ? (doc.layers as Record<string, unknown>[]).flatMap((l, i) => {
     const name = typeof l?.name === 'string' ? l.name : '';
     const paths = Array.isArray(l?.paths) ? (l.paths as unknown[]).map(String) : typeof l?.paths === 'string' ? [l.paths] : [];
@@ -53,10 +53,16 @@ export function parseDesignConfig(text: string, source = DESIGN_FILE): DesignCon
     thresholds[k as keyof typeof thresholds] = v;
     projectThresholds.push(k as keyof typeof thresholds);
   }
+  const targets: Partial<Record<keyof typeof thresholds, number>> = {};
+  for (const [k, v] of Object.entries((doc.targets || {}) as Record<string, unknown>)) {
+    if (!(THRESHOLD_KEYS as string[]).includes(k)) { errors.push(`targets: unknown "${k}" (${THRESHOLD_KEYS.join(', ')})`); continue; }
+    if (typeof v !== 'number' || !(v > 0)) { errors.push(`targets.${k} must be a positive number`); continue; }
+    targets[k as keyof typeof thresholds] = v;
+  }
   const reasons: Record<string, string> = {};
   for (const [k, v] of Object.entries((doc.reasons || {}) as Record<string, unknown>)) if (typeof v === 'string') reasons[k] = v;
   const ignore = Array.isArray(doc.ignore) ? (doc.ignore as unknown[]).map(String) : [];
-  return { description: typeof doc.description === 'string' ? doc.description : undefined, layers, allow: allow && allow.length ? allow : undefined, thresholds, reasons, projectThresholds, ignore, source, errors };
+  return { description: typeof doc.description === 'string' ? doc.description : undefined, layers, allow: allow && allow.length ? allow : undefined, thresholds, targets: Object.keys(targets).length ? targets : undefined, reasons, projectThresholds, ignore, source, errors };
 }
 
 /** The project's design.yml text, or null when it has none. */
@@ -74,7 +80,7 @@ export function writeDesignConfig(root: string, text: string): string {
   return DESIGN_FILE;
 }
 
-/** The default design.yml, every value written out and commented (what applies when the project sets nothing). Includes the code health limits (cyclomatic, cognitive, CRAP, Maintainability Index). */
+/** The default design.yml, every value written out and commented (what applies when the project sets nothing). Includes the code health limits (cyclomatic, cognitive, CRAP, Maintainability Index). Mentions `targets:`. */
 export function defaultDesignYaml(): string {
   const t = DEFAULT_THRESHOLDS;
   return `# Code Atlas design rules for this project (codeatlas/design.yml).
@@ -103,6 +109,8 @@ thresholds:
   cognitive: ${t.cognitive}       # health-cognitive (how hard a function is to read)
   crap: ${t.crap}            # health-crap (complexity not covered by tests; needs a coverage report)
   maintainability: ${t.maintainability} # health-maintainability (Maintainability Index 0-100; flagged below)
+# targets: where a limit set looser for now should end up (Discover suggests these)
+#   cyclomatic: 10
 reasons: {}
 #  functionLines: Our handlers are long switch statements by design.
 ignore: []

@@ -844,6 +844,47 @@ const specs: Spec[] = [
     },
   },
   {
+    name: 'Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml',
+    async run(c) {
+      const designFile = path.join(c.repo, 'codeatlas', 'design.yml');
+      assert.ok(!fs.existsSync(designFile));
+      await c.palette('Discover Rules and Limits');
+      await c.win.waitForSelector('.disc-limit[data-limit="cyclomatic"]', { timeout: 60000 });
+      const v = await c.win.evaluate(() => ({
+        limits: document.querySelectorAll('.disc-limit').length,
+        cc: (document.querySelector('.disc-limit[data-limit="cyclomatic"]') as Any).textContent as string,
+        cands: [...document.querySelectorAll('.disc-row')].map((e: Any) => e.dataset.cand as string),
+        stack: (document.querySelector('.disc-stack') as Any).textContent as string,
+        badge: (document.querySelector('.find-cat.suggested .n') || { textContent: '' }).textContent,
+      }));
+      assert.equal(v.limits, 9);
+      assert.match(v.cc, /Cyclomatic complexity\s*10/);
+      assert.match(v.cc, /within 10/);
+      assert.match(v.stack, /TypeScript.*Python.*Go|TypeScript/);
+      assert.ok(v.cands.some((id) => id.startsWith('limit:cyclomatic:')), `a calibrated cyclomatic limit is suggested (${v.cands.join(', ')})`);
+      assert.equal(v.badge, String(v.cands.length));
+      c.step(`Suggested: ${v.cands.length} calibrated limits with a risk profile and the common limit as the target; the stack is detected`);
+      const skipId = v.cands.find((id) => !id.startsWith('limit:cyclomatic:'))!;
+      await c.win.click(`.disc-row[data-cand="${skipId}"] .disc-skip`);
+      await c.win.waitForFunction((id: string) => !document.querySelector(`.disc-row[data-cand="${id}"]`) && /Show 1 skipped/.test(document.querySelector('#rulesView')!.textContent || ''), skipId);
+      c.step('Skip hides a suggestion; it is remembered and can be shown again');
+      const ccId = v.cands.find((id) => id.startsWith('limit:cyclomatic:'))!;
+      const value = Number(ccId.split(':')[2]);
+      await c.win.click(`.disc-row[data-cand="${ccId}"] .disc-adopt`);
+      await c.win.waitForFunction((n: number) => { const b = window.CA.app.state.base; return !!b && !!b.design && b.design.config.thresholds.cyclomatic === n; }, value, { timeout: 120000 });
+      const yml = fs.readFileSync(designFile, 'utf8');
+      assert.match(yml, new RegExp(`cyclomatic: ${value}`));
+      assert.match(yml, /reasons:[\s\S]*cyclomatic:/);
+      c.step(`Adopt writes design.yml (thresholds.cyclomatic: ${value} with its reason) after confirmation and re-indexes`);
+      await c.shot('27-discover.png');
+      fs.rmSync(designFile);
+      await c.win.evaluate(() => { const r = window.CA.app.state.root; return (window as Any).atlas.discoverSkip(r, '', [], true); });
+      await c.win.evaluate(() => window.CA.commands.run('reindex'));
+      await c.win.waitForFunction(() => { const b = window.CA.app.state.base; return !!b && !!b.design && b.design.config.thresholds.cyclomatic === 10; }, undefined, { timeout: 120000 });
+      await c.win.click('#findingsTabs [data-sub="list"]');
+    },
+  },
+  {
     name: 'Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard',
     async run(c) {
       const rel = 'web/lib/money.ts';
