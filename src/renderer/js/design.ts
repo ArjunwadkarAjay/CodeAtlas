@@ -73,13 +73,14 @@ export function setOverlay(o: Overlay): void {
 /** The current overlay. */
 export const currentOverlay = () => overlay;
 
-/** Colour the visible boxes for the current overlay (called after every graph render). */
+/** Colour the visible boxes for the current overlay (called after every graph render). Colours the innermost drawn box. */
 export function applyOverlay(): void {
   const r = report(), model = state.model;
   if (!r || !model || overlay === 'off') { graph.setOverlay(null); return; }
   // value per node id, rolled up to the box visible at this level (max wins)
   const vals = new Map<string, number>();
-  const put = (id: string, v: number) => { const a = model.ancestorUnder(id, state.container); if (a) vals.set(a, Math.max(vals.get(a) ?? -1, v)); };
+  /** Keep the highest value for the drawn box that holds a node. */
+  const put = (id: string, v: number) => { const a = graph.boxOf(model, id); if (a) vals.set(a, Math.max(vals.get(a) ?? -1, v)); };
   const colors = new Map<string, string>();
   if (overlay === 'instability') {
     for (const u of r.units) put(u.id, u.instability);
@@ -95,7 +96,7 @@ export function applyOverlay(): void {
     for (const id of vals.keys()) colors.set(id, '#dc2626');
   } else if (overlay === 'hotspots') {
     const count = new Map<string, number>();
-    for (const hs of r.hotspots) if (hs.metric !== 'fanIn') { const a = model.ancestorUnder(hs.id, state.container); if (a) count.set(a, (count.get(a) || 0) + 1); }
+    for (const hs of r.hotspots) if (hs.metric !== 'fanIn') { const a = graph.boxOf(model, hs.id); if (a) count.set(a, (count.get(a) || 0) + 1); }
     const max = Math.max(1, ...count.values());
     for (const [id, n] of count) colors.set(id, ramp(0.35 + 0.65 * (n / max)));
   } else if (overlay === 'patterns') {

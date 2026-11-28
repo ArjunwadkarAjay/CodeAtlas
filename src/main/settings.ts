@@ -15,6 +15,7 @@ export const DEFAULTS: AppSettings = {
   otherIgnoreFiles: '.ignore, .dockerignore',
   indexIgnore: DEFAULT_INDEX_IGNORE.join(', '),
   coverageFile: '',
+  graphDepth: 1,
   sarifFiles: '',
   docsSync: 'notify',
   docsAddMode: 'auto',

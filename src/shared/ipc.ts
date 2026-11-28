@@ -27,7 +27,7 @@ export interface LayoutState {
   settingsTab?: string;
 }
 
-/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. `coverageFile` and `sarifFiles` point at reports to read (blank: the usual places). */
+/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. `coverageFile` and `sarifFiles` point at reports to read (blank: the usual places). `graphDepth` is the default Inside boxes depth. */
 export interface AppSettings {
   /** extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules) */
   rulesDir: string;
@@ -61,6 +61,8 @@ export interface AppSettings {
   /** called as: <editor> -g file:line */
   editorCommand: string;
   impactDepth: number;
+  /** graph: how many levels of inner contents are drawn inside each box (0 = boxes only) */
+  graphDepth: number;
   theme: 'light' | 'dark';
   /** auto | single | multi (index sub-projects separately and link them) */
   workspaceMode: WorkspaceModeSetting;

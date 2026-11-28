@@ -47,6 +47,24 @@ test('computeLevel shows one level and rolls edges up with counts', () => {
   assert.equal(computeLevel(m, 'lib', { showTests: true }).nodes.length, 2);
 });
 
+test('computeLevel draws inner contents to a depth, with links between inner boxes', () => {
+  const m = createModel(index);
+  const one = computeLevel(m, '', { depth: 1 });
+  assert.deepEqual(one.nodes.map((n) => n.id), ['app', 'lib', 'app/page.ts', 'lib/math.ts']);
+  assert.deepEqual(one.parents, { 'app/page.ts': 'app', 'lib/math.ts': 'lib' });
+  const calls = one.links.find((l) => l.relation === 'calls')!;
+  assert.deepEqual([calls.from, calls.to, calls.count], ['app/page.ts', 'lib/math.ts', 3], 'links roll up to the innermost drawn boxes');
+  const two = computeLevel(m, '', { depth: 2 });
+  assert.equal(two.parents['lib/math.ts::add'], 'lib/math.ts');
+  assert.ok(two.links.some((l) => l.from === 'lib/math.ts::mul' && l.to === 'lib/math.ts::add'), 'links inside one box are drawn');
+  assert.ok(two.links.some((l) => l.relation === 'imports' && l.from === 'app/page.ts' && l.to === 'lib/math.ts'), 'a file importing a file links the two open boxes');
+  assert.ok(!two.links.some((l) => two.parents[l.to] === l.from || two.parents[l.from] === l.to), 'no link between a box and the box drawn around it');
+  const capped = computeLevel(m, '', { depth: 2, maxInner: 1 });
+  assert.ok(capped.folded.includes('lib/math.ts'), 'a box with more parts than the limit stays closed');
+  assert.ok(!capped.nodes.some((n) => n.id === 'lib/math.ts::add'));
+  assert.deepEqual(computeLevel(m, '', {}).parents, {}, 'depth 0 is the plain level');
+});
+
 test('impact walks callers and finds tests', () => {
   const r = impact(createModel(index), ['lib/math.ts::add'], { depth: 3 });
   assert.deepEqual(r.impacted.map((x) => x.id).sort(), ['app/page.ts::Page', 'lib/math.ts::mul']);

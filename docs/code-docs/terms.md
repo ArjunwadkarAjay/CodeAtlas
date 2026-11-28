@@ -26,6 +26,7 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Node | One thing in the graph: repository, package, dir, file, class, function, method, field, …; has an id like `web/lib/pricing.ts::quote`. | `src/shared/types.ts` IndexNode |
 | Container | A node whose children are shown at the current drill-down level. | `state.container` (context.ts) |
 | Level | The set of children of a container plus rolled-up edges. | `computeLevel` (aggregate.ts) |
+| Inside boxes (inner depth) | How many levels of each box's contents are drawn inside it at a level; links roll up to the innermost drawn box. Large boxes stay closed (folded). | `LevelFilters.depth`, `Level.parents`, `settings.graphDepth` |
 | Relation | A typed edge: calls, imports, extends, renders, http_calls, messages, tested_by, … | `model.ts` RELATIONS |
 | Confidence tier | How sure a link is: local, scoped, import, unique (typed/unique) or ambiguous. | `resolve.ts`, `model.ts` |
 | Language pack | YAML file that maps a grammar's syntax to symbols, references, imports and bases. | `rules/lang/*.yml`, `astgrep.ts` |

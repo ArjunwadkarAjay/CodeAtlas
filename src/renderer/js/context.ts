@@ -22,7 +22,7 @@ export interface Filters {
   showAbsent: boolean;
 }
 
-/** The renderer's shared state. */
+/** The renderer's shared state. `innerDepth` is the graph's Inside boxes depth. */
 export interface AppStateRenderer {
   base: CodeAtlasIndex | null;
   proposals: LoadedProposal[];
@@ -39,6 +39,8 @@ export interface AppStateRenderer {
   selected: string | null;
   filters: Filters;
   linksMode: 'strongest' | 'all';
+  /** levels of inner contents drawn inside each box (0 = boxes only) */
+  innerDepth: number;
   layout: string;
   /** index.meta.root, or "workspace:<name>" — key for source / tests / editor calls */
   root: string | null;
@@ -68,6 +70,7 @@ export const state: AppStateRenderer = {
   filters: { hiddenKinds: new Set(), hiddenRelations: new Set(), hiddenConfidences: new Set(), showTests: false,
     hiddenSeverities: new Set(), hiddenCategories: new Set(), hiddenRules: new Set(), findingBadges: true, showAbsent: false },
   linksMode: 'strongest',
+  innerDepth: 1,
   layout: 'auto',
   root: null,
   repo: null,

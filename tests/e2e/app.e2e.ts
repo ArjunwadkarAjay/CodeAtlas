@@ -154,6 +154,15 @@ const specs: Spec[] = [
       await c.win.keyboard.press('Backspace');
       await c.win.waitForFunction(() => window.CA.app.state.container === '');
       c.step('double-click drills in, breadcrumbs follow, Backspace goes up');
+      const inner = await c.win.evaluate(() => { const cy = window.CA.graph.cy; const n = cy.getElementById('web/lib'); return { drawn: !n.empty(), parent: n.empty() ? '' : n.parent().id(), innerLinks: cy.edges().filter((e: Any) => e.source().isChild() && e.target().isChild()).length, depth: (document.querySelector('#innerDepth') as HTMLSelectElement).value }; });
+      assert.deepEqual([inner.drawn, inner.parent, inner.depth], [true, 'web', '1'], 'the top level draws each box\'s contents inside it (1 level by default)');
+      assert.ok(inner.innerLinks > 0, 'links between inner boxes are drawn at the top level');
+      await c.palette('Cycle Inside Boxes Depth');
+      assert.equal(await c.win.evaluate(() => window.CA.app.state.innerDepth), 2);
+      for (let i = 0; i < 2; i++) await c.palette('Cycle Inside Boxes Depth');
+      assert.equal(await c.win.evaluate(() => window.CA.graph.cy.nodes(':parent').length), 0, 'closed: boxes only');
+      await c.win.evaluate(() => { const s = document.querySelector('#innerDepth') as HTMLSelectElement; s.value = '1'; s.dispatchEvent(new Event('change')); });
+      c.step(`inside boxes: contents and their links at the top level (${inner.innerLinks} inner links); depth cycles 1 → 2 → 3 → closed`);
       await c.palette('Layout: Grid');
       assert.equal(await c.win.evaluate(() => window.CA.app.state.layout), 'grid');
       await c.palette('Layout: Auto');

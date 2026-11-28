@@ -5,6 +5,10 @@ language packs and builds one graph: repositories → folders → files → clas
 
 - **Levels.** Each level shows the boxes inside the current one; links between subtrees are
   rolled up with counts. Double-click to open a box, use the breadcrumb to go back up.
+- **Inside boxes.** Each box also shows what is inside it, with the links between the inner
+  parts, so you see how folders and files relate even at the top level. Pick the depth in the
+  graph filters ("Inside boxes: closed / 1 / 2 / 3 levels", Mod+Alt+E cycles it); the default
+  (1 level) is in Settings ▸ Editor & terminal. Boxes with more than 40 parts stay closed.
 - **Relations.** calls, imports, extends, implements, overrides, instantiates, renders,
   uses_type, reads / writes, throws, decorated_by, tested_by, http_calls, messages,
   depends_on — each with a confidence: *typed* (resolved by scope or import), *unique* (the

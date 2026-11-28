@@ -1,4 +1,5 @@
 /* Code Atlas renderer — right sidebar: inspector, impact analysis, tests, proposed changes. */
+import * as graph from './graphview.js';
 import { $, h, diffHtml, plural, toast, type Child } from './util.js';
 import { kindColor, relColor } from './palette.js';
 import { state, actions, type LoadedProposal } from './context.js';
@@ -343,7 +344,7 @@ async function showSource(n: IndexNode): Promise<void> {
   }
 }
 
-/** Show a link (rolled-up edge) in the Inspector. */
+/** Show a link (rolled-up edge) in the Inspector. Underlying links are matched to the innermost drawn boxes. */
 export function showLink(link: LevelLink): void {
   const model = state.model;
   if (!model) return;
@@ -353,7 +354,7 @@ export function showLink(link: LevelLink): void {
   box.appendChild(h('h2', `${model.get(link.from)!.name} → ${model.get(link.to)!.name}`));
   box.appendChild(h('div.id', `${plural(link.edges, 'underlying link')}, ${plural(link.count, 'reference')}`));
   const under = model.edges.filter((e) => e.relation === link.relation &&
-    model.ancestorUnder(e.from, state.container) === link.from && model.ancestorUnder(e.to, state.container) === link.to);
+    graph.boxOf(model, e.from) === link.from && graph.boxOf(model, e.to) === link.to);
   const ul = h('ul.rel-list.edge-desc');
   const items: { e: typeof under[number]; li: HTMLElement }[] = [];
   const render = (e: typeof under[number], code?: string) => {

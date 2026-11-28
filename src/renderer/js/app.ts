@@ -60,11 +60,18 @@ function recompute(keepViewport?: boolean): void {
   renderReviewBar();
 }
 
-/** Draw the current level of the graph, then refresh the filter chips, the Findings view and the chat's context chip. */
+/** Show this many levels of inner contents inside each box (0 = closed) and redraw. */
+function setInnerDepth(d: number): void {
+  state.innerDepth = Math.max(0, Math.min(3, d | 0));
+  ($('#innerDepth') as HTMLSelectElement).value = String(state.innerDepth);
+  renderLevel(false);
+}
+
+/** Draw the current level of the graph, then refresh the filter chips, the Findings view and the chat's context chip. Uses the Inside boxes depth. */
 function renderLevel(keepViewport?: boolean): void {
   const model = state.model;
   if (!model || !state.overlay) return;
-  const level = computeLevel(model, state.container, { ...state.filters, strongestOnly: state.linksMode === 'strongest' });
+  const level = computeLevel(model, state.container, { ...state.filters, strongestOnly: state.linksMode === 'strongest', depth: state.innerDepth });
   for (const l of level.links) if (CROSS.has(l.relation)) l.cross = true;
   const badges = changeBadges(model, level.nodes.map((n) => n.id), state.overlay.anchors);
   const fb = state.filters.findingBadges && state.base && state.base.findings
@@ -75,7 +82,8 @@ function renderLevel(keepViewport?: boolean): void {
   design.applyOverlay();
   if (state.selected && graph.has(state.selected)) graph.select(state.selected);
   const where = state.container ? `in ${model.get(state.container)!.name}` : 'top level';
-  $('#statsLine').textContent = `${model.nodes.size} nodes total · ${level.nodes.length} shown (${where}) · ${level.links.length} of ${level.totalLinks} links`;
+  const folded = level.folded.length ? ` · ${level.folded.length} large box${level.folded.length > 1 ? 'es' : ''} closed` : '';
+  $('#statsLine').textContent = `${model.nodes.size} nodes total · ${level.nodes.length} shown (${where}) · ${level.links.length} of ${level.totalLinks} links${folded}`;
   renderCrumbs();
   filters.render(state, () => renderLevel(true));
   findings.render();
@@ -184,7 +192,7 @@ function clampReview(): void {
   } else state.reviewIndex = -1;
 }
 
-/** Show the change: select its node, open the level holding both ends of an edge, frame them. */
+/** Show the change: select its node, open the level holding both ends of an edge, frame them. Ends map to their innermost drawn box. */
 function stepTo(i: number): void {
   const list = reviewList();
   const model = state.model;
@@ -202,7 +210,7 @@ function stepTo(i: number): void {
     for (let k = 0; k < Math.min(a.length, b.length) && a[k] === b[k]; k++) lca = a[k];
     if (lca !== state.container) { state.container = lca; renderLevel(false); }
   }
-  const visible = [...new Set(ends.map((id) => model.ancestorUnder(id, state.container)).filter((x): x is string => !!x))];
+  const visible = [...new Set(ends.map((id) => graph.boxOf(model, id)).filter((x): x is string => !!x))];
   graph.fitTo(visible);
   sidebar.renderChanges();
   renderReviewBar();
@@ -315,14 +323,15 @@ function showImpact(result: ImpactResult | null): void {
   applyHeat();
 }
 
-/** Paint heat and highlights on the graph. */
+/** Paint heat and highlights on the graph. Heat goes on the innermost drawn box. */
 function applyHeat(): void {
   const r = state.impact;
   const hl = state.highlight;
   if ((!r && !hl) || !state.model) { graph.setHeat(null); return; }
   const vis = new Map<string, number>();
+  /** Raise a drawn box's heat to this depth. */
   const put = (id: string, d: number) => {
-    const a = state.model!.ancestorUnder(id, state.container);
+    const a = graph.boxOf(state.model!, id);
     if (a) vis.set(a, Math.min(vis.has(a) ? vis.get(a)! : 99, d));
   };
   if (r) for (const [id, d] of r.heat) put(id, d);
@@ -704,8 +713,8 @@ async function toggleTheme(): Promise<void> {
   state.settings = await window.atlas.setSettings({ theme: next });
 }
 
-/** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. Includes the coverage and SARIF report paths. */
-type SettingField = 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'indexIgnore' | 'coverageFile' | 'sarifFiles' | 'docsSync' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
+/** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. Includes the coverage and SARIF report paths. Includes the graph's Inside boxes default. */
+type SettingField = 'graphDepth' | 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'indexIgnore' | 'coverageFile' | 'sarifFiles' | 'docsSync' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
 /** Open-source components, listed in Settings ▸ About (licenses). */
 const CREDITS: [string, string, string][] = [
@@ -721,7 +730,7 @@ const CREDITS: [string, string, string][] = [
 
 const SETTINGS_TABS = ['indexing', 'docs', 'ai', 'editor', 'about'];
 
-/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. Loads and saves the coverage and SARIF report paths. */
+/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. Loads and saves the coverage and SARIF report paths. Saving applies the Inside boxes default to the graph. */
 async function openSettings(tab?: string): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
@@ -744,7 +753,7 @@ async function openSettings(tab?: string): Promise<void> {
   prov.textContent = '';
   prov.appendChild(h('option', { value: '' }, 'Use the configuration already on this computer'));
   for (const p of st.providers) prov.appendChild(h('option', { value: p.id }, p.label));
-  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'standardsAfterAi', 'proposalCheck', 'testCommand', 'editorCommand', 'impactDepth', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'indexIgnore', 'coverageFile', 'sarifFiles', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'standardsAfterAi', 'proposalCheck', 'testCommand', 'editorCommand', 'impactDepth', 'graphDepth', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'indexIgnore', 'coverageFile', 'sarifFiles', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
   for (const k of ['hideDotfiles', 'hideGitIgnored', 'hideOtherIgnored'] as const) (field(k) as HTMLInputElement).checked = !!s[k];
   (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
   const tokenInput = form.elements.namedItem('aiToken') as HTMLInputElement;
@@ -817,6 +826,7 @@ async function openSettings(tab?: string): Promise<void> {
         testCommand: field('testCommand').value.trim(),
         editorCommand: field('editorCommand').value.trim(),
         impactDepth: Math.max(1, Math.min(8, parseInt(field('impactDepth').value, 10) || 3)),
+        graphDepth: Math.max(0, Math.min(3, parseInt(field('graphDepth').value, 10) || 0)),
         workspaceMode: field('workspaceMode').value as AppSettings['workspaceMode'],
         autoSync: (field('autoSync') as HTMLInputElement).checked,
         aiEngine: (field('aiEngine').value || 'pi') as AppSettings['aiEngine'],
@@ -826,6 +836,7 @@ async function openSettings(tab?: string): Promise<void> {
         terminalShell: field('terminalShell').value.trim(),
       });
       state.impactDepth = state.settings.impactDepth || 3;
+      setInnerDepth(state.settings.graphDepth ?? 1);
       patterns.refreshAsk();
       ai.onSettingsChanged();
       try {
@@ -877,7 +888,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Docs Rules: Auto as well. */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Docs Rules: Auto as well. Includes Cycle Inside Boxes Depth (Mod+Alt+E). */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -923,6 +934,7 @@ function registerCommands(): void {
     C('hover.toggle', 'Graph', 'Toggle Hover Cards', () => { hover.setEnabled(!hover.enabled()); toast(`Hover cards ${hover.enabled() ? 'on' : 'off'}`); }),
     ...layouts.map(([v, t]) => C(`layout.${v}`, 'Graph', `Layout: ${t}`, () => { state.layout = v; ($('#layout') as HTMLSelectElement).value = v; renderLevel(false); }, undefined, { when: has })),
     C('graph.tests', 'Graph', 'Toggle Show Tests', () => { const cb = $('#showTests') as HTMLInputElement; cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); }, 'Mod+Alt+T', { when: has }),
+    C('graph.depth', 'Graph', 'Cycle Inside Boxes Depth (closed, 1, 2, 3 levels)', () => { setInnerDepth((state.innerDepth + 1) % 4); toast(state.innerDepth ? `Inside boxes: ${state.innerDepth} level${state.innerDepth > 1 ? 's' : ''}` : 'Inside boxes: closed'); }, 'Mod+Alt+E', { when: has, keywords: 'inner contents nested expand depth children relationships' }),
     C('graph.links', 'Graph', 'Toggle Strongest / All Links', () => { const sel = $('#linksMode') as HTMLSelectElement; sel.value = sel.value === 'all' ? 'strongest' : 'all'; sel.dispatchEvent(new Event('change')); }, 'Mod+Alt+L', { when: has }),
     C('impact', 'Graph', 'Impact Analysis of Selected Node', () => state.selected && sidebar.runImpact([state.selected], state.model!.get(state.selected)!.name), 'Mod+Alt+I', { when: () => !!state.selected }),
     C('openRepo', 'Project', 'Open Repository or Folder…', chooseAndOpenRepo, 'Mod+O'),
@@ -994,7 +1006,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the Inside boxes depth from Settings. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -1061,6 +1073,7 @@ async function boot(): Promise<void> {
     { icon: 'play', title: 'Apply accepted changes… (no AI)', run: () => { const p = activeProposals()[0]; if (p) void applyview.applyProposal(p); }, disabled: !activeProposals().length },
   ]);
   ($('#layout') as HTMLSelectElement).onchange = (e) => { state.layout = (e.target as HTMLSelectElement).value; renderLevel(false); };
+  ($('#innerDepth') as HTMLSelectElement).onchange = (e) => setInnerDepth(Number((e.target as HTMLSelectElement).value));
   ($('#linksMode') as HTMLSelectElement).onchange = (e) => { state.linksMode = (e.target as HTMLSelectElement).value as 'strongest' | 'all'; renderLevel(true); };
   ($('#showTests') as HTMLInputElement).onchange = (e) => { state.filters.showTests = (e.target as HTMLInputElement).checked; renderLevel(false); };
   ($('#proposalSelect') as HTMLSelectElement).onchange = (e) => { state.activeId = (e.target as HTMLSelectElement).value; state.reviewKey = null; recompute(true); if (state.activeId) stepTo(0); };
@@ -1103,6 +1116,8 @@ async function boot(): Promise<void> {
   workbench.onView('design', () => { design.renderView(); });
   workbench.onView('scm', () => { void scm.refresh(); });
   state.impactDepth = s.settings.impactDepth || 3;
+  state.innerDepth = s.settings.graphDepth ?? 1;
+  ($('#innerDepth') as HTMLSelectElement).value = String(state.innerDepth);
   applyTheme(s.settings.theme);
   $('#binaryInfo').textContent = s.engine;
   renderEmptyState(s.settings.recentRepos || [], s.workspaces);

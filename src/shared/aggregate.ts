@@ -1,9 +1,9 @@
 /*
  * Code Atlas — compute what is visible at one drill-down level.
  *
- * Only the children of the current container are shown. Every underlying
- * edge between two different visible subtrees is rolled up onto the visible
- * boxes and counted.
+ * The children of the current container are shown, and (with a depth) their
+ * own children drawn inside them. Every underlying edge between two different
+ * drawn boxes is rolled up onto the innermost drawn boxes and counted.
  */
 import type { ChangeAnchor, ChangeStatus, Confidence, Finding, IndexEdge, IndexNode } from './types.js';
 import { CONF_RANK, type Model } from './model.js';
@@ -11,7 +11,7 @@ import { CONF_RANK, type Model } from './model.js';
 export const REL_PRIORITY = ['http_calls', 'messages', 'calls', 'renders', 'extends', 'implements', 'overrides', 'instantiates', 'injects', 'throws',
   'uses_type', 'writes', 'reads', 'decorated_by', 'uses', 'imports', 'exports', 'depends_on', 'tested_by', 'member'];
 
-/** Filters applied when computing a level of the graph. */
+/** Filters applied when computing a level of the graph. `depth` draws inner contents inside boxes, within the `maxInner` / `maxNodes` limits. */
 export interface LevelFilters {
   hiddenKinds?: Set<string>;
   hiddenRelations?: Set<string>;
@@ -19,6 +19,12 @@ export interface LevelFilters {
   showTests?: boolean;
   strongestOnly?: boolean;
   showRemoved?: boolean;
+  /** how many levels of inner contents to draw inside each box (0 = only the boxes) */
+  depth?: number;
+  /** a box is opened inline only when it has at most this many visible children */
+  maxInner?: number;
+  /** stop opening boxes inline once this many boxes are drawn */
+  maxNodes?: number;
 }
 
 /** A link between two boxes of a level with its rolled-up counts. */
@@ -36,16 +42,20 @@ export interface LevelLink {
   cross?: boolean;
 }
 
-/** One level of the graph: the boxes and links visible inside a container. */
+/** One level of the graph: the boxes and links visible inside a container. `parents` places inner boxes in their box; `folded` lists boxes kept closed. */
 export interface Level {
   container: string;
   nodes: IndexNode[];
+  /** inner box id → the drawn box it sits in (only when inner contents are shown) */
+  parents: Record<string, string>;
+  /** boxes not opened inline because they hold too much */
+  folded: string[];
   links: LevelLink[];
   totalLinks: number;
   totalUnderlying: number;
 }
 
-/** Compute the boxes and rolled-up links shown inside a container. */
+/** Compute the boxes and rolled-up links shown inside a container. With a depth, boxes are opened inline and links go to the innermost drawn boxes. */
 export function computeLevel(model: Model, container: string | null, f?: LevelFilters): Level {
   const filters = f || {};
   const hiddenKinds = filters.hiddenKinds || new Set<string>();
@@ -56,25 +66,50 @@ export function computeLevel(model: Model, container: string | null, f?: LevelFi
 
   const visible: IndexNode[] = [];
   const visibleSet = new Set<string>();
-  for (const id of model.childrenOf(key)) {
-    const n = model.get(id);
-    if (!n) continue;
-    if (hiddenKinds.has(n.kind)) continue;
-    if (!showTests && n.test) continue;
-    if (filters.showRemoved === false && n.status === 'removed') continue;
-    visible.push(n);
-    visibleSet.add(id);
+  const parents: Record<string, string> = {};
+  const folded: string[] = [];
+  /** The children of a box that pass the filters. */
+  const shown = (id: string): IndexNode[] => {
+    const out: IndexNode[] = [];
+    for (const c of model.childrenOf(id)) {
+      const n = model.get(c);
+      if (!n || hiddenKinds.has(n.kind) || (!showTests && n.test) || (filters.showRemoved === false && n.status === 'removed')) continue;
+      out.push(n);
+    }
+    return out;
+  };
+  for (const n of shown(key)) { visible.push(n); visibleSet.add(n.id); }
+  // Inner contents: open boxes inline, breadth first, up to the depth and size limits.
+  const depth = Math.max(0, Math.min(5, filters.depth || 0));
+  const maxInner = filters.maxInner || 40, maxNodes = filters.maxNodes || 400;
+  let ring = visible.slice();
+  for (let d = 0; d < depth && ring.length; d++) {
+    const next: IndexNode[] = [];
+    for (const box of ring) {
+      const kids = shown(box.id);
+      if (!kids.length) continue;
+      if (kids.length > maxInner || visible.length + kids.length > maxNodes) { folded.push(box.id); continue; }
+      for (const k of kids) { visible.push(k); visibleSet.add(k.id); parents[k.id] = box.id; next.push(k); }
+    }
+    ring = next;
   }
 
   const memo = new Map<string, string | null>();
+  /** The innermost drawn box that holds a node (the node itself when drawn). */
   const visAncestor = (id: string): string | null => {
     const m = memo.get(id);
     if (m !== undefined) return m;
-    const a = model.ancestorUnder(id, key);
-    const r = a && visibleSet.has(a) ? a : null;
+    let r: string | null = null;
+    if (visibleSet.has(id)) r = id;
+    else {
+      const n = model.get(id);
+      r = n && n.parent && n.parent !== key && model.get(n.parent) ? visAncestor(n.parent) : null;
+    }
     memo.set(id, r);
     return r;
   };
+  /** Is box `a` drawn around box `b`? */
+  const encloses = (a: string, b: string): boolean => { for (let p = parents[b]; p; p = parents[p]) if (p === a) return true; return false; };
 
   const groups = new Map<string, LevelLink>();
   let totalUnderlying = 0;
@@ -88,7 +123,7 @@ export function computeLevel(model: Model, container: string | null, f?: LevelFi
     const a = visAncestor(e.from);
     if (!a) continue;
     const b = visAncestor(e.to);
-    if (!b || a === b) continue;
+    if (!b || a === b || encloses(a, b) || encloses(b, a)) continue;
     totalUnderlying++;
     const k = a + '\u0000' + b + '\u0000' + e.relation;
     let g = groups.get(k);
@@ -121,7 +156,7 @@ export function computeLevel(model: Model, container: string | null, f?: LevelFi
     }
     links = [...best.values()];
   }
-  return { container: key, nodes: visible, links, totalLinks, totalUnderlying };
+  return { container: key, nodes: visible, parents, folded, links, totalLinks, totalUnderlying };
 }
 
 /** Is link `a` stronger than link `b` (changes, count, relation priority)? */

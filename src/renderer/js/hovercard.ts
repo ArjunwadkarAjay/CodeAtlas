@@ -7,6 +7,7 @@
  * underlying links. The card never takes pointer events, hides on pan, zoom or
  * drag, and can be turned off (command "Toggle Hover Cards").
  */
+import * as graph from './graphview.js';
 import { $, h } from './util.js';
 import { state } from './context.js';
 import { kindColor, relColor } from './palette.js';
@@ -97,12 +98,13 @@ export function nodeCard(id: string): HTMLElement | null {
     h('div.hc-hint', 'click: inspect · double-click: open'));
 }
 
-/** Build the hover card of a link. */
+/** Build the hover card of a link. Underlying links are matched to the innermost drawn boxes. */
 export function edgeCard(link: LevelLink): HTMLElement | null {
   const model = state.model;
   if (!model || !link) return null;
   const name = (id: string) => (model.get(id) || { name: id }).name;
-  const under = (id: string) => model.ancestorUnder(id, state.container);
+  /** The drawn box that holds a node. */
+  const under = (id: string) => graph.boxOf(model, id);
   const links = model.edges.filter((e) => e.relation === link.relation && under(e.from) === link.from && under(e.to) === link.to).slice(0, 4);
   const conf = Object.entries(link.byConfidence).map(([c, n]) => `${c} ${n}`).join(' · ');
   return h('div',

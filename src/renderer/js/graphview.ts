@@ -1,4 +1,4 @@
-/* Code Atlas renderer — Cytoscape graph for one drill-down level. */
+/* Code Atlas renderer — Cytoscape graph for one drill-down level, with inner contents drawn inside their boxes. */
 import type { Core, ElementDefinition, LayoutOptions, StylesheetStyle, NodeSingular } from 'cytoscape';
 import { css } from './util.js';
 import { kindColor, kindTint, relColor } from './palette.js';
@@ -32,7 +32,7 @@ function textWidth(s: string, bold?: boolean): number {
 /** Is the dark theme active? */
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 
-/** The graph stylesheet for the current theme. */
+/** The graph stylesheet for the current theme. Open boxes (compound nodes) get a title above and a light fill. */
 function style(): StylesheetStyle[] {
   const v = css;
   const heat = (cls: string, color: string, pad: number, op: number) =>
@@ -60,6 +60,13 @@ function style(): StylesheetStyle[] {
       'corner-radius': 6,
     } },
     { selector: 'node[?test]', style: { 'border-style': 'dashed' } },
+    // A box drawn open, with its inner contents inside it.
+    { selector: 'node:parent', style: {
+      'background-fill': 'solid', 'background-color': 'data(tint)', 'background-opacity': 0.45,
+      'border-color': 'data(kc)', 'border-width': 1.5, 'border-opacity': 0.7,
+      label: 'data(title)', 'text-valign': 'top', 'text-halign': 'center', 'text-margin-y': -3, 'font-weight': 600,
+      padding: '14px', 'corner-radius': 10, 'min-width': 'data(w)',
+    } },
     { selector: 'node[?drill]', style: { 'border-width': 1.5 } },
     { selector: 'node[finding = "error"]', style: { 'border-color': v('--sev-error'), 'border-width': 2 } },
     { selector: 'node[finding = "warning"]', style: { 'border-color': v('--sev-warning'), 'border-width': 2 } },
@@ -127,8 +134,8 @@ export function init(container: HTMLElement, h: GraphHandlers): Core {
   return cy;
 }
 
-/** Element data of a box. */
-function nodeData(n: IndexNode, model: Model, badge: Badge | undefined, fb?: FindingBadge): Record<string, unknown> {
+/** Element data of a box. `parent` is the drawn box it sits in. */
+function nodeData(n: IndexNode, model: Model, badge: Badge | undefined, fb?: FindingBadge, parent?: string): Record<string, unknown> {
   const kids = model.childrenOf(n.id).length;
   const name = n.name || n.id;
   const line1 = kids ? `${name} (${kids})` : name;
@@ -153,7 +160,7 @@ function nodeData(n: IndexNode, model: Model, badge: Badge | undefined, fb?: Fin
   const kc = kindColor(n.kind);
   const g = (c: string) => `${kc} ${kc} ${c} ${c}`;
   return {
-    id: n.id, label: `${line1}\n${line2}`, kind: n.kind, status: n.status || null,
+    id: n.id, label: `${line1}\n${line2}`, title: `${name} · ${line2}`, kind: n.kind, kc, parent, status: n.status || null,
     changed: !n.status && badge && badge.total > 0 ? true : undefined,
     finding: fb ? (fb.error ? 'error' : fb.warning ? 'warning' : undefined) : undefined,
     test: n.test ? true : undefined, drill: kids > 0 ? true : undefined,
@@ -187,13 +194,94 @@ function layoutOptions(name: string, nodes: number, links: number): LayoutOption
   return { ...base, name: 'dagre', rankDir: name === 'layered' ? 'TB' : 'LR', nodeSep: 18, rankSep: 90, edgeSep: 8, ranker: 'network-simplex' } as unknown as LayoutOptions;
 }
 
-/** Draw a level in the graph. */
+/** The layered-layout library (loaded as a script next to the graph library). */
+interface Dagre { graphlib: { Graph: new () => DagreGraph }; layout(g: DagreGraph): void }
+/** A graph for the layered layout. */
+interface DagreGraph {
+  /** Set the layout options. */
+  setGraph(o: object): void;
+  /** The label every new edge gets. */
+  setDefaultEdgeLabel(f: () => object): void;
+  /** Add a box with its size. */
+  setNode(id: string, o: { width: number; height: number }): void;
+  /** Add a link. */
+  setEdge(a: string, b: string): void;
+  /** A box's center after layout. */
+  node(id: string): { x: number; y: number };
+}
+
+/** Space between an open box's edge and its contents, and above it for its title. */
+const PAD = 14, TITLE = 18;
+
+/**
+ * Lay out boxes drawn inside boxes without overlaps: each open box's contents are laid out on their own
+ * (innermost first, layered by their links, or packed in rows when they have none), the open box takes
+ * the size of its contents, and its parent lays it out as one block.
+ */
+function nestedLayout(c: Core, parents: Record<string, string>, rankdir: 'LR' | 'TB'): void {
+  const dagre = (window as unknown as { dagre?: Dagre }).dagre;
+  const kids = new Map<string, string[]>();
+  c.nodes().forEach((n) => { const p = parents[n.id()] || ''; const l = kids.get(p); if (l) l.push(n.id()); else kids.set(p, [n.id()]); });
+  const pairs = c.edges().map((e) => [e.source().id(), e.target().id()] as [string, string]);
+  /** The box directly inside `p` that holds `id`. */
+  const under = (id: string, p: string): string | null => { let x: string | undefined = id; while (x && (parents[x] || '') !== p) x = parents[x]; return x || null; };
+  const size = new Map<string, { w: number; h: number }>();
+  const rel = new Map<string, { x: number; y: number }>();
+  /** Width and height of a box: its contents' size when open. */
+  const dims = (id: string) => size.get(id) || { w: Number(c.getElementById(id).data('w')) || 80, h: Number(c.getElementById(id).data('h')) || 38 };
+  /** Lay out the contents of one box, innermost boxes first. */
+  const arrange = (p: string): void => {
+    const ids = kids.get(p) || [];
+    for (const id of ids) if (kids.has(id)) arrange(id);
+    const links = new Set<string>();
+    for (const [s, t] of pairs) { const a = under(s, p), b = under(t, p); if (a && b && a !== b) links.add(a + '\u0000' + b); }
+    const pos = new Map<string, { x: number; y: number }>();
+    if (dagre && links.size) {
+      const g = new dagre.graphlib.Graph();
+      g.setGraph({ rankdir, nodesep: 22, ranksep: 70, edgesep: 8, marginx: 0, marginy: 0 });
+      g.setDefaultEdgeLabel(() => ({}));
+      for (const id of ids) { const d = dims(id); g.setNode(id, { width: d.w, height: d.h }); }
+      for (const k of links) { const [a, b] = k.split('\u0000'); g.setEdge(a, b); }
+      dagre.layout(g);
+      for (const id of ids) { const q = g.node(id); pos.set(id, { x: q.x, y: q.y }); }
+    } else {
+      // No links among them: pack in rows about as wide as they are tall.
+      const area = ids.reduce((t, id) => { const d = dims(id); return t + (d.w + 24) * (d.h + 24); }, 0);
+      const width = Math.max(240, Math.sqrt(area) * 1.5);
+      let x = 0, y = 0, row = 0;
+      for (const id of ids) {
+        const d = dims(id);
+        if (x > 0 && x + d.w > width) { x = 0; y += row + 24; row = 0; }
+        pos.set(id, { x: x + d.w / 2, y: y + d.h / 2 });
+        x += d.w + 24; row = Math.max(row, d.h);
+      }
+    }
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    for (const id of ids) { const q = pos.get(id)!, d = dims(id); x1 = Math.min(x1, q.x - d.w / 2); x2 = Math.max(x2, q.x + d.w / 2); y1 = Math.min(y1, q.y - d.h / 2); y2 = Math.max(y2, q.y + d.h / 2); }
+    const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+    for (const id of ids) { const q = pos.get(id)!; rel.set(id, { x: q.x - cx, y: q.y - cy }); }
+    if (p) size.set(p, { w: Math.max(x2 - x1 + 2 * PAD, Number(c.getElementById(p).data('w')) || 0), h: y2 - y1 + 2 * PAD + TITLE });
+  };
+  arrange('');
+  /** Give the drawn boxes absolute positions from their box's center. */
+  const place = (p: string, cx: number, cy: number): void => {
+    for (const id of kids.get(p) || []) {
+      const r = rel.get(id)!;
+      if (kids.has(id)) place(id, cx + r.x, cy + r.y + TITLE / 2);
+      else c.getElementById(id).position({ x: cx + r.x, y: cy + r.y });
+    }
+  };
+  c.batch(() => place('', 0, 0));
+}
+
+/** Draw a level in the graph. Inner boxes go inside their parent box, laid out with nestedLayout. */
 export function render(level: Level, model: Model, opts: { badges?: Map<string, Badge>; findings?: Map<string, FindingBadge>; layout?: string; keepViewport?: boolean }): void {
   if (!cy) return;
   const c = cy;
   const badges = opts.badges || new Map<string, Badge>();
   const els: ElementDefinition[] = [];
-  for (const n of level.nodes) els.push({ group: 'nodes', data: nodeData(n, model, badges.get(n.id), opts.findings && opts.findings.get(n.id)) as ElementDefinition['data'] });
+  const parents = level.parents || {};
+  for (const n of level.nodes) els.push({ group: 'nodes', data: nodeData(n, model, badges.get(n.id), opts.findings && opts.findings.get(n.id), parents[n.id]) as ElementDefinition['data'] });
   for (const l of level.links) els.push({ group: 'edges', data: edgeData(l) as ElementDefinition['data'] });
   const key = level.container + '|' + level.nodes.map((n) => n.id).join(',');
   const same = key === lastLevelKey && opts.keepViewport;
@@ -207,13 +295,14 @@ export function render(level: Level, model: Model, opts: { badges?: Map<string, 
     c.nodes().forEach((n) => { const p = positions.get(n.id()); if (p) n.position(p); });
     c.zoom(zoom); c.pan(pan);
   } else {
-    c.layout(layoutOptions(opts.layout || 'auto', level.nodes.length, level.links.length)).run();
+    if (Object.keys(parents).length) { nestedLayout(c, parents, opts.layout === 'layered' ? 'TB' : 'LR'); c.fit(undefined, 40); }
+    else c.layout(layoutOptions(opts.layout || 'auto', level.nodes.length, level.links.length)).run();
     if (c.zoom() > 1.25) { c.zoom(1.25); c.center(); }
   }
   lastLevelKey = key;
 }
 
-/** Select a box in the graph. */
+/** Select a box in the graph. What is inside the box and the boxes around it stay unfaded. */
 export function select(id: string | null): void {
   if (!cy) return;
   cy.elements().removeClass('faded');
@@ -222,7 +311,10 @@ export function select(id: string | null): void {
   const n = cy.getElementById(id);
   if (n.empty()) return;
   n.select();
-  cy.elements().not(n.closedNeighborhood()).addClass('faded');
+  // Keep the box, its links, what is inside it and the boxes drawn around any of them.
+  let keep = n.closedNeighborhood().union(n.descendants()).union(n.descendants().connectedEdges());
+  keep = keep.union(keep.nodes().ancestors());
+  cy.elements().not(keep).addClass('faded');
 }
 
 /** Design overlay: visible node id → colour (null clears). */
@@ -277,3 +369,8 @@ export function center(id: string): void {
 }
 /** The Cytoscape instance. */
 export function instance(): Core | null { return cy; }
+/** The innermost drawn box that holds a node (the node itself when drawn), or null when it is outside this level. */
+export function boxOf(model: Model, id: string): string | null {
+  for (let cur: string | undefined = id; cur; cur = model.get(cur)?.parent || undefined) if (has(cur)) return cur;
+  return null;
+}

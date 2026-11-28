@@ -24,11 +24,12 @@ Cockburn style, user-goal level. Short on purpose.
 
 - 1a. The box has no children: it is selected instead.
 - 3a. Strongest-only hides weaker relations; All shows every relation.
+- 3b. "Inside boxes" (1 level by default) draws each box's contents inside it, so the links between inner parts show at every level, even the top; boxes with more than 40 parts stay closed.
 
 - 4a. The pointer rests on a box or edge: a hover card describes it without a click (click to inspect, double-click to open).
 
 **Postconditions:** The view is at the chosen container; the selection is kept when possible.
 
-**App logic:** `computeLevel` (aggregate.ts) rolls every underlying edge up to the visible ancestors; Cytoscape + dagre draw it (`graphview.ts`).
+**App logic:** `computeLevel` (aggregate.ts) opens boxes inline to the depth and rolls every underlying edge up to the innermost drawn boxes; Cytoscape + dagre draw it (`graphview.ts`), with `nestedLayout` laying out each open box's contents on their own.
 
 Requirements: [ears/graph-navigation.md](../ears/graph-navigation.md) · [terms](../terms.md)
