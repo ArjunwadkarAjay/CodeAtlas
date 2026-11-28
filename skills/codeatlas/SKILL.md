@@ -79,4 +79,6 @@ For architecture questions, reviews and refactoring plans, start with `atlas_des
 - split large classes and files by responsibility (Single Responsibility); extract steps from long functions;
 - reduce high fan-out with a coordinator or by grouping calls behind one abstraction;
 - reuse the patterns already in the codebase (listed by `atlas_design`) before introducing new ones.
+
+To suggest or write rules for the project, start with `atlas_discover` (stack, calibrated limits, conventions, the rules its docs state that nothing checks yet, with file and line) and `atlas_history` (fixes that repeat). A good rule cites where it comes from, has small realistic `examples.bad` / `examples.good`, and flags few places; test it with `atlas_test_rule` first.
 Refactorings keep behaviour unchanged; submit them as one proposal with `seq` in review order.

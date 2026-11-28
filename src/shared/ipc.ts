@@ -201,7 +201,7 @@ export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex; stage:
 /** An updated index pushed to the renderer. The window reloads the stored parts. */
 export interface IndexUpdatedEvent { repo: string; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
@@ -294,6 +294,8 @@ export interface AtlasApi {
   discoverRun(root: string, project?: string): Promise<DiscoveryResult>;
   /** Adopt suggestions of the last run by id (explicit user action): limits into design.yml, rules into codeatlas/rules/. */
   discoverAdopt(root: string, project: string, ids: string[], choices?: Record<string, { severity?: string; newCodeOnly?: boolean }>): Promise<{ written: string[]; adopted: string[]; missing: string[] }>;
+  /** Ask the assistant (read-only session) to write rules from the docs, the fix history and the stack; each is checked before it joins the suggestions. `focus` narrows it (e.g. one stated rule). */
+  discoverAsk(root: string, project: string, focus?: string): Promise<DiscoveryResult>;
   /** Skip suggestions (remembered per repository in user data, not in the repository); `reset` shows every skipped one again. */
   discoverSkip(root: string, project: string, ids: string[], reset?: boolean): Promise<number>;
   /** The project's design.yml text (null when absent), the defaults written out, and the projects to pick from. */
@@ -421,6 +423,7 @@ export const CHANNELS = {
   discoverRun: 'discover:run',
   discoverAdopt: 'discover:adopt',
   discoverSkip: 'discover:skip',
+  discoverAsk: 'discover:ask',
   aiRevert: 'ai:revert',
   aiLinksSave: 'ai:linksSave',
   aiLinksGet: 'ai:linksGet',

@@ -9,6 +9,7 @@ import { withLimits, withLayers, discover, skip, adopt } from '../../src/main/di
 import { mineNaming, minePairs, mineLayers } from '../../src/main/discover/conventions.js';
 import { selfTest, loadRuleConfig } from '../../src/main/ruleset.js';
 import { extractStatements } from '../../src/main/discover/statements.js';
+import { checkSubmitted, saveAccepted, aiCandidates } from '../../src/main/discover/ai.js';
 import { parseCommits, summarizeCommits, commitCandidates } from '../../src/main/discover/commits.js';
 import { analyzeDesign, designFindings } from '../../src/shared/design.js';
 import { detectStack } from '../../src/main/discover/stack.js';
@@ -257,4 +258,27 @@ test('commits: the dominant message shape, fixes and reverts; the convention is 
   assert.deepEqual(adopt(root, [c.id]).written, ['codeatlas/rules.yml']);
   assert.equal(loadRuleConfig(root).commitMessage!.name, 'Area: summary');
   assert.deepEqual(commitCandidates(area, loadRuleConfig(root).commitMessage!.pattern), [], 'not suggested again once adopted');
+});
+
+test('assistant rules: accepted only when they pass their examples, run on the code and are not noise', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-ai-'));
+  fs.mkdirSync(path.join(root, 'src'));
+  fs.writeFileSync(path.join(root, 'src', 'a.ts'), 'export function f(): void {\n  console.log("x");\n}\n');
+  /** A no-console rule with extra YAML and these examples. */
+  const rule = (extra: string, ex = 'examples:\n  bad: "console.log(1)"\n  good: "logger.info(1)"\n') => `id: project-no-console\nlanguage: TypeScript\nseverity: warning\nmessage: Use the logger\nnote: AGENTS.md says so.\nrule:\n  pattern: console.log($$$A)\n${extra}metadata:\n  codeatlas: { kind: finding, category: project }\n${ex}`;
+  const ok = await checkSubmitted(root, { yaml: rule(''), why: 'The docs say to use the logger.', source: 'docs', cites: [{ file: 'AGENTS.md', line: 3, text: 'Use the logger, never console.log.' }] }, 1);
+  assert.deepEqual(ok, { ok: true, id: 'project-no-console', matches: 1, files: 1 });
+  const noEx = await checkSubmitted(root, { yaml: rule('', ''), why: '', source: 'docs' }, 1);
+  assert.ok(!noEx.ok && /examples.bad/.test(noEx.error));
+  const wrong = await checkSubmitted(root, { yaml: rule('', 'examples:\n  bad: "logger.info(1)"\n  good: "logger.info(2)"\n'), why: '', source: 'docs' }, 1);
+  assert.ok(!wrong.ok && /does not flag its examples.bad/.test(wrong.error));
+  fs.writeFileSync(path.join(root, 'src', 'many.ts'), Array.from({ length: 60 }, (_, i) => `console.log(${i});`).join('\n'));
+  const noisy = await checkSubmitted(root, { yaml: rule(''), why: '', source: 'stack' }, 2);
+  assert.ok(!noisy.ok && /too many/.test(noisy.error));
+  assert.ok((await checkSubmitted(root, { yaml: rule(''), why: '', source: 'stack', newCodeOnly: true }, 2)).ok, 'new code only: existing matches are not the point');
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-out-'));
+  saveAccepted(out, [{ yaml: rule(''), why: 'The docs say to use the logger.', source: 'docs', cites: [{ file: 'AGENTS.md', line: 3, text: 'Use the logger.' }], id: 'project-no-console', matches: 1, files: 1 }]);
+  const [c] = aiCandidates(out);
+  assert.deepEqual([c.id, c.source, c.kind, c.title, c.proposal.ruleId, c.cites![0].line], ['ai:project-no-console', 'ai', 'rule', 'Use the logger', 'project-no-console', 3]);
+  assert.match(c.why, /from your docs/);
 });

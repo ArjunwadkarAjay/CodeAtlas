@@ -59,6 +59,9 @@ terminal (`claude`, `gemini`, `opencode auth login`); Settings shows which are f
 | `openwiki_begin` … `openwiki_finish` | auto | OpenWiki's page-job lifecycle: generate or update the wiki |
 | `atlas_guide` | both | The working guides (how to use the tools, the docs standard, language references) — how CLI engines get the skills |
 | `atlas_design` | both | Architecture health: cycles, layer violations, coupling per folder, hotspots, design patterns (optionally for one folder) |
+| `atlas_discover` | both | What fits this codebase: stack, calibrated health limits, conventions, rules the docs and wiki state (with file and line), commit conventions |
+| `atlas_history` | both | Fix-like commits with their files and trimmed diffs, to find mistakes fixed more than once |
+| `atlas_submit_rules` | Discover | Submit rules for Discover; each must flag its `examples.bad`, not its `examples.good`, run on the repository and not be noise |
 | `atlas_doc_check` | both | Did the docs of every changed symbol change too? Verdicts: docs required, docs updated, no logical change (leave the docs alone) |
 | `atlas_submit_query` | query session only | Submit a pattern or rule written from an English description; accepted only if it parses and runs |
 | `atlas_run_tests` | auto | Run test files with the detected runner |

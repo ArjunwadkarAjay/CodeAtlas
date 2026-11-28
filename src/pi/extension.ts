@@ -31,6 +31,10 @@ import { snapshotFile } from '../main/snapshots.js';
 import { McpClient, type McpLaunch, type McpTool } from '../main/mcp-client.js';
 import { OPENWIKI_RETRIEVAL } from '../main/openwiki-tools.js';
 import { execFileSync } from 'child_process';
+import { discover } from '../main/discover/index.js';
+import { discoveryMarkdown } from '../shared/discover.js';
+import { fixDiffs } from '../main/discover/commits.js';
+import { checkSubmitted, saveAccepted, type SubmittedRule } from '../main/discover/ai.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports */
 // pi maps `typebox` to its own copy for extensions. Served over MCP (agent-mcp.ts) there is no
@@ -76,7 +80,7 @@ const guard = async (fn: () => Promise<ToolResult> | ToolResult): Promise<ToolRe
   try { return await fn(); } catch (e) { return fail((e as Error).message); }
 };
 
-/** Register the Code Atlas tools with the agent; atlas_propose asks for the code of every change (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). `atlas_design` also returns the code-health report. */
+/** Register the Code Atlas tools with the agent; atlas_propose asks for the code of every change (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). `atlas_design` also returns the code-health report. Includes atlas_discover, atlas_history and (query mode) atlas_submit_rules. */
 export default function codeAtlas(pi: ExtensionAPI): void {
   const S = Type.String, O = Type.Optional, N = Type.Number;
 
@@ -211,6 +215,26 @@ export default function codeAtlas(pi: ExtensionAPI): void {
   });
 
   pi.registerTool({
+    name: 'atlas_discover',
+    label: 'Discover rules',
+    description: 'What fits this codebase (read-only): its stack (languages, frameworks, test runners, linters), health limits calibrated on its own numbers, conventions it already follows (names, call pairs, layers), the rules its docs and docs wiki state — including the ones no rule checks yet ("statement"), with the file and line they come from — and its commit conventions.',
+    promptGuidelines: ['To suggest or write rules for this project, start with atlas_discover; cite the doc lines and numbers it gives.'],
+    parameters: Type.Object({}),
+    execute: () => guard(async () => {
+      const { index } = await loadScope(ROOT, undefined, { build: true });
+      return ok(cap(discoveryMarkdown(discover(ROOT, index, { stateDir: path.join(OUT, 'state') }))), {});
+    }),
+  });
+
+  pi.registerTool({
+    name: 'atlas_history',
+    label: 'Fix history',
+    description: 'Commits whose subject says fix / bug / hotfix / regression / crash, newest first, with their files and a trimmed diff (read-only). Use it to find a mistake the team fixed more than once: the removed code is what a rule should flag, the added code what it should accept.',
+    parameters: Type.Object({ limit: O(N({ description: 'how many commits (default 15, max 40)' })), filter: O(S({ description: 'only commits touching a path containing this, or with it in the subject' })) }),
+    execute: (_id, p) => guard(() => ok(cap(fixDiffs(ROOT, Number(p.limit) || 15, 2500, p.filter ? String(p.filter) : undefined)), {})),
+  });
+
+  pi.registerTool({
     name: 'atlas_doc_check',
     label: 'Docs check',
     description: 'Check that the documentation of changed code was updated. Compares each changed symbol before/after (your edits in auto mode, otherwise uncommitted changes vs git HEAD) on signature, logic and doc. Verdicts: DOCS REQUIRED (update or add the doc), docs updated, and "no logical change" (formatting, comments, local renames: do NOT edit the docs; say "No docs change: no logical change, small refactor" in your summary).',
@@ -322,6 +346,29 @@ export default function codeAtlas(pi: ExtensionAPI): void {
         fs.mkdirSync(OUT, { recursive: true });
         fs.writeFileSync(path.join(OUT, 'query.json'), JSON.stringify({ ...q, matches: check.matches, files: check.files }, null, 2));
         return ok(`Accepted: ${check.matches} match(es) in ${check.files} file(s).${check.matches ? '' : ' (No matches — if you expected some, check the pattern with atlas_test_rule on a snippet and resubmit.)'}`, { matches: check.matches });
+      }),
+    });
+  }
+
+  if (MODE === 'query') {
+    pi.registerTool({
+      name: 'atlas_submit_rules',
+      label: 'Submit rules',
+      description: 'Submit rules you wrote for this project (each: YAML with id, language, severity, message, note, rule, metadata.codeatlas {kind: finding, category: project}, examples.bad and examples.good; plus why, source docs|commits|stack, cites [{file, line, text}] for rules from the docs, newCodeOnly). Each is checked: it must parse, flag examples.bad and not examples.good, run on the repository, and not flag so much that nobody would act on it. You get every result back: fix the rejected ones and submit them again. Nothing is written to the repository; the user adopts the ones they want.',
+      parameters: Type.Object({ rules: Type.Array(Type.Object({ yaml: S(), why: S(), source: S({ description: 'docs | commits | stack' }), cites: O(Type.Array(Type.Object({ file: S(), line: O(N()), text: S() }))), newCodeOnly: O(Type.Boolean()) })) }),
+      execute: (_id, p) => guard(async () => {
+        const { index } = await loadScope(ROOT, undefined, { build: true });
+        const fileCount = index.nodes.filter((n) => n.kind === 'file').length;
+        const lines: string[] = [];
+        const accepted: (SubmittedRule & { id: string; matches: number; files: number })[] = [];
+        for (const raw of (p.rules || []) as SubmittedRule[]) {
+          const sub: SubmittedRule = { yaml: String(raw.yaml || ''), why: String(raw.why || ''), source: raw.source === 'commits' || raw.source === 'stack' ? raw.source : 'docs', cites: raw.cites, newCodeOnly: !!raw.newCodeOnly };
+          const res = await checkSubmitted(ROOT, sub, fileCount);
+          if (res.ok) { accepted.push({ ...sub, id: res.id, matches: res.matches, files: res.files }); lines.push(`✓ ${res.id}: accepted (${res.matches} match(es) in ${res.files} file(s))`); }
+          else lines.push(`✗ ${res.id || '(no id)'}: ${res.error}`);
+        }
+        saveAccepted(OUT, accepted);
+        return ok(`${lines.join('\n')}\n${accepted.length} of ${(p.rules || []).length} accepted.${accepted.length < (p.rules || []).length ? ' Fix the rejected ones and submit them again, or drop them.' : ''}`, { accepted: accepted.length });
       }),
     });
   }

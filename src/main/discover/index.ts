@@ -23,6 +23,11 @@ export interface DiscoverOptions { stateDir: string; noHistory?: boolean }
 
 /** The last result per repository (adopt applies candidates from it, so AI candidates need not be recomputed). */
 const last = new Map<string, DiscoveryResult>();
+/** Rules the assistant wrote for a repository in this session (kept until the next assistant run). */
+const fromAi = new Map<string, Candidate[]>();
+
+/** Keep the assistant's rules for a repository; they join every later run. */
+export function setAiCandidates(root: string, cands: Candidate[]): void { fromAi.set(path.resolve(root), cands); }
 
 /** The file holding the ids a repository's developer skipped. */
 function skipFile(stateDir: string, root: string): string {
@@ -44,7 +49,7 @@ export function skip(stateDir: string, root: string, ids: string[], reset = fals
   return set.size;
 }
 
-/** Run discovery on a repository's index. `extra` adds candidates from other sources (AI) before skips are applied. Adds the conventions mined from the code (not the ones already written as project rules). Adds rules the docs and the wiki state, and the commit-message convention. */
+/** Run discovery on a repository's index. `extra` adds candidates from other sources (AI) before skips are applied. Adds the conventions mined from the code (not the ones already written as project rules). Adds rules the docs and the wiki state, and the commit-message convention. Includes the rules the assistant wrote this session. */
 export function discover(root: string, index: CodeAtlasIndex, o: DiscoverOptions, extra: Candidate[] = []): DiscoveryResult {
   const cfg = loadDesignConfig(root);
   const current: Thresholds = { ...DEFAULT_THRESHOLDS, ...cfg.thresholds };
@@ -67,7 +72,8 @@ export function discover(root: string, index: CodeAtlasIndex, o: DiscoverOptions
   if (!commits.length && !o.noHistory) notes.push('No git history found: commit conventions and fix hot spots are skipped.');
   const ruleCfg = ruleset.loadRuleConfig(root);
   const fromCommits = commitCandidates(hist, ruleCfg.commitMessage && ruleCfg.commitMessage.pattern);
-  const all = [...stated, ...conventions, ...candidates, ...fromCommits, ...extra];
+  const ai = (fromAi.get(path.resolve(root)) || []).filter((c) => !(c.proposal.ruleId && projectRules.has(c.proposal.ruleId)));
+  const all = [...ai, ...stated, ...conventions, ...candidates, ...fromCommits, ...extra];
   const skipped = skippedIds(o.stateDir, root);
   const shown = all.filter((c) => !skipped.has(c.id));
   const history = commits.length ? { commits: hist.commits, shape: hist.shape && { name: hist.shape.name, share: hist.shape.share }, fixes: hist.fixes, reverts: hist.reverts, fixFiles: hist.fixFiles } : undefined;

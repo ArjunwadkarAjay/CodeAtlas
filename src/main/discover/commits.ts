@@ -86,3 +86,16 @@ export function commitCandidates(h: HistorySummary, current?: string): Candidate
     severity: 'info', newCodeOnly: true, confidence: h.commits >= 100 ? 'high' : 'medium',
   }];
 }
+
+/** Fix-like commits with their diffs (subject, files, a trimmed unified diff), newest first, for the assistant to mine fix patterns. */
+export function fixDiffs(root: string, limit = 15, maxChars = 2500, filter?: string): string {
+  const fixes = readCommits(root, 24, 3000).filter((c) => FIX.test(c.subject) && !/^revert\b/i.test(c.subject) && (!filter || c.files.some((f) => f.includes(filter)) || c.subject.toLowerCase().includes(filter.toLowerCase()))).slice(0, Math.max(1, Math.min(40, limit)));
+  if (!fixes.length) return 'No fix-like commits (subjects with fix, bug, hotfix, regression, crash, broken) in the last two years.';
+  const out: string[] = [];
+  for (const c of fixes) {
+    let diff = '';
+    try { diff = execFileSync('git', ['show', '--no-color', '--unified=2', '--format=', c.sha, '--', ...c.files.filter((f) => !/\.(md|lock|json|snap|svg|png)$/i.test(f)).slice(0, 8)], { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: 10000, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { diff = ''; }
+    out.push(`## ${c.sha.slice(0, 8)} ${c.subject}\nfiles: ${c.files.slice(0, 10).join(', ')}\n\`\`\`diff\n${diff.length > maxChars ? diff.slice(0, maxChars) + '\n… (cut)' : diff}\n\`\`\``);
+  }
+  return out.join('\n\n');
+}

@@ -27,6 +27,7 @@ import { checkChanges, pairs as changedPairs, type Base } from './docscheck.js';
 import { checkStandards } from './standards.js';
 import * as ruleset from './ruleset.js';
 import * as discovery from './discover/index.js';
+import { aiCandidates } from './discover/ai.js';
 import * as gitSvc from './git.js';
 import { computeEdits, changeCounts, type CodeChange } from '../shared/applycode.js';
 import { saveDesignConfig, readDesignFile, writeDesignConfig, parseDesignConfig, defaultDesignYaml, DESIGN_FILE } from './design.js';
@@ -147,7 +148,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -666,8 +667,8 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     record(l.root, chatOf(chat)!, [{ t: 'meta', model: String(model || '') }]);
   });
   handle(CHANNELS.aiKnownModels, (engine: unknown) => { try { return JSON.parse(fs.readFileSync(path.join(aiBase(), `models-${String(engine || 'pi').replace(/[^a-z-]/g, '')}.json`), 'utf8')); } catch { return []; } });
-  /** One short, read-only assistant session (in `dir`, default the repository); resolves with its text and output folder when the model settles (or fails after 3 minutes). */
-  const querySession = (root: unknown, prompt: string, dir?: string): Promise<{ text: string; outDir: string }> => new Promise((resolve, reject) => {
+  /** One short, read-only assistant session (in `dir`, default the repository); resolves with its text and output folder when the model settles (or fails after 3 minutes). `timeoutMs` (default 3 minutes) bounds the session. */
+  const querySession = (root: unknown, prompt: string, dir?: string, timeoutMs = 180000): Promise<{ text: string; outDir: string }> => new Promise((resolve, reject) => {
     const cwd = dir || repoDir(root);
     const base = path.join(app.getPath('userData'), 'ai');
     fs.mkdirSync(base, { recursive: true });
@@ -682,7 +683,7 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
       if (session) session.stop();
       if (err) reject(err); else resolve({ text, outDir });
     };
-    const timer = setTimeout(() => finish(new Error('The assistant took too long. Try a shorter description.')), 180000);
+    const timer = setTimeout(() => finish(new Error('The assistant took too long. Try a shorter description.')), timeoutMs);
     makeSession({
       cwd, mode: 'query', outDir,
       onEvent: (e: AiEvent) => {
@@ -792,6 +793,23 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   handle(CHANNELS.discoverAdopt, (root: unknown, project: unknown, ids: unknown, choices: unknown) => {
     if (!Array.isArray(ids)) throw new Error('ids must be a list');
     return discovery.adopt(projectDir(root, project), ids.map(String), (choices && typeof choices === 'object' ? choices : {}) as Record<string, { severity?: string; newCodeOnly?: boolean }>);
+  });
+  handle(CHANNELS.discoverAsk, async (root: unknown, project: unknown, focus: unknown) => {
+    const dir = projectDir(root, project);
+    const index = store.loadIndex(repoDir(root));
+    if (!index) throw new Error('Index the repository first.');
+    const f = typeof focus === 'string' && focus.trim() ? focus.trim().slice(0, 1500) : '';
+    const prompt = 'Find rules this codebase should be checked by, write them as ast-grep rules, and submit them with atlas_submit_rules. Do not edit files.\n\n' +
+      '1. Call atlas_discover: the stack, conventions, and the rules the docs state that nothing checks yet ("statement" entries, with file and line).\n' +
+      '2. For each stated rule that code can check, write a rule. Put the doc file and line in cites and say in note where it comes from.\n' +
+      '3. Call atlas_history: when the same kind of mistake was fixed more than once, write a rule that flags it (examples.bad from the removed code, examples.good from the added code).\n' +
+      '4. For the frameworks in the stack, add at most 3 well-known best-practice rules that no existing rule (atlas_rules) covers.\n\n' +
+      'Every rule: id starting with "project-", language, severity, message, note (why, and where it comes from), rule, metadata: { codeatlas: { kind: finding, category: project } }, examples.bad and examples.good (small, realistic). Test each with atlas_test_rule before submitting. Prefer few precise rules over many noisy ones; mark newCodeOnly: true when the codebase already breaks a rule in many places. Submit them together; fix and resubmit the rejected ones.' +
+      (f ? `\n\nFocus on this: ${f}` : '');
+    const { outDir } = await querySession(root, prompt, dir, 600000);
+    const cands = aiCandidates(outDir);
+    discovery.setAiCandidates(dir, cands);
+    return discovery.discover(dir, index, { stateDir: discoverState() });
   });
   handle(CHANNELS.discoverSkip, (root: unknown, project: unknown, ids: unknown, reset: unknown) => discovery.skip(discoverState(), projectDir(root, project), Array.isArray(ids) ? ids.map(String) : [], !!reset));
   handle(CHANNELS.designConfigGet, (root: unknown, project: unknown) => {

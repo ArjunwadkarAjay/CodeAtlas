@@ -7,7 +7,7 @@
  */
 import { h, plural, toast, errText } from './util.js';
 import { icon } from './icons.js';
-import { state, actions } from './context.js';
+import { state, actions, aiReady } from './context.js';
 import { openFile } from './dock.js';
 import type { Candidate, DiscoveryResult, LimitReport, RiskBand } from '../../shared/discover.js';
 
@@ -15,6 +15,8 @@ let result: DiscoveryResult | null = null;
 let resultFor = '';
 let running: Promise<DiscoveryResult | null> | null = null;
 const picked = new Set<string>();
+/** An assistant run in progress (its focus, or '' for a full run). */
+let asking: string | null = null;
 /** Severity chosen per rule suggestion. */
 const severityOf = new Map<string, string>();
 
@@ -25,7 +27,7 @@ const SOURCE: Record<string, [string, string]> = {
   docs: ['From your docs', 'Rules your README, AGENTS.md, ADRs or docs wiki state.'],
   commits: ['From your commits', 'Patterns in the commit history.'],
   standard: ['Industry standards', 'Rule packs for your stack, tagged with CWE / OWASP / ISO 5055.'],
-  ai: ['Suggested by the assistant', 'Written by the assistant from your code and history, checked before it is shown.'],
+  ai: ['Written by the assistant', 'From your docs, the fixes in your history and your stack; each one flags its own bad example, not its good one, and runs on the code without flagging too much.'],
 };
 const RISK_COLOR: Record<RiskBand['risk'], string> = { low: 'var(--added)', moderate: 'var(--sev-info, #3b82f6)', high: 'var(--sev-warning)', 'very high': 'var(--sev-error)' };
 
@@ -62,9 +64,9 @@ function limitRow(l: LimitReport): HTMLElement {
     h('div.small', l.summary));
 }
 
-/** One suggestion with its evidence and actions. Rules and layers show what they would flag, their YAML and (rules) a severity picker. Forbidden dependencies and commit conventions say what adopting writes; stated rules cannot be adopted without the assistant. */
+/** One suggestion with its evidence and actions. Rules and layers show what they would flag, their YAML and (rules) a severity picker. Forbidden dependencies and commit conventions say what adopting writes; stated rules cannot be adopted without the assistant. Stated rules offer Write a rule with the assistant. */
 function candidateRow(c: Candidate, project: string, rerender: () => void): HTMLElement {
-  const cb = h('input', { type: 'checkbox', disabled: c.kind === 'statement', 'aria-label': `Select ${c.title}`, onchange: (e: Event) => { if ((e.target as HTMLInputElement).checked) picked.add(c.id); else picked.delete(c.id); rerender(); } }) as HTMLInputElement;
+  const cb = h('input', { type: 'checkbox', 'aria-label': `Select ${c.title}`, onchange: (e: Event) => { if ((e.target as HTMLInputElement).checked) picked.add(c.id); else picked.delete(c.id); rerender(); } }) as HTMLInputElement;
   cb.checked = picked.has(c.id);
   const tags = [
     ...(c.newCodeOnly ? [h('span.disc-tag.new', { title: 'Existing code is not flagged; only new and changed code must meet it' }, 'new code only')] : []),
@@ -89,7 +91,7 @@ function candidateRow(c: Candidate, project: string, rerender: () => void): HTML
     : pv ? h('div.small.muted', 'Flags nothing today; it keeps new code this way.') : null;
   const code = c.proposal.ruleYaml || c.proposal.design;
   return h('li.disc-row', { 'data-cand': c.id },
-    h('label.check', cb),
+    c.kind === 'statement' ? h('span.disc-bullet', { 'aria-hidden': 'true' }, icon('book')) : h('label.check', cb),
     h('div.disc-body',
       h('div.disc-title', c.title, ...tags),
       h('div.small', c.why),
@@ -100,7 +102,8 @@ function candidateRow(c: Candidate, project: string, rerender: () => void): HTML
       ...(code ? [h('details.small', h('summary', c.proposal.ruleYaml ? 'The rule (YAML)' : 'The layers (design.yml)'), h('pre.rule-yaml', code))] : []),
       h('div.rule-actions',
         ...(sev ? [sev] : []),
-        ...(c.kind !== 'statement' ? [h('button.tiny.primary.disc-adopt', { onclick: () => { void adopt([c.id], project, rerender); } }, 'Adopt')] : []),
+        ...(c.kind !== 'statement' ? [h('button.tiny.primary.disc-adopt', { onclick: () => { void adopt([c.id], project, rerender); } }, 'Adopt')] : [
+          h('button.tiny.disc-ask', { disabled: asking != null, title: 'The assistant writes a rule that checks this, tested on its own examples and on the code', onclick: () => { void ask(project, rerender, focusOf(c)); } }, icon('sparkle'), asking === focusOf(c) ? 'Writing…' : 'Write a rule with the assistant')]),
         h('button.tiny.ghost.disc-skip', { title: 'Hide it; it will not be suggested again (Show skipped brings it back)', onclick: () => { void skip([c.id], project, rerender); } }, 'Skip'))));
 }
 
@@ -122,6 +125,27 @@ async function adopt(ids: string[], project: string, rerender: () => void): Prom
   rerender();
 }
 
+/** What the assistant is asked to enforce for a stated rule: the doc line and its text. */
+const focusOf = (c: Candidate) => (c.cites && c.cites[0] ? `${c.cites[0].file}:${c.cites[0].line} says: ${c.cites[0].text}` : c.title);
+
+/** Ask the assistant to write rules (from the docs, the fix history, the stack); each is checked before it is listed. */
+async function ask(project: string, rerender: () => void, focus = ''): Promise<void> {
+  if (!state.root || asking != null) return;
+  if (!aiReady()) { toast('Set up an AI provider in Settings ▸ AI assistant'); void actions.openSettings('ai'); return; }
+  asking = focus;
+  rerender();
+  toast(focus ? 'The assistant is writing a rule for it…' : 'The assistant is reading the docs, the fix history and the stack…', 'info', 8000);
+  try {
+    const before = new Set((result ? result.candidates : []).map((c) => c.id));
+    const r = await window.atlas.discoverAsk(state.root, project, focus || undefined);
+    result = r; resultFor = state.root;
+    const added = r.candidates.filter((c) => c.source === 'ai' && !before.has(c.id)).length;
+    toast(added ? `The assistant wrote ${plural(added, 'rule')}; each was checked against its examples and the code` : 'The assistant found no rule that passed the checks', added ? 'info' : 'error');
+  } catch (e) { toast(errText(e), 'error'); }
+  asking = null;
+  rerender();
+}
+
 /** Skip suggestions (remembered for this repository in your user data). */
 async function skip(ids: string[], project: string, rerender: () => void): Promise<void> {
   if (!state.root) return;
@@ -129,7 +153,7 @@ async function skip(ids: string[], project: string, rerender: () => void): Promi
   rerender();
 }
 
-/** Render the Suggested list into a box (runs discovery the first time). Shows what the docs and the history say. */
+/** Render the Suggested list into a box (runs discovery the first time). Shows what the docs and the history say. Has Ask the assistant. */
 export function render(box: HTMLElement, project: string, onRun?: () => void): void {
   /** Draw the list again (after a run, an adopt or a skip). */
   const rerender = () => render(box, project, onRun);
@@ -161,6 +185,7 @@ export function render(box: HTMLElement, project: string, onRun?: () => void): v
     ...r.notes.map((n) => h('div.small.muted', n)),
     h('div.find-tools',
       h('button.tiny#discoverRun', { onclick: () => { result = null; rerender(); } }, icon('refresh'), 'Run again'),
+      h('button.tiny#discoverAsk', { disabled: asking != null, title: 'The assistant writes rules from your docs, the fixes in your history and your stack; each is checked before it is listed', onclick: () => { void ask(project, rerender); } }, icon('sparkle'), asking === '' ? 'Asking…' : 'Ask the assistant'),
       h('button.tiny.primary#discoverAdoptSel', { disabled: !picked.size, onclick: () => { void adopt([...picked], project, rerender); } }, `Adopt selected (${picked.size})`),
       ...(r.skipped ? [h('button.link.small', { onclick: () => { if (state.root) void window.atlas.discoverSkip(state.root, project, [], true).then(() => { result = null; rerender(); }); } }, `Show ${plural(r.skipped, 'skipped suggestion')}`)] : [])));
   if (!cands.length) box.appendChild(h('div.empty-state', icon('check'), h('span', 'Nothing new to suggest: the limits in effect fit this codebase.')));

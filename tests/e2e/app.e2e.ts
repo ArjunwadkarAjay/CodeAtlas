@@ -1386,6 +1386,20 @@ specs.push({
     assert.match(await c.win.evaluate(() => (document.querySelector('#editTextArea') as Any).value as string), /Money helpers/);
     await c.win.click('#editTextCancel');
     c.step('"Generate design.yml with AI" drafts layers with descriptions through the engine; the draft opens for review and nothing is saved on Cancel');
+    // Discover: the engine writes rules; only the ones that pass their checks are listed
+    const goodRule = 'id: project-no-console-log\nlanguage: TypeScript\nseverity: warning\nmessage: Use the logger, not console.log\nnote: AGENTS.md asks for the logger.\nrule:\n  pattern: console.log($$$A)\nmetadata:\n  codeatlas: { kind: finding, category: project }\nexamples:\n  bad: "console.log(1)"\n  good: "logger.info(1)"\n';
+    const broken = goodRule.replace('project-no-console-log', 'project-broken').replace('bad: "console.log(1)"', 'bad: "print(1)"');
+    script([[{ mcp: { name: 'atlas_submit_rules', arguments: { rules: [
+      { yaml: goodRule, why: 'The docs ask for the logger.', source: 'docs', cites: [{ file: 'AGENTS.md', line: 1, text: 'Use the logger.' }] },
+      { yaml: broken, why: 'Does not flag its own example.', source: 'stack' }] } } }, { say: 'Submitted two rules.' }]]);
+    await c.palette('Discover Rules and Limits');
+    await c.win.waitForSelector('#discoverAsk', { timeout: 60000 });
+    await c.win.click('#discoverAsk');
+    await c.win.waitForSelector('.disc-row[data-cand="ai:project-no-console-log"]', { timeout: 180000 });
+    assert.equal(await c.win.evaluate(() => !!document.querySelector('.disc-row[data-cand="ai:project-broken"]')), false, 'a rule that does not flag its own bad example is not listed');
+    assert.match(await c.win.evaluate(() => (document.querySelector('.disc-row[data-cand="ai:project-no-console-log"]') as Any).textContent as string), /AGENTS\.md:1/);
+    c.step('"Ask the assistant" in Discover: the engine submits rules; only the one that passes its own examples and runs on the code is listed, with the doc line it comes from');
+    await c.win.click('#findingsTabs [data-sub="list"]');
     // Fix findings with AI
     const withFinding = await c.win.evaluate(() => { const f = (window.CA.app.state.base.findings || []).find((x: Any) => x.category !== 'docs' && x.node && window.CA.app.state.model.get(x.node)); return f ? f.node : null; });
     assert.ok(withFinding, 'the sample has a rule or design finding');

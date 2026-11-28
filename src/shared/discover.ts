@@ -292,7 +292,7 @@ export function calibrate(index: CodeAtlasIndex, current: Thresholds = DEFAULT_T
   return { limits, candidates };
 }
 
-/** The discovery result as markdown (for the agent, the MCP tool and the CLI). */
+/** The discovery result as markdown (for the agent, the MCP tool and the CLI). Each suggestion shows its kind, the lines it cites and what it flags today. */
 export function discoveryMarkdown(r: DiscoveryResult): string {
   const out: string[] = ['# Discovered rules and limits', ''];
   const st = r.stack;
@@ -300,7 +300,7 @@ export function discoveryMarkdown(r: DiscoveryResult): string {
   out.push('## Health limits', '', '| Limit | Measured | Target | In effect | Within target | p90 | Status |', '| --- | --- | --- | --- | --- | --- | --- |');
   for (const l of r.limits) out.push(`| ${l.label} | ${l.n} | ${l.target} | ${l.current} | ${l.n ? pctText(l.compliance) : '—'} | ${l.n ? l.p90 : '—'} | ${l.summary} |`);
   out.push('', `## Suggestions (${r.candidates.length})`, '');
-  for (const c of r.candidates) out.push(`- **${c.title}** [${c.source}${c.newCodeOnly ? ', new code only' : ''}] — ${c.why}`);
+  for (const c of r.candidates) out.push(`- **${c.title}** [${c.source} · ${c.kind}${c.newCodeOnly ? ', new code only' : ''}] — ${c.why}${c.cites && c.cites.length ? ` (from ${c.cites.map((x) => `${x.file}${x.line ? ':' + x.line : ''}`).join(', ')}: "${c.cites[0].text.slice(0, 300)}")` : ''}${c.preview && c.preview.matches ? ` — flags ${c.preview.matches} today` : ''}`);
   if (!r.candidates.length) out.push('Nothing new to suggest.');
   if (r.skipped) out.push('', `${r.skipped} skipped before.`);
   if (r.notes.length) out.push('', ...r.notes.map((n) => `> ${n}`));
