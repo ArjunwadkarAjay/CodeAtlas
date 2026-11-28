@@ -15,6 +15,7 @@ import { detectStack } from './stack.js';
 import { mineConventions } from './conventions.js';
 import { collectStatements, statementCandidates } from './statements.js';
 import { readCommits, summarizeCommits, commitCandidates } from './commits.js';
+import { standardsCandidates } from './standards.js';
 import * as ruleset from '../ruleset.js';
 import { loadDesignConfig, readDesignFile, writeDesignConfig, DESIGN_FILE } from '../design.js';
 
@@ -82,6 +83,12 @@ export function discover(root: string, index: CodeAtlasIndex, o: DiscoverOptions
   return res;
 }
 
+/** Run discovery including the standards packs (each previewed with a scan of the repository). */
+export async function discoverAll(root: string, index: CodeAtlasIndex, o: DiscoverOptions): Promise<DiscoveryResult> {
+  const packs = await standardsCandidates(root, index, detectStack(root, index));
+  return discover(root, index, o, packs);
+}
+
 /** The candidates of the last run (all, including skipped). */
 export function lastCandidates(root: string): Candidate[] {
   return (last.get(path.resolve(root)) || { candidates: [] as Candidate[] }).candidates;
@@ -135,6 +142,7 @@ export interface AdoptResult { written: string[]; adopted: string[]; missing: st
  * (thresholds, reasons, targets). Severity and new-code-only choices can be overridden per id.
  * Rules go to codeatlas/rules/ (self-tested, with the chosen severity); layers into design.yml.
  * Forbidden dependencies into design.yml; the commit convention into rules.yml.
+ * Standards packs are turned on in rules.yml (enable).
  */
 export function adopt(root: string, ids: string[], choices: Record<string, { severity?: string; newCodeOnly?: boolean }> = {}): AdoptResult {
   const pool = new Map(lastCandidates(root).map((c) => [c.id, c]));
@@ -153,10 +161,12 @@ export function adopt(root: string, ids: string[], choices: Record<string, { sev
     written.push(writeDesignConfig(root, text!));
   }
   const commit = picked.find((c) => c.kind === 'commit' && c.proposal.commit);
-  if (commit) {
+  const packs = picked.filter((c) => c.kind === 'pack' && c.proposal.pack).map((c) => c.proposal.pack!);
+  if (commit || packs.length) {
     const rc = ruleset.loadRuleConfig(root);
     if (rc.errors && rc.errors.length) throw new Error(rc.errors[0]);
-    rc.commitMessage = commit.proposal.commit;
+    if (commit) rc.commitMessage = commit.proposal.commit;
+    if (packs.length) rc.enable = [...new Set([...(rc.enable || []), ...packs])];
     written.push(ruleset.saveRuleConfig(root, rc));
   }
   for (const c of picked.filter((x) => x.kind === 'rule' && x.proposal.ruleYaml && x.proposal.ruleId)) {

@@ -731,6 +731,7 @@ type SettingField = 'graphDepth' | 'rulesDir' | 'docsRules' | 'hideDotfiles' | '
 /** Open-source components, listed in Settings ▸ About (licenses). */
 const CREDITS: [string, string, string][] = [
   ['ast-grep', 'MIT', 'structural code parsing and search'],
+  ['Essentials rule set (CodeRabbit)', 'Apache-2.0', 'the security rule pack (CWE / OWASP Top 10:2025 tagged)'],
   ['OpenWiki', 'MIT', 'documentation wiki and workspaces'],
   ['pi coding agent', 'MIT', 'AI assistant runtime'],
   ['Cytoscape.js + dagre', 'MIT', 'graph drawing and layout'],

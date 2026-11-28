@@ -8,7 +8,7 @@ rule:
   kind: except_clause
   regex: '^except\s*:'
 metadata:
-  codeatlas: { kind: finding, category: design }
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-396], iso5055: [reliability] } }
 # Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
 examples:
   bad: |
@@ -31,7 +31,7 @@ rule:
   kind: except_clause
   has: { kind: block, regex: '^pass$' }
 metadata:
-  codeatlas: { kind: finding, category: design }
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-390], iso5055: [reliability] } }
 # Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
 examples:
   bad: |
@@ -56,7 +56,7 @@ rule:
     - has: { field: name, pattern: $P }
     - has: { field: value, any: [{ kind: list }, { kind: dictionary }, { kind: set }] }
 metadata:
-  codeatlas: { kind: finding, category: design }
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-1188], iso5055: [reliability] } }
 # Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
 examples:
   bad: |
@@ -74,7 +74,7 @@ note: "Pass the value in or keep it on an object."
 rule:
   kind: global_statement
 metadata:
-  codeatlas: { kind: finding, category: design }
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-1108], iso5055: [maintainability] } }
 # Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
 examples:
   bad: |

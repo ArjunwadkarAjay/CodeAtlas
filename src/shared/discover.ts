@@ -51,12 +51,12 @@ export interface LimitReport {
   summary: string;
 }
 
-/** One suggestion: a rule, a limit or layers, with the evidence behind it and what adopting it writes. Kinds include forbid, commit and statement. */
+/** One suggestion: a rule, a limit or layers, with the evidence behind it and what adopting it writes. Kinds include forbid, commit and statement. A pack candidate turns on a standards pack. */
 export interface Candidate {
   /** stable id (the same suggestion keeps its id between runs) */
   id: string;
   source: CandidateSource;
-  kind: 'rule' | 'limit' | 'layers' | 'forbid' | 'commit' | 'statement';
+  kind: 'rule' | 'limit' | 'layers' | 'forbid' | 'commit' | 'statement' | 'pack';
   title: string;
   /** why it is suggested, in one or two sentences */
   why: string;
@@ -72,6 +72,8 @@ export interface Candidate {
     ruleId?: string;
     /** a design.yml snippet (layers / allow, or forbid) */
     design?: string;
+    /** a standards pack to turn on (codeatlas/rules.yml `enable`) */
+    pack?: string;
     /** a commit-message convention for codeatlas/rules.yml */
     commit?: { pattern: string; example: string; name: string };
   };

@@ -8,7 +8,7 @@ rule:
   kind: catch_clause
   has: { field: body, regex: '^\{\s*\}$' }
 metadata:
-  codeatlas: { kind: finding, category: design }
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-390], iso5055: [reliability] } }
 # Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
 examples:
   bad: |
@@ -64,7 +64,7 @@ rule:
             stopBy: end
             any: [{ kind: if_statement }, { kind: for_statement }, { kind: for_in_statement }, { kind: while_statement }]
 metadata:
-  codeatlas: { kind: finding, category: design }
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-1124], iso5055: [maintainability] } }
 # Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
 examples:
   bad: |
@@ -91,7 +91,7 @@ note: "Shared mutable module state couples every importer; export functions that
 rule:
   pattern: export let $X = $V
 metadata:
-  codeatlas: { kind: finding, category: design }
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-1108], iso5055: [maintainability] } }
 # Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
 examples:
   bad: |
@@ -115,3 +115,27 @@ examples:
     const s = a ? 1 : b ? 2 : 3;
   good: |
     const s = a ? 1 : 2;
+---
+id: design-loose-equality
+languages: [TypeScript, Tsx, JavaScript]
+severity: warning
+message: "Loose equality (==) converts types before comparing: $A == $B"
+note: "== and != coerce their operands (\"0\" == 0, [] == false). Use === / !==; `x == null` (null or undefined) is the one accepted idiom. CWE-1025 (comparison using wrong factors)."
+rule:
+  kind: binary_expression
+  has:
+    field: operator
+    regex: '^(==|!=)$'
+  not:
+    has:
+      any:
+        - kind: "null"
+        - kind: undefined
+  all:
+    - has: { field: left, pattern: $A }
+    - has: { field: right, pattern: $B }
+metadata:
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-1025], iso5055: [reliability] } }
+examples:
+  bad: "if (count == '0') { reset(); }\n"
+  good: "if (count === 0 || value == null) { reset(); }\n"

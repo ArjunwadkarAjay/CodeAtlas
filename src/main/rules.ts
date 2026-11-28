@@ -82,9 +82,11 @@ export function cliPath(): string {
   return exe;
 }
 
-/** Rule directories for a project, lowest precedence first (bundled, extra, sgconfig, then the project's codeatlas/rules). */
+/** Rule directories for a project, lowest precedence first (bundled, extra, sgconfig, then the project's codeatlas/rules). Standards packs the project enables come after the bundled packs. */
 export function ruleSources(root: string, extraDirs?: string[], docs: DocsMode = 'on'): { ruleDirs: string[]; utilDirs: string[] } {
   const ruleDirs = [path.join(APP_ROOT, 'rules', 'links'), ...(docs === 'off' ? [] : [path.join(APP_ROOT, 'rules', 'docs')]), path.join(APP_ROOT, 'rules', 'design')];
+  // standards packs (security, reliability…) run only when the project enables them in codeatlas/rules.yml
+  for (const pack of enabledPacks(root)) ruleDirs.push(path.join(APP_ROOT, 'rules', 'standards', pack));
   const utilDirs: string[] = [];
   for (const d of extraDirs || []) if (d) ruleDirs.push(d);
   const sg = ['sgconfig.yml', 'sgconfig.yaml'].map((f) => path.join(root, f)).find((f) => fs.existsSync(f));
@@ -97,6 +99,20 @@ export function ruleSources(root: string, extraDirs?: string[], docs: DocsMode =
   }
   ruleDirs.push(path.join(root, 'codeatlas', 'rules')); // last: a project rule replaces a default rule with the same id
   return { ruleDirs: ruleDirs.filter((d) => fs.existsSync(d)), utilDirs: utilDirs.filter((d) => fs.existsSync(d)) };
+}
+
+/** The bundled standards packs (folders of rules/standards). */
+export function standardsPacks(): string[] {
+  try { return fs.readdirSync(path.join(APP_ROOT, 'rules', 'standards'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort(); } catch { return []; }
+}
+
+/** The standards packs a project enables (codeatlas/rules.yml `enable: [security, …]`). */
+export function enabledPacks(root: string): string[] {
+  try {
+    const doc = (YAML.parse(fs.readFileSync(path.join(root, 'codeatlas', 'rules.yml'), 'utf8')) || {}) as { enable?: unknown };
+    const all = standardsPacks();
+    return Array.isArray(doc.enable) ? doc.enable.map(String).filter((p) => all.includes(p)) : [];
+  } catch { return []; }
 }
 
 /** List the YAML files in a rules folder (recursive). */

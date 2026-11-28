@@ -64,7 +64,7 @@ function limitRow(l: LimitReport): HTMLElement {
     h('div.small', l.summary));
 }
 
-/** One suggestion with its evidence and actions. Rules and layers show what they would flag, their YAML and (rules) a severity picker. Forbidden dependencies and commit conventions say what adopting writes; stated rules cannot be adopted without the assistant. Stated rules offer Write a rule with the assistant. */
+/** One suggestion with its evidence and actions. Rules and layers show what they would flag, their YAML and (rules) a severity picker. Forbidden dependencies and commit conventions say what adopting writes; stated rules cannot be adopted without the assistant. Stated rules offer Write a rule with the assistant. A pack says it is turned on in rules.yml. */
 function candidateRow(c: Candidate, project: string, rerender: () => void): HTMLElement {
   const cb = h('input', { type: 'checkbox', 'aria-label': `Select ${c.title}`, onchange: (e: Event) => { if ((e.target as HTMLInputElement).checked) picked.add(c.id); else picked.delete(c.id); rerender(); } }) as HTMLInputElement;
   cb.checked = picked.has(c.id);
@@ -81,6 +81,7 @@ function candidateRow(c: Candidate, project: string, rerender: () => void): HTML
     : c.proposal.ruleId ? h('div.small', 'Adopting writes ', h('code', `codeatlas/rules/${c.proposal.ruleId}.yml`), ' (checked against its own examples first).')
       : c.kind === 'forbid' ? h('div.small', 'Adopting adds a ', h('code', 'forbid:'), ' entry to design.yml; breaking it is a finding.')
         : c.proposal.design ? h('div.small', 'Adopting writes the layers and the allowed dependencies into ', h('code', 'design.yml'), '.')
+          : c.proposal.pack ? h('div.small', 'Adopting turns the pack on in ', h('code', 'codeatlas/rules.yml'), ` (enable: [${c.proposal.pack}]); its rules run on every index from then on.`)
           : c.proposal.commit ? h('div.small', 'Adopting writes ', h('code', 'commitMessage'), ' into codeatlas/rules.yml; the commit box warns when a message does not fit.')
             : c.kind === 'statement' ? h('div.small.muted', 'No rule can be written for this without the assistant.') : null;
   const sev = c.kind === 'rule' ? h('label.small.rd-sev', 'Severity ', h('select.tiny.disc-sev', { 'aria-label': 'Severity', onchange: (e: Event) => severityOf.set(c.id, (e.target as HTMLSelectElement).value) },
@@ -107,11 +108,11 @@ function candidateRow(c: Candidate, project: string, rerender: () => void): HTML
         h('button.tiny.ghost.disc-skip', { title: 'Hide it; it will not be suggested again (Show skipped brings it back)', onclick: () => { void skip([c.id], project, rerender); } }, 'Skip'))));
 }
 
-/** Adopt suggestions after one confirmation that lists what is written; then re-index and run again. Passes the chosen severities. Names codeatlas/rules.yml for the commit convention. */
+/** Adopt suggestions after one confirmation that lists what is written; then re-index and run again. Passes the chosen severities. Names codeatlas/rules.yml for the commit convention. Names rules.yml for packs. */
 async function adopt(ids: string[], project: string, rerender: () => void): Promise<void> {
   if (!state.root || !result || !ids.length) return;
   const list = result.candidates.filter((c) => ids.includes(c.id));
-  const files = new Set(list.map((c) => (c.kind === 'rule' ? 'codeatlas/rules/' : c.kind === 'commit' ? 'codeatlas/rules.yml' : 'codeatlas/design.yml')));
+  const files = new Set(list.map((c) => (c.kind === 'rule' ? 'codeatlas/rules/' : c.kind === 'commit' || c.kind === 'pack' ? 'codeatlas/rules.yml' : 'codeatlas/design.yml')));
   if (!window.confirm(`Adopt ${plural(list.length, 'suggestion')}?\n\n${list.map((c) => '• ' + c.title).join('\n')}\n\nWrites ${[...files].join(' and ')} in the project. Review it in Source control before you commit.`)) return;
   try {
     const choices: Record<string, { severity?: string }> = {};

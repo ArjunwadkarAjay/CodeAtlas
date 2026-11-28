@@ -11,6 +11,7 @@
     "start": "npm run build && node scripts/start-electron.mjs",
     "codeatlas": "node dist/node/cli/codeatlas.js",
     "test": "tsc -p tsconfig.node.json && tsc -p tsconfig.test.json && node --test \"dist/test/tests/unit/*.test.js\"",
+    "vendor:rules": "npm run build && node scripts/vendor-rules.mjs",
     "rules:check": "tsc -p tsconfig.node.json && tsc -p tsconfig.test.json && node --test dist/test/tests/unit/ruleset.test.js",
     "test:e2e": "npm run build && tsc -p tsconfig.test.json && node dist/test/tests/e2e/app.e2e.js",
     "dist": "npm run build && electron-builder",

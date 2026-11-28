@@ -148,7 +148,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -788,7 +788,7 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     const dir = projectDir(root, project);
     const index = store.loadIndex(repoDir(root));
     if (!index) throw new Error('Index the repository first.');
-    return discovery.discover(dir, index, { stateDir: discoverState() });
+    return discovery.discoverAll(dir, index, { stateDir: discoverState() });
   });
   handle(CHANNELS.discoverAdopt, (root: unknown, project: unknown, ids: unknown, choices: unknown) => {
     if (!Array.isArray(ids)) throw new Error('ids must be a list');
@@ -809,7 +809,7 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     const { outDir } = await querySession(root, prompt, dir, 600000);
     const cands = aiCandidates(outDir);
     discovery.setAiCandidates(dir, cands);
-    return discovery.discover(dir, index, { stateDir: discoverState() });
+    return discovery.discoverAll(dir, index, { stateDir: discoverState() });
   });
   handle(CHANNELS.discoverSkip, (root: unknown, project: unknown, ids: unknown, reset: unknown) => discovery.skip(discoverState(), projectDir(root, project), Array.isArray(ids) ? ids.map(String) : [], !!reset));
   handle(CHANNELS.designConfigGet, (root: unknown, project: unknown) => {

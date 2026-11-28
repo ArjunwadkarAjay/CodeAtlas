@@ -109,6 +109,7 @@ Requirements: [ears/rules-findings.md](../ears/rules-findings.md) · [terms](../
 - 3d. The docs or the wiki state a rule: "X must not import Y" is suggested as a design.yml `forbid:` entry citing the line; other rules are listed as stated but not enforced (the assistant turns them into rules).
 - 3e. The commit history has a dominant message style: it is suggested as the project's convention; the commit box then asks before a message that does not fit.
 - 3f. The developer asks the assistant: it reads the discovery result, the fix history and the code, writes rules for the stated rules, repeated fixes and the stack, and submits them; only the ones that pass their own examples and run on the code without flagging too much are listed.
+- 3g. A standards pack fits the stack (e.g. security rules for TypeScript and Python, CWE / OWASP tagged): it is previewed on the repository and suggested; adopting turns it on in rules.yml.
 - 4a. The developer skips a suggestion: it is not suggested again for this repository until "Show skipped".
 - 4b. The developer adopts a rule: the system checks it against its own examples, writes codeatlas/rules/<id>.yml with the chosen severity and re-indexes.
 

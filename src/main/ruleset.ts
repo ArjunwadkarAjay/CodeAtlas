@@ -21,8 +21,8 @@ const SEVERITIES = ['error', 'warning', 'info', 'hint'] as const;
 /** A finding severity. */
 export type Severity = typeof SEVERITIES[number];
 
-/** codeatlas/rules.yml: rules turned off and severity overrides, for default, project and built-in rules alike. `commitMessage` is the commit-message convention. */
-export interface RuleConfig { disabled: string[]; severity: Record<string, Severity>; /** the commit-message convention (regex on the subject) adopted from Discover */ commitMessage?: { pattern: string; example?: string; name?: string }; errors?: string[] }
+/** codeatlas/rules.yml: rules turned off and severity overrides, for default, project and built-in rules alike. `commitMessage` is the commit-message convention. `enable` lists the standards packs turned on. */
+export interface RuleConfig { disabled: string[]; severity: Record<string, Severity>; /** standards packs turned on (rules/standards/<pack>) */ enable?: string[]; /** the commit-message convention (regex on the subject) adopted from Discover */ commitMessage?: { pattern: string; example?: string; name?: string }; errors?: string[] }
 
 /** Where a rule comes from. */
 export type RuleOrigin = 'default' | 'project' | 'extra' | 'builtin';
@@ -81,7 +81,7 @@ export const BUILTIN_CHECKS: { id: string; category: string; severity: Severity;
   { id: 'docs-missing', category: 'docs', severity: 'info', message: 'Missing documentation (docstring extractor)', note: 'For languages without a docs rule pack.' },
 ];
 
-/** Read codeatlas/rules.yml (empty config when absent). Reads `commitMessage` (the regex is checked). */
+/** Read codeatlas/rules.yml (empty config when absent). Reads `commitMessage` (the regex is checked). Reads `enable`. */
 export function loadRuleConfig(root: string): RuleConfig {
   const file = path.join(root, RULES_CONFIG);
   const cfg: RuleConfig = { disabled: [], severity: {} };
@@ -89,6 +89,7 @@ export function loadRuleConfig(root: string): RuleConfig {
   try {
     const doc = (YAML.parse(fs.readFileSync(file, 'utf8')) || {}) as { disabled?: unknown; severity?: unknown; commitMessage?: { pattern?: unknown; example?: unknown; name?: unknown } };
     if (Array.isArray(doc.disabled)) cfg.disabled = doc.disabled.map(String);
+    if (Array.isArray((doc as { enable?: unknown }).enable)) cfg.enable = ((doc as { enable: unknown[] }).enable).map(String);
     const cm = doc.commitMessage;
     if (cm && typeof cm === 'object' && typeof cm.pattern === 'string') {
       try { new RegExp(cm.pattern); cfg.commitMessage = { pattern: cm.pattern, example: typeof cm.example === 'string' ? cm.example : undefined, name: typeof cm.name === 'string' ? cm.name : undefined }; }
@@ -101,18 +102,19 @@ export function loadRuleConfig(root: string): RuleConfig {
   return cfg;
 }
 
-/** Write codeatlas/rules.yml (an explicit user action). Removes the file when the config is empty. Writes `commitMessage`. */
+/** Write codeatlas/rules.yml (an explicit user action). Removes the file when the config is empty. Writes `commitMessage`. Writes `enable`. */
 export function saveRuleConfig(root: string, cfg: RuleConfig): string {
   const file = path.join(root, RULES_CONFIG);
   const disabled = [...new Set(cfg.disabled)].sort();
   const severity = Object.fromEntries(Object.entries(cfg.severity).filter(([, v]) => (SEVERITIES as readonly string[]).includes(v)).sort());
-  if (!disabled.length && !Object.keys(severity).length && !cfg.commitMessage) { fs.rmSync(file, { force: true }); return RULES_CONFIG; }
+  if (!disabled.length && !Object.keys(severity).length && !cfg.commitMessage && !(cfg.enable && cfg.enable.length)) { fs.rmSync(file, { force: true }); return RULES_CONFIG; }
   const body: Record<string, unknown> = {};
+  if (cfg.enable && cfg.enable.length) body.enable = [...new Set(cfg.enable)].sort();
   if (disabled.length) body.disabled = disabled;
   if (Object.keys(severity).length) body.severity = severity;
   if (cfg.commitMessage) body.commitMessage = cfg.commitMessage;
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, '# Code Atlas rule settings for this project: rules turned off, severity overrides and the commit-message convention.\n' + YAML.stringify(body));
+  fs.writeFileSync(file, '# Code Atlas rule settings for this project: standards packs turned on, rules turned off, severity overrides and the commit-message convention.\n' + YAML.stringify(body));
   return RULES_CONFIG;
 }
 

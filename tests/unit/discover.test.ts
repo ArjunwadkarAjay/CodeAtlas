@@ -10,6 +10,8 @@ import { mineNaming, minePairs, mineLayers } from '../../src/main/discover/conve
 import { selfTest, loadRuleConfig } from '../../src/main/ruleset.js';
 import { extractStatements } from '../../src/main/discover/statements.js';
 import { checkSubmitted, saveAccepted, aiCandidates } from '../../src/main/discover/ai.js';
+import { standardsCandidates, packRules } from '../../src/main/discover/standards.js';
+import { scanProject, enabledPacks } from '../../src/main/rules.js';
 import { parseCommits, summarizeCommits, commitCandidates } from '../../src/main/discover/commits.js';
 import { analyzeDesign, designFindings } from '../../src/shared/design.js';
 import { detectStack } from '../../src/main/discover/stack.js';
@@ -281,4 +283,26 @@ test('assistant rules: accepted only when they pass their examples, run on the c
   const [c] = aiCandidates(out);
   assert.deepEqual([c.id, c.source, c.kind, c.title, c.proposal.ruleId, c.cites![0].line], ['ai:project-no-console', 'ai', 'rule', 'Use the logger', 'project-no-console', 3]);
   assert.match(c.why, /from your docs/);
+});
+
+test('standards packs: off by default, previewed on the repository for its languages, turned on in rules.yml when adopted', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-pack-'));
+  fs.mkdirSync(path.join(root, 'src'));
+  fs.writeFileSync(path.join(root, 'src', 'db.ts'), "const Sequelize = require('sequelize');\nexport const db = new Sequelize('database', 'username', 'password', {\nhost: 'localhost',\ndialect: 'postgres'\n});\n");
+  assert.deepEqual(enabledPacks(root), [], 'off by default');
+  assert.ok(!(await scanProject(root)).findings.some((f) => f.category === 'security'), 'an off pack does not run');
+  const index = { nodes: [{ id: 'src/db.ts', kind: 'file', path: 'src/db.ts', name: 'db.ts', parent: 'src', language: 'TypeScript', fileMetrics: { loc: 5 } }], edges: [] } as unknown as CodeAtlasIndex;
+  const [c] = await standardsCandidates(root, index, detectStack(root, index));
+  assert.ok(c && c.kind === 'pack' && c.proposal.pack === 'security', 'the security pack is suggested for TypeScript');
+  assert.match(c.title, /Security rules for TypeScript/);
+  assert.ok(c.preview!.matches >= 1 && /node-sequelize-hardcoded-secret/.test(c.preview!.sample[0].text!));
+  assert.ok(c.standards!.cwe!.length && c.standards!.owasp!.some((o) => /2025/.test(o)), 'tagged with CWE ids and OWASP Top 10:2025 categories');
+  assert.ok(packRules('security').length > 100, 'the vendored pack');
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-state-'));
+  discover(root, index, { stateDir, noHistory: true }, [c]);
+  assert.deepEqual(adopt(root, [c.id]).written, ['codeatlas/rules.yml']);
+  assert.deepEqual(enabledPacks(root), ['security']);
+  const after = await scanProject(root);
+  assert.ok(after.findings.some((f) => f.rule === 'node-sequelize-hardcoded-secret-argument-typescript' && f.category === 'security'), 'once on, its rules run on every scan');
+  assert.deepEqual(await standardsCandidates(root, index, detectStack(root, index)), [], 'an enabled pack is not suggested again');
 });

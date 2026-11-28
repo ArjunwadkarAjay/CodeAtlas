@@ -116,6 +116,7 @@ test('bundled design smell rules match their examples', async () => {
     'design-go-panic': ['Go', 'package m\nfunc f() { panic("x") }\nfunc main() { panic("y") }\n', 1],
     'design-java-empty-catch': ['Java', 'class A { void f(){ try { g(); } catch (Exception e) {} } }', 1],
     'design-java-catch-generic': ['Java', 'class A { void f(){ try { g(); } catch (Exception e) { h(); } catch (IOException e) { h(); } } }', 1],
+    'design-loose-equality': ['TypeScript', 'if (a == 1) {}\nif (b != "x") {}\nif (c === 1) {}\nif (d == null) {}\nif (e != undefined) {}\n', 2],
     'design-java-public-field': ['Java', 'class A { public int x; public static int y; private int z; public final int w = 1; }', 1],
   };
   const dir = path.join(__dirname, '..', '..', '..', '..', 'rules', 'design');

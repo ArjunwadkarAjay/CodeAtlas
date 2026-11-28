@@ -7,7 +7,7 @@ note: "If it is an error, handle or return it; ignoring errors hides failures."
 rule:
   pattern: $A, _ := $F($$$ARGS)
 metadata:
-  codeatlas: { kind: finding, category: design }
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-252], iso5055: [reliability] } }
 # Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
 examples:
   bad: |
@@ -55,7 +55,7 @@ rule:
   kind: catch_clause
   has: { field: body, regex: '^\{\s*\}$' }
 metadata:
-  codeatlas: { kind: finding, category: design }
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-1069], iso5055: [reliability] } }
 # Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
 examples:
   bad: |
@@ -72,7 +72,7 @@ rule:
   kind: catch_formal_parameter
   regex: '\b(Exception|Throwable|RuntimeException)\s+\w+\s*$'
 metadata:
-  codeatlas: { kind: finding, category: design }
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-396], iso5055: [reliability] } }
 # Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
 examples:
   bad: |
@@ -89,7 +89,7 @@ rule:
   kind: field_declaration
   has: { kind: modifiers, regex: '\bpublic\b', not: { regex: '\b(static|final)\b' } }
 metadata:
-  codeatlas: { kind: finding, category: design }
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-766], iso5055: [maintainability] } }
 # Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
 examples:
   bad: |

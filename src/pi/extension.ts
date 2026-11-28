@@ -31,7 +31,7 @@ import { snapshotFile } from '../main/snapshots.js';
 import { McpClient, type McpLaunch, type McpTool } from '../main/mcp-client.js';
 import { OPENWIKI_RETRIEVAL } from '../main/openwiki-tools.js';
 import { execFileSync } from 'child_process';
-import { discover } from '../main/discover/index.js';
+import { discoverAll } from '../main/discover/index.js';
 import { discoveryMarkdown } from '../shared/discover.js';
 import { fixDiffs } from '../main/discover/commits.js';
 import { checkSubmitted, saveAccepted, type SubmittedRule } from '../main/discover/ai.js';
@@ -80,7 +80,7 @@ const guard = async (fn: () => Promise<ToolResult> | ToolResult): Promise<ToolRe
   try { return await fn(); } catch (e) { return fail((e as Error).message); }
 };
 
-/** Register the Code Atlas tools with the agent; atlas_propose asks for the code of every change (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). `atlas_design` also returns the code-health report. Includes atlas_discover, atlas_history and (query mode) atlas_submit_rules. */
+/** Register the Code Atlas tools with the agent; atlas_propose asks for the code of every change (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). `atlas_design` also returns the code-health report. Includes atlas_discover, atlas_history and (query mode) atlas_submit_rules. atlas_discover previews the standards packs too. */
 export default function codeAtlas(pi: ExtensionAPI): void {
   const S = Type.String, O = Type.Optional, N = Type.Number;
 
@@ -222,7 +222,7 @@ export default function codeAtlas(pi: ExtensionAPI): void {
     parameters: Type.Object({}),
     execute: () => guard(async () => {
       const { index } = await loadScope(ROOT, undefined, { build: true });
-      return ok(cap(discoveryMarkdown(discover(ROOT, index, { stateDir: path.join(OUT, 'state') }))), {});
+      return ok(cap(discoveryMarkdown(await discoverAll(ROOT, index, { stateDir: path.join(OUT, 'state') }))), {});
     }),
   });
 

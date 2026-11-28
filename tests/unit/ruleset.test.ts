@@ -17,7 +17,7 @@ import * as store from '../../src/main/store.js';
 import * as ruleset from '../../src/main/ruleset.js';
 
 /** File extension for a rule language. */
-const EXT: Record<string, string> = { TypeScript: 'ts', Tsx: 'tsx', JavaScript: 'js', Python: 'py', Go: 'go', Java: 'java', Kotlin: 'kt', CSharp: 'cs', Rust: 'rs' };
+const EXT: Record<string, string> = { TypeScript: 'ts', Tsx: 'tsx', JavaScript: 'js', Python: 'py', Go: 'go', Java: 'java', Kotlin: 'kt', CSharp: 'cs', Rust: 'rs', Ruby: 'rb', Php: 'php', C: 'c', Cpp: 'cpp', Swift: 'swift', Scala: 'scala', Html: 'html' };
 
 /** A fresh temp folder with files. */
 function tmp(files: Record<string, string>, prefix = 'atlas-ruleset-'): string {
@@ -29,10 +29,11 @@ function tmp(files: Record<string, string>, prefix = 'atlas-ruleset-'): string {
   return dir;
 }
 
-/** Every finding rule shipped in rules/docs and rules/design. */
+/** Every finding rule shipped in rules/docs, rules/design and the standards packs (rules/standards/<pack>). */
 function bundledFindingRules(): { id: string; lang: string; examples?: { bad?: string; good?: string }; file: string }[] {
   const out: { id: string; lang: string; examples?: { bad?: string; good?: string }; file: string }[] = [];
-  for (const dir of ['docs', 'design']) {
+  const packs = fs.existsSync(path.join(APP_ROOT, 'rules', 'standards')) ? fs.readdirSync(path.join(APP_ROOT, 'rules', 'standards')).map((p) => `standards/${p}`) : [];
+  for (const dir of ['docs', 'design', ...packs]) {
     for (const f of fs.readdirSync(path.join(APP_ROOT, 'rules', dir)).filter((x) => x.endsWith('.yml'))) {
       for (const d of YAML.parseAllDocuments(fs.readFileSync(path.join(APP_ROOT, 'rules', dir, f), 'utf8'))) {
         const r = d.toJS() as { id?: string; language?: string; languages?: string[]; examples?: { bad?: string; good?: string } } | null;
@@ -56,6 +57,8 @@ test('every bundled finding rule flags its bad example and not its good one', as
     files[`bad/${r.id}.${ext}`] = r.examples!.bad!;
     files[`good/${r.id}.${ext}`] = r.examples!.good!;
   }
+  // the standards packs are off by default: turn them all on for the check
+  files['codeatlas/rules.yml'] = `enable: [${fs.existsSync(path.join(APP_ROOT, 'rules', 'standards')) ? fs.readdirSync(path.join(APP_ROOT, 'rules', 'standards')).join(', ') : ''}]\n`;
   const dir = tmp(files);
   const scan = await scanProject(dir);
   assert.deepEqual(scan.errors, [], 'no rule errors');

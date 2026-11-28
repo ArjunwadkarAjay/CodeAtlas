@@ -26,6 +26,7 @@ export const CATEGORIES: Record<string, { label: string; color: () => string; de
   design: { label: 'Design', color: () => '#9333ea', desc: 'Code design: dependency cycles, layer rules, long or large code and smells' },
   rules: { label: 'Project', color: () => css('--muted'), desc: 'Your own rules in codeatlas/rules/ and the extra rules folder' },
   health: { label: 'Health', color: () => '#0891b2', desc: 'Code health: complexity, CRAP (with coverage), maintainability, duplication, growth, git hotspots and hidden coupling' },
+  security: { label: 'Security', color: () => '#dc2626', desc: 'Security weaknesses from the standards pack (CWE / OWASP Top 10:2025 tagged), when the project turns it on' },
   external: { label: 'Other analyzers', color: () => '#64748b', desc: 'Results of other analyzers read from their SARIF reports (ESLint, Ruff, Semgrep / Opengrep, CodeQL…)' },
 };
 /** The label of a category. */
