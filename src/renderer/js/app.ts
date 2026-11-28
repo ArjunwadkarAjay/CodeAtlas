@@ -139,13 +139,49 @@ function renderCrumbs(): void {
   });
 }
 
-/** Render the status line with index counts and docs coverage. Also how long indexing took (phases in the tooltip). */
+/** The project button in the top bar (name and branch, like an editor's title bar) and its menu's header: name, path and index details. */
+function renderProjectButton(): void {
+  const m = state.base && state.base.meta;
+  const name = state.workspace ? state.workspace : m ? (m.name || (state.root || '').split(/[\\/]/).pop() || 'Project') : '';
+  $('#projName').textContent = name || 'Open a project';
+  const br = $('#projBranch');
+  const branch = m && (m as { branch?: string }).branch;
+  br.hidden = !m || !(branch || m.rev);
+  br.textContent = branch ? branch : m && m.rev ? m.rev.slice(0, 7) : '';
+  br.title = m && m.rev ? `Commit ${m.rev}${m.dirty ? ' (uncommitted changes)' : ''}` : '';
+  br.classList.toggle('dirty', !!(m && m.dirty));
+  $('#projBtn').classList.toggle('no-proj', !name);
+  $('#projTitle').textContent = state.workspace ? `Workspace ${state.workspace}` : name || 'No project open';
+  const st = $('#projStats');
+  st.textContent = '';
+  if (m && m.counts) {
+    const files = state.base ? state.base.nodes.filter((n) => n.kind === 'file').length : 0;
+    const byLang = new Map<string, number>();
+    for (const n of state.base ? state.base.nodes : []) if (n.kind === 'file' && n.language && !['text', 'md', 'markdown', 'json', 'yml', 'yaml', 'gitignore'].includes(n.language)) byLang.set(n.language, (byLang.get(n.language) || 0) + 1);
+    const langs = [...byLang].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([l]) => l);
+    st.append(...[[`${files}`, 'files'], [`${m.counts.nodes}`, 'symbols & folders'], [m.rev ? `${m.rev.slice(0, 7)}${m.dirty ? '+' : ''}` : '—', 'indexed at'], [langs.join(', ') || '—', 'languages']]
+      .map(([v, k]) => h('div.proj-stat', h('b', v), h('span', k))));
+  }
+}
+
+/** Open or close the project menu (closes on a click outside or Escape). */
+function toggleProjectMenu(open?: boolean): void {
+  const menu = $('#projMenu'), btn = $('#projBtn');
+  const show = open ?? menu.hidden;
+  menu.hidden = !show;
+  btn.setAttribute('aria-expanded', String(show));
+  btn.classList.toggle('on', show);
+  if (show) renderProjectButton();
+}
+
+/** Render the status line with index counts and docs coverage. Also how long indexing took (phases in the tooltip). Also refreshes the project button and menu. */
 function renderIndexLine(): void {
   const el = $('#indexLine');
   el.textContent = '';
   const m = state.base && state.base.meta;
   const info = document.getElementById('projectInfo');
-  if (info) info.textContent = m ? `${state.workspace ? 'Workspace ' + state.workspace : m.name || ''}${state.root && !state.root.startsWith('workspace:') ? ' — ' + state.root : ''}` : 'No repository open.';
+  if (info) info.textContent = m ? (state.root && !state.root.startsWith('workspace:') ? state.root : `${(m.workspace && m.workspace.projects || []).length} repositories`) : 'Open a repository — or a folder of services — to build its code graph.';
+  renderProjectButton();
   if (!m) return;
   const c = m.counts;
   const g = m.graph;
@@ -956,7 +992,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Includes the center views (View: Graph / Canvas / Wheel / Districts, Mod+Shift+1…4), lenses (Mod+Shift+K), the scope toggle and Show / Hide Name-Only Links. Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Includes the center views (View: Graph / Canvas / Wheel / Districts, Mod+Shift+1…4), lenses (Mod+Shift+K), the scope toggle and Show / Hide Name-Only Links. Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. Includes Show Files (Mod+Shift+E), the project menu and Toggle Editor Panel. */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -1031,7 +1067,8 @@ function registerCommands(): void {
     C('review.reject', 'Review', 'Reject Change and Go to Next', () => decide('rejected'), 'X', { when: () => reviewList().length > 0 }),
     C('review.exit', 'Review', 'Exit Review Mode', exitReview, undefined, { when: () => state.reviewIndex >= 0 }),
     C('exportMerged', 'Proposals', 'Export Merged View (JSON)…', exportMerged, 'Mod+E', { when: has }),
-    C('view.project', 'View', 'Show Project', () => workbench.toggleView('project'), 'Mod+Alt+1'),
+    C('view.explorer', 'View', 'Show Files (explorer)', () => workbench.showView('explorer'), 'Mod+Shift+E', { keywords: 'explorer files tree browse' }),
+    C('project.menu', 'Project', 'Project: Open Project Menu', () => toggleProjectMenu(true), undefined, { keywords: 'project recent workspaces repository switch' }),
     C('view.graph', 'View', 'Show Graph Filters', () => workbench.toggleView('graph'), 'Mod+Alt+2'),
     C('view.findings', 'View', 'Show Findings', () => workbench.toggleView('findings'), 'Mod+Alt+3'),
     C('view.proposals', 'View', 'Show Proposals', () => workbench.toggleView('proposals'), 'Mod+Alt+4'),
@@ -1053,7 +1090,7 @@ function registerCommands(): void {
     C('toggleBottom', 'View', 'Toggle Bottom Panel', () => dock.toggle(), 'Mod+J'),
     C('toggleRight', 'View', 'Toggle Right Panel', () => workbench.showRight(!workbench.rightOpen()), 'Mod+Alt+B'),
     C('resetLayout', 'View', 'Reset Layout', () => { workbench.reset(); toast('Layout reset'); }),
-    C('toggleFiles', 'View', 'Toggle Files (explorer & viewer)', () => dock.toggleTab('files'), 'Mod+Shift+E'),
+    C('toggleFiles', 'View', 'Toggle Editor Panel', () => dock.toggleTab('files'), undefined, { keywords: 'editor file viewer panel' }),
     C('toggleInspector', 'View', 'Toggle Inspector', () => dock.toggleTab('inspector'), 'Mod+I'),
     C('togglePatterns', 'View', 'Toggle Code Search', () => dock.toggleTab('patterns'), 'Mod+Shift+F'),
     C('toggleAI', 'View', 'Toggle AI Agent', () => dock.toggleTab('ai'), 'Mod+Shift+A'),
@@ -1085,7 +1122,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -1131,6 +1168,12 @@ async function boot(): Promise<void> {
     btn.addEventListener('click', () => { pinned = !pinned; sync(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pinned && !pop.hidden) { pinned = false; sync(); } });
   }
+  $('#projBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleProjectMenu(); });
+  document.addEventListener('mousedown', (e) => { if (!$('#projMenu').hidden && !(e.target as Element).closest('#projSwitch')) toggleProjectMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#projMenu').hidden) toggleProjectMenu(false); });
+  $('#projMenu').addEventListener('click', (e) => { if ((e.target as Element).closest('button, a')) setTimeout(() => toggleProjectMenu(false), 0); });
+  workbench.onView('explorer', () => { void dock.ensureExplorer(); });
+  renderProjectButton();
   on2('#cvFit', () => (views.current() === 'graph' ? graph.fit() : views.fit()));
   on2('#cvReset', resetView);
   on2('#cvZoomIn', () => (views.current() === 'graph' ? graph.zoomBy(1.25) : views.zoomBy(1.25)));

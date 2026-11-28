@@ -48,6 +48,23 @@
   </g></symbol></svg>
   <header class="topbar">
     <div class="brand"><svg class="brand-logo" role="img" aria-label="Code Atlas logo"><use href="#ca-mark"/></svg><b>Code Atlas</b></div>
+    <div class="proj-switch" id="projSwitch">
+      <button id="projBtn" class="proj-btn" title="Project — open, re-index, recent and workspaces" aria-haspopup="true" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="projName" class="proj-name">Open a project</span><span id="projBranch" class="proj-branch" hidden></span><svg class="ico proj-caret" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div id="projMenu" class="proj-menu" role="dialog" aria-label="Project" hidden>
+        <div class="proj-head">
+          <div id="projTitle" class="proj-title">No project open</div>
+          <div id="projectInfo" class="small muted proj-path"></div>
+          <div id="projStats" class="proj-stats"></div>
+        </div>
+        <div class="proj-actions">
+          <button id="btnOpenRepo" class="primary" title="Open a repository — or a folder of services — and build its code graph (Ctrl/Cmd+O)">Open repository…</button>
+          <button id="btnReindex" title="Re-index the current repository (Ctrl/Cmd+R)" disabled>Re-index</button>
+          <button id="btnLoadIndex" title="Load a saved Code Atlas index JSON">Load index…</button>
+        </div>
+        <div class="proj-sec">Recent &amp; workspaces</div>
+        <div id="sideRecent" class="recent proj-recent"></div>
+      </div>
+    </div>
     <div class="search">
       <input id="search" type="search" placeholder="Search symbols, files, docstrings, routes  ( / or Ctrl/Cmd+K )" autocomplete="off" spellcheck="false" aria-label="Search symbols">
       <div id="searchResults" class="search-results" hidden></div>
@@ -71,7 +88,7 @@
   <main class="layout">
     <nav class="activity" id="activity" aria-label="Activity bar">
       <div class="act-group" id="actTop">
-      <button id="actProject" class="act" data-act="project" data-kind="view" title="Project — open, re-index, recent, workspaces" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+      <button id="actExplorer" class="act" data-act="explorer" data-kind="view" title="Files — browse the repository; a file opens in the editor (Ctrl/Cmd+Shift+E)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></button>
       <button id="actGraph" class="act" data-act="graph" data-kind="view" title="Graph filters — kinds, relations, confidence, legend" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.3 7.2l7.3.4M7.2 8.2l3.7 7.6M16.9 9.3l-3.8 6.5"/></svg></button>
       <button id="actFindings" class="act" data-act="findings" data-kind="view" title="Findings — rules and missing docs" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg></button>
       <button id="actScm" class="act" data-act="scm" data-kind="view" title="Source control — changes, stage, commit, branches, pull and push" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 7.2v9.6M18 11.2c0 4-6 3-11.2 6.3"/></svg></button>
@@ -79,7 +96,7 @@
       <button id="actDesign" class="act" data-act="design" data-kind="view" title="Design — architecture health: cycles, layers, coupling, hotspots, patterns" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg></button>
       <button id="btnWiki" class="act" data-act="wiki" data-kind="view" title="Docs wiki — generate documentation, link repositories" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></button>
         <div class="act-sep"></div>
-      <button id="btnFiles" class="act" data-act="files" data-kind="panel" title="Files — explorer and viewer (Ctrl/Cmd+Shift+E)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></button>
+      <button id="btnFiles" class="act" data-act="files" data-kind="panel" title="Editor — the open file (opens when you click a file in Files)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></button>
       <button id="btnTerminal" class="act" data-act="terminal" data-kind="panel" title="Terminal (Ctrl/Cmd+`)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg></button>
       <button id="btnPatterns" class="act" data-act="patterns" data-kind="panel" title="Code search — find and rewrite code by structure (Ctrl/Cmd+Shift+F)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M9 8l-2 2.5L9 13M12 8l2 2.5-2 2.5"/></svg></button>
       <button id="btnAI" class="act" data-act="ai" data-kind="panel" title="AI assistant" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg></button>
@@ -92,26 +109,13 @@
     <aside class="side" id="side">
       <div class="side-head"><span id="sideTitle">Graph</span><span id="sideBadge" class="side-badge" hidden></span><div class="spacer"></div><div id="sideActions" class="side-actions"></div><button id="sideClose" class="ibtn" title="Hide side bar (Ctrl/Cmd+B)" aria-label="Hide side bar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button></div>
       <div class="side-body">
-      <div class="view" data-view="project" hidden>
-        <section class="side-sec" data-sec="repository">
-          <h3 class="sec-head">Repository</h3>
-          <div class="sec-body">
-            <div class="btn-col">
-              <button id="btnOpenRepo" class="primary" title="Open a repository — or a folder of services — and build its code graph (Ctrl/Cmd+O)">Open repository…</button>
-              <div class="btn-row">
-                <button id="btnReindex" title="Re-index the current repository (Ctrl/Cmd+R)" disabled>Re-index</button>
-                <button id="btnLoadIndex" title="Load a saved Code Atlas index JSON">Load index…</button>
-              </div>
+      <div class="view" data-view="explorer" hidden>
+        <div id="explorerHost" class="explorer-host">
+            <div class="explorer-wrap">
+              <div class="explorer-head"><span id="explorerRoot">Explorer</span><button id="explorerRefresh" class="ibtn" title="Refresh" aria-label="Refresh"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-reset"/></svg></button></div>
+              <div id="explorer" class="explorer"></div>
             </div>
-            <div id="projectInfo" class="small muted"></div>
-          </div>
-        </section>
-        <section class="side-sec" data-sec="recent">
-          <h3 class="sec-head">Recent & workspaces</h3>
-          <div class="sec-body">
-            <div id="sideRecent" class="recent"></div>
-          </div>
-        </section>
+        </div>
       </div>
       <div class="view" data-view="graph">
         <section class="side-sec" data-sec="kinds">
@@ -252,7 +256,7 @@
       <section id="dock" class="dock" hidden>
         <div id="dockResize" class="dock-resize" title="Drag to resize"></div>
         <div id="dockTabs" class="dock-tabs area-tabs" data-area="bottom">
-          <div id="filesTab" draggable="true" class="dtab active" data-tab="files"><span>Files</span></div>
+          <div id="filesTab" draggable="true" class="dtab active" data-tab="files"><span>Editor</span></div>
           <div id="patternsTab" draggable="true" class="dtab" data-tab="patterns"><span>Code search</span></div>
           <div id="aiTab" draggable="true" class="dtab" data-tab="ai"><span>AI</span></div>
           <button id="newTerm" class="tiny" title="New terminal">+ Terminal</button>
@@ -299,10 +303,6 @@
           </div>
           <div id="aiPane" class="ai-pane" hidden></div>
           <div id="filesPane" class="files-pane">
-            <div class="explorer-wrap">
-              <div class="explorer-head"><span>Explorer</span><button id="explorerRefresh" class="ibtn" title="Refresh" aria-label="Refresh"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-reset"/></svg></button></div>
-              <div id="explorer" class="explorer"></div>
-            </div>
             <div class="viewer">
               <div id="viewerHead" class="viewer-head"><span class="muted">Select a file to view and edit it — or use “View file” in the inspector.</span></div>
               <div id="viewerBody" class="viewer-body"><div id="viewerEditor" class="ed-host" hidden></div><div id="viewerDiff" class="ed-host" hidden></div><div id="viewerMsg" class="ed-msg muted">Select a file to view it.</div></div>

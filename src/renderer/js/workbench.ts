@@ -16,9 +16,9 @@ import { iconButton, type IconName } from './icons.js';
 import * as layout from './layout.js';
 import * as dock from './dock.js';
 
-/** The side views of the activity bar: project, graph filters, findings, source control, proposals, design and docs wiki. */
-export type SideView = 'project' | 'graph' | 'findings' | 'scm' | 'proposals' | 'design' | 'wiki';
-const TITLES: Record<SideView, string> = { project: 'Project', graph: 'Graph filters', findings: 'Findings', scm: 'Source control', proposals: 'Proposals', design: 'Design', wiki: 'Docs wiki' };
+/** The side views of the activity bar: files (explorer), graph filters, findings, source control, proposals, design and docs wiki. The project itself is in the top bar. */
+export type SideView = 'explorer' | 'graph' | 'findings' | 'scm' | 'proposals' | 'design' | 'wiki';
+const TITLES: Record<SideView, string> = { explorer: 'Files', graph: 'Graph filters', findings: 'Findings', scm: 'Source control', proposals: 'Proposals', design: 'Design', wiki: 'Docs wiki' };
 let current: SideView | null = 'graph';
 const viewHooks: Partial<Record<SideView, () => void>> = {};
 
@@ -46,8 +46,8 @@ export function showView(v: SideView | null): void {
 
 /** Show a view, or hide the side bar when it is already showing. */
 export function toggleView(v: SideView): void { showView(current === v ? null : v); }
-/** Toggle the side bar, reopening the last view. */
-export function toggleSide(): void { showView(current ? null : ((layout.get().side as SideView) || lastView)); }
+/** Toggle the side bar, reopening the last view. A saved view that no longer exists (the old Project view) falls back to the last one. */
+export function toggleSide(): void { const saved = layout.get().side as string; showView(current ? null : ((saved && saved in TITLES ? saved as SideView : null) || lastView)); }
 let lastView: SideView = 'graph';
 /** The current side view. */
 export const currentView = () => current;

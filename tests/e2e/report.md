@@ -1,35 +1,35 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-28T17:18:15.893Z · linux · Electron (Playwright)
+Run: 2026-11-28T17:35:51.981Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
-| Launch, logo, theme | ✅ pass | 4 checks | 1.9s |
-| Activity bar, side views, command palette | ✅ pass | 4 checks | 1.0s |
-| Settings dialog | ✅ pass | 2 checks | 0.1s |
+| Launch, logo, theme | ✅ pass | 4 checks | 1.8s |
+| Activity bar, side views, command palette | ✅ pass | 5 checks | 0.9s |
+| Settings dialog | ✅ pass | 2 checks | 0.2s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.3s |
-| Graph navigation and filters | ✅ pass | 6 checks | 20.6s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.8s |
+| Graph navigation and filters | ✅ pass | 6 checks | 19.8s |
 | Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | ✅ pass | 7 checks | 1.5s |
 | Inspector, impact and tests | ✅ pass | 4 checks | 0.9s |
-| Findings and docs rules | ✅ pass | 4 checks | 2.1s |
-| Findings list, selection and project rules | ✅ pass | 10 checks | 2.7s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 1.2s |
-| Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.6s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.5s |
+| Findings and docs rules | ✅ pass | 4 checks | 2.0s |
+| Findings list, selection and project rules | ✅ pass | 10 checks | 2.3s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 1.0s |
+| Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.5s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.6s |
 | Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 12.5s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 1.0s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.2s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 0.9s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.0s |
 | Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.5s |
-| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.0s |
-| Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.3s |
+| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.1s |
+| Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.4s |
 | Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.4s |
-| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.7s |
-| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 3.4s |
-| Terminal | ✅ pass | 2 checks | 0.5s |
+| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.9s |
+| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 3.2s |
+| Terminal | ✅ pass | 2 checks | 0.4s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
 | OpenWiki and workspaces | ✅ pass | 5 checks | 1.7s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 15 checks | 13.9s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 15 checks | 13.5s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -43,9 +43,10 @@ Run: 2026-11-28T17:18:15.893Z · linux · Electron (Playwright)
 - launching without a repository stays on the start screen
 
 ### Activity bar, side views, command palette
-- each activity item opens its side-bar view
+- each activity item opens its side-bar view; Files is first
+- the project is in the top bar: its menu opens, offers Open / Re-index / Load index / recent, and closes with Escape
 - side bar hides via the active item and toggles with Mod+B
-- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 150 commands
+- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 151 commands
 - a rebound shortcut is saved to settings and works; reset restores defaults
 
 ### Settings dialog
@@ -176,7 +177,7 @@ Run: 2026-11-28T17:18:15.893Z · linux · Electron (Playwright)
 
 ### Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard
 - a file is edited in place: the unsaved dot shows, nothing is written until Save, Save writes it
-- a diff is side by side even in a narrow panel (both panes visible), switches to Inline and back, and the explorer can be hidden for room
+- a diff is side by side even in a narrow panel (both panes visible) and switches to Inline and back
 - saving over a file changed on disk asks: Compare shows both versions, Overwrite keeps mine
 - Source control lists the change; Stage moves it to Staged; clicking it shows the side-by-side diff with HEAD
 - Commit records the staged change with the message

@@ -6,7 +6,9 @@ Files open in a Monaco editor (the editor of VS Code) with syntax colours, find 
 folding and the lines changed since the last commit marked in the gutter.
 
 - Edits stay in memory until you save: **Mod+S**, the **Save** button, or **Save All**
-  (Mod+Alt+S). Unsaved files have a ● on their name, the Files tab and the explorer row.
+  (Mod+Alt+S). Unsaved files have a ● on their name, the Editor tab and the explorer row.
+- **Files** is the first view of the activity bar (Ctrl/Cmd+Shift+E): the repository's files; click one to open it in the **Editor** panel (bottom, right or center — move it like any panel).
+- **The project** is the button at the top left, like an editor's title: it shows the repository and branch; click it for its path, file and symbol counts, the indexed commit and languages, Open repository, Re-index, Load index and recent repositories.
 - Before writing, Code Atlas checks that the file on disk is still the one you opened. If
   something else changed it (a formatter, the AI, git), you choose **Compare**, **Reload from
   disk** or **Overwrite**.

@@ -219,12 +219,13 @@ function applyHeight(): void {
   if (typeof active === 'number') fitTerm(active);
 }
 
-/** Show, hide or toggle the bottom panel. */
+/** Show, hide or toggle the bottom panel. Names the Files view after the open repository. */
 export function toggle(force?: boolean): void {
   const show = force == null ? !isOpen() : force;
   dock().hidden = !show;
   applyHeight();
   if (show && active === 'files') void ensureExplorer();
+  if (show) document.getElementById('explorerRoot')?.replaceChildren(state.root ? (state.root.split(/[\\/]/).pop() || 'Explorer') : 'Explorer');
   syncButtons();
   layout.save({ dockOpen: show });
 }
@@ -304,7 +305,8 @@ function setupResize(): void {
 
 // ------------------------------------------------------------ files
 
-async function ensureExplorer(): Promise<void> {
+/** Fill the file explorer (the Files side view) for the open repository, once per repository. */
+export async function ensureExplorer(): Promise<void> {
   if (!state.root) {
     $('#explorer').textContent = '';
     $('#explorer').appendChild(h('p.muted.small', { style: { padding: '8px' } }, 'Open a repository to browse its files.'));
@@ -347,11 +349,10 @@ async function dirList(rel: string): Promise<HTMLElement> {
   return ul;
 }
 
-/** Open a file in the editor, optionally highlighting lines from–to (and bring back an explorer a diff hid). Unsaved edits of a file are kept when it is reopened. */
+/** Open a file in the editor, optionally highlighting lines from–to (and bring back an explorer a diff hid). Unsaved edits of a file are kept when it is reopened. The explorer lives in the Files side view; the file opens in the Editor panel. */
 export async function openFile(rel: string, from?: number, to?: number): Promise<void> {
   if (!state.root) { toast('Open a repository first', 'error'); return; }
   select('files');
-  $('#filesPane').classList.remove('explorer-hidden'); // a diff may have hidden it for room
   currentFile = { path: rel, from, to };
   for (const el of document.querySelectorAll('#explorer .row-item.active')) el.classList.remove('active');
   const row = document.querySelector<HTMLElement>(`#explorer .row-item[data-path="${CSS.escape(rel)}"]`);
@@ -454,7 +455,7 @@ export async function revertFile(rel?: string, force?: boolean): Promise<void> {
 /** Is the open diff shown side by side with both panes visible (tests)? */
 export const diffSideBySide = (): boolean => editor.diffSideBySide();
 
-/** Show a diff of two texts of a file in the editor pane (read-only) with a breadcrumb header: side by side even in a narrow panel (or inline, remembered), the explorer can be hidden for room; Close returns to the file. */
+/** Show a diff of two texts of a file in the editor pane (read-only) with a breadcrumb header: side by side even in a narrow panel (or inline, remembered), the explorer can be hidden for room; Close returns to the file. (The explorer is a side view now, so the diff has the whole panel.) */
 export async function compare(rel: string, left: string, right: string, leftLabel: string, rightLabel: string): Promise<void> {
   select('files');
   currentFile = currentFile && currentFile.path === rel ? currentFile : { path: rel };
@@ -471,7 +472,6 @@ export async function compare(rel: string, left: string, right: string, leftLabe
   const setInline = (v: boolean) => { inline = v; try { localStorage.setItem('codeatlas.diffInline', v ? '1' : '0'); } catch { /* per session only */ } editor.setDiffInline(v); head.querySelector('.diff-mode')!.replaceWith(seg()); };
   head.append(h('div.vcrumb', { title: rel }, icon('diff'), h('span.vpath', rel.split('/').pop() || rel), h('span.vrange', `${leftLabel} ↔ ${rightLabel}`)),
     h('div.vtools', seg(),
-      iconButton('list', 'Show or hide the explorer (more room for the diff)', () => { pane.classList.toggle('explorer-hidden'); }, { id: 'diffExplorer' }),
       h('button.tiny#diffClose', { onclick: () => { void openFile(rel); } }, icon('x'), 'Close diff')));
   $('#viewerMsg').hidden = true;
   $('#viewerEditor').hidden = true;
@@ -652,8 +652,10 @@ export function init(): void {
   window.addEventListener('resize', () => applyHeight());
 }
 
-/** Called when a new index (repository) is loaded. */
+/** Called when a new index (repository) is loaded. Refreshes the Files view when it is showing. */
 export function onIndexChanged(): void {
   rootLoadedFor = null;
-  if (isOpen() && active === 'files') void ensureExplorer();
+  const name = document.getElementById('explorerRoot');
+  if (name) name.textContent = state.root && !state.root.startsWith('workspace:') ? (state.root.split(/[\\/]/).pop() || 'Explorer') : 'Explorer';
+  if (!document.querySelector('#side .view[data-view="explorer"]')?.hasAttribute('hidden') || (isOpen() && active === 'files')) void ensureExplorer();
 }

@@ -18,6 +18,8 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | TRM-010 | Event-driven | When a file is saved, the system shall re-index incrementally and refresh source control. | e2e: Editor |
 | TRM-011 | Unwanted | If the window closes with unsaved files, the system shall ask before discarding them. | manual |
 | TRM-012 | Ubiquitous | The editor shall save only text files up to 4 MB inside the opened root, never inside `.git`. | — |
-| TRM-013 | Ubiquitous | A diff shall be side by side even in a narrow panel (long lines wrap, no sticky header), with a Side by side / Inline switch that is remembered and a button that hides the explorer for room until the diff closes. | e2e: Editor |
+| TRM-013 | Ubiquitous | A diff shall be side by side even in a narrow panel (long lines wrap, no sticky header), with a Side by side / Inline switch that is remembered. | e2e: Editor |
+| TRM-014 | Ubiquitous | Files shall be the first side view (activity bar, Mod+Shift+E): the explorer of the open repository; clicking a file opens it in the Editor panel, wherever that panel is (bottom, right or center). | e2e: Activity bar |
+| TRM-015 | Event-driven | When the user clicks the project button in the top bar (name and branch, like an editor's title), the system shall show the project's path, files, symbols, indexed commit and main languages, with Open repository, Re-index, Load index and the recent repositories and workspaces; Escape or a click outside closes it. | e2e: Activity bar |
 
 Back to [terms](../terms.md) · flow: [app-flows/terminal-files.md](../app-flows/terminal-files.md)

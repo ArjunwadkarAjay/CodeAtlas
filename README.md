@@ -134,7 +134,7 @@ others.
 | double-click / Backspace | open a box / go up a level |
 | `/` or Ctrl/Cmd+K | search symbols, ids, docstrings and routes |
 | Ctrl/Cmd+\` | terminal |
-| Ctrl/Cmd+Shift+E | file explorer and viewer |
+| Ctrl/Cmd+Shift+E | Files (explorer); a file opens in the Editor panel |
 | Ctrl/Cmd+Shift+F | patterns (ast-grep) |
 | Ctrl/Cmd+Shift+P | proposal plan document |
 | Ctrl/Cmd+Shift+S | sync the index |

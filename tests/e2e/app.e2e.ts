@@ -47,11 +47,17 @@ const specs: Spec[] = [
   {
     name: 'Activity bar, side views, command palette', phase: 'empty',
     async run(c) {
-      for (const [btn, view] of [['#actProject', 'project'], ['#actFindings', 'findings'], ['#actProposals', 'proposals'], ['#actDesign', 'design'], ['#btnWiki', 'wiki'], ['#actGraph', 'graph']]) {
+      for (const [btn, view] of [['#actExplorer', 'explorer'], ['#actFindings', 'findings'], ['#actProposals', 'proposals'], ['#actDesign', 'design'], ['#btnWiki', 'wiki'], ['#actGraph', 'graph']]) {
         await c.win.click(btn);
         assert.equal(await c.win.evaluate((v: string) => !document.querySelector(`#side .view[data-view="${v}"]`).hidden, view), true, `${view} view shown`);
       }
-      c.step('each activity item opens its side-bar view');
+      c.step('each activity item opens its side-bar view; Files is first');
+      assert.equal(await c.win.evaluate(() => (document.querySelector('#activity .act') as Any).id), 'actExplorer');
+      await c.win.click('#projBtn');
+      assert.ok(await c.win.evaluate(() => !document.getElementById('projMenu').hidden && !!document.querySelector('#projMenu #btnOpenRepo')), 'the project menu in the top bar has Open repository');
+      await c.win.keyboard.press('Escape');
+      assert.ok(await c.win.evaluate(() => document.getElementById('projMenu').hidden));
+      c.step('the project is in the top bar: its menu opens, offers Open / Re-index / Load index / recent, and closes with Escape');
       await c.win.click('#actGraph');
       assert.ok(await c.win.evaluate(() => document.body.classList.contains('no-side')), 'clicking the active item hides the side bar');
       await c.win.keyboard.press(`${MOD}+B`);
@@ -715,9 +721,9 @@ const specs: Spec[] = [
       await c.win.waitForSelector('#inspector .mlist', { timeout: 10000 });
       const tiles = await c.win.evaluate(() => [...document.querySelectorAll('#inspector .mrow .mlabel')].map((x: Any) => x.textContent));
       assert.ok(['Cyclomatic', 'Cognitive', 'Growth', 'Maintainability', 'CRAP'].every((t) => tiles.includes(t)), tiles.join(','));
-      await c.win.evaluate(() => (document.querySelector('#inspector .mrow .info-tip') as Any).focus()); // keyboard focus shows it too
-      await c.win.waitForSelector('.tip-pop:not([hidden])', { timeout: 3000 });
-      assert.match(await c.win.textContent('.tip-pop') || '', /paths run through the function[\s\S]*Lower is better/, 'the ⓘ says what it is and how to read it');
+      // keyboard focus shows the tip at once (read in the same tick: the Inspector may re-render right after)
+      const tipText = await c.win.evaluate(() => { (document.querySelector('#inspector .mrow .info-tip') as Any).focus(); const t = document.querySelector('.tip-pop') as Any; return t && !t.hidden ? t.textContent as string : ''; });
+      assert.match(tipText, /paths run through the function[\s\S]*Lower is better/, 'the ⓘ says what it is and how to read it');
       await (c.win as Any).mouse.move(5, 300);
       c.step(`code health: a second score from complexity, CRAP, duplication, maintainability and git change risk (${hc.fns} functions measured); the Health tab shows the evidence; the Inspector shows a function's metrics`);
       await c.win.evaluate(() => (document.querySelector('#designTabs button[data-sub="overview"]') as Any).click());
@@ -1028,11 +1034,9 @@ const specs: Spec[] = [
       await c.win.click('#diffInline');
       assert.equal(await c.win.evaluate(() => window.CA.dock.diffSideBySide()), false, 'Inline shows one column');
       await c.win.click('#diffSplit');
-      await c.win.click('#diffExplorer');
-      assert.ok(await c.win.evaluate(() => document.querySelector('#filesPane').classList.contains('explorer-hidden') && window.CA.dock.diffSideBySide()));
-      c.step('a diff is side by side even in a narrow panel (both panes visible), switches to Inline and back, and the explorer can be hidden for room');
+      assert.ok(await c.win.evaluate(() => window.CA.dock.diffSideBySide()));
+      c.step('a diff is side by side even in a narrow panel (both panes visible) and switches to Inline and back');
       await c.win.click('#diffClose');
-      assert.ok(!(await c.win.evaluate(() => document.querySelector('#filesPane').classList.contains('explorer-hidden'))), 'closing the diff brings the explorer back');
       await c.win.waitForFunction(() => { const v = window.CA.dock.viewer.current(); return v && v.dirty; }, undefined, { timeout: 30000 });
       await c.win.click('#fileSave');
       await c.win.waitForSelector('#chooseDialog[open]');
