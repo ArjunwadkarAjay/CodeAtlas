@@ -52,17 +52,17 @@ export function init(): void {
   ]);
 }
 
-/** Ask the assistant to describe every undocumented test case. */
-async function documentAll(): Promise<void> {
+/** Ask the assistant to describe test cases without a description: all of them, or those of the given files (only the named cases). */
+async function documentAll(only?: TestFileIpc[]): Promise<void> {
   const r = await load();
   if (!r) return;
-  const files = r.files.filter((f) => f.cases.some((c) => !c.suite && !c.doc));
+  const files = (only || r.files).filter((f) => f.cases.some((c) => !c.suite && !c.doc));
   if (!files.length) { toast('Every test case has a description'); return; }
   if (!aiReady()) { toast('Set up an AI provider in Settings ▸ AI assistant'); void actions.openSettings('ai'); return; }
   if (hooks.document) hooks.document(files);
 }
 
-/** Render the Tests view. */
+/** Render the Tests view. The tabs come first, like the other views; the summary is on Overview. */
 export async function render(): Promise<void> {
   const host = document.getElementById('testsView');
   if (!host) return;
@@ -72,8 +72,9 @@ export async function render(): Promise<void> {
   if (!r) { host.replaceChildren(h('div.empty-state', icon('info'), h('span', 'Tests are read from an indexed repository on disk.'))); return; }
   const tabs = h('div.subtabs#testsTabs', { role: 'tablist' }, ...([['overview', 'Overview'], ['layers', 'By layer'], ['modules', 'By module'], ['files', 'Test files']] as [Sub, string][])
     .map(([k, t]) => h('button', { class: k === sub ? 'on' : '', 'data-sub': k, role: 'tab', onclick: () => { sub = k; void render(); } }, t)));
-  const body = sub === 'overview' ? overview(r) : sub === 'layers' ? groups(r.layers, 'layer') : sub === 'modules' ? groups(r.modules, 'module') : filesList(r);
-  host.replaceChildren(h('p.view-intro.small', 'How well the code is tested: coverage, how tests spread over layers and modules, and every test with what it checks. Click a test to open it.'), summary(r), tabs, body);
+  const body = sub === 'overview' ? h('div', summary(r), overview(r)) : sub === 'layers' ? groups(r.layers, 'layer') : sub === 'modules' ? groups(r.modules, 'module') : filesList(r);
+  // like the other views: the explanation (behind ?), the tabs, then the tab's content
+  host.replaceChildren(h('p.view-intro.small', 'How well the code is tested: coverage, how tests spread over layers and modules, and every test with what it checks. Click a test to open it; tests without a description can be described with AI.'), tabs, body);
 }
 
 /** The summary card: the main numbers, each with its ⓘ. */
@@ -146,7 +147,7 @@ function fileRows(r: TestReportIpc, q: string): HTMLElement {
     helpers ? h('div.small.muted', { style: { marginTop: '6px' } }, `${plural(helpers, 'file')} under test folders hold no test cases (helpers, fixtures).`) : null);
 }
 
-/** One test file: name, case count, what it covers; open it for its cases with their descriptions. */
+/** One test file: name, case count, what it covers; open it for its cases with their descriptions. Undescribed cases offer Describe with AI, the file Describe N with AI. */
 export function testFileBlock(f: TestFileIpc, q = ''): HTMLElement {
   const cases = f.cases.filter((c) => !q || f.file.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || (c.doc || '').toLowerCase().includes(q));
   const real = f.cases.filter((c) => !c.suite);
@@ -154,11 +155,13 @@ export function testFileBlock(f: TestFileIpc, q = ''): HTMLElement {
   const det = h('details.t-file', { open: openFiles.has(f.file) || !!q, ontoggle: (e: Event) => { if ((e.target as HTMLDetailsElement).open) openFiles.add(f.file); else openFiles.delete(f.file); } },
     h('summary', { title: f.file }, icon('file'), h('span.mono.grow', f.file), undocumented ? h('span.t-undoc', { 'data-tip': `${undocumented} of its ${real.length} cases have no description` }, `${undocumented} undescribed`) : null, h('span.count', String(real.length))),
     f.covers.length ? h('div.t-covers.small', 'Tests ', ...f.covers.slice(0, 6).flatMap((c, i) => [i ? ', ' : '', h('button.link.mono', { onclick: () => go(c) }, c.split('/').pop()!)]), f.covers.length > 6 ? ` and ${f.covers.length - 6} more` : '') : null,
+    undocumented ? h('div.t-file-acts', h('button.tiny.t-describe-file', { title: `Ask the assistant to add a doc comment above each of the ${undocumented} undescribed cases (test code unchanged)`, onclick: () => { void documentAll([f]); } }, icon('sparkle'), `Describe ${undocumented} with AI`)) : null,
     h('ul.t-cases', ...cases.map((c) => h('li.t-case' + (c.suite ? '.suite' : '') + (c.doc ? '' : '.nodoc'),
       h('button.t-case-row', { title: `Open ${f.file}:${c.line}`, onclick: () => { void openFile(f.file, c.line); } },
         h('span.t-case-name', c.suite ? h('b', c.name) : c.name),
         !c.suite ? h('span.t-asserts' + (c.assertions ? '' : '.none'), { 'data-tip': c.assertions ? `${plural(c.assertions, 'assertion')}` : 'No assertion: it passes whatever the code does' }, c.assertions ? `${c.assertions}✓` : 'no assert') : null),
-      !c.suite ? h('div.t-case-doc', c.doc || h('span.muted', 'No description — add a doc comment saying what it checks.')) : null))));
+      !c.suite ? h('div.t-case-doc', c.doc || h('span.t-nodoc', h('span.muted', 'No description yet.'),
+        h('button.link.t-describe', { title: 'Ask the assistant to add a doc comment saying what this test checks (test code unchanged)', onclick: () => { void documentAll([{ ...f, cases: [c] }]); } }, icon('sparkle'), 'Describe with AI'))) : null))));
   return det;
 }
 

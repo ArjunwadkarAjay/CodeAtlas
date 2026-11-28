@@ -11,6 +11,6 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | TST-003 | Ubiquitous | The system shall show, per layer of design.yml and per module (top folder, one level deeper under src, services, packages…), how many source files are tested, the test cases that test them and their coverage, and list the untested files, most complex first. | testsuite.test: modules; e2e: Tests view |
 | TST-004 | Event-driven | When the developer opens Test files, the system shall list each test file with its cases, what each checks (or that it has no description), its assertions and the source files it tests; the filter searches file names, test names and descriptions; clicking a case opens it at its line. | e2e: Tests view |
 | TST-005 | Event-driven | When a source file is inspected, the Inspector shall list the test files that test it with their cases and descriptions; for a test file, its own cases. | e2e: Tests view |
-| TST-006 | Event-driven | When the developer runs "Describe test cases with AI", the system shall ask the assistant to add a doc comment above each undescribed case saying what it checks, without changing the test code. | — |
+| TST-006 | Event-driven | When the developer runs "Describe test cases with AI" (all, "Describe N with AI" on a test file, or "Describe with AI" on one test without a description), the system shall ask the assistant to add a doc comment above each undescribed case saying what it checks, without changing the test code. | — |
 
 Back to [terms](../terms.md) · flow: [app-flows/tests.md](../app-flows/tests.md)

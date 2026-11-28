@@ -58,7 +58,7 @@ let pathFrom: string | null = null;
 /** The current view. */
 export const current = (): View => view;
 
-/** Hook the app's actions and wire the view bar (icon tabs per view, the lens picker chip and its key) and pan / zoom. */
+/** Hook the app's actions and wire the view bar (icon tabs per view, the lens picker chip and its key) and pan / zoom. Moves the graph layout picker into the bar, next to the Graph tab. */
 export function init(h0: NonNullable<typeof handlers>): void {
   handlers = h0;
   const bar = $('#viewBar');
@@ -72,6 +72,14 @@ export function init(h0: NonNullable<typeof handlers>): void {
       icon('chevron-down', 'lens-caret')),
     h('span#lensKey'),
   );
+  // the graph layout (Auto, Layered…) belongs to the Graph view: it sits next to its tab and shows only there
+  const lay = document.getElementById('layout');
+  if (lay) {
+    const wrap = (lay.closest('.sel') as HTMLElement | null) || lay;
+    wrap.classList.add('view-layout');
+    wrap.title = 'Graph layout';
+    bar.querySelector('.view-seg')?.after(wrap);
+  }
   const host = $('#altView');
   let drag: { x: number; y: number } | null = null;
   host.addEventListener('mousedown', (e) => { if (e.button === 0 && !(e.target as Element).closest('[data-id]')) drag = { x: e.clientX, y: e.clientY }; });
@@ -131,7 +139,7 @@ export function setLens(l: lens.Lens): void {
   handlers && handlers.changed();
 }
 
-/** Reflect the view and lens in the bar (selected tab, lens picker tinted when a lens is set, the key); show the graph or the other view. */
+/** Reflect the view and lens in the bar (selected tab, lens picker tinted when a lens is set, the key); show the graph or the other view. The layout picker shows only in the Graph view. */
 function syncBar(): void {
   for (const b of document.querySelectorAll<HTMLElement>('#viewBar [data-view]')) { b.classList.toggle('on', b.dataset.view === view); b.setAttribute('aria-selected', String(b.dataset.view === view)); }
   const sel = document.getElementById('lensSelect') as HTMLSelectElement | null;
@@ -139,6 +147,8 @@ function syncBar(): void {
   const k = document.getElementById('lensKey');
   if (k) { k.textContent = ''; k.append(lens.key()); }
   document.body.classList.toggle('alt-on', view !== 'graph');
+  const lay = document.querySelector<HTMLElement>('#viewBar .view-layout');
+  if (lay) lay.hidden = view !== 'graph';
   $('#altView').hidden = view === 'graph';
 }
 

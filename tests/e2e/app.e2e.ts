@@ -336,6 +336,8 @@ const specs: Spec[] = [
       await c.win.waitForFunction(() => /adding the same sku merges quantity/.test((document.querySelector('#testFileList') as Any).textContent), undefined, { timeout: 5000 });
       assert.ok(await c.win.evaluate(() => [...document.querySelectorAll('#testFileList .t-file summary')].some((e: Any) => /cart\.test\.ts/.test(e.textContent))));
       await c.win.fill('#testsFilter', '');
+      assert.ok(await c.win.evaluate(() => !!document.querySelector('#testFileList .t-describe') || !document.querySelector('#testFileList .t-case.nodoc')), 'an undescribed test offers Describe with AI');
+      assert.ok(await c.win.evaluate(() => { const l = document.querySelector('#viewBar .view-layout'); return !!l && !l.hidden && !document.querySelector('.topbar #layout'); }), 'the layout picker sits in the Graph view bar, not the top bar');
       c.step('Test files lists each test file with its cases, what each checks (or that it has no description) and its assertions; the filter searches names and descriptions');
       await c.win.evaluate(async (id: string) => window.CA.app.reveal(id), await c.findId('web/lib/cart.ts'));
       await c.win.waitForFunction(() => /cart\.test\.ts/.test((document.querySelector('#testsBox') as Any)?.textContent || ''), undefined, { timeout: 10000 });

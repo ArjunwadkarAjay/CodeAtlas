@@ -1780,7 +1780,8 @@ body:has(#empty:not([hidden])) .view-bar { display: none; }
 .crumb-nav .ibtn:disabled { opacity: .35; }
 
 /* ---------- Tests view ---------- */
-.tests-view { padding: 10px 14px 24px; }
+.tests-view { padding: 8px 10px 16px; font-size: 12px; }
+.tests-view .subtabs { margin-top: 2px; }
 .t-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 14px; margin: 4px 0 12px; }
 .t-stat { display: flex; flex-direction: column; min-width: 0; }
 .t-stat b { font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -1834,3 +1835,16 @@ body:has(#empty:not([hidden])) .view-bar { display: none; }
 #testsFilter { width: 100%; box-sizing: border-box; }
 .t-insp .t-ins-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .t-insp .t-ins-list > li + li { border-top: 1px solid var(--line); }
+/* the graph layout picker inside the view bar */
+.view-bar .view-layout { flex: none; }
+.view-bar .view-layout[hidden] { display: none !important; }
+.view-bar .view-layout select, .view-bar #layout { width: auto; min-width: 96px; font-size: 12px; }
+.view-bar .view-layout .sel-btn { height: 26px; font-size: 12px; border-color: var(--line); background: transparent; }
+/* Tests: describe with AI */
+.t-file-acts { padding: 0 10px 8px 30px; }
+.t-describe-file { display: inline-flex; align-items: center; gap: 4px; }
+.t-describe-file .ico, .t-describe .ico { width: 12px; height: 12px; }
+.t-nodoc { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.t-describe { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; text-decoration: none !important; }
+.t-describe:hover { text-decoration: underline !important; }
+.tests-view .t-summary { margin-top: 10px; }

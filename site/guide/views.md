@@ -1,6 +1,6 @@
 # Views and lenses
 
-Besides the **Graph**, the center area can show the files and their dependencies three more ways. Pick one in the view bar at the top left of the graph, with `Ctrl/Cmd+Shift+1…4` or "View: Next View". The ideas come from [Flare](https://github.com/AlgoNoRhythm/Flare) (MIT), re-implemented in Code Atlas.
+Besides the **Graph**, the center area can show the files and their dependencies three more ways. Pick one in the view bar at the top left of the graph (the Graph's layout — Auto, Layered, Grid… — sits next to its tab), with `Ctrl/Cmd+Shift+1…4` or "View: Next View". The ideas come from [Flare](https://github.com/AlgoNoRhythm/Flare) (MIT), re-implemented in Code Atlas.
 
 | View | What it shows | Good for |
 | --- | --- | --- |

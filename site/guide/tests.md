@@ -28,4 +28,4 @@ Inspecting a source file lists the tests that test it, with their cases and desc
 
 ## Describe tests
 
-Tests deserve docs too. **Describe test cases with AI** (✎ in the view's title bar, or the button in Overview) asks the assistant to add a short doc comment above each undescribed case saying what behaviour it checks. It does not change the test code; every edit can be reviewed and reverted.
+Tests deserve docs too. **Describe test cases with AI** (✎ in the view's title bar, the button in Overview, **Describe N with AI** on a test file, or **Describe with AI** next to a test without a description) asks the assistant to add a short doc comment above each undescribed case saying what behaviour it checks. It does not change the test code; every edit can be reviewed and reverted.
