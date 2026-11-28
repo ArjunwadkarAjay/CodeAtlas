@@ -274,9 +274,9 @@ const specs: Spec[] = [
         assert.ok(await c.win.evaluate(() => [...document.querySelectorAll('#altView .tile-bg')].some((r: Any) => /^hsl\((\d+), 70%/.test(r.getAttribute('fill')))), 'tiles take the lens colours');
         await c.win.evaluate(() => window.CA.commands.run('center.graph'));
         await c.win.waitForFunction(() => document.getElementById('altView').hidden);
-        assert.ok(await c.win.evaluate(() => window.CA.graph.cy.nodes('.ov').length > 0), 'the lens colours the graph too');
+        assert.ok(await c.win.evaluate(() => (document.querySelector('#viewBar .lens-pick') as Any).hidden && !(document.querySelector('#viewBar .view-layout') as Any).hidden), 'in the Graph the layout picker takes the lens picker\'s place');
         await c.win.evaluate(() => window.CA.commands.run('center.lens.none'));
-        c.step('a lens recolours Districts and the Graph');
+        c.step('a lens recolours Districts; in the Graph the bar shows the layout picker instead of the lens');
 
         await c.win.evaluate(() => window.CA.app.openContainer('web'));
         await c.win.evaluate(() => window.CA.views.setView('districts'));

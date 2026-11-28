@@ -1,36 +1,36 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-28T18:03:46.003Z · linux · Electron (Playwright)
+Run: 2026-11-28T18:14:42.797Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
 | Launch, logo, theme | ✅ pass | 4 checks | 1.9s |
-| Activity bar, side views, command palette | ✅ pass | 5 checks | 1.1s |
-| Settings dialog | ✅ pass | 2 checks | 0.2s |
+| Activity bar, side views, command palette | ✅ pass | 5 checks | 1.2s |
+| Settings dialog | ✅ pass | 2 checks | 0.1s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.9s |
-| Graph navigation and filters | ✅ pass | 8 checks | 20.9s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.4s |
+| Graph navigation and filters | ✅ pass | 8 checks | 21.9s |
 | Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | ✅ pass | 7 checks | 1.6s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 1.2s |
-| Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector | ✅ pass | 3 checks | 0.4s |
-| Findings and docs rules | ✅ pass | 4 checks | 2.1s |
-| Findings list, selection and project rules | ✅ pass | 10 checks | 2.5s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 1.1s |
+| Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector | ✅ pass | 3 checks | 0.3s |
+| Findings and docs rules | ✅ pass | 4 checks | 1.8s |
+| Findings list, selection and project rules | ✅ pass | 10 checks | 2.3s |
 | Patterns (ast-grep) | ✅ pass | 4 checks | 1.0s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.5s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.5s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 12.5s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 0.9s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.3s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.7s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 13.1s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 1.1s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.7s |
 | Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.5s |
-| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.1s |
-| Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.4s |
-| Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.5s |
-| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.8s |
-| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 3.1s |
-| Terminal | ✅ pass | 2 checks | 0.5s |
+| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.2s |
+| Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.5s |
+| Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.4s |
+| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.7s |
+| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 3.4s |
+| Terminal | ✅ pass | 2 checks | 0.6s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.1s |
-| OpenWiki and workspaces | ✅ pass | 5 checks | 1.8s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 16 checks | 16.4s |
+| OpenWiki and workspaces | ✅ pass | 5 checks | 1.9s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 16 checks | 15.5s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -78,7 +78,7 @@ Run: 2026-11-28T18:03:46.003Z · linux · Electron (Playwright)
 - canvas: 25 files, 19 dependencies; clicking a file selects it in the Inspector
 - wheel: 25 files, 19 dependencies; clicking a file selects it in the Inspector
 - districts: 25 files, 19 dependencies; clicking a file selects it in the Inspector
-- a lens recolours Districts and the Graph
+- a lens recolours Districts; in the Graph the bar shows the layout picker instead of the lens
 - scope: level by level follows the breadcrumb; full shows the whole repository in every view
 
 ### Inspector, impact and tests

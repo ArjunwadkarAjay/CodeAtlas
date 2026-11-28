@@ -94,7 +94,7 @@ function toggleBox(id: string): void {
   graph.select(state.selected);
 }
 
-/** Draw the current level of the graph, then refresh the filter chips, the Findings view and the chat's context chip. Opens boxes to the default depth (within the link budget) plus the ones opened or closed by hand. With an `anchor`, zoom and pan stay and that box stays in place. */
+/** Draw the current level of the graph, then refresh the filter chips, the Findings view and the chat's context chip. Opens boxes to the default depth (within the link budget) plus the ones opened or closed by hand. With an `anchor`, zoom and pan stay and that box stays in place. The Graph is coloured by the Design overlay (lenses colour the other views). */
 function renderLevel(keepViewport?: boolean, anchor?: string | true): void {
   const model = state.model;
   if (!model || !state.overlay) return;
@@ -110,7 +110,8 @@ function renderLevel(keepViewport?: boolean, anchor?: string | true): void {
   graph.render(level, model, { badges, findings: fb, layout: state.layout, keepViewport, anchor });
   if (state.selected) sidebar.refreshFindings(state.selected);
   applyHeat();
-  if (!lens.applyGraph()) design.applyOverlay();
+  // the Graph is coloured by the Design overlay; lenses colour Canvas, Wheel and Districts
+  design.applyOverlay();
   if (state.selected && graph.has(state.selected)) graph.select(state.selected);
   if (full && state.container && !keepViewport && !anchor && graph.has(state.container)) graph.fitTo([state.container]);
   views.render();

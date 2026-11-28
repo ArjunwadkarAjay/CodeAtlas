@@ -1,6 +1,6 @@
 # Views and lenses
 
-Besides the **Graph**, the center area can show the files and their dependencies three more ways. Pick one in the view bar at the top left of the graph (the Graph's layout — Auto, Layered, Grid… — sits next to its tab), with `Ctrl/Cmd+Shift+1…4` or "View: Next View". The ideas come from [Flare](https://github.com/AlgoNoRhythm/Flare) (MIT), re-implemented in Code Atlas.
+Besides the **Graph**, the center area can show the files and their dependencies three more ways. Pick one in the view bar at the top left of the graph (in the Graph the bar shows its layout — Auto, Layered, Grid…; in the other views the lens), with `Ctrl/Cmd+Shift+1…4` or "View: Next View". The ideas come from [Flare](https://github.com/AlgoNoRhythm/Flare) (MIT), re-implemented in Code Atlas.
 
 | View | What it shows | Good for |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Dependencies here are the typed and unique ones between files (imports, calls, t
 
 ## Lenses
 
-A lens colours every view, the Graph too, from green to red. Pick it from the **Lens** menu in the view bar ("Lens: Choose…", `Ctrl/Cmd+Shift+K`).
+A lens colours Canvas, Wheel and Districts from green to red (the Graph keeps its Design overlays, Design ▸ Colour the graph by). Pick it from the **Lens** menu in the view bar ("Lens: Choose…", `Ctrl/Cmd+Shift+K`).
 
 | Lens | Red means |
 | --- | --- |
@@ -34,7 +34,6 @@ A lens colours every view, the Graph too, from green to red. Pick it from the **
 | Findings | Many findings (with the Findings filters) |
 | Docs | Symbols without a docstring |
 
-In the Graph, each box takes the highest value of the files inside it. A lens replaces the Design overlay while it is set.
 
 ## Scope: level by level or the full repository
 

@@ -1848,3 +1848,4 @@ body:has(#empty:not([hidden])) .view-bar { display: none; }
 .t-describe { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; text-decoration: none !important; }
 .t-describe:hover { text-decoration: underline !important; }
 .tests-view .t-summary { margin-top: 10px; }
+.view-bar .lens-pick[hidden], #lensKey[hidden] { display: none !important; }

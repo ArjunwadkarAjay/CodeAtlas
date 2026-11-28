@@ -58,7 +58,7 @@ let pathFrom: string | null = null;
 /** The current view. */
 export const current = (): View => view;
 
-/** Hook the app's actions and wire the view bar (icon tabs per view, the lens picker chip and its key) and pan / zoom. Moves the graph layout picker into the bar, next to the Graph tab. */
+/** Hook the app's actions and wire the view bar (icon tabs per view, the lens picker chip and its key) and pan / zoom. Moves the graph layout picker into the bar, next to the Graph tab. The layout picker goes where the lens picker is. */
 export function init(h0: NonNullable<typeof handlers>): void {
   handlers = h0;
   const bar = $('#viewBar');
@@ -78,7 +78,7 @@ export function init(h0: NonNullable<typeof handlers>): void {
     const wrap = (lay.closest('.sel') as HTMLElement | null) || lay;
     wrap.classList.add('view-layout');
     wrap.title = 'Graph layout';
-    bar.querySelector('.view-seg')?.after(wrap);
+    bar.querySelector('.view-sep')?.after(wrap);
   }
   const host = $('#altView');
   let drag: { x: number; y: number } | null = null;
@@ -139,7 +139,7 @@ export function setLens(l: lens.Lens): void {
   handlers && handlers.changed();
 }
 
-/** Reflect the view and lens in the bar (selected tab, lens picker tinted when a lens is set, the key); show the graph or the other view. The layout picker shows only in the Graph view. */
+/** Reflect the view and lens in the bar (selected tab, lens picker tinted when a lens is set, the key); show the graph or the other view. The layout picker shows only in the Graph view. One picker: layout in the Graph, lens in the other views. */
 function syncBar(): void {
   for (const b of document.querySelectorAll<HTMLElement>('#viewBar [data-view]')) { b.classList.toggle('on', b.dataset.view === view); b.setAttribute('aria-selected', String(b.dataset.view === view)); }
   const sel = document.getElementById('lensSelect') as HTMLSelectElement | null;
@@ -147,8 +147,13 @@ function syncBar(): void {
   const k = document.getElementById('lensKey');
   if (k) { k.textContent = ''; k.append(lens.key()); }
   document.body.classList.toggle('alt-on', view !== 'graph');
+  // one picker at a time: the layout in the Graph, the lens in Canvas, Wheel and Districts
   const lay = document.querySelector<HTMLElement>('#viewBar .view-layout');
   if (lay) lay.hidden = view !== 'graph';
+  const lp = document.querySelector<HTMLElement>('#viewBar .lens-pick');
+  if (lp) lp.hidden = view === 'graph';
+  const lk = document.getElementById('lensKey');
+  if (lk) lk.hidden = view === 'graph';
   $('#altView').hidden = view === 'graph';
 }
 
