@@ -13,6 +13,7 @@ import { execFileSync } from 'child_process';
 export type Any = any;
 declare const document: Any;
 
+/** The parts of a Playwright page the specs use. */
 export interface Page {
   on(ev: string, cb: (x: Any) => void): void;
   waitForFunction<A = Any>(fn: (arg: A) => unknown, arg?: A, opts?: { timeout?: number }): Promise<unknown>;
@@ -23,6 +24,8 @@ export interface Page {
   waitForSelector(sel: string, o?: { timeout?: number; state?: string }): Promise<unknown>;
   textContent(sel: string): Promise<string | null>;
   keyboard: { press(k: string): Promise<void>; type(t: string): Promise<void> };
+  /** Click at a point of the window. */
+  mouse: { click(x: number, y: number): Promise<void> };
   waitForTimeout(ms: number): Promise<void>;
 }
 export interface ElectronApp { firstWindow(): Promise<Page>; close(): Promise<void> }

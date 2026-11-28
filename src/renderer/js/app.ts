@@ -60,18 +60,30 @@ function recompute(keepViewport?: boolean): void {
   renderReviewBar();
 }
 
-/** Show this many levels of inner contents inside each box (0 = closed) and redraw. */
+/** Open boxes this many levels deep by default (0 = closed), forget the boxes opened or closed by hand, and redraw. */
 function setInnerDepth(d: number): void {
   state.innerDepth = Math.max(0, Math.min(3, d | 0));
-  ($('#innerDepth') as HTMLSelectElement).value = String(state.innerDepth);
+  state.boxOpen.clear();
+  state.boxClosed.clear();
   renderLevel(false);
 }
 
-/** Draw the current level of the graph, then refresh the filter chips, the Findings view and the chat's context chip. Uses the Inside boxes depth. */
+/** Open a closed box in place (drawing its contents inside it), or close an open one. */
+function toggleBox(id: string): void {
+  const cy = graph.instance();
+  const n = cy && cy.getElementById(id);
+  if (!n || n.empty() || !state.model || !state.model.hasChildren(id)) return;
+  if (n.isParent()) { state.boxOpen.delete(id); state.boxClosed.add(id); }
+  else { state.boxClosed.delete(id); state.boxOpen.add(id); }
+  renderLevel(false);
+  graph.select(state.selected);
+}
+
+/** Draw the current level of the graph, then refresh the filter chips, the Findings view and the chat's context chip. Opens boxes to the default depth plus the ones opened or closed by hand. */
 function renderLevel(keepViewport?: boolean): void {
   const model = state.model;
   if (!model || !state.overlay) return;
-  const level = computeLevel(model, state.container, { ...state.filters, strongestOnly: state.linksMode === 'strongest', depth: state.innerDepth });
+  const level = computeLevel(model, state.container, { ...state.filters, strongestOnly: state.linksMode === 'strongest', depth: state.innerDepth, open: state.boxOpen, closed: state.boxClosed });
   for (const l of level.links) if (CROSS.has(l.relation)) l.cross = true;
   const badges = changeBadges(model, level.nodes.map((n) => n.id), state.overlay.anchors);
   const fb = state.filters.findingBadges && state.base && state.base.findings
@@ -713,7 +725,7 @@ async function toggleTheme(): Promise<void> {
   state.settings = await window.atlas.setSettings({ theme: next });
 }
 
-/** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. Includes the coverage and SARIF report paths. Includes the graph's Inside boxes default. */
+/** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. Includes the coverage and SARIF report paths. Includes the default depth of open graph boxes. */
 type SettingField = 'graphDepth' | 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'indexIgnore' | 'coverageFile' | 'sarifFiles' | 'docsSync' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
 /** Open-source components, listed in Settings ▸ About (licenses). */
@@ -730,7 +742,7 @@ const CREDITS: [string, string, string][] = [
 
 const SETTINGS_TABS = ['indexing', 'docs', 'ai', 'editor', 'about'];
 
-/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. Loads and saves the coverage and SARIF report paths. Saving applies the Inside boxes default to the graph. */
+/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. Loads and saves the coverage and SARIF report paths. Saving applies the default depth of open boxes to the graph. */
 async function openSettings(tab?: string): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
@@ -888,7 +900,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Docs Rules: Auto as well. Includes Cycle Inside Boxes Depth (Mod+Alt+E). */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -934,7 +946,9 @@ function registerCommands(): void {
     C('hover.toggle', 'Graph', 'Toggle Hover Cards', () => { hover.setEnabled(!hover.enabled()); toast(`Hover cards ${hover.enabled() ? 'on' : 'off'}`); }),
     ...layouts.map(([v, t]) => C(`layout.${v}`, 'Graph', `Layout: ${t}`, () => { state.layout = v; ($('#layout') as HTMLSelectElement).value = v; renderLevel(false); }, undefined, { when: has })),
     C('graph.tests', 'Graph', 'Toggle Show Tests', () => { const cb = $('#showTests') as HTMLInputElement; cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); }, 'Mod+Alt+T', { when: has }),
-    C('graph.depth', 'Graph', 'Cycle Inside Boxes Depth (closed, 1, 2, 3 levels)', () => { setInnerDepth((state.innerDepth + 1) % 4); toast(state.innerDepth ? `Inside boxes: ${state.innerDepth} level${state.innerDepth > 1 ? 's' : ''}` : 'Inside boxes: closed'); }, 'Mod+Alt+E', { when: has, keywords: 'inner contents nested expand depth children relationships' }),
+    C('graph.box', 'Graph', 'Expand / Collapse Selected Box', () => { if (state.selected) toggleBox(state.selected); else toast('Select a box first'); }, 'Mod+Alt+E', { when: has, keywords: 'open close expand collapse inner contents children inline' }),
+    C('graph.collapseAll', 'Graph', 'Collapse All Boxes', () => { setInnerDepth(0); }, undefined, { when: has, keywords: 'close boxes inner contents' }),
+    C('graph.boxesDefault', 'Graph', 'Reset Boxes to the Default Depth', () => { setInnerDepth(state.settings.graphDepth ?? 1); }, undefined, { when: has, keywords: 'open boxes inner contents default depth' }),
     C('graph.links', 'Graph', 'Toggle Strongest / All Links', () => { const sel = $('#linksMode') as HTMLSelectElement; sel.value = sel.value === 'all' ? 'strongest' : 'all'; sel.dispatchEvent(new Event('change')); }, 'Mod+Alt+L', { when: has }),
     C('impact', 'Graph', 'Impact Analysis of Selected Node', () => state.selected && sidebar.runImpact([state.selected], state.model!.get(state.selected)!.name), 'Mod+Alt+I', { when: () => !!state.selected }),
     C('openRepo', 'Project', 'Open Repository or Folder…', chooseAndOpenRepo, 'Mod+O'),
@@ -1006,7 +1020,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the Inside boxes depth from Settings. */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -1019,6 +1033,7 @@ async function boot(): Promise<void> {
     onSelect: (id) => select(id),
     onOpen: (id) => { if (state.model && state.model.hasChildren(id)) openContainer(id); else select(id); },
     onEdge: (link) => { if (link) sidebar.showLink(link); },
+    onToggle: (id) => toggleBox(id),
     onHover: (t, a) => hover.schedule(a, () => (t.node ? hover.nodeCard(t.node) : t.link ? hover.edgeCard(t.link) : null)),
     onHoverEnd: () => hover.hide(),
   });
@@ -1073,7 +1088,6 @@ async function boot(): Promise<void> {
     { icon: 'play', title: 'Apply accepted changes… (no AI)', run: () => { const p = activeProposals()[0]; if (p) void applyview.applyProposal(p); }, disabled: !activeProposals().length },
   ]);
   ($('#layout') as HTMLSelectElement).onchange = (e) => { state.layout = (e.target as HTMLSelectElement).value; renderLevel(false); };
-  ($('#innerDepth') as HTMLSelectElement).onchange = (e) => setInnerDepth(Number((e.target as HTMLSelectElement).value));
   ($('#linksMode') as HTMLSelectElement).onchange = (e) => { state.linksMode = (e.target as HTMLSelectElement).value as 'strongest' | 'all'; renderLevel(true); };
   ($('#showTests') as HTMLInputElement).onchange = (e) => { state.filters.showTests = (e.target as HTMLInputElement).checked; renderLevel(false); };
   ($('#proposalSelect') as HTMLSelectElement).onchange = (e) => { state.activeId = (e.target as HTMLSelectElement).value; state.reviewKey = null; recompute(true); if (state.activeId) stepTo(0); };
@@ -1117,7 +1131,6 @@ async function boot(): Promise<void> {
   workbench.onView('scm', () => { void scm.refresh(); });
   state.impactDepth = s.settings.impactDepth || 3;
   state.innerDepth = s.settings.graphDepth ?? 1;
-  ($('#innerDepth') as HTMLSelectElement).value = String(state.innerDepth);
   applyTheme(s.settings.theme);
   $('#binaryInfo').textContent = s.engine;
   renderEmptyState(s.settings.recentRepos || [], s.workspaces);
@@ -1132,7 +1145,7 @@ async function boot(): Promise<void> {
 // Exposed for end-to-end tests.
 window.CA = {
   app: {
-    state, reveal, openContainer, openRepo, setIndex, lazyCfg, loadStored, /** What is loaded per folder (tests). */ lazyState: () => (lazy ? { chunks: (lazy.outline.meta.chunks || []).length, loaded: lazy.loaded.size } : null),
+    state, reveal, openContainer, /** Open or close a box in place (tests). */ toggleBox, openRepo, setIndex, lazyCfg, loadStored, /** What is loaded per folder (tests). */ lazyState: () => (lazy ? { chunks: (lazy.outline.meta.chunks || []).length, loaded: lazy.loaded.size } : null),
     addProposal: (data: unknown, src: string) => { const p = addProposal(data, src); if (p) activate(p); return p && p.id; },
   },
   /** The graph (for tests). */

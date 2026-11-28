@@ -143,14 +143,6 @@
           </select>
           <label class="check"><input type="checkbox" id="showTests"> Show tests</label>
         </div>
-        <div class="row" title="Draw what is inside each box, with the links between the inner parts. Big boxes stay closed.">
-          <select id="innerDepth" aria-label="Inside boxes">
-            <option value="0">Inside boxes: closed</option>
-            <option value="1">Inside boxes: 1 level</option>
-            <option value="2">Inside boxes: 2 levels</option>
-            <option value="3">Inside boxes: 3 levels</option>
-          </select>
-        </div>
 
           </div>
         </section>
@@ -373,7 +365,7 @@
           <div class="setting-row"><div class="setting-text"><div class="setting-title">Editor command</div><div class="setting-desc">Called as <code>editor -g file:line</code>.</div></div><div class="setting-control"><input name="editorCommand" placeholder="code" spellcheck="false" ></div></div>
           <div class="setting-row"><div class="setting-text"><div class="setting-title">Terminal shell</div><div class="setting-desc">Empty = <code>$SHELL</code>, or PowerShell on Windows.</div></div><div class="setting-control"><input name="terminalShell" placeholder="/bin/zsh" spellcheck="false" ></div></div>
           <div class="setting-row"><div class="setting-text"><div class="setting-title">Test command</div><div class="setting-desc">Empty = detect the test runner. <code>{files}</code> and <code>{tests}</code> are replaced.</div></div><div class="setting-control"><input name="testCommand" placeholder="npx vitest run {files}" spellcheck="false" ></div></div>
-          <div class="setting-row"><div class="setting-text"><div class="setting-title">Graph: inside boxes</div><div class="setting-desc">How many levels of each box's contents the graph draws inside it, with the links between them, at every level. Boxes with more than 40 parts stay closed. Change it per view in the graph filters.</div></div><div class="setting-control"><select name="graphDepth"><option value="0">Closed</option><option value="1">1 level</option><option value="2">2 levels</option><option value="3">3 levels</option></select></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Graph: open boxes</div><div class="setting-desc">How many levels of each box's contents the graph draws inside it, with the links between them, at every level. Boxes with more than 40 parts stay closed. Open or close any box with the ⊞ / ⊟ button in its corner.</div></div><div class="setting-control"><select name="graphDepth"><option value="0">Closed</option><option value="1">1 level</option><option value="2">2 levels</option><option value="3">3 levels</option></select></div></div>
           <div class="setting-row"><div class="setting-text"><div class="setting-title">Default impact depth</div><div class="setting-desc">How many hops impact analysis follows.</div></div><div class="setting-control"><input name="impactDepth" type="number" min="1" max="8"></div></div>
         </section>
         <section class="set-pane" data-pane="about" hidden>

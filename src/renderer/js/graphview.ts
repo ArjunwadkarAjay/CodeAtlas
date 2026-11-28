@@ -6,11 +6,13 @@ import type { Model } from '../../shared/model.js';
 import type { Badge, FindingBadge, Level, LevelLink } from '../../shared/aggregate.js';
 import type { IndexNode } from '../../shared/types.js';
 
-/** Callbacks the graph reports to. */
+/** Callbacks the graph reports to. `onToggle` is the expand / collapse button of a box. */
 export interface GraphHandlers {
   onSelect(id: string | null): void;
   onOpen(id: string): void;
   onEdge(link: LevelLink): void;
+  /** the expand / collapse button in a box's top-right corner was clicked */
+  onToggle?(id: string): void;
   /** hover (after the delay is applied by the card): anchor in canvas pixels */
   onHover?(target: { node?: string; link?: LevelLink }, anchor: { x: number; y: number; w: number; h: number }): void;
   onHoverEnd?(): void;
@@ -32,9 +34,24 @@ function textWidth(s: string, bold?: boolean): number {
 /** Is the dark theme active? */
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 
-/** The graph stylesheet for the current theme. Open boxes (compound nodes) get a title above and a light fill. */
+/** Size of the expand / collapse button in a box's corner, and the corner area that counts as a click on it. */
+const BTN = 13, HIT = 20;
+
+/** The expand (+) or collapse (−) button as an SVG image, in the theme's colours. */
+function toggleIcon(open: boolean): string {
+  const fg = css('--muted') || '#666', bg = css('--canvas') || '#fff';
+  const bar = open ? '' : '<path d="M6.5 3.5v6"/>';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 13 13"><rect x="0.5" y="0.5" width="12" height="12" rx="3" fill="${bg}" stroke="${fg}"/><g stroke="${fg}" stroke-width="1.4" stroke-linecap="round"><path d="M3.5 6.5h6"/>${bar}</g></svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+/** The graph stylesheet for the current theme. Open boxes (compound nodes) get a title above and a light fill; boxes with contents get an expand / collapse button. */
 function style(): StylesheetStyle[] {
   const v = css;
+  /** Style of the expand (closed box) or collapse (open box) button in the top-right corner. */
+  const btn = (open: boolean) => ({ 'background-image': toggleIcon(open), 'background-width': BTN, 'background-height': BTN,
+    'background-position-x': '100%', 'background-position-y': '0%', 'background-offset-x': -5, 'background-offset-y': 5,
+    'background-clip': 'none', 'background-image-containment': 'over', 'background-image-opacity': 0.9 });
   const heat = (cls: string, color: string, pad: number, op: number) =>
     ({ selector: `node.${cls}`, style: { 'underlay-color': v(color), 'underlay-padding': pad, 'underlay-opacity': op, 'underlay-shape': 'round-rectangle' } });
   return [
@@ -60,12 +77,14 @@ function style(): StylesheetStyle[] {
       'corner-radius': 6,
     } },
     { selector: 'node[?test]', style: { 'border-style': 'dashed' } },
+    { selector: 'node[toggle = "closed"]', style: btn(false) },
+    { selector: 'node[toggle = "open"]', style: { ...btn(true), 'background-offset-x': -6, 'background-offset-y': 6 } },
     // A box drawn open, with its inner contents inside it.
     { selector: 'node:parent', style: {
       'background-fill': 'solid', 'background-color': 'data(tint)', 'background-opacity': 0.45,
       'border-color': 'data(kc)', 'border-width': 1.5, 'border-opacity': 0.7,
       label: 'data(title)', 'text-valign': 'top', 'text-halign': 'center', 'text-margin-y': -3, 'font-weight': 600,
-      padding: '14px', 'corner-radius': 10, 'min-width': 'data(w)',
+      padding: `${PAD}px`, 'corner-radius': 10, 'min-width': 'data(w)',
     } },
     { selector: 'node[?drill]', style: { 'border-width': 1.5 } },
     { selector: 'node[finding = "error"]', style: { 'border-color': v('--sev-error'), 'border-width': 2 } },
@@ -109,12 +128,25 @@ function style(): StylesheetStyle[] {
   ] as unknown as StylesheetStyle[];
 }
 
-/** Create the graph in a container. */
+/** Is this point (graph coordinates) on the expand / collapse button in the box's top-right corner? */
+function onButton(n: NodeSingular, p: { x: number; y: number } | undefined): boolean {
+  if (!p || !n.data('toggle')) return false; // events sent from code have no position
+  const bb = n.boundingBox({ includeLabels: false, includeOverlays: false } as never);
+  return p.x >= bb.x2 - HIT && p.y <= bb.y1 + HIT;
+}
+
+/** Create the graph in a container. A click on a box's corner button toggles it instead of selecting it; a double-click there does not drill in. */
 export function init(container: HTMLElement, h: GraphHandlers): Core {
   handlers = h;
   cy = cytoscape({ container, style: style(), wheelSensitivity: 0.25, minZoom: 0.08, maxZoom: 3, boxSelectionEnabled: false, selectionType: 'single' });
-  cy.on('tap', 'node', (e) => handlers && handlers.onSelect(e.target.id()));
-  cy.on('dbltap', 'node', (e) => handlers && handlers.onOpen(e.target.id()));
+  cy.on('tap', 'node', (e) => {
+    if (!handlers) return;
+    const n = e.target as NodeSingular;
+    if (onButton(n, e.position) && handlers.onToggle) { handlers.onToggle(n.id()); return; }
+    handlers.onSelect(n.id());
+  });
+  // A double-click on the button is two toggles, not a drill-in.
+  cy.on('dbltap', 'node', (e) => { if (handlers && !onButton(e.target as NodeSingular, e.position)) handlers.onOpen(e.target.id()); });
   cy.on('tap', 'edge', (e) => handlers && handlers.onEdge(e.target.data('link') as LevelLink));
   cy.on('tap', (e) => { if (e.target === cy && handlers) handlers.onSelect(null); });
   cy.on('dbltap', (e) => { if (cy && e.target === cy) cy.fit(undefined, 40); });
@@ -134,8 +166,8 @@ export function init(container: HTMLElement, h: GraphHandlers): Core {
   return cy;
 }
 
-/** Element data of a box. `parent` is the drawn box it sits in. */
-function nodeData(n: IndexNode, model: Model, badge: Badge | undefined, fb?: FindingBadge, parent?: string): Record<string, unknown> {
+/** Element data of a box. `parent` is the drawn box it sits in. `toggle` marks a box with contents as open or closed (drawn as its button). */
+function nodeData(n: IndexNode, model: Model, badge: Badge | undefined, fb?: FindingBadge, parent?: string, toggle?: 'open' | 'closed'): Record<string, unknown> {
   const kids = model.childrenOf(n.id).length;
   const name = n.name || n.id;
   const line1 = kids ? `${name} (${kids})` : name;
@@ -155,12 +187,12 @@ function nodeData(n: IndexNode, model: Model, badge: Badge | undefined, fb?: Fin
     found = (rules ? `  ⚑${rules}` : '') + (fb.docs ? `  ✎${fb.docs}` : '');
   }
   const line2 = tag + changes + found;
-  const w = Math.max(64, Math.min(320, Math.max(textWidth(line1, true), textWidth(line2)) + 30));
+  const w = Math.max(64, Math.min(320, Math.max(textWidth(line1, true), textWidth(line2)) + 30 + (toggle ? 2 * HIT : 0)));
   const tint = kindTint(n.kind, isDark());
   const kc = kindColor(n.kind);
   const g = (c: string) => `${kc} ${kc} ${c} ${c}`;
   return {
-    id: n.id, label: `${line1}\n${line2}`, title: `${name} · ${line2}`, kind: n.kind, kc, parent, status: n.status || null,
+    id: n.id, label: `${line1}\n${line2}`, title: `${name} · ${line2}`, kind: n.kind, kc, parent, toggle, status: n.status || null,
     changed: !n.status && badge && badge.total > 0 ? true : undefined,
     finding: fb ? (fb.error ? 'error' : fb.warning ? 'warning' : undefined) : undefined,
     test: n.test ? true : undefined, drill: kids > 0 ? true : undefined,
@@ -210,8 +242,8 @@ interface DagreGraph {
   node(id: string): { x: number; y: number };
 }
 
-/** Space between an open box's edge and its contents, and above it for its title. */
-const PAD = 14, TITLE = 18;
+/** Space between an open box's edge and its contents (room for its button, clear of the inner boxes' buttons), and above it for its title. */
+const PAD = 24, TITLE = 18;
 
 /**
  * Lay out boxes drawn inside boxes without overlaps: each open box's contents are laid out on their own
@@ -274,14 +306,18 @@ function nestedLayout(c: Core, parents: Record<string, string>, rankdir: 'LR' | 
   c.batch(() => place('', 0, 0));
 }
 
-/** Draw a level in the graph. Inner boxes go inside their parent box, laid out with nestedLayout. */
+/** Draw a level in the graph. Inner boxes go inside their parent box, laid out with nestedLayout. Boxes with contents get their open / closed button. */
 export function render(level: Level, model: Model, opts: { badges?: Map<string, Badge>; findings?: Map<string, FindingBadge>; layout?: string; keepViewport?: boolean }): void {
   if (!cy) return;
   const c = cy;
   const badges = opts.badges || new Map<string, Badge>();
   const els: ElementDefinition[] = [];
   const parents = level.parents || {};
-  for (const n of level.nodes) els.push({ group: 'nodes', data: nodeData(n, model, badges.get(n.id), opts.findings && opts.findings.get(n.id), parents[n.id]) as ElementDefinition['data'] });
+  const isOpen = new Set(Object.values(parents)), openable = new Set(level.openable || []);
+  for (const n of level.nodes) {
+    const toggle = openable.has(n.id) ? (isOpen.has(n.id) ? 'open' : 'closed') : undefined;
+    els.push({ group: 'nodes', data: nodeData(n, model, badges.get(n.id), opts.findings && opts.findings.get(n.id), parents[n.id], toggle) as ElementDefinition['data'] });
+  }
   for (const l of level.links) els.push({ group: 'edges', data: edgeData(l) as ElementDefinition['data'] });
   const key = level.container + '|' + level.nodes.map((n) => n.id).join(',');
   const same = key === lastLevelKey && opts.keepViewport;

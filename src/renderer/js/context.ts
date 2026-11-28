@@ -22,7 +22,7 @@ export interface Filters {
   showAbsent: boolean;
 }
 
-/** The renderer's shared state. `innerDepth` is the graph's Inside boxes depth. */
+/** The renderer's shared state. `innerDepth` is how deep boxes open by default; `boxOpen` / `boxClosed` are the boxes opened or closed with their button. */
 export interface AppStateRenderer {
   base: CodeAtlasIndex | null;
   proposals: LoadedProposal[];
@@ -41,6 +41,9 @@ export interface AppStateRenderer {
   linksMode: 'strongest' | 'all';
   /** levels of inner contents drawn inside each box (0 = boxes only) */
   innerDepth: number;
+  /** boxes opened or closed with their button (override the depth) */
+  boxOpen: Set<string>;
+  boxClosed: Set<string>;
   layout: string;
   /** index.meta.root, or "workspace:<name>" — key for source / tests / editor calls */
   root: string | null;
@@ -71,6 +74,8 @@ export const state: AppStateRenderer = {
     hiddenSeverities: new Set(), hiddenCategories: new Set(), hiddenRules: new Set(), findingBadges: true, showAbsent: false },
   linksMode: 'strongest',
   innerDepth: 1,
+  boxOpen: new Set(),
+  boxClosed: new Set(),
   layout: 'auto',
   root: null,
   repo: null,

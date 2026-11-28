@@ -11,7 +11,7 @@ import { CONF_RANK, type Model } from './model.js';
 export const REL_PRIORITY = ['http_calls', 'messages', 'calls', 'renders', 'extends', 'implements', 'overrides', 'instantiates', 'injects', 'throws',
   'uses_type', 'writes', 'reads', 'decorated_by', 'uses', 'imports', 'exports', 'depends_on', 'tested_by', 'member'];
 
-/** Filters applied when computing a level of the graph. `depth` draws inner contents inside boxes, within the `maxInner` / `maxNodes` limits. */
+/** Filters applied when computing a level of the graph. `depth` draws inner contents inside boxes, within the `maxInner` / `maxNodes` limits. `open` / `closed` are boxes opened or closed by hand. */
 export interface LevelFilters {
   hiddenKinds?: Set<string>;
   hiddenRelations?: Set<string>;
@@ -19,8 +19,12 @@ export interface LevelFilters {
   showTests?: boolean;
   strongestOnly?: boolean;
   showRemoved?: boolean;
-  /** how many levels of inner contents to draw inside each box (0 = only the boxes) */
+  /** how many levels of inner contents to draw inside each box by default (0 = only the boxes) */
   depth?: number;
+  /** boxes the developer opened (drawn open whatever the depth or their size) */
+  open?: Set<string>;
+  /** boxes the developer closed (drawn closed whatever the depth) */
+  closed?: Set<string>;
   /** a box is opened inline only when it has at most this many visible children */
   maxInner?: number;
   /** stop opening boxes inline once this many boxes are drawn */
@@ -42,7 +46,7 @@ export interface LevelLink {
   cross?: boolean;
 }
 
-/** One level of the graph: the boxes and links visible inside a container. `parents` places inner boxes in their box; `folded` lists boxes kept closed. */
+/** One level of the graph: the boxes and links visible inside a container. `parents` places inner boxes in their box; `folded` lists boxes kept closed. `openable` lists the drawn boxes that have contents. */
 export interface Level {
   container: string;
   nodes: IndexNode[];
@@ -50,12 +54,14 @@ export interface Level {
   parents: Record<string, string>;
   /** boxes not opened inline because they hold too much */
   folded: string[];
+  /** drawn boxes that have contents (each can be opened or closed in place) */
+  openable: string[];
   links: LevelLink[];
   totalLinks: number;
   totalUnderlying: number;
 }
 
-/** Compute the boxes and rolled-up links shown inside a container. With a depth, boxes are opened inline and links go to the innermost drawn boxes. */
+/** Compute the boxes and rolled-up links shown inside a container. With a depth, boxes are opened inline and links go to the innermost drawn boxes. Boxes opened by hand open past the depth and size limit; boxes closed by hand stay closed. */
 export function computeLevel(model: Model, container: string | null, f?: LevelFilters): Level {
   const filters = f || {};
   const hiddenKinds = filters.hiddenKinds || new Set<string>();
@@ -79,16 +85,23 @@ export function computeLevel(model: Model, container: string | null, f?: LevelFi
     return out;
   };
   for (const n of shown(key)) { visible.push(n); visibleSet.add(n.id); }
-  // Inner contents: open boxes inline, breadth first, up to the depth and size limits.
+  // Inner contents: open boxes inline, breadth first — to the default depth (small boxes only),
+  // plus the boxes the developer opened, minus the ones they closed.
   const depth = Math.max(0, Math.min(5, filters.depth || 0));
   const maxInner = filters.maxInner || 40, maxNodes = filters.maxNodes || 400;
+  const opened = filters.open || new Set<string>(), closed = filters.closed || new Set<string>();
+  const openable: string[] = [];
   let ring = visible.slice();
-  for (let d = 0; d < depth && ring.length; d++) {
+  for (let d = 0; ring.length && d < 50; d++) {
     const next: IndexNode[] = [];
     for (const box of ring) {
       const kids = shown(box.id);
       if (!kids.length) continue;
-      if (kids.length > maxInner || visible.length + kids.length > maxNodes) { folded.push(box.id); continue; }
+      openable.push(box.id);
+      if (closed.has(box.id)) continue;
+      const asked = opened.has(box.id);
+      if (!asked && d >= depth) continue;
+      if ((!asked && kids.length > maxInner) || visible.length + kids.length > maxNodes) { folded.push(box.id); continue; }
       for (const k of kids) { visible.push(k); visibleSet.add(k.id); parents[k.id] = box.id; next.push(k); }
     }
     ring = next;
@@ -156,7 +169,7 @@ export function computeLevel(model: Model, container: string | null, f?: LevelFi
     }
     links = [...best.values()];
   }
-  return { container: key, nodes: visible, parents, folded, links, totalLinks, totalUnderlying };
+  return { container: key, nodes: visible, parents, folded, openable, links, totalLinks, totalUnderlying };
 }
 
 /** Is link `a` stronger than link `b` (changes, count, relation priority)? */

@@ -154,15 +154,26 @@ const specs: Spec[] = [
       await c.win.keyboard.press('Backspace');
       await c.win.waitForFunction(() => window.CA.app.state.container === '');
       c.step('double-click drills in, breadcrumbs follow, Backspace goes up');
-      const inner = await c.win.evaluate(() => { const cy = window.CA.graph.cy; const n = cy.getElementById('web/lib'); return { drawn: !n.empty(), parent: n.empty() ? '' : n.parent().id(), innerLinks: cy.edges().filter((e: Any) => e.source().isChild() && e.target().isChild()).length, depth: (document.querySelector('#innerDepth') as HTMLSelectElement).value }; });
-      assert.deepEqual([inner.drawn, inner.parent, inner.depth], [true, 'web', '1'], 'the top level draws each box\'s contents inside it (1 level by default)');
-      assert.ok(inner.innerLinks > 0, 'links between inner boxes are drawn at the top level');
-      await c.palette('Cycle Inside Boxes Depth');
-      assert.equal(await c.win.evaluate(() => window.CA.app.state.innerDepth), 2);
-      for (let i = 0; i < 2; i++) await c.palette('Cycle Inside Boxes Depth');
-      assert.equal(await c.win.evaluate(() => window.CA.graph.cy.nodes(':parent').length), 0, 'closed: boxes only');
-      await c.win.evaluate(() => { const s = document.querySelector('#innerDepth') as HTMLSelectElement; s.value = '1'; s.dispatchEvent(new Event('change')); });
-      c.step(`inside boxes: contents and their links at the top level (${inner.innerLinks} inner links); depth cycles 1 → 2 → 3 → closed`);
+      const inner = await c.win.evaluate(() => { const cy = window.CA.graph.cy; const n = cy.getElementById('web/lib'); return { drawn: !n.empty(), parent: n.empty() ? '' : n.parent().id(), innerLinks: cy.edges().filter((e: Any) => e.source().isChild() && e.target().isChild()).length, buttons: cy.nodes('[toggle]').length }; });
+      assert.deepEqual([inner.drawn, inner.parent], [true, 'web'], 'the top level draws each box\'s contents inside it (1 level by default)');
+      assert.ok(inner.innerLinks > 0 && inner.buttons > 0, 'links between inner boxes are drawn; boxes with contents have an expand / collapse button');
+      /** Screen point of a box's expand / collapse button. */
+      const corner = (id: string) => c.win.evaluate((i: string) => { const cy = window.CA.graph.cy; const n = cy.getElementById(i); const bb = n.boundingBox({ includeLabels: false }); const z = cy.zoom(), pan = cy.pan(); const r = cy.container().getBoundingClientRect(); const o = n.isParent() ? 12.5 : 11.5; return { x: r.left + (bb.x2 - o) * z + pan.x, y: r.top + (bb.y1 + o) * z + pan.y }; }, id);
+      /** Is the box drawn open? */
+      const isOpen = (id: string) => c.win.evaluate((i: string) => window.CA.graph.cy.getElementById(i).isParent(), id);
+      let pt = await corner('web/lib');
+      await c.win.mouse.click(pt.x, pt.y);
+      await c.win.waitForFunction(() => window.CA.graph.cy.getElementById('web/lib').isParent());
+      assert.ok(await c.win.evaluate(() => window.CA.app.state.selected !== 'web/lib'), 'the button opens the box without selecting it');
+      pt = await corner('web');
+      await c.win.mouse.click(pt.x, pt.y);
+      await c.win.waitForFunction(() => !window.CA.graph.cy.getElementById('web').isParent());
+      assert.equal(await isOpen('services'), true, 'other boxes keep their state');
+      await c.palette('Collapse All Boxes');
+      assert.equal(await c.win.evaluate(() => window.CA.graph.cy.nodes(':parent').length), 0, 'Collapse All closes every box');
+      await c.palette('Reset Boxes to the Default Depth');
+      assert.equal(await isOpen('web'), true);
+      c.step(`boxes open in place: contents and their links at the top level (${inner.innerLinks} inner links); the corner button opens and closes one box; Collapse All / Reset`);
       await c.palette('Layout: Grid');
       assert.equal(await c.win.evaluate(() => window.CA.app.state.layout), 'grid');
       await c.palette('Layout: Auto');

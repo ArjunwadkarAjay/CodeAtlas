@@ -24,7 +24,7 @@ Cockburn style, user-goal level. Short on purpose.
 
 - 1a. The box has no children: it is selected instead.
 - 3a. Strongest-only hides weaker relations; All shows every relation.
-- 3b. "Inside boxes" (1 level by default) draws each box's contents inside it, so the links between inner parts show at every level, even the top; boxes with more than 40 parts stay closed.
+- 3b. Boxes open in place (1 level deep by default, from Settings): each box's contents are drawn inside it, so the links between inner parts show at every level, even the top. The ⊞ / ⊟ button in a box's corner opens or closes that one box; boxes with more than 40 parts start closed.
 
 - 4a. The pointer rests on a box or edge: a hover card describes it without a click (click to inspect, double-click to open).
 

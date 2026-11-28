@@ -63,6 +63,11 @@ test('computeLevel draws inner contents to a depth, with links between inner box
   assert.ok(capped.folded.includes('lib/math.ts'), 'a box with more parts than the limit stays closed');
   assert.ok(!capped.nodes.some((n) => n.id === 'lib/math.ts::add'));
   assert.deepEqual(computeLevel(m, '', {}).parents, {}, 'depth 0 is the plain level');
+  const byHand = computeLevel(m, '', { depth: 1, closed: new Set(['app']), open: new Set(['lib/math.ts']) });
+  assert.ok(!byHand.parents['app/page.ts'], 'a box closed by hand stays closed within the depth');
+  assert.equal(byHand.parents['lib/math.ts::add'], 'lib/math.ts', 'a box opened by hand opens past the depth');
+  assert.deepEqual(byHand.openable.sort(), ['app', 'lib', 'lib/math.ts'], 'every drawn box with contents gets a button');
+  assert.equal(computeLevel(m, '', { open: new Set(['lib']), maxInner: 0 }).parents['lib/math.ts'], 'lib', 'a box opened by hand ignores the size limit');
 });
 
 test('impact walks callers and finds tests', () => {
