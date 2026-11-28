@@ -250,7 +250,7 @@ function renderHealth(host: HTMLElement): void {
 const section = (title: string, count: number | string, open: boolean, ...body: (HTMLElement | null)[]) =>
   h('details.dsec', { open: open ? true : null }, h('summary', title, h('span.count', String(count))), ...body);
 
-/** Render the Design view in the side bar: an explanation (behind ?), sub-tabs (Overview, Structure, Hotspots, Config) and the chosen one; the Overview has the health card, stat rows and overlays. Shows the health card on the Overview and the Health tab. */
+/** Render the Design view in the side bar: an explanation (behind ?), sub-tabs (Overview, Structure, Hotspots, Config) and the chosen one; the Overview has the health card, stat rows (one grouped list) and the overlays as chips; a likely pattern gets a spaced "likely" tag. Shows the health card on the Overview and the Health tab. */
 export function renderView(): void {
   const host = document.getElementById('designView');
   if (!host) return;
@@ -335,7 +335,7 @@ export function renderView(): void {
   host.appendChild(section('Design patterns', r.patterns.length, r.patterns.length > 0 && r.patterns.length < 15,
     r.patterns.length ? h('div', ...[...pats.entries()].map(([name, list]) => h('div.dgroup', h('div.small', h('b', name), h('span.muted', ` · ${list.length}`)),
       h('ul.dlist', ...list.slice(0, 15).map((p) => h('li', { onclick: () => focusIds(p.participants.map((x) => x.id)), title: p.participants.map((x) => `${x.role}: ${x.id}`).join('\n') },
-        h('span.mono', label(p.id)), h('span.muted.small', ` — ${p.evidence}`), p.confidence === 'medium' ? h('span.badge.ambiguous', 'likely') : null))))))
+        h('span.mono', label(p.id)), h('span.muted.small', ` — ${p.evidence}`), p.confidence === 'medium' ? h('span.badge.ambiguous', { style: { marginLeft: '6px' } }, 'likely') : null))))))
       : h('p.muted.small', 'No common patterns recognised.')));
 
   // ---- smells

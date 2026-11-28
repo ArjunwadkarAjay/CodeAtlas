@@ -204,7 +204,7 @@ body.no-side .side, body.no-right .right { display: none; }
 .side-sec.collapsed .sec-body { display: none; }
 .sec-body { padding: 0 12px 10px; }
 .btn-col { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
-.btn-col button { text-align: left; }
+.btn-col button { text-align: center; }
 .side-resize, .right-resize { position: absolute; top: 0; bottom: 0; width: 6px; cursor: ew-resize; z-index: 5; }
 .side-resize { right: -3px; }
 .right-resize { left: -3px; }
@@ -1675,3 +1675,27 @@ body.alt-on #cy { visibility: hidden; }
 .tile-name { font-size: 10px; fill: #fff; pointer-events: none; paint-order: stroke; stroke: rgba(0, 0, 0, .35); stroke-width: 2px; }
 .f-rule .f-note { font-family: var(--font, inherit); font-size: 11px; color: var(--muted); margin-top: 3px; }
 .f-detail { font-size: 11px; color: var(--text); opacity: .85; margin-top: 1px; }
+
+/* ---------- grouped lists: one rounded container, rows divided by lines (no box per item) ---------- */
+.dstats, .disc-limits, .disc-rows { gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
+.dstat, .disc-limit, .disc-row { border: 0; border-radius: 0; background: transparent; }
+.dstat + .dstat, .disc-limit + .disc-limit, .disc-row + .disc-row { border-top: 1px solid var(--line); }
+.dstat:hover { border-color: transparent; background: color-mix(in srgb, var(--chip) 45%, transparent); }
+.disc-limit { padding: 9px 12px; }
+.disc-limit.over .disc-lval { color: var(--sev-warning); }
+.disc-limit.tighten .disc-lval { color: var(--added); }
+.disc-row { padding: 10px 12px; }
+.disc-row:hover { background: color-mix(in srgb, var(--chip) 30%, transparent); }
+/* action lists: menu rows with a tinted icon, no box around each */
+.action-item { border: 0; margin: 0 0 2px; padding: 7px 8px; background: transparent; border-radius: 8px; }
+.action-item:hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--chip) 55%, transparent); }
+.action-item .ai-tile { background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.action-item.primary-action { border: 0; }
+.action-item:disabled { opacity: .55; }
+/* overlay picker: wrapping chips instead of a 3 × 2 grid */
+.seg.seg-grid { display: flex; flex-wrap: wrap; gap: 6px; background: transparent; border: 0; padding: 0; }
+.seg.seg-grid button { flex: none; padding: 3px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: 12px; }
+.seg.seg-grid button.on { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); box-shadow: none; font-weight: 600; }
+/* project actions: primary on its own row, the others side by side */
+.btn-row { display: flex; gap: 6px; }
+.btn-row > button { flex: 1; }
