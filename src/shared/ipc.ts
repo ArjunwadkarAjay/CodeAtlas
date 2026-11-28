@@ -28,7 +28,7 @@ export interface LayoutState {
   settingsTab?: string;
 }
 
-/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. `coverageFile` and `sarifFiles` point at reports to read (blank: the usual places). `graphDepth` is how deep graph boxes open by default, within `graphLinkBudget` links; `viewScope` is level by level or full for every view. */
+/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. `coverageFile` and `sarifFiles` point at reports to read (blank: the usual places). `graphDepth` is how deep graph boxes open by default, within `graphLinkBudget` links; `viewScope` is level by level or full for every view. `setupSeen` / `setupPrompt` drive the setup flow. */
 export interface AppSettings {
   /** extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules) */
   rulesDir: string;
@@ -68,6 +68,10 @@ export interface AppSettings {
   graphLinkBudget: number;
   /** every view (Graph, Canvas, Wheel, Districts): follow the breadcrumb level by level, or show the full repository */
   viewScope: 'level' | 'full';
+  /** repositories whose setup flow (docs, wiki, rules, tests) was shown — it opens once per repository */
+  setupSeen: string[];
+  /** offer the setup flow when a repository is opened for the first time */
+  setupPrompt: boolean;
   theme: 'light' | 'dark';
   /** auto | single | multi (index sub-projects separately and link them) */
   workspaceMode: WorkspaceModeSetting;

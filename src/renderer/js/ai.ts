@@ -11,6 +11,7 @@
  * "Document this / Document missing" (inspector findings) and "Suggest
  * cross-repo links" (workspaces) are prompts on the same pipeline.
  */
+import { isTestPath } from '../../shared/model.js';
 import { $, h, plural, toast, diffHtml, md, askText } from './util.js';
 import { state, actions, aiReady, type LoadedProposal } from './context.js';
 import { select as selectTab, openFile } from './dock.js';
@@ -21,7 +22,7 @@ import * as applyview from './applyview.js';
 import * as verifyview from './verifyview.js';
 import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
-import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt } from '../../shared/prompts.js';
+import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt, writeTestsPrompt } from '../../shared/prompts.js';
 import * as falsepos from './falsepos.js';
 import * as testsView from './tests.js';
 import { designDelta, configOf } from '../../shared/verify.js';
@@ -87,6 +88,7 @@ const SUGGESTIONS: [string, string][] = [
   ['target', 'What does the selected code do, who calls it, and what would break if I changed it?'],
   ['wand', 'Find the worst design problems in the selection and propose how to fix them.'],
   ['edit', 'Write the missing documentation in the selected folder.'],
+  ['check2', 'Write tests for the untested code of this project, business rules first: use the inline docs, the requirements and the docs wiki (atlas_guide "tests").'],
 ];
 
 /** The welcome screen of an empty chat: what it does, suggested prompts and the recent chats to continue. */
@@ -160,7 +162,7 @@ function light(ids: string[]): void {
   actions.highlight(new Set(touched));
 }
 
-/** Handle one event streamed from the agent (text, tools, proposals with Review / Apply / Implement with AI, links, changes with a re-index, the docs and standards checks, settle). An answer naming false positives gets Mark buttons. */
+/** Handle one event streamed from the agent (text, tools, proposals with Review / Apply / Implement with AI, links, changes with a re-index, the docs and standards checks, settle). An answer naming false positives gets Mark buttons. After code changes, offers to add tests. */
 function onEvent(e: AiEventIpc): void {
   switch (e.type) {
     case 'status':
@@ -233,6 +235,7 @@ function onEvent(e: AiEventIpc): void {
     case 'changes':
       renderChanges(e.changes);
       noteEdits(chatId, e.changes);
+      offerTests(e.changes);
       break;
     case 'standards':
       void onStandards(chatId, e.result, e.autofix);
@@ -887,6 +890,36 @@ function documentTests(files: TestFileIpc[]): void {
   })();
 }
 
+/** Chats where tests were offered already (once per chat), and code just changed by the agent with no tests yet. */
+const testsOffered = new Set<string>();
+
+/** After the agent changed code (not only tests or docs), offer once per chat to add tests for it — or, in a repository without tests, to set them up. */
+function offerTests(changes: AiFileChange[]): void {
+  const key = chatId || '';
+  if (testsOffered.has(key)) return;
+  const code = changes.filter((c) => !c.deleted && !isTestPath(c.file) && /\.(m|c)?[jt]sx?$|\.(py|go|java|kt|cs|rb|rs|php|swift|scala)$/.test(c.file)).map((c) => c.file);
+  if (!code.length) return;
+  testsOffered.add(key);
+  const hasTests = !!state.base && state.base.nodes.some((n) => n.test && n.kind === 'file');
+  const card = h('div.ai-offer',
+    h('div.ai-offer-head', icon('check2'), hasTests ? `Add tests for the ${plural(code.length, 'file')} just changed?` : 'This repository has no tests yet. Set them up and test the code just changed?'),
+    h('div.small.muted', hasTests ? 'The assistant tests the new behaviour the way your tests are written: business rules from the docs and the wiki first, each test described.' : 'The assistant picks the standard test runner for your stack, adds the minimal setup and writes the first tests.'),
+    h('div.ai-offer-acts',
+      h('button.tiny.primary', { onclick: () => { card.remove(); writeTests(code, plural(code.length, 'changed file'), { setup: !hasTests, changed: true }); } }, icon('sparkle'), hasTests ? 'Add tests' : 'Set up tests'),
+      h('button.tiny', { onclick: () => card.remove() }, 'Not now')));
+  log().appendChild(card);
+  scroll();
+}
+
+/** Write tests with the assistant in a new chat (Agent mode, every edit reviewable and revertible): for files, or the whole project with none; `setup` when the repository has no tests. */
+export function writeTests(files: string[], label: string, opts: { setup?: boolean; changed?: boolean } = {}): void {
+  if (!needAi()) return;
+  void (async () => {
+    await startTask(opts.setup ? 'Set up tests' + (label ? ` (${label})` : '') : `Write tests${label ? ` for ${label}` : ''}`, 'auto');
+    void ask(writeTestsPrompt(files, opts), 'auto', { quiet: true });
+  })();
+}
+
 /** Improve a rule from its false positives in a new chat: the assistant writes a project rule with the same id that no longer flags them (they become its good examples) and still flags its bad example. */
 function improveRule(rule: RuleEntryIpc, fps: FalsePositiveIpc[]): void {
   if (!needAi()) return;
@@ -989,7 +1022,7 @@ async function loadModels(): Promise<void> {
 /** Settings changed (engine or default model): refresh the model picker. */
 export function onSettingsChanged(): void { void loadModels(); }
 
-/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. Hooks Improve the rule with AI. Hooks Describe test cases. */
+/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. Hooks Improve the rule with AI. Hooks Describe test cases. Hooks Write tests. */
 export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }): void {
   reopenWorkspace = hooks.reopenWorkspace;
   const pane = $('#aiPane');
@@ -1053,6 +1086,7 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   findingActions.fix = fixFindings;
   falsepos.hooks.improve = improveRule;
   testsView.hooks.document = documentTests;
+  testsView.hooks.write = writeTests;
   applyview.hooks.implementWithAi = (p, ids, applied) => { void applyProposal(p, ids, applied); };
   verifyview.hooks.revise = (p, findings) => { void reviseProposal(p, findings); };
   design.setAi({ explain: explainDesign, refactor: suggestRefactoring, adr: draftAdr });

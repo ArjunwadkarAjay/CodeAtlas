@@ -45,6 +45,7 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Link site | A route, client, producer or consumer found by a link rule; matched across projects. | `links.ts` |
 | Cross-project link | An edge between two projects (http_calls, messages, depends_on); `ai` when accepted from the agent. | `links.ts`, `workspaces.ts` |
 | Proposal | JSON plan (what, why, how, steps, risks, testing) plus node/edge changes. | `proposal.ts`, `docs/PROPOSAL_FORMAT.md` |
+| Setup flow | The optional step-by-step dialog for a repository: inline docs, docs wiki, rules, tests and coverage. Opens once per new repository and from the project menu. | renderer `setup.ts`, `settings.setupSeen` / `setupPrompt` |
 | Test case | One test (test / it, def test_, func Test, @Test…) with its line, its description (doc comment or docstring) and its assertions; describe / class Test… are suites. | `TestCaseIpc`, `parseTestCases` |
 | Module (tests) | The top folder of a file, one level deeper under src, services, packages, apps…, for tests per module. | `moduleOf` (testsuite.ts) |
 | False positive | A finding the rule got wrong (the code is fine): hidden, kept with its code and reason in user data, counted against the rule, and used to improve it. | `main/feedback.ts` (`falsePositives`), renderer `falsepos.ts`, `improveRulePrompt` |

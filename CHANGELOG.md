@@ -6,6 +6,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Set up a repository:** an optional step-by-step flow when a repository is first opened —
+  inline docs, docs wiki, rules (discover + your own rules in plain words), tests and coverage;
+  reopen it from the project menu.
+- **Write tests with AI:** for the project, a module, a file or the Inspector, following a new
+  test-writing skill (business rules from the inline docs, requirements and docs wiki first); the
+  chat offers to add tests after the assistant changes code, or to set tests up when there are none.
 - **Tests view:** coverage, files tested, test cases, described tests, tests without assertions and
   the test-to-code ratio; tests per layer and per module with the untested files; every test file
   with its cases and what each checks; the tests of a file in the Inspector; Describe test cases

@@ -24,7 +24,7 @@ All of typecheck, unit tests and e2e must pass before a commit. `examples/sample
 - `src/preload/` the typed `window.atlas` bridge (channel names are mirrored by hand)
 - `src/renderer/` ES-module UI: `app.ts`, `workbench.ts`, `dock.ts`, `commands.ts`, `layout.ts`, graph/inspector/filters/findings/rules/design/patterns/ai/wiki/editor/scm
 - `src/cli/` `codeatlas` CLI + MCP; `src/pi/extension.ts` tools for the agent
-- `rules/` bundled ast-grep language packs, docs rules, link rules; `skills/codeatlas` agent skill
+- `rules/` bundled ast-grep language packs, docs rules, link rules; `skills/codeatlas`, `codeatlas-docs`, `codeatlas-tests` agent skills
 - `tests/unit`, `tests/e2e`, `tests/fixtures` (fake LLM)
 - `site/` VitePress docs site (GitHub Pages, `.github/workflows/pages.yml`); `.github/workflows/` CI and release
 

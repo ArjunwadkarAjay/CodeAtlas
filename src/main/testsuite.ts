@@ -156,3 +156,26 @@ export function testReport(root: string, index: CodeAtlasIndex): TestReport {
     testedBy: Object.fromEntries([...testedBy].map(([k, v]) => [nodes.get(k)?.path || k, [...v].map((x) => nodes.get(x)?.path || x).sort()])),
   };
 }
+
+/** The test report as markdown for the assistant: totals, groups and test files with their cases — or, with a scope, the tests in or of that folder / file. */
+export function testsMarkdown(r: TestReport, scope: string | null): string {
+  const t = r.totals;
+  const lines: string[] = [];
+  /** Is a file inside the scope (or is there no scope)? */
+  const inScope = (f: string) => !scope || f === scope || f.startsWith(scope.replace(/\/$/, '') + '/');
+  lines.push(`# Tests${scope ? ` — ${scope}` : ''}`, '', `${t.cases} test cases in ${t.testFiles} files; ${t.testedFiles}/${t.sourceFiles} source files tested; ${t.documented}/${t.cases} described; ${t.noAssert} without assertions; coverage ${t.coverage == null ? 'unknown (no report)' : t.coverage + '%'}.`);
+  if (!scope) {
+    lines.push('', '## By module', ...r.modules.map((g) => `- ${g.name}: ${g.tested}/${g.sourceFiles} files tested, ${g.cases} cases${g.coverage != null ? `, ${g.coverage}% covered` : ''}${g.untested.length ? `; untested: ${g.untested.slice(0, 5).join(', ')}` : ''}`));
+    if (r.layers.length) lines.push('', '## By layer', ...r.layers.map((g) => `- ${g.name}: ${g.tested}/${g.sourceFiles} files tested, ${g.cases} cases${g.untested.length ? `; untested: ${g.untested.slice(0, 5).join(', ')}` : ''}`));
+  } else {
+    const tested = Object.entries(r.testedBy).filter(([f]) => inScope(f));
+    const sources = new Set(tested.map(([f]) => f));
+    const untested = r.modules.flatMap((g) => g.untested).filter(inScope);
+    lines.push('', '## Source files and their tests', ...tested.slice(0, 40).map(([f, ts]) => `- ${f} ← ${ts.join(', ')}`), ...(untested.length ? ['', '## Untested (most complex first)', ...untested.map((f) => `- ${f}`)] : []));
+    if (!sources.size && !untested.length) lines.push('', 'No source files here have tests or are listed as untested.');
+  }
+  const files = r.files.filter((f) => f.cases.length && (!scope || inScope(f.file) || f.covers.some(inScope)));
+  lines.push('', '## Test files', ...files.slice(0, 40).flatMap((f) => [`### ${f.file}${f.covers.length ? ` (tests ${f.covers.slice(0, 6).join(', ')})` : ''}`, ...f.cases.slice(0, 30).map((c) => `- ${c.suite ? '[suite] ' : ''}${c.name} (line ${c.line}${c.suite ? '' : `, ${c.assertions} assertions`})${c.doc ? ` — ${c.doc}` : ' — no description'}`)]));
+  if (files.length > 40) lines.push(`… ${files.length - 40} more test files`);
+  return lines.join('\n');
+}

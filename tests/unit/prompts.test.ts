@@ -26,3 +26,15 @@ test('fix prompt asks for FALSE POSITIVE lines; the improve-rule prompt carries 
   assert.match(p, /a\.ts:3 — the developer says: boundary/);
   assert.match(p, /const x: any = y;/);
 });
+
+test('write-tests prompt follows the tests guide: docs, requirements, wiki, business rules first; setup when there are no tests', async () => {
+  const { writeTestsPrompt } = await import('../../src/shared/prompts.js');
+  const p = writeTestsPrompt(['web/lib/pricing.ts']);
+  assert.match(p, /atlas_guide "tests"/);
+  assert.match(p, /atlas_tests scoped to web\/lib\/pricing\.ts/);
+  assert.match(p, /docs wiki/);
+  assert.match(p, /business rules first/);
+  assert.match(p, /Do not change production code/);
+  assert.match(writeTestsPrompt([], { setup: true }), /no tests yet: set up/);
+  assert.match(writeTestsPrompt([]), /whole project/);
+});

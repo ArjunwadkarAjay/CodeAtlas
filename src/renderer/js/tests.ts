@@ -28,7 +28,15 @@ let query = '';
 const openFiles = new Set<string>();
 
 /** Hooks set by the AI module: write the missing descriptions of test cases. */
-export const hooks: { document?: (files: TestFileIpc[]) => void } = {};
+export const hooks: { document?: (files: TestFileIpc[]) => void; write?: (files: string[], label: string, opts?: { setup?: boolean }) => void } = {};
+
+/** Ask the assistant to write tests for files (or the whole project with none). */
+function writeTests(files: string[], label: string): void {
+  if (!aiReady()) { toast('Set up an AI provider in Settings ▸ AI assistant'); void actions.openSettings('ai'); return; }
+  if (hooks.write) hooks.write(files, label, { setup: !!report && report.totals.cases === 0 });
+}
+/** A small "Write tests" button for a file or a list of files. */
+const writeBtn = (files: string[], label: string, text = 'Write tests') => h('button.tiny.t-write', { title: `Ask the assistant to write tests for ${label}: business rules first, from the inline docs, requirements and docs wiki`, onclick: (e: Event) => { e.stopPropagation(); writeTests(files, label); } }, icon('sparkle'), text);
 
 /** The test report of the open index (loaded once per index). */
 export async function load(): Promise<TestReportIpc | null> {
@@ -43,10 +51,11 @@ export async function load(): Promise<TestReportIpc | null> {
 /** A percentage, or — when there is nothing to divide. */
 const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : '—');
 
-/** Register the view's title-bar actions and its hook. */
+/** Register the view's title-bar actions and its hook. Includes Write tests with AI. */
 export function init(): void {
   workbench.onView('tests', () => { void render(); });
   workbench.setViewActions('tests', () => [
+    { icon: 'sparkle', title: 'Write tests with AI for the untested code of the project (business rules first)', run: () => writeTests([], 'the project') },
     { icon: 'edit', title: 'Write the missing descriptions of test cases with AI (a doc comment saying what each checks)', run: () => { void documentAll(); } },
     { icon: 'refresh', title: 'Read the tests again', run: () => { report = null; reportFor = null; void render(); } },
   ]);
@@ -91,7 +100,7 @@ function summary(r: TestReportIpc): HTMLElement {
     stat(t.codeLoc ? (t.testLoc / t.codeLoc).toFixed(2) : '—', 'test : code lines', 'test-ratio'));
 }
 
-/** Overview: what to look at (quality notes) and the most complex untested files. */
+/** Overview: what to look at (quality notes) and the most complex untested files. With Write tests for the project and for each untested file. */
 function overview(r: TestReportIpc): HTMLElement {
   const t = r.totals;
   const notes: [boolean, string][] = [
@@ -103,9 +112,11 @@ function overview(r: TestReportIpc): HTMLElement {
   const untested = [...r.modules].flatMap((g) => g.untested.slice(0, 3)).slice(0, 10);
   return h('div.t-body',
     h('ul.t-notes', ...notes.map(([ok, text]) => h('li' + (ok ? '.ok' : '.warn'), icon(ok ? 'check2' : 'sev-warning'), h('span', text)))),
-    ...(t.cases > t.documented ? [h('button.tiny.primary.t-doc-all', { onclick: () => { void documentAll(); } }, icon('edit'), `Describe ${plural(t.cases - t.documented, 'test case')} with AI`)] : []),
+    h('div.t-ai-row',
+      h('button.tiny.primary.t-write-all', { title: 'Ask the assistant to write tests for the untested code, module by module, business rules first (inline docs, requirements, docs wiki)', onclick: () => writeTests([], 'the project') }, icon('sparkle'), t.cases ? 'Write tests for untested code' : 'Set up tests and write the first ones'),
+      ...(t.cases > t.documented ? [h('button.tiny.t-doc-all', { onclick: () => { void documentAll(); } }, icon('edit'), `Describe ${plural(t.cases - t.documented, 'test case')}`)] : [])),
     ...(untested.length ? [h('div.sec-label', 'Untested files, most complex first', info('', 'Source files no test imports or calls, ordered by complexity: the riskiest to change without tests.')),
-      h('ul.t-files', ...untested.map((f) => h('li', h('button.list-row', { title: 'Show it on the graph and open it', onclick: () => go(f) }, icon('file'), h('span.mono.grow', f)))))] : []));
+      h('ul.t-files', ...untested.map((f) => h('li.t-untested', h('button.list-row', { title: 'Show it on the graph and open it', onclick: () => go(f) }, icon('file'), h('span.mono.grow', f)), writeBtn([f], f))))] : []));
 }
 
 /** Show a file on the graph and open it in the editor (at a line). */
@@ -114,7 +125,7 @@ function go(file: string, line?: number): void {
   void openFile(file, line);
 }
 
-/** By layer / by module: one row per group with files tested, cases and coverage; open a row for its untested files. */
+/** By layer / by module: one row per group with files tested, cases and coverage; open a row for its untested files. Untested files offer Write tests, the group Write tests for N. */
 function groups(list: TestGroupIpc[], what: 'layer' | 'module'): HTMLElement {
   if (!list.length) return h('div.t-body', h('div.dnote', icon('layers'), h('div', what === 'layer' ? 'No layers defined. Define them in Design ▸ Config (design.yml) to see tests per layer.' : 'No source files.')));
   return h('div.t-body', h('ul.t-groups', ...list.map((g) => {
@@ -125,7 +136,8 @@ function groups(list: TestGroupIpc[], what: 'layer' | 'module'): HTMLElement {
         h('span.t-gbar', { title: `${g.tested} of ${g.sourceFiles} files tested` }, h('span', { class: share >= 0.7 ? 'good' : share >= 0.4 ? 'mid' : 'low', style: { width: `${Math.round(share * 100)}%` } })),
         h('span.t-gnum', `${g.tested}/${g.sourceFiles}`),
         h('span.t-gmeta', `${plural(g.cases, 'case')}${g.coverage != null ? ` · ${g.coverage}%` : ''}`)),
-      g.untested.length ? h('div.t-gsub', h('div.small.muted', 'Not tested:'), h('ul.t-files', ...g.untested.map((f) => h('li', h('button.list-row', { onclick: () => go(f) }, icon('file'), h('span.mono.grow', f)))))) : h('div.small.muted.t-gsub', 'Every file here is tested.'));
+      g.untested.length ? h('div.t-gsub', h('div.t-gsub-head', h('span.small.muted', 'Not tested:'), writeBtn(g.untested, `${what} ${g.name}`, `Write tests for ${g.untested.length}`)),
+        h('ul.t-files', ...g.untested.map((f) => h('li.t-untested', h('button.list-row', { onclick: () => go(f) }, icon('file'), h('span.mono.grow', f)), writeBtn([f], f))))) : h('div.small.muted.t-gsub', 'Every file here is tested.'));
     return h('li', det);
   })));
 }
@@ -165,7 +177,7 @@ export function testFileBlock(f: TestFileIpc, q = ''): HTMLElement {
   return det;
 }
 
-/** The Inspector's Tests section: for a test file its cases with descriptions; for a source file the tests that test it. */
+/** The Inspector's Tests section: for a test file its cases with descriptions; for a source file the tests that test it. An untested file offers Write tests with AI. */
 export async function inspectorSection(id: string): Promise<void> {
   const box = document.getElementById('testsBox');
   const n = state.model && state.model.get(id);
@@ -180,8 +192,8 @@ export async function inspectorSection(id: string): Promise<void> {
     (sec.querySelector('details.t-file') as HTMLDetailsElement | null)?.setAttribute('open', '');
   } else if (n.kind === 'file') {
     const tfiles = (r.testedBy[n.path] || []).map((p) => r.files.find((x) => x.file === p)).filter((x): x is TestFileIpc => !!x);
-    if (!tfiles.length) { sec.appendChild(h('div.small.warn', 'No test imports or calls this file.')); }
-    else sec.appendChild(h('ul.t-ins-list', ...tfiles.map((f) => h('li', testFileBlock(f)))));
+    if (!tfiles.length) sec.appendChild(h('div.t-none', h('span.small.warn', 'No test imports or calls this file.'), writeBtn([n.path], n.path, 'Write tests with AI')));
+    else sec.append(h('ul.t-ins-list', ...tfiles.map((f) => h('li', testFileBlock(f)))), h('div.t-more', writeBtn([n.path], n.path, 'Add tests for what is not covered')));
   } else {
     const g = r.modules.find((x) => x.name === n.path) || r.layers.find((x) => x.name === n.name);
     const under = r.files.filter((f) => f.covers.some((c) => c.startsWith(n.path + '/')) || f.file.startsWith(n.path + '/'));

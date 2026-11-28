@@ -155,6 +155,9 @@ async function ask(project: string, rerender: () => void, focus = ''): Promise<v
   rerender();
 }
 
+/** Ask the assistant for rules on a topic the developer named (the setup flow's "Rules for this repository"); they are listed under Rules ▸ Suggested. */
+export function askRules(focus: string, rerender: () => void): Promise<void> { return ask('', rerender, focus); }
+
 /** Skip suggestions (remembered for this repository in your user data). */
 async function skip(ids: string[], project: string, rerender: () => void): Promise<void> {
   if (!state.root) return;

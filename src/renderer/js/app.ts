@@ -5,6 +5,8 @@ import * as lens from './lens.js';
 import { initTips } from './glossary.js';
 import * as falsepos from './falsepos.js';
 import * as tests from './tests.js';
+import * as setup from './setup.js';
+import * as discover from './discover.js';
 import * as graph from './graphview.js';
 import * as filters from './filters.js';
 import * as search from './search.js';
@@ -670,7 +672,7 @@ async function loadStored(repo: string, keepView: boolean): Promise<boolean> {
 /**
  * Open a repository and bring its index up to date without making the user wait: the stored index shows at once
  * (graph first, findings after); a first open shows the folders and files, then the graph, while indexing finishes.
- */
+ A first open offers the setup flow. */
 async function openRepo(repo: string, opts?: { incremental?: boolean; sync?: boolean }): Promise<void> {
   if (!repo) return;
   const keepView = state.repo === repo;
@@ -705,6 +707,8 @@ async function openRepo(repo: string, opts?: { incremental?: boolean; sync?: boo
     progress.hide();
     ($('#btnReindex') as HTMLButtonElement).disabled = !state.repo;
   }
+  // a repository opened for the first time: offer the optional setup flow (docs, wiki, rules, tests)
+  if (state.repo === repo && state.base && !(opts && (opts.incremental || opts.sync))) setup.maybeOffer();
 }
 
 /** Open a workspace graph. */
@@ -1053,7 +1057,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Includes the center views (View: Graph / Canvas / Wheel / Districts, Mod+Shift+1…4), lenses (Mod+Shift+K), the scope toggle and Show / Hide Name-Only Links. Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. Includes Show Files (Mod+Shift+E), the project menu and Toggle Editor Panel. Includes Go Back / Forward, Clear Impact, Show Tests and Describe Test Cases. */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Includes the center views (View: Graph / Canvas / Wheel / Districts, Mod+Shift+1…4), lenses (Mod+Shift+K), the scope toggle and Show / Hide Name-Only Links. Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. Includes Show Files (Mod+Shift+E), the project menu and Toggle Editor Panel. Includes Go Back / Forward, Clear Impact, Show Tests and Describe Test Cases. Includes Set Up Repository and Write Tests with AI. */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -1106,6 +1110,8 @@ function registerCommands(): void {
     C('graph.collapseAll', 'Graph', 'Collapse All Boxes', () => { setInnerDepth(0); }, undefined, { when: has, keywords: 'close boxes inner contents' }),
     C('graph.boxesDefault', 'Graph', 'Reset Boxes to the Default Depth', () => { setInnerDepth(state.settings.graphDepth ?? 1); }, undefined, { when: has, keywords: 'open boxes inner contents default depth' }),
     ...views.VIEWS.map(([v, t], i) => C(`center.${v}`, 'View', `View: ${t}`, () => views.setView(v), `Mod+Shift+${i + 1}`, { when: has, keywords: 'view canvas wheel districts treemap graph files dependencies' })),
+    C('setup.open', 'Project', 'Set Up Repository… (docs, wiki, rules, tests)', () => setup.open(), undefined, { when: has, keywords: 'setup onboarding configure repository docs wiki rules tests coverage' }),
+    C('tests.write', 'Tests', 'Write Tests with AI (untested code)', () => ai.writeTests([], 'the project', { setup: !!state.base && !state.base.nodes.some((n) => n.test && n.kind === 'file') }), undefined, { when: has, keywords: 'tests write add coverage business logic' }),
     C('view.tests', 'View', 'Show Tests', () => workbench.showView('tests'), undefined, { keywords: 'tests coverage quality test cases layers modules' }),
     C('tests.document', 'Tests', 'Describe Test Cases with AI', () => { workbench.showView('tests'); document.querySelector<HTMLElement>('.t-doc-all')?.click(); }, undefined, { when: has, keywords: 'tests docs describe document' }),
     C('nav.back', 'Graph', 'Go Back', () => goNav(-1), 'Mod+Alt+ArrowLeft', { when: has, keywords: 'back previous history navigate' }),
@@ -1188,7 +1194,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. Wires the setup flow. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -1241,6 +1247,15 @@ async function boot(): Promise<void> {
   workbench.onView('explorer', () => { void dock.ensureExplorer(); });
   tests.init();
   sidebar.testsHook.section = tests.inspectorSection;
+  Object.assign(setup.hooks, {
+    documentEverything: () => { void ai.documentEverything(); },
+    wikiRun: (a: 'init' | 'update') => { workbench.showView('wiki'); void wiki.run(a); },
+    showRulesSuggested: () => { workbench.showView('findings'); findings.showSub('rules'); rulesView.showSuggested(); },
+    askRules: (focus: string) => discover.askRules(focus, () => rulesView.render()),
+    writeTests: (s: boolean) => ai.writeTests([], 'the project', { setup: s }),
+    tests: async () => { const r = await tests.load(); return r ? { cases: r.totals.cases, files: r.totals.testFiles, tested: r.totals.testedFiles, sources: r.totals.sourceFiles, coverage: r.totals.coverage } : null; },
+  });
+  $('#btnSetup').addEventListener('click', () => setup.open());
   renderProjectButton();
   on2('#cvFit', () => (views.current() === 'graph' ? graph.fit() : views.fit()));
   on2('#cvReset', resetView);

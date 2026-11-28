@@ -29,3 +29,13 @@ Inspecting a source file lists the tests that test it, with their cases and desc
 ## Describe tests
 
 Tests deserve docs too. **Describe test cases with AI** (✎ in the view's title bar, the button in Overview, **Describe N with AI** on a test file, or **Describe with AI** next to a test without a description) asks the assistant to add a short doc comment above each undescribed case saying what behaviour it checks. It does not change the test code; every edit can be reviewed and reverted.
+
+## Write tests with AI
+
+**Write tests for untested code** (Overview, ✨ in the title bar, or "Write Tests with AI" in the palette), **Write tests** on any untested file, **Write tests for N** on a module or layer, and **Write tests with AI** in the Inspector of a file no test covers. The assistant follows a test-writing guide:
+
+1. It looks at what is tested already and follows the same framework, file layout and naming (no second framework). In a repository without tests it sets up the standard runner for the stack first.
+2. It finds what the code is for: each symbol's docs (inputs, output, errors, examples), the requirements and decisions (EARS rows, ADRs, README rules), the business rules in the docs wiki, and how callers use the code.
+3. It writes the business rules first, then the edges and error paths — one behaviour per test, each with a description — and runs them. It does not change production code; a test that shows a bug is reported.
+
+After the assistant changes code, the chat offers **Add tests** for the files it changed (or **Set up tests** when the repository has none). The welcome screen of the chat has a "Write tests for the untested code of this project" prompt too.

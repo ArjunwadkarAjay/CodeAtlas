@@ -52,3 +52,18 @@ export function improveRulePrompt(rule: { id: string; yaml: string; file: string
   const target = rule.origin === 'project' ? rule.file : `codeatlas/rules/${rule.id}.yml`;
   return `The ast-grep rule \`${rule.id}\` flags code that is fine: ${fps.length} false positive${fps.length === 1 ? '' : 's'} in this repository (below). Improve the rule so it no longer matches them, while it still matches what it is meant to catch.\n\nSteps: read each place (atlas_read) to see why it is fine; narrow the rule (add \`not\`, \`inside\`, \`has\`, a \`constraints\` regex, or a more specific pattern) rather than turning it off; add the false positives' code as \`examples.good\` (keep \`examples.bad\`); write it to ${target}${rule.origin === 'project' ? '' : ' (a project rule with the same id replaces the bundled one)'}; then check it with atlas_rules / atlas_findings that the false positives are gone and the bad example is still flagged. Say in one line what you changed and why.\n\nCurrent rule (${rule.file}):\n\`\`\`yaml\n${rule.yaml.slice(0, 4000)}\n\`\`\`\n\nFalse positives:\n${list}`;
 }
+
+/** Write tests for files (or the whole project with none): business rules first, from the index, inline docs, requirements and the docs wiki, following the tests skill; `setup` when the repository has no tests yet. */
+export function writeTestsPrompt(files: string[], opts: { setup?: boolean; changed?: boolean } = {}): string {
+  const what = files.length
+    ? `${opts.changed ? 'the code just changed' : 'these files'}:\n${files.slice(0, 40).map((f) => `- ${f}`).join('\n')}${files.length > 40 ? `\n… and ${files.length - 40} more (atlas_tests lists them)` : ''}`
+    : 'the untested code of the whole project — module by module, the business logic and the most complex files first (atlas_tests lists them)';
+  return `Write tests for ${what}
+
+Read atlas_guide "tests" first and follow it. In short:
+1. atlas_tests${files.length === 1 ? ` scoped to ${files[0]}` : ''} — what is tested already, the framework, file layout and naming to follow.${opts.setup ? ' This repository has no tests yet: set up the stack\'s standard runner with the minimal config and a test script first, and say what you added.' : ''}
+2. Find what the code is for: each symbol's docs (atlas_read: summary, inputs, output, errors, examples), the requirements and decisions (EARS "shall" rows, ADRs, README rules), the docs wiki (openwiki_search / atlas_wiki) for the business rules, and the callers (atlas_impact).
+3. Write tests for the business rules first, then the edges and error paths; one behaviour per test, a clear name and a doc comment saying what it checks; real assertions.
+4. Run them with atlas_run_tests and fix the tests until they pass. Do not change production code; if a test shows a bug, keep it failing and report it.
+Finish with each test file and the behaviours it checks.`;
+}

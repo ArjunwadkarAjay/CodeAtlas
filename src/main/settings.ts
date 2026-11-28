@@ -18,6 +18,8 @@ export const DEFAULTS: AppSettings = {
   graphDepth: 1,
   graphLinkBudget: 150,
   viewScope: 'level',
+  setupSeen: [],
+  setupPrompt: true,
   sarifFiles: '',
   docsSync: 'notify',
   docsAddMode: 'auto',

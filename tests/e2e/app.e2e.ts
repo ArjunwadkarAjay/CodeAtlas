@@ -346,6 +346,31 @@ const specs: Spec[] = [
     },
   },
   {
+    name: 'Set up this repository: docs, wiki, rules, tests — step by step; Write tests with AI',
+    async run(c) {
+      await c.win.click('#projBtn');
+      await c.win.click('#btnSetup');
+      await c.win.waitForSelector('#setupDialog[open]');
+      const titles: string[] = [];
+      for (let i = 0; i < 5; i++) {
+        titles.push(await c.win.evaluate(() => (document.querySelector('#setupDialog .setup-head h2') as Any).textContent as string));
+        if (i < 4) { await c.win.click('#setupDialog .setup-foot .primary'); await c.win.waitForTimeout(300); }
+      }
+      assert.deepEqual(titles, ['Inline docs', 'Docs wiki', 'Rules', 'Tests & coverage', 'Done']);
+      assert.equal(await c.win.evaluate(() => document.querySelectorAll('#setupDialog .setup-steps li.ok').length), 4, 'each step is marked once passed');
+      await c.win.click('#setupDialog .setup-foot .primary');
+      assert.ok(await c.win.evaluate(() => !(document.getElementById('setupDialog') as Any).open));
+      c.step('the setup flow walks through inline docs, the docs wiki, rules (discover + your own rules), tests and coverage, and can be reopened from the project menu');
+      await c.win.click('#actTests');
+      await c.win.waitForSelector('#testsTabs [data-sub="overview"]', { timeout: 30000 });
+      await c.win.click('#testsTabs [data-sub="overview"]');
+      await c.win.waitForSelector('#testsView .t-write-all', { timeout: 30000 });
+      assert.ok(await c.win.evaluate(() => !document.querySelector('#testsView .t-untested') || !!document.querySelector('#testsView .t-untested .t-write')), 'each untested file offers Write tests');
+      c.step('the Tests view offers Write tests with AI for the project and for each untested file');
+      await c.win.click('#actGraph');
+    },
+  },
+  {
     name: 'Findings and docs rules',
     async run(c) {
       await c.win.click('#actFindings');

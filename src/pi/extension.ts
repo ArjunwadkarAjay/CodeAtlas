@@ -27,6 +27,7 @@ import { analyzeDesign, designMarkdown } from '../shared/design.js';
 import { healthMarkdown } from '../shared/health.js';
 import { parseDesignConfig } from '../main/design.js';
 import { planTests, runJobs } from '../main/tests/runner.js';
+import { testReport, testsMarkdown } from '../main/testsuite.js';
 import { snapshotFile } from '../main/snapshots.js';
 import { McpClient, type McpLaunch, type McpTool } from '../main/mcp-client.js';
 import { OPENWIKI_RETRIEVAL } from '../main/openwiki-tools.js';
@@ -80,7 +81,7 @@ const guard = async (fn: () => Promise<ToolResult> | ToolResult): Promise<ToolRe
   try { return await fn(); } catch (e) { return fail((e as Error).message); }
 };
 
-/** Register the Code Atlas tools with the agent; atlas_propose asks for the code of every change (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). `atlas_design` also returns the code-health report. Includes atlas_discover, atlas_history and (query mode) atlas_submit_rules. atlas_discover previews the standards packs too. */
+/** Register the Code Atlas tools with the agent; atlas_propose asks for the code of every change (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). `atlas_design` also returns the code-health report. Includes atlas_discover, atlas_history and (query mode) atlas_submit_rules. atlas_discover previews the standards packs too. Includes atlas_tests and the "tests" guide. */
 export default function codeAtlas(pi: ExtensionAPI): void {
   const S = Type.String, O = Type.Optional, N = Type.Number;
 
@@ -181,21 +182,22 @@ export default function codeAtlas(pi: ExtensionAPI): void {
   pi.registerTool({
     name: 'atlas_guide',
     label: 'Code Atlas guide',
-    description: 'Read the Code Atlas working guides: "codeatlas" (how to use these tools, proposals, queries, design reviews), "openwiki" (searching, reading and generating / updating the repository wiki with the openwiki_* tools), "docs" (the house documentation standard and workflow), "docs-standard", "folder-readme", or a language reference such as "lang:python" / "lang:typescript" for documentation conventions.',
-    promptGuidelines: ['Read atlas_guide "codeatlas" once at the start; read "docs" and the matching "lang:<language>" reference before writing documentation.'],
-    parameters: Type.Object({ name: S({ description: 'codeatlas | docs | docs-standard | folder-readme | lang:<language>' }) }),
+    description: 'Read the Code Atlas working guides: "codeatlas" (how to use these tools, proposals, queries, design reviews), "openwiki" (searching, reading and generating / updating the repository wiki with the openwiki_* tools), "docs" (the house documentation standard and workflow), "tests" (writing tests for business rules and coverage from the index, docs, wiki and requirements), "docs-standard", "folder-readme", or a language reference such as "lang:python" / "lang:typescript" for documentation conventions.',
+    promptGuidelines: ['Read atlas_guide "codeatlas" once at the start; read "docs" and the matching "lang:<language>" reference before writing documentation; read "tests" before writing tests.'],
+    parameters: Type.Object({ name: S({ description: 'codeatlas | docs | tests | docs-standard | folder-readme | lang:<language>' }) }),
     execute: (_id, p) => guard(() => {
       const skills = path.resolve(__dirname, '..', '..', '..', 'skills');
       const n = String(p.name || 'codeatlas').trim();
       const file = n === 'codeatlas' ? path.join(skills, 'codeatlas', 'SKILL.md')
         : n === 'openwiki' || n === 'wiki' ? path.join(skills, 'openwiki', 'SKILL.md')
         : n === 'docs' ? path.join(skills, 'codeatlas-docs', 'SKILL.md')
+        : n === 'tests' ? path.join(skills, 'codeatlas-tests', 'SKILL.md')
           : n === 'docs-standard' ? path.join(skills, 'codeatlas-docs', 'references', 'doc-standard.md')
             : n === 'folder-readme' ? path.join(skills, 'codeatlas-docs', 'references', 'folder-readme.md')
               : n.startsWith('lang:') ? path.join(skills, 'codeatlas-docs', 'references', 'languages', `${n.slice(5).toLowerCase().replace(/[^a-z+#]/g, '').replace('tsx', 'typescript').replace('javascript', 'typescript').replace('c#', 'csharp').replace('c++', 'cpp')}.md`) : '';
       if (!file || !fs.existsSync(file)) {
         const langs = fs.existsSync(path.join(skills, 'codeatlas-docs', 'references', 'languages')) ? fs.readdirSync(path.join(skills, 'codeatlas-docs', 'references', 'languages')).map((f) => 'lang:' + f.replace(/\.md$/, '')) : [];
-        return fail(`Unknown guide "${n}". Available: codeatlas, openwiki, docs, docs-standard, folder-readme, ${langs.join(', ')}`);
+        return fail(`Unknown guide "${n}". Available: codeatlas, openwiki, docs, tests, docs-standard, folder-readme, ${langs.join(', ')}`);
       }
       return ok(cap(fs.readFileSync(file, 'utf8')));
     }),
@@ -314,6 +316,18 @@ export default function codeAtlas(pi: ExtensionAPI): void {
       const file = path.join(OUT, 'links.json');
       fs.writeFileSync(file, JSON.stringify(good, null, 2));
       return ok(`${good.length} links submitted for review${bad.length ? `; rejected:\n- ${bad.join('\n- ')}` : ''}`, { linksFile: file });
+    }),
+  });
+
+  pi.registerTool({
+    name: 'atlas_tests',
+    label: 'Tests',
+    description: 'The test suite (read only): test files and their cases with what each checks (its description) and its assertions, the source files each tests, files tested and coverage per layer and module, and the untested files most complex first. Optionally scoped to a folder or file: then its tests, or the tests of the code inside it.',
+    promptGuidelines: ['Before writing tests, call atlas_tests (scoped to the code) and read atlas_guide "tests"; follow the existing framework and layout.'],
+    parameters: Type.Object({ scope: O(S({ description: 'folder or file path (default: whole repository)' })) }),
+    execute: (_id, p) => guard(async () => {
+      const { index } = await loadScope(ROOT, WORKSPACE, { build: true });
+      return ok(cap(testsMarkdown(testReport(ROOT, index), p.scope ? String(p.scope) : null)));
     }),
   });
 

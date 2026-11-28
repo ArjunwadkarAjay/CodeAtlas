@@ -22,6 +22,7 @@ export default defineConfig({
     sidebar: [
       { text: 'Guide', items: [
         { text: 'Getting started', link: '/guide/getting-started' },
+        { text: 'Set up a repository', link: '/guide/setup' },
         { text: 'The code graph', link: '/guide/graph' },
         { text: 'Views and lenses', link: '/guide/views' },
         { text: 'Findings and rules', link: '/guide/findings-and-rules' },
