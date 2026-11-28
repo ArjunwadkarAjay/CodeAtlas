@@ -1,35 +1,35 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-28T16:41:54.845Z · linux · Electron (Playwright)
+Run: 2026-11-28T16:50:41.164Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
-| Launch, logo, theme | ✅ pass | 4 checks | 1.9s |
+| Launch, logo, theme | ✅ pass | 4 checks | 1.8s |
 | Activity bar, side views, command palette | ✅ pass | 4 checks | 0.9s |
 | Settings dialog | ✅ pass | 2 checks | 0.2s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.0s |
-| Graph navigation and filters | ✅ pass | 6 checks | 19.7s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 2.9s |
+| Graph navigation and filters | ✅ pass | 6 checks | 20.0s |
 | Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | ✅ pass | 7 checks | 1.4s |
 | Inspector, impact and tests | ✅ pass | 4 checks | 0.9s |
-| Findings and docs rules | ✅ pass | 4 checks | 1.9s |
-| Findings list, selection and project rules | ✅ pass | 10 checks | 2.4s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 1.0s |
+| Findings and docs rules | ✅ pass | 4 checks | 1.7s |
+| Findings list, selection and project rules | ✅ pass | 10 checks | 2.1s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 0.9s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.5s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.3s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 22.6s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 1.0s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.4s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 10.6s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 0.9s |
 | Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.0s |
-| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.5s |
-| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.1s |
-| Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.4s |
-| Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.4s |
-| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 5.0s |
-| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 3.1s |
+| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
+| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.0s |
+| Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.3s |
+| Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.3s |
+| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.1s |
+| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 2.6s |
 | Terminal | ✅ pass | 2 checks | 0.5s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
-| OpenWiki and workspaces | ✅ pass | 5 checks | 1.8s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 15 checks | 13.0s |
+| OpenWiki and workspaces | ✅ pass | 5 checks | 1.7s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 15 checks | 13.6s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |

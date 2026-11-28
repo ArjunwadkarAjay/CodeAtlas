@@ -12,6 +12,7 @@
  * opens it in the editor. The layout math is in src/shared/views.ts.
  */
 import { $, h } from './util.js';
+import { icon, type IconName } from './icons.js';
 import { state } from './context.js';
 import * as lens from './lens.js';
 import { canvasLayout, fileGraph, folderTree, polar, shortestPath, treemap, wheelLayout, type FileGraph, type Tile } from '../../shared/views.js';
@@ -24,6 +25,9 @@ export const VIEWS: [View, string, string][] = [
   ['wheel', 'Wheel', 'Files on a ring grouped by folder, dependencies as chords across it'],
   ['districts', 'Districts', 'A treemap of folders and files: area is lines of code'],
 ];
+
+/** The icon of each view in the view bar. */
+const VIEW_ICON: Record<View, IconName> = { graph: 'graph', canvas: 'columns', wheel: 'wheel', districts: 'treemap' };
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** Create an SVG element with attributes. */
@@ -60,9 +64,12 @@ export function init(h0: NonNullable<typeof handlers>): void {
   const bar = $('#viewBar');
   bar.textContent = '';
   bar.append(
-    h('div.seg.view-seg', { role: 'tablist', 'aria-label': 'View' }, ...VIEWS.map(([v, t, tip]) => h('button', { 'data-view': v, title: tip, role: 'tab', onclick: () => setView(v) }, t))),
-    h('select#lensSelect', { 'aria-label': 'Lens', title: 'Lens: recolour the view by a measure', onchange: (e: Event) => setLens((e.target as HTMLSelectElement).value as lens.Lens) },
-      ...lens.LENSES.map(([v, t, , , tip]) => h('option', { value: v, title: tip }, v === 'none' ? 'Lens: none' : `Lens: ${t}`))),
+    h('div.view-seg', { role: 'tablist', 'aria-label': 'View' }, ...VIEWS.map(([v, t, tip], i) => h('button.view-tab', { 'data-view': v, title: `${tip} (Ctrl/Cmd+Shift+${i + 1})`, role: 'tab', onclick: () => setView(v) }, icon(VIEW_ICON[v]), h('span', t)))),
+    h('span.view-sep'),
+    h('label.lens-pick', { title: 'Lens: colour the view by a measure (Ctrl/Cmd+Shift+K)' }, icon('lens'),
+      h('select#lensSelect', { 'aria-label': 'Lens', onchange: (e: Event) => setLens((e.target as HTMLSelectElement).value as lens.Lens) },
+        ...lens.LENSES.map(([v, t, , , tip]) => h('option', { value: v, title: tip }, v === 'none' ? 'No lens' : t))),
+      icon('chevron-down', 'lens-caret')),
     h('span#lensKey'),
   );
   const host = $('#altView');
@@ -128,7 +135,7 @@ export function setLens(l: lens.Lens): void {
 function syncBar(): void {
   for (const b of document.querySelectorAll<HTMLElement>('#viewBar [data-view]')) { b.classList.toggle('on', b.dataset.view === view); b.setAttribute('aria-selected', String(b.dataset.view === view)); }
   const sel = document.getElementById('lensSelect') as HTMLSelectElement | null;
-  if (sel) sel.value = lens.current();
+  if (sel) { sel.value = lens.current(); sel.closest('.lens-pick')?.classList.toggle('on', lens.current() !== 'none'); }
   const k = document.getElementById('lensKey');
   if (k) { k.textContent = ''; k.append(lens.key()); }
   document.body.classList.toggle('alt-on', view !== 'graph');

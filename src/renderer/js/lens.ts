@@ -121,10 +121,8 @@ export function key(): HTMLElement {
   const el = h('div.lens-key');
   const l = LENSES.find((x) => x[0] === lens);
   if (!l || lens === 'none') return el;
-  /** A colour swatch with its label. */
-  const sw = (c: string, t: string) => h('span.dk', h('span.dk-sw', { style: { background: c } }), t);
-  if (l[2]) el.append(sw(ramp(0), l[2]), sw(ramp(0.5), ''), sw(ramp(1), l[3]));
-  else el.append(sw(ramp(1), l[3]));
+  if (l[2]) el.append(h('span', l[2]), h('span.lens-ramp', { style: { background: `linear-gradient(90deg, ${ramp(0)}, ${ramp(0.5)}, ${ramp(1)})` } }), h('span', l[3]));
+  else el.append(h('span.lens-dot', { style: { background: ramp(1) } }), h('span', l[3]));
   if (!values().size) el.append(h('span.muted', lens === 'coverage' ? ' No coverage report found' : lens === 'activity' ? ' No git history' : ' Nothing to show'));
   return el;
 }
