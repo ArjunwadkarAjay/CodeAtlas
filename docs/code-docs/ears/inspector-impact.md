@@ -15,5 +15,7 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | INS-007 | Event-driven | When impact was started from a proposal that is no longer active, the system shall clear its heat. | e2e: Proposals |
 | INS-008 | Event-driven | When a folder, package or repository is selected or hovered, the system shall show its documentation summary and source, or "No documentation — click to add". | e2e: Folder docs |
 | INS-009 | Ubiquitous | The Inspector shall open with a header card (kind and status tags, name, id, location link) and a toolbar: Impact analysis first, then drill in, show source, open file and open in editor as icons; sections shall be separated with uppercase labels and counts. | e2e: Inspector |
+| INS-010 | Ubiquitous | The Inspector shall show a node's metrics as label / value rows, with the limit and a dot (amber when over it) for measures that have one, a note of how many are over, and the Halstead measures folded. | e2e: Design view |
+| INS-011 | Ubiquitous | The Inspector shall show the findings under a node as a severity summary, one row of actions, and one row per rule (worst first, then most frequent) with its advice once and its places (location, symbol, the place's own detail, Fix / Fix preview / Add docs) folded when there is more than one. | e2e: Findings and docs rules; e2e: AI engines |
 
 Back to [terms](../terms.md) · flow: [app-flows/inspector-impact.md](../app-flows/inspector-impact.md)

@@ -712,9 +712,9 @@ const specs: Spec[] = [
       assert.match(ht, /Risky to change \(CRAP\)[\s\S]*Hard to understand[\s\S]*Estimated growth[\s\S]*Maintainability Index[\s\S]*Duplication[\s\S]*Change risk[\s\S]*Classes/);
       assert.match(ht, /No coverage report/, 'without a report the CRAP part says how to get one');
       await c.win.evaluate(async (id: string) => window.CA.app.reveal(id), await c.findId('pricing.ts::quote'));
-      await c.win.waitForSelector('#inspector .mtiles', { timeout: 10000 });
-      const tiles = await c.win.evaluate(() => [...document.querySelectorAll('#inspector .mtile span')].map((x: Any) => x.textContent));
-      assert.ok(['cyclomatic', 'cognitive', 'growth', 'maintainability', 'CRAP'].every((t) => tiles.includes(t)), tiles.join(','));
+      await c.win.waitForSelector('#inspector .mlist', { timeout: 10000 });
+      const tiles = await c.win.evaluate(() => [...document.querySelectorAll('#inspector .mrow .mlabel')].map((x: Any) => x.textContent));
+      assert.ok(['Cyclomatic', 'Cognitive', 'Growth', 'Maintainability', 'CRAP'].every((t) => tiles.includes(t)), tiles.join(','));
       c.step(`code health: a second score from complexity, CRAP, duplication, maintainability and git change risk (${hc.fns} functions measured); the Health tab shows the evidence; the Inspector shows a function's metrics`);
       await c.win.evaluate(() => (document.querySelector('#designTabs button[data-sub="overview"]') as Any).click());
       // design.yml: suggested from the structure in the editor; nothing is written until Save

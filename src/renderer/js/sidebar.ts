@@ -4,7 +4,7 @@ import { $, h, diffHtml, plural, toast, type Child } from './util.js';
 import { kindColor, relColor } from './palette.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { openFile } from './dock.js';
-import { icon, iconButton } from './icons.js';
+import { icon, iconButton, type IconName } from './icons.js';
 import { enhanceAll } from './select.js';
 import { designInfo } from './design.js';
 import * as verifyview from './verifyview.js';
@@ -266,7 +266,7 @@ export const findingActions: { document?: (nodeId: string, findings: Finding[]) 
 
 const MAX_FINDINGS = 60;
 
-/** Findings in the selected node's subtree (filtered like the graph badges), with a count and compact Document / Fix buttons. */
+/** Findings in the selected node's subtree (filtered like the graph badges): a severity summary, one action row, then one row per problem (rule and message) with its places. */
 export function refreshFindings(id: string): void {
   const box = document.getElementById('findingsBox');
   const model = state.model;
@@ -276,49 +276,86 @@ export function refreshFindings(id: string): void {
   if (!list.length) return;
   list.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
   const docs = list.filter((f) => findingCategory(f) === 'docs');
-  const head = h('h4', 'Findings', h('span.count', String(list.length)), docs.length ? h('span.muted.small', ` ${docs.length} docs`) : null);
-  const sec = h('div.sec.findings', head);
+  const fixable = list.filter((f) => findingCategory(f) !== 'docs');
+  const bySev = SEVS.map((sv) => [sv, list.filter((f) => f.severity === sv).length] as const).filter(([, n]) => n);
+  const sec = h('div.sec.findings', h('h4', 'Findings', h('span.count', String(list.length))));
+  sec.appendChild(h('div.f-summary', ...bySev.map(([sv, n]) => h('span.f-sev.sev-' + sv, icon(('sev-' + sv) as IconName), `${n} ${sv}${n > 1 && sv !== 'info' ? 's' : ''}`)),
+    docs.length ? h('span.f-sev.sev-docs', icon('edit'), `${docs.length} docs`) : null));
+  // one row of actions for the whole list
+  const acts = h('div.f-actions');
   if (docs.length && findingActions.document) {
     const self = docs.filter((f) => f.node === id);
-    sec.appendChild(h('div.actions',
-      self.length ? h('button.tiny', { title: 'Ask the AI to write the missing documentation for this symbol', onclick: () => findingActions.document!(id, self) }, icon('edit'), 'Document this') : null,
-      docs.length > self.length ? h('button.tiny', { title: 'Ask the AI to document everything missing below this node', onclick: () => findingActions.document!(id, docs) }, icon('edit'), `Document missing (${docs.length})`) : null));
+    if (self.length) acts.appendChild(h('button.tiny', { title: 'Ask the AI to write the missing documentation for this symbol', onclick: () => findingActions.document!(id, self) }, icon('edit'), 'Document this'));
+    if (docs.length > self.length) acts.appendChild(h('button.tiny', { title: 'Ask the AI to document everything missing below this node', onclick: () => findingActions.document!(id, docs) }, icon('edit'), `Document missing (${docs.length})`));
   }
-  const fixable = list.filter((f) => findingCategory(f) !== 'docs');
   if (fixable.length && findingActions.fix) {
     const self = fixable.filter((f) => f.node === id);
-    sec.appendChild(h('div.actions',
-      self.length ? h('button.tiny', { title: 'Ask the assistant to fix the findings of this symbol in a new chat', onclick: () => findingActions.fix!(self, nodeLabel(model, id)) }, icon('sparkle'), `Fix with AI (${self.length})`) : null,
-      fixable.length > self.length ? h('button.tiny', { title: 'Ask the assistant to fix every finding below this node in a new chat', onclick: () => findingActions.fix!(fixable, nodeLabel(model, id)) }, icon('sparkle'), `Fix all with AI (${fixable.length})`) : null));
+    if (self.length) acts.appendChild(h('button.tiny', { title: 'Ask the assistant to fix the findings of this symbol in a new chat', onclick: () => findingActions.fix!(self, nodeLabel(model, id)) }, icon('sparkle'), `Fix with AI (${self.length})`));
+    if (fixable.length > self.length) acts.appendChild(h('button.tiny', { title: 'Ask the assistant to fix every finding below this node in a new chat', onclick: () => findingActions.fix!(fixable, nodeLabel(model, id)) }, icon('sparkle'), `Fix all with AI (${fixable.length})`));
   }
-  const ul = h('ul.findings');
-  for (const f of list.slice(0, MAX_FINDINGS)) ul.appendChild(findingItem(f));
+  if (acts.childElementCount) sec.appendChild(acts);
+  // group by rule: worst first, then the most frequent
+  const groups = new Map<string, Finding[]>();
+  for (const f of list) { const k = f.rule + '\u0000' + f.severity; const g = groups.get(k); if (g) g.push(f); else groups.set(k, [f]); }
+  const sorted = [...groups.values()].sort((a, b) => SEVS.indexOf(a[0].severity) - SEVS.indexOf(b[0].severity) || b.length - a.length);
+  const ul = h('ul.fgroups');
+  for (const g of sorted.slice(0, MAX_FINDINGS)) ul.appendChild(findingGroup(g, g.length === 1 || sorted.length === 1));
   sec.appendChild(ul);
-  if (list.length > MAX_FINDINGS) sec.appendChild(h('div.muted.small', `… ${list.length - MAX_FINDINGS} more — drill in to narrow down.`));
+  if (sorted.length > MAX_FINDINGS) sec.appendChild(h('div.muted.small', `… ${sorted.length - MAX_FINDINGS} more kinds of problem — drill in to narrow down.`));
   box.appendChild(sec);
 }
 
-/** Render one finding: severity and message on one line, then its rule, fix preview and Fix with AI. */
-function findingItem(f: Finding): HTMLElement {
+const SEVS = ['error', 'warning', 'info', 'hint'] as const;
+const MAX_PLACES = 25;
+
+/** One rule's findings: severity icon, the problem and how many places, the rule and its advice once; its places listed under it (open when there is one, or on click). When the messages differ (numbers), the problem is their shared start and each place shows its own detail. */
+function findingGroup(g: Finding[], open: boolean): HTMLElement {
+  const f0 = g[0];
+  const same = g.every((f) => f.message === f0.message);
+  const colon = f0.message.indexOf(': ');
+  const shared = colon > 0 && g.every((f) => f.message.startsWith(f0.message.slice(0, colon + 2)));
+  const title = same ? f0.message : shared ? f0.message.slice(0, colon) : f0.message;
+  /** What a place adds to the shared message (empty when all messages are the same). */
+  const detail = (f: Finding) => (same ? '' : shared ? f.message.slice(colon + 2) : f.message);
+  const notes = new Set(g.map((f) => f.note || ''));
+  const places = h('ul.f-places');
+  places.hidden = !open;
+  const li = h('li.fgroup.sev-' + f0.severity + (open ? '.open' : ''),
+    h('button.f-row', { type: 'button', 'aria-expanded': String(open), title: open ? '' : 'Show where', onclick: () => { places.hidden = !places.hidden; li.classList.toggle('open', !places.hidden); } },
+      h('span.f-ico', icon(('sev-' + (f0.severity in SEV_ICON ? f0.severity : 'info')) as IconName)),
+      h('span.f-msg', title),
+      g.length > 1 ? h('span.f-n', String(g.length)) : null,
+      g.length > 1 ? icon('chevron-right', 'f-caret') : null),
+    h('div.f-rule', f0.rule, notes.size === 1 && f0.note ? h('div.f-note', f0.note) : null),
+    places);
+  for (const f of g.slice(0, MAX_PLACES)) places.appendChild(findingItem(f, detail(f), notes.size > 1));
+  if (g.length > MAX_PLACES) places.appendChild(h('li.muted.small', `… ${g.length - MAX_PLACES} more`));
+  return li;
+}
+const SEV_ICON: Record<string, true> = { error: true, warning: true, info: true, hint: true };
+
+/** One place of a finding: location, symbol and its own detail, the note when the group's notes differ, and actions (fix with AI, add docs, fix preview) on the right. */
+function findingItem(f: Finding, detail = '', withNote = true): HTMLElement {
   const model = state.model!;
-  const where = `${f.file}:${f.line}`;
+  const where = `${f.file.split('/').pop()}:${f.line}`;
+  const tools = h('span.f-tools');
   const li = h('li.finding.sev-' + f.severity,
-    h('div.fi-msg', h('span.sev', f.severity), ' ', f.message),
-    h('div.rule', f.rule),
-    h('div.small',
-      h('button.link', { title: 'Open in the file viewer', onclick: () => { void openFile(f.file, f.line, f.endLine); } }, where),
-      f.node && f.node !== state.selected && model.get(f.node) ? [' · ', h('button.link', { onclick: () => actions.reveal(f.node!) }, nodeLabel(model, f.node))] : null),
-    f.note ? h('div.muted.small', f.note) : null);
+    h('div.f-place',
+      h('button.link.f-loc', { title: `Open ${f.file}:${f.line} in the file viewer`, onclick: () => { void openFile(f.file, f.line, f.endLine); } }, where),
+      f.node && f.node !== state.selected && model.get(f.node) ? h('button.link.f-sym', { title: 'Show it in the graph', onclick: () => actions.reveal(f.node!) }, nodeLabel(model, f.node)) : null,
+      tools),
+    detail ? h('div.f-detail', detail) : null,
+    withNote && f.note ? h('div.f-note', f.note) : null);
   if (findingCategory(f) === 'docs' && f.node && findingActions.addDocs) {
-    li.appendChild(h('div.small', h('button.link', { title: 'Ask the assistant to write this documentation', onclick: () => findingActions.addDocs!(f.node!, false) }, 'Add docs')));
+    tools.appendChild(h('button.link.f-act', { title: 'Ask the assistant to write this documentation', onclick: () => findingActions.addDocs!(f.node!, false) }, icon('edit'), 'Add docs'));
   } else if (findingActions.fix) {
-    li.appendChild(h('div.small', h('button.link.fix-ai', { title: 'Ask the assistant to fix this finding', onclick: () => findingActions.fix!([f], `${f.file}:${f.line}`) }, 'Fix with AI')));
+    tools.appendChild(h('button.link.f-act.fix-ai', { title: 'Ask the assistant to fix this finding', onclick: () => findingActions.fix!([f], `${f.file}:${f.line}`) }, icon('sparkle'), 'Fix'));
   }
   if (f.fix != null && f.text != null) {
     const pre = h('pre.diff');
     pre.innerHTML = diffHtml(unifiedDiff(f.text, f.fix, f.file, 2).split('\n').filter((l) => !/^(---|\+\+\+)/.test(l)).join('\n'));
     pre.hidden = true;
-    li.appendChild(h('div.small', h('button.link', { onclick: () => { pre.hidden = !pre.hidden; } }, 'Fix preview')));
+    tools.prepend(h('button.link.f-act', { title: 'Show the rule\'s suggested fix', onclick: () => { pre.hidden = !pre.hidden; } }, 'Fix preview'));
     li.appendChild(pre);
   }
   return li;
@@ -582,32 +619,41 @@ export function renderChanges(): void {
 }
 
 /** One metric: value, label and an explanation in its tooltip; `bad` colours it. */
-const metric = (label: string, value: string, tip: string, bad?: boolean) => h('div.mtile' + (bad ? '.bad' : ''), { title: tip }, h('b', value), h('span', label));
+/** One measure: label, value and (with a limit) whether it is within it; the tooltip explains it. */
+const metric = (label: string, value: string, tip: string, bad?: boolean, limit?: string) =>
+  h('div.mrow' + (bad ? '.bad' : bad === false && limit ? '.ok' : ''), { title: tip },
+    h('span.mlabel', label),
+    h('span.mval', limit ? h('span.mdot') : null, h('b', value), limit ? h('span.mlim', limit) : null));
 
-/** The Metrics section of a function (complexity, growth, maintainability, coverage, CRAP) or a file (size, comments, duplication, coverage). */
+/** The Metrics section of a function (complexity, growth, maintainability, coverage, CRAP) or a file (size, comments, duplication, coverage): rows of label and value, with a dot for measures that have a limit (amber when over it). */
 function metricsInfo(n: IndexNode): HTMLElement | null {
   const th = (state.base && state.base.design && state.base.design.config.thresholds) || { cyclomatic: 10, cognitive: 15, crap: 30, maintainability: 10 };
   const m = n.metrics, f = n.fileMetrics;
   if (m) {
-    return section('Metrics', h('div.mtiles',
-      metric('cyclomatic', String(m.cc), `McCabe: ${m.cc} independent paths (tests to cover them). Limit ${th.cyclomatic}.`, m.cc > th.cyclomatic),
-      metric('cognitive', String(m.cog), `SonarSource: how hard it is to follow — breaks in linear flow, more when nested. Limit ${th.cognitive}.`, m.cog > th.cognitive),
-      metric('growth', m.bigO, `Estimated from ${m.bigOWhy || 'its loops'} — a heuristic, check the real input sizes.`, /2ⁿ|³|\^|² log/.test(m.bigO)),
-      metric('nesting', String(m.nest), 'Deepest nesting of control structures.', m.nest > 4),
-      metric('lines', String(m.loc), 'Lines of code (no blanks or comments).'),
-      metric('maintainability', String(m.mi), `Maintainability Index 0–100 (Visual Studio): 20+ good, 10–19 moderate, under 10 low.`, m.mi < th.maintainability),
-      metric('coverage', m.cov == null ? '—' : `${m.cov}%`, m.cov == null ? 'Not in the coverage report (or none found).' : 'Share of its reported lines run by the tests.'),
-      metric('CRAP', m.crap == null ? '—' : String(m.crap), `cc² · (1 − coverage)³ + cc — over ${th.crap} is risky to change.${m.crap == null ? ' Needs a coverage report.' : ''}`, (m.crap || 0) > th.crap)),
-      h('div.small.muted', `Halstead: volume ${m.hv} · difficulty ${m.hd} · effort ${m.he} · estimated bugs ${m.hb}${m.recursive ? ' · recursive' : ''}`));
+    const over = [m.cc > th.cyclomatic, m.cog > th.cognitive, m.mi < th.maintainability, (m.crap || 0) > th.crap].filter(Boolean).length;
+    return section('Metrics',
+      over ? h('div.m-note', icon('sev-warning'), `${over} measure${over > 1 ? 's' : ''} over the limit`) : null,
+      h('div.mlist',
+        metric('Cyclomatic', String(m.cc), `McCabe: ${m.cc} independent paths (tests to cover them). Limit ${th.cyclomatic}.`, m.cc > th.cyclomatic, `≤ ${th.cyclomatic}`),
+        metric('Cognitive', String(m.cog), `SonarSource: how hard it is to follow — breaks in linear flow, more when nested. Limit ${th.cognitive}.`, m.cog > th.cognitive, `≤ ${th.cognitive}`),
+        metric('Maintainability', String(m.mi), 'Maintainability Index 0–100 (Visual Studio): 20+ good, 10–19 moderate, under 10 low.', m.mi < th.maintainability, `≥ ${th.maintainability}`),
+        metric('CRAP', m.crap == null ? '—' : String(m.crap), `cc² · (1 − coverage)³ + cc — over ${th.crap} is risky to change.${m.crap == null ? ' Needs a coverage report.' : ''}`, m.crap == null ? undefined : m.crap > th.crap, m.crap == null ? undefined : `≤ ${th.crap}`),
+        metric('Growth', m.bigO, `Estimated from ${m.bigOWhy || 'its loops'} — a heuristic, check the real input sizes.`, /2ⁿ|³|\^|² log/.test(m.bigO) || undefined),
+        metric('Nesting', String(m.nest), 'Deepest nesting of control structures.', m.nest > 4 || undefined),
+        metric('Lines', String(m.loc), 'Lines of code (no blanks or comments).'),
+        metric('Coverage', m.cov == null ? '—' : `${m.cov}%`, m.cov == null ? 'Not in the coverage report (or none found).' : 'Share of its reported lines run by the tests.')),
+      h('details.m-more', h('summary', 'Halstead measures'),
+        h('div.small.muted', `Volume ${m.hv} · difficulty ${m.hd} · effort ${m.he} · estimated bugs ${m.hb}${m.recursive ? ' · recursive' : ''}`)));
   }
   if (f) {
-    return section('Metrics', h('div.mtiles',
-      metric('lines', String(f.loc), 'Lines of code (no blanks or comments).'),
-      metric('comments', f.loc ? `${Math.round((100 * f.comments) / (f.loc + f.comments))}%` : '—', 'Comment lines of all non-blank lines.'),
-      metric('functions', String(f.functions), 'Functions and methods measured.'),
-      metric('complexity', `${f.cc}`, `Sum of the functions' cyclomatic complexity (most complex: ${f.maxCc}).`, f.maxCc > th.cyclomatic * 2),
-      metric('copied', f.dupLines ? `${f.dupLines} lines` : '0', 'Lines in copies of code elsewhere.', (f.dupLines || 0) > 20),
-      metric('coverage', f.cov == null ? '—' : `${f.cov}%`, f.cov == null ? 'Not in the coverage report (or none found).' : 'Reported lines run by the tests.')));
+    return section('Metrics', h('div.mlist',
+      metric('Lines', String(f.loc), 'Lines of code (no blanks or comments).'),
+      metric('Functions', String(f.functions), 'Functions and methods measured.'),
+      metric('Complexity', `${f.cc}`, `Sum of the functions' cyclomatic complexity (most complex: ${f.maxCc}).`, f.maxCc > th.cyclomatic * 2 || undefined),
+      metric('Most complex', String(f.maxCc), `The most complex function's cyclomatic complexity. Limit ${th.cyclomatic}.`, f.maxCc > th.cyclomatic, `≤ ${th.cyclomatic}`),
+      metric('Comments', f.loc ? `${Math.round((100 * f.comments) / (f.loc + f.comments))}%` : '—', 'Comment lines of all non-blank lines.'),
+      metric('Copied', f.dupLines ? `${f.dupLines} lines` : '0', 'Lines in copies of code elsewhere.', (f.dupLines || 0) > 20 || undefined),
+      metric('Coverage', f.cov == null ? '—' : `${f.cov}%`, f.cov == null ? 'Not in the coverage report (or none found).' : 'Reported lines run by the tests.')));
   }
   return null;
 }

@@ -486,14 +486,6 @@ pre.code-diff { background: var(--code-bg); border-radius: 5px; padding: 6px 8px
 .badge.sev-hint { background: var(--conf-ambiguous); color: var(--text); }
 
 /* findings (ast-grep rules, docs rules) */
-ul.findings { list-style: none; margin: 4px 0; padding: 0; }
-li.finding { border-left: 3px solid var(--sev-info); padding: 4px 8px; margin: 4px 0; font-size: 11px; background: var(--panel-2, transparent); border-radius: 4px; }
-li.finding.sev-error { border-left-color: var(--sev-error); }
-li.finding.sev-warning { border-left-color: var(--sev-warning); }
-li.finding.sev-hint { border-left-color: var(--sev-hint); }
-li.finding .sev { text-transform: uppercase; font-size: 9px; font-weight: 600; color: var(--muted); }
-li.finding .rule { font-family: var(--mono, monospace); font-size: 10px; color: var(--muted); }
-li.finding pre.diff { margin: 4px 0 0; font-size: 10px; max-height: 220px; overflow: auto; }
 
 /* popup menus (Wiki ▾) */
 .popup-menu { position: fixed; z-index: 50; min-width: 300px; max-width: 420px; max-height: 70vh; overflow: auto; padding: 6px;
@@ -1383,8 +1375,66 @@ ul.layer-list .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 4p
 .inspector .badge { opacity: .85; font-weight: 600; }
 .inspector .rel-list li { padding: 3px 6px 3px 20px; }
 .inspector .kv { gap: 4px 12px; }
-.fi-msg { display: flex; gap: 6px; align-items: baseline; }
-.fi-msg .sev { flex: none; }
+
+/* Inspector: metrics as label / value rows */
+.mlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); column-gap: 18px; }
+.mrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 2px; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); font-size: 12px; min-width: 0; }
+.mlabel { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mval { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.mval b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.mlim { font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.mdot { width: 7px; height: 7px; border-radius: 50%; background: var(--added, #16a34a); opacity: .8; }
+.mrow.bad .mdot { background: var(--sev-warning); opacity: 1; }
+.mrow.bad b { color: var(--sev-warning); }
+.mrow.bad .mlabel { color: var(--text); }
+.m-note { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--sev-warning); margin: -2px 0 6px; }
+.m-note .ico { width: 13px; height: 13px; }
+.m-more { margin-top: 6px; font-size: 11px; }
+.m-more > summary { cursor: pointer; color: var(--muted); list-style: none; }
+.m-more > summary::before { content: '▸ '; }
+.m-more[open] > summary::before { content: '▾ '; }
+.m-more > div { margin-top: 4px; }
+
+/* Inspector: findings grouped by problem */
+.f-summary { display: flex; flex-wrap: wrap; gap: 10px; margin: -2px 0 8px; font-size: 11.5px; color: var(--muted); }
+.f-sev { display: inline-flex; align-items: center; gap: 4px; }
+.f-sev .ico { width: 13px; height: 13px; }
+.sev-error > .ico, .f-sev.sev-error .ico, .fgroup.sev-error .f-ico { color: var(--sev-error); }
+.f-sev.sev-warning .ico, .fgroup.sev-warning .f-ico { color: var(--sev-warning); }
+.f-sev.sev-info .ico, .fgroup.sev-info .f-ico { color: var(--sev-info); }
+.f-sev.sev-hint .ico, .fgroup.sev-hint .f-ico { color: var(--sev-hint); }
+.f-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+ul.fgroups { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.fgroup + .fgroup { border-top: 1px solid var(--line); }
+.f-row { white-space: normal; height: auto; min-height: 0; display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 7px 10px 0; border: 0; background: transparent; text-align: left; color: var(--text); font: inherit; font-size: 12px; cursor: pointer; border-radius: 0; }
+.fgroup:hover { background: color-mix(in srgb, var(--chip) 40%, transparent); }
+.f-ico { flex: none; display: inline-flex; margin-top: 1px; }
+.f-ico .ico { width: 14px; height: 14px; }
+.f-msg { flex: 1; min-width: 0; line-height: 1.35; }
+.f-n { flex: none; font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); background: var(--chip); border-radius: 999px; padding: 0 7px; line-height: 17px; }
+.f-caret { flex: none; width: 12px; height: 12px; margin-top: 3px; color: var(--faint); transition: transform .12s; }
+.fgroup.open .f-caret { transform: rotate(90deg); }
+.f-rule { padding: 1px 10px 7px 32px; font-family: var(--mono); font-size: 10px; color: var(--faint); }
+ul.f-places { list-style: none; margin: 0 0 6px; padding: 0 10px 0 32px; }
+li.finding { padding: 3px 0; font-size: 11.5px; }
+li.finding + li.finding { border-top: 1px dashed color-mix(in srgb, var(--line) 80%, transparent); }
+.f-place { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.f-loc { font-family: var(--mono); font-size: 11px; flex: none; }
+.f-sym { color: var(--muted) !important; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; text-decoration: none !important; }
+.f-sym:hover { color: var(--accent) !important; text-decoration: underline !important; }
+.f-tools { margin-left: auto; display: inline-flex; gap: 8px; flex: none; }
+.f-act { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; text-decoration: none !important; opacity: .75; }
+.f-act .ico { width: 12px; height: 12px; }
+.f-act:hover, li.finding:hover .f-act { opacity: 1; }
+.f-note { color: var(--muted); font-size: 11px; line-height: 1.35; margin-top: 2px; }
+li.finding pre.diff { margin: 4px 0 0; font-size: 10px; max-height: 220px; overflow: auto; }
+
+/* Inspector: lighter confidence tags in relations */
+.inspector .rel-list .badge:not(.n) { background: transparent; border: 1px solid currentColor; font-weight: 500; opacity: .8; line-height: 13px; }
+.inspector .rel-list .badge.typed { color: var(--conf-typed); }
+.inspector .rel-list .badge.unique { color: var(--conf-unique); }
+.inspector .rel-list .badge.ambiguous { color: var(--muted); border-style: dashed; }
+.inspector .rel-list .badge.n { background: transparent; color: var(--muted); font-weight: 500; padding: 0 2px; }
 
 /* ---------- Proposals view refresh ---------- */
 .prop-card { display: grid; gap: 10px; }
@@ -1518,12 +1568,7 @@ body.dock-open .empty { bottom: calc(var(--dock-h, 300px) + 4px); }
 .hbar-b { height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; }
 .hbar-b > span { display: block; height: 100%; background: var(--accent); }
 .hbar-v { text-align: right; color: var(--muted); }
-.mtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; margin-bottom: 6px; }
-.mtile { border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; display: grid; background: var(--panel-2); }
-.mtile b { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mtile span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-.mtile.bad { border-color: color-mix(in srgb, var(--sev-warning) 55%, var(--line)); }
-.mtile.bad b { color: var(--sev-warning); }
+
 /* Sub-tabs size to their labels (five fit at the default side width); they still never overflow. */
 .subtabs button { flex: 1 1 auto; padding: 4px 5px; }
 /* Penalty rows: labels up to "Maintainability" on one line, the bar takes the rest. */
@@ -1628,3 +1673,5 @@ body.alt-on #cy { visibility: hidden; }
 .district-name { font-size: 11px; font-weight: 600; fill: var(--text); pointer-events: none; }
 .tile-bg { stroke: var(--canvas); stroke-width: 1; }
 .tile-name { font-size: 10px; fill: #fff; pointer-events: none; paint-order: stroke; stroke: rgba(0, 0, 0, .35); stroke-width: 2px; }
+.f-rule .f-note { font-family: var(--font, inherit); font-size: 11px; color: var(--muted); margin-top: 3px; }
+.f-detail { font-size: 11px; color: var(--text); opacity: .85; margin-top: 1px; }

@@ -434,7 +434,7 @@ async function generateConfig(): Promise<void> {
   finally { if (btn) { btn.disabled = false; btn.textContent = 'Generate with AI…'; } }
 }
 
-/** Design facts of one node for the Inspector (null when there are none). */
+/** Design facts of one node for the Inspector (null when there are none); "1 file depends on it" in the singular. */
 export function designInfo(id: string): HTMLElement | null {
   const r = report();
   if (!r) return null;
@@ -445,7 +445,7 @@ export function designInfo(id: string): HTMLElement | null {
   if (u && u.ca + u.ce > 0) rows.push(h('div.small', `Ca ${u.ca} · Ce ${u.ce} · I ${u.instability} · A ${u.abstractness} · D ${u.distance}`, u.distance > 0.7 && u.types > 0 ? h('span.dchip.bad', ' far from the main sequence') : null));
   else if (u) rows.push(h('div.small.muted', 'No dependencies in or out of this folder.'));
   const fcpl = r.fileCoupling[id];
-  if (fcpl) rows.push(h('div.small', `${plural(fcpl.ca, 'file')} depend on it · it depends on ${plural(fcpl.ce, 'file')}`));
+  if (fcpl) rows.push(h('div.small', `${plural(fcpl.ca, 'file')} ${fcpl.ca === 1 ? 'depends' : 'depend'} on it · it depends on ${plural(fcpl.ce, 'file')}`));
   for (const c of r.cycles) if (c.nodes.includes(id)) rows.push(h('div.warn.small', { onclick: () => focusIds(c.nodes) }, `In a dependency cycle of ${plural(c.nodes.length, c.level)} — click to show`));
   for (const x of r.hotspots) if (x.id === id) rows.push(h('div.small', h('span.badge.n', String(x.value)), ` ${{ lines: 'lines', params: 'parameters', members: 'members', symbols: 'functions and types', fanOut: 'functions called', fanIn: 'callers' }[x.metric]} (limit ${x.limit})`));
   for (const p of r.patterns) {
