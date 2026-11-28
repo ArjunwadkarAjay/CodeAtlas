@@ -1161,7 +1161,8 @@ const specs: Spec[] = [
       await c.win.click('#btnWiki');
       await c.win.waitForSelector('#codeDocs .cov-table tr');
       assert.match(await c.win.textContent('#codeDocs') || '', /symbols/);
-      assert.ok(await c.win.evaluate(() => !!document.querySelector('#docsEverything')), 'Code documentation offers "Add inline docs to everything"');
+      assert.ok(await c.win.evaluate(() => { const b = document.querySelector('#docsEverything') as Any; return !!b && (!b.disabled || /Everything is documented/.test(b.textContent)); }), 'Inline docs offer "Document all missing", clickable even before AI is set up (it then asks to set it up)');
+      assert.ok(await c.win.evaluate(() => !document.querySelector('.undoc-row') || !!document.querySelector('.undoc-row .undoc-doc')), 'each undocumented folder has its own Document button');
       await c.win.click('#wikiTabs [data-sub="wiki"]');
       await c.win.waitForSelector('#wikiSite #wikiGenerate');
       assert.match(await c.win.textContent('#wikiSite') || '', /in the wiki|No wiki yet/);

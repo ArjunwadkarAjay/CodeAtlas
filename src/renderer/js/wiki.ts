@@ -62,7 +62,7 @@ export async function renderView(): Promise<void> {
   host.append(intro, tabs, body);
 }
 
-/** Inline docs: a coverage card, action rows (document everything, the selection, check my changes) and the most undocumented folders. */
+/** Inline docs: a coverage card, action rows (document everything, the selection, check my changes) and the most undocumented folders. Actions stay clickable without AI (they ask to set it up); each folder has a Document button. */
 function codeDocs(): HTMLElement {
   const box = h('div.wiki-sec#codeDocs');
   if (!state.base || !state.model) { box.appendChild(h('div.empty-state', icon('info'), h('span', 'Open a repository to see its documentation coverage.'))); return box; }
@@ -77,14 +77,20 @@ function codeDocs(): HTMLElement {
         return h('tr', h('td.cov-l', c.level), h('td.cov-bar', h('span', { style: { width: `${pct}%` }, class: pct >= 80 ? 'good' : pct >= 50 ? 'mid' : 'low' })), h('td.cov-n', `${c.have}/${c.total}`));
       }))),
     ...(ready ? [] : [h('div.dnote', icon('sparkle'), h('div', 'Writing docs uses the AI assistant. ', h('button.link', { onclick: () => { void actions.openSettings('ai'); } }, 'Set up AI')))]),
-    actionItem('sparkle', 'Add inline docs to everything', 'Folders, then files, then symbols, in batches; every change can be reviewed and reverted.', () => { void ai.documentEverything(); }, { id: 'docsEverything', primary: true, disabled: !ready || !docs.length }),
-    actionItem('edit', 'Document the selection', state.selected ? `Write the docs of ${state.model.get(state.selected)?.name || state.selected}.` : 'Select a symbol, file or folder on the graph first.', () => { if (state.selected) ai.addDocs(state.selected); }, { disabled: !ready || !state.selected }),
+    actionItem('sparkle', docs.length ? `Document all missing (${docs.length})` : 'Everything is documented', docs.length ? 'Folders, then files, then symbols, in batches; every change can be reviewed and reverted.' : 'The docs rules find nothing missing.', () => { void ai.documentEverything(); }, { id: 'docsEverything', primary: true, disabled: !docs.length }),
+    actionItem('edit', 'Document the selection', state.selected ? `Write the docs of ${state.model.get(state.selected)?.name || state.selected}.` : 'Select a symbol, file or folder on the graph first.', () => { if (state.selected) ai.addDocs(state.selected); else toast('Select a symbol, file or folder on the graph first'); }),
     actionItem('check2', 'Check docs for my changes', 'Did the docs of changed code change too? (uncommitted changes vs the last commit)', () => { void ai.checkUncommitted(); }));
   // Where the gaps are: top-level folders with the most docs findings.
   const by = new Map<string, number>();
   for (const f of docs) { const top = f.file.split('/').slice(0, 2).join('/'); by.set(top, (by.get(top) || 0) + 1); }
   const top = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-  if (top.length) box.append(h('div.sec-label', 'Most undocumented'), h('ul.plain-list', ...top.map(([dir, n]) => h('li', h('button.list-row', { title: 'Show it on the graph', onclick: () => { if (state.model && state.model.get(dir)) actions.reveal(dir); } }, icon('folder'), h('span.mono.grow', dir), h('span.count', String(n)))))));
+  /** The docs findings under a folder (or file). */
+  const under = (dir: string) => docs.filter((f) => f.file === dir || f.file.startsWith(dir + '/'));
+  if (top.length) box.append(
+    h('div.sec-label.row-label', 'Most undocumented', h('button.tiny.primary', { title: 'Write every missing doc, folders first (asks before it starts)', onclick: () => { void ai.documentEverything(); } }, icon('sparkle'), `Document all (${docs.length})`)),
+    h('ul.plain-list.undoc-list', ...top.map(([dir, n]) => h('li.undoc-row',
+      h('button.list-row', { title: 'Show it on the graph', onclick: () => { if (state.model && state.model.get(dir)) actions.reveal(dir); } }, icon('folder'), h('span.mono.grow', dir), h('span.count', String(n))),
+      h('button.tiny.undoc-doc', { title: `Write the ${n} missing docs under ${dir}`, onclick: () => { const id = state.model && state.model.get(dir) ? dir : ''; ai.documentMissing(id, under(dir)); } }, icon('edit'), 'Document')))));
   return box;
 }
 
