@@ -18,8 +18,9 @@ language packs and builds one graph: repositories → folders → files → clas
 - **Hover cards.** Rest on a box or link for its kind, location, signature, docstring,
   contents, relation counts, findings and any proposed change. Links are explained in words
   from the code ("quote calls applyDiscount with (subtotal, discount)").
-- **Inspector.** A node's signature, docs, relations, ambiguous candidates, source, findings,
-  design facts and wiki pages, and **Impact** with the affected tests.
+- **Inspector.** A node's signature, docs, code metrics (complexity, growth, maintainability,
+  coverage and CRAP; see [Code health](/guide/design#code-health)), relations, ambiguous
+  candidates, source, findings, design facts and wiki pages, and **Impact** with the affected tests.
 - **Proposals.** A proposal (`codeatlas.proposal/v1`, written by you or the assistant) draws
   added, changed and removed nodes on the graph; review it change by change in `seq` order
   (Alt+→ / Alt+←, `A` accept, `X` reject).

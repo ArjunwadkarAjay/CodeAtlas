@@ -3,6 +3,36 @@
 All notable changes to Code Atlas. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Code health:** per-function cyclomatic and cognitive complexity, nesting, estimated Big-O,
+  Halstead measures and the Maintainability Index; **CRAP** from your coverage report (lcov,
+  Istanbul, Cobertura, coverage.py, JaCoCo, Go); duplication (copies found even when renamed);
+  git hotspots, change coupling and the truck factor; class metrics (WMC, DIT, NOC, CBO, RFC).
+  A 0–100 health score in **Design ▸ Health**, metric tiles in the Inspector, *Health*
+  findings with limits in design.yml.
+- **Other analyzers:** findings from SARIF 2.1.0 reports (ESLint, Ruff, Semgrep / Opengrep,
+  CodeQL, golangci-lint…) under *Other analyzers*.
+- **Open boxes in place:** each box in the graph can show its contents and the links between
+  them, at every level (1 level deep by default); the ⊞ / ⊟ button in a box's corner opens or
+  closes it. *Expand / Collapse Selected Box* (Ctrl/Cmd+Alt+E), *Collapse All Boxes*.
+- **Standards check:** proposals are verified against the rules and design.yml (optionally
+  auto-approving what passes); after each Agent run the changed files are checked and the
+  chat offers *Fix as per standards*; *Check Uncommitted Changes Against Standards*.
+- **Apply a proposal's code without AI**, with a hash check and Undo.
+- **A chat per AI task**, running in parallel; findings in a chat grouped by rule.
+- Redesigned Inspector and Proposals views; Findings as a problems panel; VS Code-style chat.
+- **Large repositories:** measured indexing phases, parsing on several threads, only changed
+  files re-parsed, *Shown but not indexed* for vendored and generated code, the graph drawn at
+  once with symbols loaded per folder, rules-only re-runs, a shareable parse cache
+  (`codeatlas cache export / import`).
+
+### Fixed
+- Panels moved between areas did not scroll; the start screen was hidden by the bottom panel.
+- Docs wiki generation with a local CLI engine wrote no pages (its tools were not reachable).
+- Side-by-side diffs fell back to inline in narrow panels.
+
 ## [0.2.0] — 2026-11-25
 
 ### Added
@@ -38,4 +68,5 @@ with a review stepper, the AI assistant (built-in agent or Claude Code, Gemini C
 over ACP) with Plan / Auto modes and saved chats, design analysis, docs drift check, the docs
 wiki through OpenWiki's tools, workspaces, integrated terminal and a VS Code-style workbench.
 
+[Unreleased]: https://github.com/ArjunwadkarAjay/CodeAtlas/compare/v0.2.0...dev
 [0.2.0]: https://github.com/ArjunwadkarAjay/CodeAtlas/releases/tag/v0.2.0

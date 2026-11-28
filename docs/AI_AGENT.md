@@ -93,6 +93,18 @@ Every change that changes code carries its exact code — a unified diff (prefer
 3. The repository is re-indexed, and the files the agent touched stay highlighted on
    the graph.
 
+## Chats
+
+- **A chat per task.** Every AI task started from the app (fix findings, add docs, design
+  review, fix as per standards, wiki work) opens its own chat, named after the task. A chat
+  that is still running keeps running when you start another; the chat list shows which are
+  busy, and any chat can be reopened and continued.
+- **Findings in a chat** are grouped by rule, with the files and lines under each.
+- **Standards after each Agent run.** The changed files are checked against the project's
+  rules and design.yml; new findings show in that chat with *Fix as per standards* and
+  *Ignore* (Settings ▸ Standards can fix them automatically or turn the check off).
+- Chats are saved per repository and survive restarts; the model can be picked per chat.
+
 ## Documentation work
 
 Docs rules (see [RULES.md](RULES.md)) flag symbols without documentation.

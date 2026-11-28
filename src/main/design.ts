@@ -74,7 +74,7 @@ export function writeDesignConfig(root: string, text: string): string {
   return DESIGN_FILE;
 }
 
-/** The default design.yml, every value written out and commented (what applies when the project sets nothing). */
+/** The default design.yml, every value written out and commented (what applies when the project sets nothing). Includes the code health limits (cyclomatic, cognitive, CRAP, Maintainability Index). */
 export function defaultDesignYaml(): string {
   const t = DEFAULT_THRESHOLDS;
   return `# Code Atlas design rules for this project (codeatlas/design.yml).
@@ -99,6 +99,10 @@ thresholds:
   classMembers: ${t.classMembers}    # design-large-class
   fileSymbols: ${t.fileSymbols}     # design-large-file
   fanOut: ${t.fanOut}          # design-high-fan-out
+  cyclomatic: ${t.cyclomatic}      # health-complexity (independent paths through a function)
+  cognitive: ${t.cognitive}       # health-cognitive (how hard a function is to read)
+  crap: ${t.crap}            # health-crap (complexity not covered by tests; needs a coverage report)
+  maintainability: ${t.maintainability} # health-maintainability (Maintainability Index 0-100; flagged below)
 reasons: {}
 #  functionLines: Our handlers are long switch statements by design.
 ignore: []
