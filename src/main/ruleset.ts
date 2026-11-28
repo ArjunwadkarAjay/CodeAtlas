@@ -11,6 +11,7 @@ import * as path from 'path';
 import YAML from 'yaml';
 import { APP_ROOT } from './paths.js';
 import { ruleSources, type DocsMode } from './rules.js';
+import { testRule } from './patterns.js';
 import { DEFAULT_THRESHOLDS } from '../shared/design.js';
 import type { CodeAtlasIndex, Finding } from '../shared/types.js';
 
@@ -231,6 +232,23 @@ export function checkRuleYaml(yaml: string): string {
   if (!r.language && !(Array.isArray(r.languages) && r.languages.length)) throw new Error('The rule needs a language (or languages: [..]).');
   if (!r.rule || typeof r.rule !== 'object') throw new Error('The rule needs a rule: block (pattern, kind, …).');
   return String(r.id);
+}
+
+/**
+ * Run a rule on its own examples: it must flag `examples.bad` and not `examples.good` (the same check as
+ * `npm run rules:check`, in process). Returns the problems; none when the rule has no examples.
+ */
+export function selfTest(yaml: string): string[] {
+  let r: { language?: string; languages?: string[]; examples?: { bad?: string; good?: string } } | null = null;
+  try { r = YAML.parse(yaml); } catch (e) { return [`Invalid YAML: ${(e as Error).message}`]; }
+  if (!r || !r.examples || (!r.examples.bad && !r.examples.good)) return [];
+  const lang = (r.languages && r.languages[0]) || r.language || '';
+  const problems: string[] = [];
+  try {
+    if (r.examples.bad && !testRule(lang, r.examples.bad, { rule: yaml }).matches.length) problems.push('It does not flag its examples.bad.');
+    if (r.examples.good && testRule(lang, r.examples.good, { rule: yaml }).matches.length) problems.push('It flags its examples.good.');
+  } catch (e) { problems.push(`It does not run on its examples: ${(e as Error).message}`); }
+  return problems;
 }
 
 /** Write (create or replace) a project rule file for `id` after checking it. Returns the relative path. */

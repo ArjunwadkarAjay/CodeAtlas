@@ -5,7 +5,9 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { quantile, weightedQuantile, relativeThreshold, riskProfile, calibrate, MIN_SAMPLE } from '../../src/shared/discover.js';
-import { withLimits, discover, skip, adopt } from '../../src/main/discover/index.js';
+import { withLimits, withLayers, discover, skip, adopt } from '../../src/main/discover/index.js';
+import { mineNaming, minePairs, mineLayers } from '../../src/main/discover/conventions.js';
+import { selfTest } from '../../src/main/ruleset.js';
 import { detectStack } from '../../src/main/discover/stack.js';
 import { parseDesignConfig } from '../../src/main/design.js';
 import type { CodeAtlasIndex, IndexNode } from '../../src/shared/types.js';
@@ -111,4 +113,82 @@ test('stack profile: languages, frameworks, test runners and linters from manife
   assert.deepEqual(s.frameworks.map((f) => f.name).sort(), ['Express', 'FastAPI', 'React', 'pytest']);
   assert.ok(s.testRunners.includes('vitest') && s.testRunners.includes('pytest'));
   assert.deepEqual(s.linters.map((l) => l.name).sort(), ['ESLint', 'Ruff']);
+});
+
+/** An index of named symbols in one file, plus optional call edges. */
+function namedIndex(file: string, lang: string, syms: { name: string; kind: string }[], calls: [string, string][] = []): CodeAtlasIndex {
+  const nodes: IndexNode[] = [{ id: file, kind: 'file', name: file, parent: null, path: file, language: lang }];
+  for (const s of syms) nodes.push({ id: `${file}::${s.name}`, kind: s.kind, name: s.name, parent: file, path: file, line: 1, endLine: 2 });
+  return { format: 'codeatlas.index/v1', meta: {}, nodes, edges: calls.map(([a, b]) => ({ from: `${file}::${a}`, to: `${file}::${b}`, relation: 'calls', confidence: 'typed', count: 1 })), findings: [] } as unknown as CodeAtlasIndex;
+}
+
+test('conventions: naming with consensus becomes a rule that passes its own examples; no consensus, no rule', () => {
+  const methods = Array.from({ length: 30 }, (_, i) => ({ name: `loadItem${i}`, kind: 'method' })).concat([{ name: 'load_bad', kind: 'method' }]);
+  const py = Array.from({ length: 25 }, (_, i) => ({ name: `load_item_${i}`, kind: 'function' }));
+  const found = [...mineNaming(namedIndex('a.ts', 'TypeScript', methods)), ...mineNaming(namedIndex('m.py', 'Python', py))];
+  const ts = found.find((c) => c.proposal.ruleId === 'convention-method-names-typescript')!;
+  assert.ok(ts, found.map((c) => c.id).join());
+  assert.match(ts.title, /camelCase/);
+  assert.equal(ts.preview!.matches, 1);
+  assert.equal(ts.preview!.sample[0].text, 'load_bad');
+  assert.deepEqual(selfTest(ts.proposal.ruleYaml!), []);
+  const p = found.find((c) => c.proposal.ruleId === 'convention-function-names-python')!;
+  assert.match(p.title, /snake_case/);
+  assert.deepEqual(selfTest(p.proposal.ruleYaml!), []);
+  const mixed = Array.from({ length: 30 }, (_, i) => ({ name: i % 3 ? `loadItem${i}` : `load_item_${i}`, kind: 'method' }));
+  assert.deepEqual(mineNaming(namedIndex('b.ts', 'TypeScript', mixed)), [], 'two thirds is not a convention');
+  assert.deepEqual(mineNaming(namedIndex('c.tsx', 'TypeScript', Array.from({ length: 30 }, (_, i) => ({ name: `Comp${i}`, kind: 'function' }))), { react: true }), [], 'React components: function naming is not suggested');
+});
+
+test('conventions: "callers of X also call Y" with the one that does not; helpers called everywhere are ignored', () => {
+  const syms = [{ name: 'open', kind: 'function' }, { name: 'close', kind: 'function' }];
+  const calls: [string, string][] = [];
+  for (let i = 0; i < 24; i++) { syms.push({ name: `use${i}`, kind: 'function' }); calls.push([`use${i}`, 'open']); if (i) calls.push([`use${i}`, 'close']); }
+  for (let i = 0; i < 300; i++) syms.push({ name: `other${i}`, kind: 'function' });
+  for (let i = 0; i < 300; i++) calls.push([`other${i}`, `other${(i + 1) % 300}`]);
+  const pairs = minePairs(namedIndex('io.ts', 'TypeScript', syms, calls));
+  const c = pairs.find((x) => x.proposal.ruleId === 'convention-pair-open-close')!;
+  assert.ok(c, pairs.map((x) => x.id).join());
+  assert.equal(c.preview!.matches, 1);
+  assert.equal(c.preview!.sample[0].text, 'use0');
+  assert.deepEqual(selfTest(c.proposal.ruleYaml!), []);
+});
+
+test('conventions: layers from the direction folders depend on each other, with only the dependencies the code has', () => {
+  const nodes: IndexNode[] = [];
+  const edges: { from: string; to: string; relation: string; confidence: string; count: number }[] = [];
+  for (const d of ['ui', 'app', 'domain']) for (let i = 0; i < 3; i++) nodes.push({ id: `src/${d}/f${i}.ts`, kind: 'file', name: `f${i}.ts`, parent: null, path: `src/${d}/f${i}.ts`, language: 'TypeScript', fileMetrics: { loc: 10 } } as IndexNode);
+  for (let i = 0; i < 30; i++) { edges.push({ from: `src/ui/f${i % 3}.ts`, to: `src/app/f${i % 3}.ts`, relation: 'imports', confidence: 'typed', count: 1 }); edges.push({ from: `src/app/f${i % 3}.ts`, to: `src/domain/f${i % 3}.ts`, relation: 'imports', confidence: 'typed', count: 1 }); }
+  const index = { nodes, edges } as unknown as CodeAtlasIndex;
+  const [c] = mineLayers(index, false);
+  assert.equal(c.title, 'Layers: ui → app → domain');
+  assert.equal(c.evidence.confidence, 1);
+  const cfg = parseDesignConfig(withLayers(null, c.proposal.design!));
+  assert.deepEqual(cfg.errors, []);
+  assert.deepEqual(cfg.layers.map((l) => l.name), ['ui', 'app', 'domain']);
+  assert.deepEqual(cfg.allow, [{ from: 'ui', to: ['app'] }, { from: 'app', to: ['domain'] }, { from: 'domain', to: [] }], 'ui may not use domain directly: the code never does');
+  assert.deepEqual(mineLayers(index, true), [], 'not suggested when design.yml has layers');
+  edges.push(...Array.from({ length: 5 }, () => ({ from: 'src/domain/f0.ts', to: 'src/ui/f0.ts', relation: 'imports', confidence: 'typed', count: 1 })));
+  assert.deepEqual(mineLayers({ nodes, edges } as unknown as CodeAtlasIndex, false), [], 'a cycle between folders: no clean order to suggest');
+});
+
+test('rule self-test: a rule must flag its bad example and not its good one', () => {
+  /** A console.log rule with these examples. */
+  const rule = (bad: string, good: string) => `id: no-console\nlanguage: TypeScript\nseverity: warning\nmessage: x\nrule:\n  pattern: console.log($X)\nexamples:\n  bad: ${JSON.stringify(bad)}\n  good: ${JSON.stringify(good)}\n`;
+  assert.deepEqual(selfTest(rule('console.log(1)', 'logger.info(1)')), []);
+  assert.match(selfTest(rule('logger.info(1)', 'logger.info(2)')).join(), /does not flag its examples.bad/);
+  assert.match(selfTest(rule('console.log(1)', 'console.log(2)')).join(), /flags its examples.good/);
+  assert.deepEqual(selfTest('id: x\nlanguage: TypeScript\nrule:\n  pattern: a\n'), [], 'no examples: nothing to test');
+});
+
+test('adopt: a mined rule is written to codeatlas/rules/ with the chosen severity, and not suggested again', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-rule-'));
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-state-'));
+  const index = namedIndex('a.ts', 'TypeScript', Array.from({ length: 30 }, (_, i) => ({ name: `loadItem${i}`, kind: 'method' })));
+  const r = discover(root, index, { stateDir });
+  const c = r.candidates.find((x) => x.proposal.ruleId === 'convention-method-names-typescript')!;
+  const res = adopt(root, [c.id], { [c.id]: { severity: 'warning' } });
+  assert.deepEqual(res.written, ['codeatlas/rules/convention-method-names-typescript.yml']);
+  assert.match(fs.readFileSync(path.join(root, res.written[0]), 'utf8'), /^severity: warning$/m);
+  assert.ok(!discover(root, index, { stateDir }).candidates.some((x) => x.id === c.id), 'a convention already written as a project rule is not suggested again');
 });

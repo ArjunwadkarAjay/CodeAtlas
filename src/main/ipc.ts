@@ -147,7 +147,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -767,6 +767,8 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     const dir = projectDir(root, project);
     const text = String(yaml || '');
     ruleset.checkRuleYaml(text);
+    const own = ruleset.selfTest(text);
+    if (own.length) throw new Error(`The rule fails its own examples: ${own.join(' ')}`);
     const check = await validateQuery(dir, { kind: 'rule', rule: text, explanation: 'rule edit' });
     if (!check.ok) throw new Error(`The rule does not run: ${check.error}`);
     return ruleset.writeProjectRule(dir, String(id), text);

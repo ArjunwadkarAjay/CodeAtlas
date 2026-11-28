@@ -10,7 +10,12 @@
 - **Health limits calibrated on your code.** For each limit (cyclomatic and cognitive complexity, function length, parameters, functions called, Maintainability Index, CRAP, members per class, functions per file) you see the share of code in each risk band, how much is within the common limit, and the 90th percentile by count and by lines.
   - If the code is far within a limit, the suggestion tightens it to what the code already meets.
   - If fewer than 90 % meet the common limit, the suggestion is a *gate* at today's 95th percentile for new code, and the common limit is kept as the *target* (`targets:` in design.yml).
-- **Adopt** writes `codeatlas/design.yml` (the limit, its reason and target) after one confirmation and re-indexes. **Skip** hides a suggestion for this repository; *Show skipped* brings them back.
+- **Conventions your code already follows.** Discover looks for what the code almost always does and suggests a rule that flags the exceptions. It suggests nothing without clear consensus (at least 20 cases and 95 % agreement).
+  - **Names:** functions, methods and types per language (camelCase, PascalCase, snake_case…).
+  - **Calls that come in pairs:** "the functions that call `open` also call `close`", with the one that does not.
+  - **Layers:** the direction your top folders depend on each other, written as design.yml `layers` with only the dependencies the code really has.
+  Each rule comes with examples and is checked against them before it is shown; any rule you save is checked the same way.
+- **Adopt** writes `codeatlas/design.yml` (limits, layers) or `codeatlas/rules/<id>.yml` (rules, with the severity you pick) after one confirmation and re-indexes. **Skip** hides a suggestion for this repository; *Show skipped* brings them back.
 
 The method follows the research on metric thresholds: [Alves, Ypma & Visser, *Deriving Metric Thresholds from Benchmark Data*](https://list.inf.unibe.ch/hyperkitty/list/moose-dev@list.inf.unibe.ch/message/5JKRBNHFQI3AFFUZJELPGASSYK4HWQPO/attachment/4/Alves101.pdf) (quantiles weighted by code volume), the [SIG maintainability model](https://www.di.uminho.pt/~joost/publications/HeitlagerKuipersVisser-Quatic2007.pdf) (risk profiles), [Oliveira, Valente et al., relative thresholds](https://homepages.dcc.ufmg.br/~mtov/pub/2014_csmrwcre_thresholds.pdf), and SonarSource's [Clean as You Code](https://docs.sonarsource.com/sonarqube-server/10.6/user-guide/clean-as-you-code) (gate new code, keep the goal).
 

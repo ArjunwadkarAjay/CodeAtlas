@@ -8,12 +8,15 @@
 import { h, plural, toast, errText } from './util.js';
 import { icon } from './icons.js';
 import { state, actions } from './context.js';
+import { openFile } from './dock.js';
 import type { Candidate, DiscoveryResult, LimitReport, RiskBand } from '../../shared/discover.js';
 
 let result: DiscoveryResult | null = null;
 let resultFor = '';
 let running: Promise<DiscoveryResult | null> | null = null;
 const picked = new Set<string>();
+/** Severity chosen per rule suggestion. */
+const severityOf = new Map<string, string>();
 
 /** Where each source's suggestions come from, in words. */
 const SOURCE: Record<string, [string, string]> = {
@@ -59,7 +62,7 @@ function limitRow(l: LimitReport): HTMLElement {
     h('div.small', l.summary));
 }
 
-/** One suggestion with its evidence and actions. */
+/** One suggestion with its evidence and actions. Rules and layers show what they would flag, their YAML and (rules) a severity picker. */
 function candidateRow(c: Candidate, project: string, rerender: () => void): HTMLElement {
   const cb = h('input', { type: 'checkbox', 'aria-label': `Select ${c.title}`, onchange: (e: Event) => { if ((e.target as HTMLInputElement).checked) picked.add(c.id); else picked.delete(c.id); rerender(); } }) as HTMLInputElement;
   cb.checked = picked.has(c.id);
@@ -72,7 +75,16 @@ function candidateRow(c: Candidate, project: string, rerender: () => void): HTML
   const evidence = ev.limit ? h('div.small.muted', `Measured ${ev.limit.n} · within ${ev.limit.target}: ${Math.round(ev.limit.compliance * 100)} % · p95 ${ev.limit.p95} · common limit: ${ev.limit.targetSource}`)
     : ev.support != null ? h('div.small.muted', `Seen ${ev.support} times · ${Math.round((ev.confidence || 0) * 100)} % consistent`) : null;
   const what = c.proposal.threshold ? h('div.small', 'Adopting sets ', h('code', `design.yml ▸ thresholds.${c.proposal.threshold.key}: ${c.proposal.threshold.value}`),
-    c.proposal.threshold.target != null ? h('span', ' and ', h('code', `targets.${c.proposal.threshold.key}: ${c.proposal.threshold.target}`)) : '', '.') : null;
+    c.proposal.threshold.target != null ? h('span', ' and ', h('code', `targets.${c.proposal.threshold.key}: ${c.proposal.threshold.target}`)) : '', '.')
+    : c.proposal.ruleId ? h('div.small', 'Adopting writes ', h('code', `codeatlas/rules/${c.proposal.ruleId}.yml`), ' (checked against its own examples first).')
+      : c.proposal.design ? h('div.small', 'Adopting writes the layers and the allowed dependencies into ', h('code', 'design.yml'), '.') : null;
+  const sev = c.kind === 'rule' ? h('label.small.rd-sev', 'Severity ', h('select.tiny.disc-sev', { 'aria-label': 'Severity', onchange: (e: Event) => severityOf.set(c.id, (e.target as HTMLSelectElement).value) },
+    ...['error', 'warning', 'info', 'hint'].map((x) => h('option', { value: x, selected: x === (severityOf.get(c.id) || c.severity) }, x)))) : null;
+  const pv = c.preview;
+  const preview = pv && pv.matches ? h('details.small.disc-preview', h('summary', `Would flag ${plural(pv.matches, 'place')} today${pv.files ? ` in ${plural(pv.files, 'file')}` : ''}${c.newCodeOnly ? ' (existing ones can be kept as they are)' : ''}`),
+    h('ul.plain-list', ...pv.sample.map((x) => h('li', h('button.link.mono', { onclick: () => { void openFile(x.file, x.line); } }, `${x.file}${x.line ? ':' + x.line : ''}`), x.text ? ` ${x.text}` : ''))))
+    : pv ? h('div.small.muted', 'Flags nothing today; it keeps new code this way.') : null;
+  const code = c.proposal.ruleYaml || c.proposal.design;
   return h('li.disc-row', { 'data-cand': c.id },
     h('label.check', cb),
     h('div.disc-body',
@@ -80,20 +92,25 @@ function candidateRow(c: Candidate, project: string, rerender: () => void): HTML
       h('div.small', c.why),
       ...(evidence ? [evidence] : []),
       ...(c.cites && c.cites.length ? [h('div.small.muted', 'From ', ...c.cites.slice(0, 3).map((x, i) => h('span', i ? ' · ' : '', h('code', `${x.file}${x.line ? ':' + x.line : ''}`), ` "${x.text.slice(0, 120)}"`)))] : []),
+      ...(preview ? [preview] : []),
       ...(what ? [what] : []),
+      ...(code ? [h('details.small', h('summary', c.proposal.ruleYaml ? 'The rule (YAML)' : 'The layers (design.yml)'), h('pre.rule-yaml', code))] : []),
       h('div.rule-actions',
+        ...(sev ? [sev] : []),
         h('button.tiny.primary.disc-adopt', { onclick: () => { void adopt([c.id], project, rerender); } }, 'Adopt'),
         h('button.tiny.ghost.disc-skip', { title: 'Hide it; it will not be suggested again (Show skipped brings it back)', onclick: () => { void skip([c.id], project, rerender); } }, 'Skip'))));
 }
 
-/** Adopt suggestions after one confirmation that lists what is written; then re-index and run again. */
+/** Adopt suggestions after one confirmation that lists what is written; then re-index and run again. Passes the chosen severities. */
 async function adopt(ids: string[], project: string, rerender: () => void): Promise<void> {
   if (!state.root || !result || !ids.length) return;
   const list = result.candidates.filter((c) => ids.includes(c.id));
   const files = new Set(list.map((c) => (c.kind === 'rule' ? 'codeatlas/rules/' : 'codeatlas/design.yml')));
   if (!window.confirm(`Adopt ${plural(list.length, 'suggestion')}?\n\n${list.map((c) => '• ' + c.title).join('\n')}\n\nWrites ${[...files].join(' and ')} in the project. Review it in Source control before you commit.`)) return;
   try {
-    const r = await window.atlas.discoverAdopt(state.root, project, ids);
+    const choices: Record<string, { severity?: string }> = {};
+    for (const id of ids) if (severityOf.has(id)) choices[id] = { severity: severityOf.get(id) };
+    const r = await window.atlas.discoverAdopt(state.root, project, ids, choices);
     toast(`Adopted ${plural(r.adopted.length, 'suggestion')}${r.written.length ? ` — wrote ${r.written.join(', ')}` : ''}; re-indexing…`);
     for (const id of ids) picked.delete(id);
     try { await actions.reindex(); } catch (e) { toast(errText(e), 'error'); }

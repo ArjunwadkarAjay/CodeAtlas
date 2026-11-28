@@ -105,7 +105,9 @@ Requirements: [ears/rules-findings.md](../ears/rules-findings.md) · [terms](../
 - 2a. Fewer than 30 measured items (or no coverage report for CRAP): the limit is shown but not calibrated.
 - 3a. The code is far within a limit: the suggestion tightens it to what the code already meets.
 - 3b. Fewer than 90 % meet the common limit: the suggestion is a gate at today's 95th percentile for new code, with the common limit as the target (design.yml `targets:`).
+- 3c. A convention the code almost always follows (names, a call that always comes with another, the direction folders depend on each other) is suggested as a rule or as layers, with the places that break it as a preview.
 - 4a. The developer skips a suggestion: it is not suggested again for this repository until "Show skipped".
+- 4b. The developer adopts a rule: the system checks it against its own examples, writes codeatlas/rules/<id>.yml with the chosen severity and re-indexes.
 
 **Postconditions:** design.yml holds the adopted limits with their reasons and targets; nothing else changed.
 

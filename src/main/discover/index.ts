@@ -12,6 +12,8 @@ import { calibrate, type Candidate, type DiscoveryResult } from '../../shared/di
 import { DEFAULT_THRESHOLDS, type Thresholds } from '../../shared/design.js';
 import type { CodeAtlasIndex } from '../../shared/types.js';
 import { detectStack } from './stack.js';
+import { mineConventions } from './conventions.js';
+import * as ruleset from '../ruleset.js';
 import { loadDesignConfig, readDesignFile, writeDesignConfig, DESIGN_FILE } from '../design.js';
 
 /** Options of a run: where skipped ids are remembered (user data, never the repository). */
@@ -40,15 +42,19 @@ export function skip(stateDir: string, root: string, ids: string[], reset = fals
   return set.size;
 }
 
-/** Run discovery on a repository's index. `extra` adds candidates from other sources (AI) before skips are applied. */
+/** Run discovery on a repository's index. `extra` adds candidates from other sources (AI) before skips are applied. Adds the conventions mined from the code (not the ones already written as project rules). */
 export function discover(root: string, index: CodeAtlasIndex, o: DiscoverOptions, extra: Candidate[] = []): DiscoveryResult {
   const cfg = loadDesignConfig(root);
   const current: Thresholds = { ...DEFAULT_THRESHOLDS, ...cfg.thresholds };
   const stack = detectStack(root, index);
   const { limits, candidates } = calibrate(index, current);
+  const react = stack.frameworks.some((f) => /React|Next/.test(f.name)) || index.nodes.some((n) => n.kind === 'component');
+  const projectRules = new Set(ruleset.listRules(root).filter((x) => x.origin === 'project').map((x) => x.id));
+  // a convention already written down as a project rule is not suggested again
+  const conventions = mineConventions(index, { react, hasLayers: (cfg.layers || []).length > 0 }).filter((c) => !(c.proposal.ruleId && projectRules.has(c.proposal.ruleId)));
   const notes: string[] = [];
   if (cfg.errors && cfg.errors.length) notes.push(`${DESIGN_FILE} has problems (${cfg.errors[0]}); limits were calibrated against the defaults where it is unclear.`);
-  const all = [...candidates, ...extra];
+  const all = [...conventions, ...candidates, ...extra];
   const skipped = skippedIds(o.stateDir, root);
   const shown = all.filter((c) => !skipped.has(c.id));
   const res: DiscoveryResult = { stack, limits, candidates: shown, skipped: all.length - shown.length, notes };
@@ -74,24 +80,47 @@ export function withLimits(text: string | null, items: { key: keyof Thresholds; 
   return doc.toString();
 }
 
+/** design.yml text with layers set from a `layers:` YAML snippet (comments and other keys kept). */
+export function withLayers(text: string | null, design: string): string {
+  const doc = text && text.trim() ? YAML.parseDocument(text) : YAML.parseDocument('# Code Atlas design rules for this project (codeatlas/design.yml).\n# Layers below were adopted from Discover (the direction the code already follows).\n');
+  if (!doc.contents || !YAML.isMap(doc.contents)) doc.contents = doc.createNode({}) as never;
+  const part = YAML.parse(design) as { layers?: unknown; allow?: unknown };
+  if (part.layers) doc.set('layers', doc.createNode(part.layers));
+  if (part.allow) doc.set('allow', doc.createNode(part.allow));
+  return doc.toString();
+}
+
+/** A rule's YAML with another severity. */
+const withSeverity = (yaml: string, sev?: string) => (sev && /^(error|warning|info|hint)$/.test(sev) ? yaml.replace(/^severity:.*$/m, `severity: ${sev}`) : yaml);
+
 /** What adopting wrote: relative paths and a summary. */
 export interface AdoptResult { written: string[]; adopted: string[]; missing: string[] }
 
 /**
  * Adopt candidates of the last run by id (explicit user action). Limits go into design.yml
  * (thresholds, reasons, targets). Severity and new-code-only choices can be overridden per id.
+ * Rules go to codeatlas/rules/ (self-tested, with the chosen severity); layers into design.yml.
  */
 export function adopt(root: string, ids: string[], choices: Record<string, { severity?: string; newCodeOnly?: boolean }> = {}): AdoptResult {
   const pool = new Map(lastCandidates(root).map((c) => [c.id, c]));
   const picked: Candidate[] = [];
   const missing: string[] = [];
   for (const id of ids) { const c = pool.get(String(id)); if (c) picked.push(c); else missing.push(String(id)); }
-  void choices;
   const written: string[] = [];
   const limits = picked.filter((c) => c.kind === 'limit' && c.proposal.threshold).map((c) => c.proposal.threshold!);
-  if (limits.length) {
-    const text = withLimits(readDesignFile(root), limits);
-    written.push(writeDesignConfig(root, text));
+  const layers = picked.find((c) => c.kind === 'layers' && c.proposal.design);
+  if (limits.length || layers) {
+    let text = readDesignFile(root);
+    if (limits.length) text = withLimits(text, limits);
+    if (layers) text = withLayers(text, layers.proposal.design!);
+    written.push(writeDesignConfig(root, text!));
+  }
+  for (const c of picked.filter((x) => x.kind === 'rule' && x.proposal.ruleYaml && x.proposal.ruleId)) {
+    const yaml = withSeverity(c.proposal.ruleYaml!, (choices[c.id] || {}).severity);
+    ruleset.checkRuleYaml(yaml);
+    const problems = ruleset.selfTest(yaml);
+    if (problems.length) throw new Error(`${c.proposal.ruleId}: ${problems.join(' ')}`);
+    written.push(ruleset.writeProjectRule(root, c.proposal.ruleId!, yaml));
   }
   return { written, adopted: picked.map((c) => c.id), missing };
 }
