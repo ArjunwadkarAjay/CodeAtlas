@@ -149,6 +149,7 @@ const go = (id: string) => { const n = state.model && state.model.get(id); actio
 /**
  * The health and design scores seen through ISO/IEC 25010:2023 maintainability: each sub-characteristic with the parts
  * that measure it and how much of their points are kept. Same numbers as the scores, another grouping.
+ * Testability shows as not measured without a coverage report.
  */
 function iso25010(hr: HealthReport, r: DesignReport): HTMLElement {
   /** A health part by id. */
@@ -166,15 +167,18 @@ function iso25010(hr: HealthReport, r: DesignReport): HTMLElement {
   ];
   return h('div.dsec.iso25010', h('div.sec-label', 'ISO/IEC 25010 maintainability'),
     h('p.small.muted', 'The same measures grouped by the five maintainability sub-characteristics of ISO/IEC 25010:2023. The bar is the share of points kept.'),
-    h('table.htable', h('tbody', ...rows.map(([name, desc, parts]) => {
+    h('ul.disc-limits', ...rows.map(([name, desc, parts]) => {
       const ps = parts.filter((x): x is [string, number, number] => !!x);
       const lost = ps.reduce((t, x) => t + x[1], 0), max = ps.reduce((t, x) => t + x[2], 0);
       const k = kept(lost, max);
-      return h('tr', { 'data-iso': name.toLowerCase(), title: desc },
-        h('td', h('b', name), h('div.small.muted', desc)),
-        h('td', h('div.hbar-b', h('span', { style: { width: `${Math.round(k * 100)}%` } })), h('div.small.muted', ps.map((x) => `${x[0]} −${Math.round(x[1] * 10) / 10}`).join(' · '))),
-        h('td.num', `${Math.round(k * 100)}%`));
-    }))));
+      // without a coverage report testability is not measured, not perfect
+      const unmeasured = name === 'Testability' && !hr.coverage && !(hr.top.crap || []).length;
+      return h('li.disc-limit', { 'data-iso': name.toLowerCase(), title: desc },
+        h('div.disc-lhead', h('span', name), h('span.disc-lval', unmeasured ? '—' : `${Math.round(k * 100)}%`)),
+        ...(unmeasured ? [] : [h('div.hbar-b', h('span', { style: { width: `${Math.round(k * 100)}%` } }))]),
+        h('div.small.muted', desc),
+        h('div.small', unmeasured ? 'Not measured: no coverage report (Settings ▸ Indexing ▸ Coverage report).' : ps.map((x) => `${x[0]} −${Math.round(x[1] * 10) / 10}`).join(' · ')));
+    })));
 }
 
 /** A small table of functions with metric columns. */

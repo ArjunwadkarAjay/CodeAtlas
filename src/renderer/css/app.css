@@ -1559,3 +1559,4 @@ body.dock-open .empty { bottom: calc(var(--dock-h, 300px) + 4px); }
 .rule-state { font-size: 10.5px; padding: 0 6px; border-radius: 999px; background: var(--chip); color: var(--muted); }
 .rule-state.changed { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 .rules-off { margin-left: auto; white-space: nowrap; }
+.rules-filter { flex-wrap: wrap; }
