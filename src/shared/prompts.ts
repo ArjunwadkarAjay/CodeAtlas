@@ -23,7 +23,7 @@ export function groupByRule<T extends { rule: string }>(items: T[]): { rule: str
   return [...groups].map(([rule, list]) => ({ rule, items: list }));
 }
 
-/** Fix rule findings (design smells, project rules…) without changing anything else; the findings are grouped by rule so one kind of fix is made consistently. */
+/** Fix rule findings (design smells, project rules…) without changing anything else; the findings are grouped by rule so one kind of fix is made consistently. A false positive is reported as a FALSE POSITIVE line. */
 export function fixFindingsPrompt(items: FixItem[], total: number): string {
   const groups = groupByRule(items);
   const list = groups.map((g) => {
@@ -32,7 +32,7 @@ export function fixFindingsPrompt(items: FixItem[], total: number): string {
     const rows = g.items.map((f) => `- ${f.file}:${f.line} ${f.message}${f.node ? ` (in ${f.node})` : ''}${f.fix ? `\n  suggested fix: ${f.fix.split('\n')[0].slice(0, 200)}` : ''}`);
     return `${head}\n${rows.join('\n')}`;
   }).join('\n\n');
-  return `Fix these code findings${total > items.length ? ` (first ${items.length} of ${total}; then call atlas_findings for the rest)` : ''}, grouped by rule (${groups.length} rule${groups.length === 1 ? '' : 's'}): fix every finding of a rule the same way. For each: read the code (atlas_read / read) and its callers (atlas_impact) first; make the smallest change that resolves it and keeps behaviour, applying the suggested fix when there is one; for design findings (cycles, layers, large or long code) apply the named refactoring and say which principle it follows. Update the documentation of changed symbols. Run the affected tests with atlas_run_tests. Then call atlas_findings for the files you changed and confirm each finding is gone. If a finding is a false positive or should not be fixed, leave the code and say why.\n\n${list}`;
+  return `Fix these code findings${total > items.length ? ` (first ${items.length} of ${total}; then call atlas_findings for the rest)` : ''}, grouped by rule (${groups.length} rule${groups.length === 1 ? '' : 's'}): fix every finding of a rule the same way. For each: read the code (atlas_read / read) and its callers (atlas_impact) first; make the smallest change that resolves it and keeps behaviour, applying the suggested fix when there is one; for design findings (cycles, layers, large or long code) apply the named refactoring and say which principle it follows. Update the documentation of changed symbols. Run the affected tests with atlas_run_tests. Then call atlas_findings for the files you changed and confirm each finding is gone. If a finding is a false positive (the code is right and the rule is wrong here), leave the code and write one line for it exactly as \`FALSE POSITIVE: <file>:<line> — <why>\`, so the developer can mark it and the rule can be improved. If it should not be fixed for another reason, leave it and say why.\n\n${list}`;
 }
 
 
@@ -44,4 +44,11 @@ export function standardsFixPrompt(items: FixItem[], total: number): string {
 /** Revise a proposal so that it meets the standards: the same goal, changes whose code passes the rules and design.yml. */
 export function reviseProposalPrompt(proposal: unknown, items: FixItem[]): string {
   return `This proposal breaks the project's standards (its ast-grep rules and codeatlas/design.yml). Write a revised proposal with atlas_propose that keeps its goal and its change ids where they still apply, and changes the code (and structure: layers, dependencies, sizes) so none of these findings remain. Check the rules with atlas_rules and the design with atlas_design. Give every code change its exact code (a unified diff against the current file).\n\nFindings, grouped by rule:\n${fixFindingsPrompt(items, items.length).split('\n\n').slice(1).join('\n\n')}\n\nProposal:\n${JSON.stringify(proposal, null, 2)}`;
+}
+
+/** Improve a rule from the places it flagged wrongly: a project rule with the same id that no longer matches them (they become examples.good) and still matches its bad example. */
+export function improveRulePrompt(rule: { id: string; yaml: string; file: string; origin: string }, fps: { file: string; line: number; code: string; reason: string }[]): string {
+  const list = fps.slice(0, 12).map((x, i) => `${i + 1}. ${x.file}:${x.line}${x.reason ? ` — the developer says: ${x.reason}` : ''}\n\`\`\`\n${x.code}\n\`\`\``).join('\n\n');
+  const target = rule.origin === 'project' ? rule.file : `codeatlas/rules/${rule.id}.yml`;
+  return `The ast-grep rule \`${rule.id}\` flags code that is fine: ${fps.length} false positive${fps.length === 1 ? '' : 's'} in this repository (below). Improve the rule so it no longer matches them, while it still matches what it is meant to catch.\n\nSteps: read each place (atlas_read) to see why it is fine; narrow the rule (add \`not\`, \`inside\`, \`has\`, a \`constraints\` regex, or a more specific pattern) rather than turning it off; add the false positives' code as \`examples.good\` (keep \`examples.bad\`); write it to ${target}${rule.origin === 'project' ? '' : ' (a project rule with the same id replaces the bundled one)'}; then check it with atlas_rules / atlas_findings that the false positives are gone and the bad example is still flagged. Say in one line what you changed and why.\n\nCurrent rule (${rule.file}):\n\`\`\`yaml\n${rule.yaml.slice(0, 4000)}\n\`\`\`\n\nFalse positives:\n${list}`;
 }

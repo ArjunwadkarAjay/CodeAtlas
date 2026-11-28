@@ -347,6 +347,20 @@ test('feedback: dismissals and fixes per rule give a noise rate once there are e
   assert.deepEqual(filterFindings([{ rule: 'r', fp: 'bb' } as never, { rule: 'r', fp: 'cc' } as never], { dismissed: new Set(fb.dismissed) }).map((x: { fp?: string }) => x.fp), ['cc']);
 });
 
+test('a false positive is hidden, kept with its code and reason, counted against the rule, and can be taken back', () => {
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-fp-'));
+  const root = '/repo/y';
+  let fb = recordFeedback(stateDir, root, { falsePositive: { rule: 'no-any@TypeScript', fp: 'f1', file: 'a.ts', line: 3, code: 'const x: any = y;', reason: 'typed at the boundary' } });
+  assert.deepEqual(fb.dismissed, ['f1'], 'hidden like a dismissed finding');
+  assert.equal(fb.falsePositives.length, 1);
+  assert.deepEqual([fb.falsePositives[0].rule, fb.falsePositives[0].code, fb.falsePositives[0].reason], ['no-any', 'const x: any = y;', 'typed at the boundary']);
+  assert.deepEqual([fb.rules['no-any'].dismissed, fb.rules['no-any'].falsePositive], [1, 1]);
+  fb = recordFeedback(stateDir, root, { falsePositive: { rule: 'no-any', fp: 'f1', file: 'a.ts', line: 3, code: '', reason: '' } });
+  assert.equal(fb.falsePositives.length, 1, 'marking twice keeps one');
+  fb = recordFeedback(stateDir, root, { undismiss: { rule: 'no-any', fp: 'f1' } });
+  assert.deepEqual([fb.dismissed, fb.falsePositives.length, fb.rules['no-any'].falsePositive], [[], 0, 0], 'taking it back removes it');
+});
+
 test('adopt for new code only names the rules to baseline', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-nco-'));
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-disc-state-'));

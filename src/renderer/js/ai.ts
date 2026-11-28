@@ -21,9 +21,10 @@ import * as applyview from './applyview.js';
 import * as verifyview from './verifyview.js';
 import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
-import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt } from '../../shared/prompts.js';
+import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt } from '../../shared/prompts.js';
+import * as falsepos from './falsepos.js';
 import { designDelta, configOf } from '../../shared/verify.js';
-import type { AiEventIpc, AiFileChange, AiLink, AiMode, DocsCheckIpc, DocsCheckItemIpc, StandardsIpc } from '../../shared/ipc.js';
+import type { AiEventIpc, AiFileChange, AiLink, AiMode, DocsCheckIpc, DocsCheckItemIpc, StandardsIpc, RuleEntryIpc, FalsePositiveIpc } from '../../shared/ipc.js';
 import type { CodeAtlasIndex, Finding } from '../../shared/types.js';
 
 let mode: AiMode = 'plan';
@@ -158,7 +159,7 @@ function light(ids: string[]): void {
   actions.highlight(new Set(touched));
 }
 
-/** Handle one event streamed from the agent (text, tools, proposals with Review / Apply / Implement with AI, links, changes with a re-index, the docs and standards checks, settle). */
+/** Handle one event streamed from the agent (text, tools, proposals with Review / Apply / Implement with AI, links, changes with a re-index, the docs and standards checks, settle). An answer naming false positives gets Mark buttons. */
 function onEvent(e: AiEventIpc): void {
   switch (e.type) {
     case 'status':
@@ -174,6 +175,7 @@ function onEvent(e: AiEventIpc): void {
       scroll();
       break;
     case 'message_end':
+      if (current) offerFalsePositives(current, currentText);
       current = null;
       break;
     case 'tool_start': {
@@ -859,14 +861,37 @@ function renderChatPicker(): void {
   if (hb) { hb.classList.toggle('has-running', others > 0); hb.title = others ? `All chats of this repository · ${plural(others, 'other chat')} working` : 'All chats of this repository'; }
 }
 
-/** Show the saved entries of a chat in the log, including standards results (the welcome screen for an empty chat). */
+/** Under an answer that calls findings false positives ("FALSE POSITIVE: file:line — why"), a button per finding to mark it (and one for all). */
+function offerFalsePositives(el: HTMLElement, text: string): void {
+  const found = falsepos.inAnswer(text);
+  if (!found.length) return;
+  const bar = h('div.ai-fp', h('div.ai-fp-head', icon('x'), `The assistant says ${found.length === 1 ? 'this finding is a false positive' : `these ${found.length} findings are false positives`}. Mark ${found.length === 1 ? 'it' : 'them'} to hide ${found.length === 1 ? 'it' : 'them'} and improve the rule:`));
+  for (const x of found) {
+    const btn = h('button.tiny.ai-fp-btn', { title: x.reason || 'Mark as false positive', onclick: async () => { if (await falsepos.mark(x.finding, x.reason)) { btn.textContent = `✓ ${x.finding.file.split('/').pop()}:${x.finding.line} marked`; (btn as HTMLButtonElement).disabled = true; } } },
+      icon('x'), `Mark ${x.finding.file.split('/').pop()}:${x.finding.line} (${x.finding.rule.replace(/@.*$/, '')}) as false positive`);
+    bar.appendChild(btn);
+  }
+  if (found.length > 1) bar.appendChild(h('button.tiny.primary', { onclick: async () => { for (const x of found) await falsepos.mark(x.finding, x.reason); bar.querySelectorAll('button').forEach((b) => ((b as HTMLButtonElement).disabled = true)); } }, `Mark all ${found.length}`));
+  el.after(bar);
+}
+
+/** Improve a rule from its false positives in a new chat: the assistant writes a project rule with the same id that no longer flags them (they become its good examples) and still flags its bad example. */
+function improveRule(rule: RuleEntryIpc, fps: FalsePositiveIpc[]): void {
+  if (!needAi()) return;
+  void (async () => {
+    await startTask(`Improve rule ${rule.id} from ${plural(fps.length, 'false positive')}`, 'auto');
+    void ask(improveRulePrompt(rule, fps), 'auto', { quiet: true });
+  })();
+}
+
+/** Show the saved entries of a chat in the log, including standards results (the welcome screen for an empty chat). Saved answers that name false positives get Mark buttons too. */
 function renderEntries(entries: Awaited<ReturnType<typeof window.atlas.aiChatLoad>>): void {
   const l = log();
   l.textContent = '';
   if (!entries.length) { l.appendChild(welcome()); return; }
   for (const e of entries) {
     if (e.t === 'user' && e.text) l.appendChild(h('div.ai-msg.user', e.text));
-    else if (e.t === 'assistant' && e.text) { const el = h('div.ai-msg.assistant'); el.innerHTML = md(e.text); l.appendChild(el); }
+    else if (e.t === 'assistant' && e.text) { const el = h('div.ai-msg.assistant'); el.innerHTML = md(e.text); l.appendChild(el); offerFalsePositives(el, e.text); }
     else if (e.t === 'error' && e.text) l.appendChild(h('div.ai-msg.error', e.text));
     else if (e.t === 'tool') l.appendChild(h('details.ai-tool' + (e.ok === false ? '.error' : '.done'), h('summary', h('span.tool-name', e.name || 'tool'), ' ', h('span.muted.small', (e.args || '').slice(0, 90))), e.text ? h('pre.tool-out', e.text) : null));
     else if (e.t === 'proposal') l.appendChild(h('div.ai-msg.note', `Proposal: ${e.text}`));
@@ -952,7 +977,7 @@ async function loadModels(): Promise<void> {
 /** Settings changed (engine or default model): refresh the model picker. */
 export function onSettingsChanged(): void { void loadModels(); }
 
-/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. */
+/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. Hooks Improve the rule with AI. */
 export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }): void {
   reopenWorkspace = hooks.reopenWorkspace;
   const pane = $('#aiPane');
@@ -1014,6 +1039,7 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   findingActions.document = documentFindings;
   findingActions.addDocs = addDocs;
   findingActions.fix = fixFindings;
+  falsepos.hooks.improve = improveRule;
   applyview.hooks.implementWithAi = (p, ids, applied) => { void applyProposal(p, ids, applied); };
   verifyview.hooks.revise = (p, findings) => { void reviseProposal(p, findings); };
   design.setAi({ explain: explainDesign, refactor: suggestRefactoring, adr: draftAdr });

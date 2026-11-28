@@ -205,7 +205,7 @@ export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex; stage:
 /** An updated index pushed to the renderer. The window reloads the stored parts. */
 export interface IndexUpdatedEvent { repo: string; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. findingFeedback also marks false positives. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
@@ -302,8 +302,8 @@ export interface AtlasApi {
   discoverAsk(root: string, project: string, focus?: string): Promise<DiscoveryResult>;
   /** Add findings to codeatlas/baseline.json (explicit user action): those of `rules`, or all with null. Baselined findings are hidden; only new ones show. */
   baselineWrite(root: string, project: string, rules: string[] | null): Promise<{ file: string; added: number; total: number }>;
-  /** Record what the developer did with findings (dismissed as not useful, fixed per rule) and return the repository's feedback; no change reads it. */
-  findingFeedback(root: string, change?: { dismiss?: { rule: string; fp: string }; undismiss?: { rule: string; fp: string }; fixed?: Record<string, number> }): Promise<{ rules: Record<string, { fixed: number; dismissed: number }>; dismissed: string[] }>;
+  /** Record what the developer did with findings (dismissed as not useful, marked a false positive with its reason, fixed per rule) and return the repository's feedback; no change reads it. */
+  findingFeedback(root: string, change?: { dismiss?: { rule: string; fp: string }; undismiss?: { rule: string; fp: string }; falsePositive?: { rule: string; fp: string; file: string; line: number; reason?: string }; fixed?: Record<string, number> }): Promise<FeedbackIpc>;
   /** Skip suggestions (remembered per repository in user data, not in the repository); `reset` shows every skipped one again. */
   discoverSkip(root: string, project: string, ids: string[], reset?: boolean): Promise<number>;
   /** The project's design.yml text (null when absent), the defaults written out, and the projects to pick from. */
@@ -360,6 +360,10 @@ export interface GitStatusIpc { repo: boolean; branch: string; detached: boolean
   files: { path: string; index: string; work: string; staged: boolean; unstaged: boolean; untracked: boolean; conflict: boolean; from?: string }[] }
 /** A project's design config: its file text (null: defaults apply), the defaults written out, and the projects. */
 export interface DesignConfigIpc { project: string; projects: { path: string; root: string }[]; file: string; text: string | null; defaults: string; errors: string[] }
+/** A finding marked as a false positive: the rule, where, the code it flagged and why. */
+export interface FalsePositiveIpc { rule: string; fp: string; file: string; line: number; code: string; reason: string; at: string }
+/** Feedback on the findings of a repository: per rule fixed / dismissed / false positives, the hidden fingerprints and the false positives. */
+export interface FeedbackIpc { rules: Record<string, { fixed: number; dismissed: number; falsePositive?: number }>; dismissed: string[]; falsePositives: FalsePositiveIpc[] }
 /** One rule as the Rules view shows it (see src/main/ruleset.ts RuleEntry). */
 export interface RuleEntryIpc {
   id: string; kind: string; category?: string; severity: string; effectiveSeverity: string; message: string; note?: string; languages: string[];

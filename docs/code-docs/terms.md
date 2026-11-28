@@ -44,6 +44,7 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Link site | A route, client, producer or consumer found by a link rule; matched across projects. | `links.ts` |
 | Cross-project link | An edge between two projects (http_calls, messages, depends_on); `ai` when accepted from the agent. | `links.ts`, `workspaces.ts` |
 | Proposal | JSON plan (what, why, how, steps, risks, testing) plus node/edge changes. | `proposal.ts`, `docs/PROPOSAL_FORMAT.md` |
+| False positive | A finding the rule got wrong (the code is fine): hidden, kept with its code and reason in user data, counted against the rule, and used to improve it. | `main/feedback.ts` (`falsePositives`), renderer `falsepos.ts`, `improveRulePrompt` |
 | Link budget | The most links a level may draw before boxes stop opening by default (smallest first); boxes opened by hand ignore it. Over it, name-only links are hidden. | `LevelFilters.linkBudget` / `trimAmbiguous`, `Level.foldReason`, `settings.graphLinkBudget` |
 | View | A way to draw the files of the scope in the center area: Graph, Canvas (dependency-depth columns), Wheel (ring by folder) or Districts (treemap by lines of code). | `views.ts`, `src/shared/views.ts` |
 | Lens | A measure every view is coloured by, green to red: hotspots, activity, risk, coverage, instability, cycles, findings, docs. | `lens.ts` |

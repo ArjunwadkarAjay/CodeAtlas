@@ -7,11 +7,13 @@
  * AI" rewrites it from a plain-English request, and rules can be turned off or
  * given another severity in codeatlas/rules.yml. Every write asks first.
  */
+import * as falsepos from './falsepos.js';
+import { info } from './glossary.js';
 import { $, h, plural, toast, askText, editText, errText, short } from './util.js';
 import { icon, iconButton } from './icons.js';
 import { state, actions, aiReady } from './context.js';
 import * as patterns from './patterns.js';
-import { select as selectTab } from './dock.js';
+import { select as selectTab, openFile } from './dock.js';
 import * as discover from './discover.js';
 import type { Finding } from '../../shared/types.js';
 import type { RuleEntryIpc, RulesListIpc } from '../../shared/ipc.js';
@@ -46,7 +48,7 @@ const ORIGIN_DESC: Record<string, string> = {
 const CAT_LABEL: Record<string, string> = { docs: 'Docs', design: 'Design', health: 'Health', security: 'Security', external: 'Other analyzers', project: 'Project', '': 'Other' };
 const SEV_RANK: Record<string, number> = { error: 0, warning: 1, info: 2, hint: 3 };
 
-/** Load (or reuse) the rule list of the chosen project. Also loads the rules' feedback (fixed, dismissed). */
+/** Load (or reuse) the rule list of the chosen project. Also loads the rules' feedback (fixed, dismissed). Also loads the false positives. */
 async function load(force?: boolean): Promise<RulesListIpc | null> {
   if (!state.root) return null;
   const key = `${state.root}|${project}`;
@@ -56,6 +58,7 @@ async function load(force?: boolean): Promise<RulesListIpc | null> {
   loadedFor = key;
   const root = state.root;
   void window.atlas.findingFeedback(root).then((fb) => { feedback = fb.rules; }).catch(() => undefined);
+  void falsepos.ensure();
   loading = window.atlas.rulesList(root, project || undefined).then((d) => (data = d)).catch((e) => { toast(errText(e), 'error'); return null; });
   return loading;
 }
@@ -189,7 +192,21 @@ function ruleSwitch(r: RuleEntryIpc): HTMLElement {
   return h('label.check.rule-sw', { onclick: (e: Event) => e.stopPropagation() }, cb);
 }
 
-/** Detail of a rule: why it matters, where it comes from, what it checks, and what you can do. Shows fixed / dismissed and the noise rate. */
+/** A rule's false positives in this repository (where, why), each can be taken back, and "Improve the rule with AI". */
+function falsePositives(r: RuleEntryIpc): HTMLElement[] {
+  const fps = falsepos.of(r.id);
+  if (!fps.length) return [];
+  return [h('div.rd-fps',
+    h('div.rd-k', `False positives here · ${fps.length}`, info('false-positive')),
+    h('ul.fp-list', ...fps.slice(0, 8).map((x) => h('li',
+      h('button.link.mono', { title: 'Open it in the editor', onclick: () => { void openFile(x.file, x.line); } }, `${x.file}:${x.line}`),
+      x.reason ? h('span.muted', ` — ${x.reason}`) : null,
+      h('button.link.small.fp-undo', { title: 'Not a false positive after all: show the finding again', onclick: async () => { await falsepos.unmark(x); render(); } }, 'undo')))),
+    fps.length > 8 ? h('div.small.muted', `… ${fps.length - 8} more`) : null,
+    h('div.rule-actions', h('button.tiny.primary.fp-improve', { title: 'Ask the assistant to change the rule so it no longer flags these places (they become its good examples) while it still flags its bad example', onclick: () => { if (falsepos.hooks.improve) falsepos.hooks.improve(r, fps); } }, icon('sparkle'), 'Improve the rule with AI')))];
+}
+
+/** Detail of a rule: why it matters, where it comes from, what it checks, and what you can do. Shows fixed / dismissed and the noise rate. Lists the rule's false positives with Improve the rule with AI. */
 function detail(r: RuleEntryIpc, d: RulesListIpc, opts: { finding?: Finding; group?: boolean } = {}): HTMLElement {
   const f = opts.finding;
   const sev = h('select.tiny.rule-sev', { title: 'Severity in this project (codeatlas/rules.yml)', 'aria-label': 'Severity', onchange: (e: Event) => { void setSeverity(r, (e.target as HTMLSelectElement).value); } },
@@ -205,7 +222,8 @@ function detail(r: RuleEntryIpc, d: RulesListIpc, opts: { finding?: Finding; gro
       h('div.rd-v.small.muted', badge(r), ' ', ORIGIN_DESC[r.origin], r.origin !== 'builtin' ? h('span', ' · ', h('code', r.file)) : ''),
       h('div.rd-v.small.muted', `${r.languages.length ? r.languages.join(', ') + ' · ' : ''}${r.disabled ? 'turned off' : `${plural(m, 'match', )} in this repository`}`),
       ...(r.setting ? [h('div.rd-v.small', 'Tuned by ', h('code', `design.yml ▸ ${r.setting}`), ' (Design ▸ Config).')] : []),
-      ...((() => { const z = noise(r.id); return z.fixed || z.dismissed ? [h('div.rd-v.small' + (z.rate != null && z.rate > 0.1 ? '.warn' : '.muted'), `Here: ${plural(z.fixed, 'finding')} fixed, ${z.dismissed} dismissed as not useful${z.rate != null ? ` — ${Math.round(z.rate * 100)} % noise` : ''}${z.rate != null && z.rate > 0.1 ? '. Developers drop rules this noisy: narrow it, use it for new code only, or turn it off.' : '.'}`)] : []; })()),
+      ...((() => { const z = noise(r.id); return z.fixed || z.dismissed ? [h('div.rd-v.small' + (z.rate != null && z.rate > 0.1 ? '.warn' : '.muted'), `Here: ${plural(z.fixed, 'finding')} fixed, ${z.dismissed} dismissed (not useful or false positive)${z.rate != null ? ` — ${Math.round(z.rate * 100)} % noise` : ''}${z.rate != null && z.rate > 0.1 ? '. Developers drop rules this noisy: narrow it, use it for new code only, or turn it off.' : '.'}`)] : []; })()),
+      ...falsePositives(r),
       ...(overriddenBy ? [h('div.rd-v.small.warn', `Replaced in this project by ${overriddenBy.file}.`)] : []),
       ...(r.overrides ? [h('div.rd-v.small', 'This project\'s version replaces the bundled rule with the same id.')] : []),
       ...(r.disabled ? [h('div.rd-v.small.warn', `Turned off in ${d.configFile}.`)] : [])),

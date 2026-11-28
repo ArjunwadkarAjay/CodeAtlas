@@ -20,6 +20,7 @@
 - Adopting a pack or the commit convention writes `codeatlas/rules.yml`.
 - **New code only.** What the adopted rule flags today is recorded in `codeatlas/baseline.json` and hidden; only new findings show. A finding keeps its place in the baseline when lines above it move.
 - **Skip** hides a suggestion for this repository. The skip is saved in your user data, not in the repository.
+- **False positive** on a finding (✕ in Findings, *False positive* in the Inspector) means the rule is wrong there: the finding is hidden, the code it flagged and your reason are kept in your user data, and the rule's detail lists it with **Improve the rule with AI** — the assistant narrows the rule and adds the case as a good example. When the assistant, asked to fix a finding, decides it is a false positive, its answer shows a **Mark as false positive** button.
 - **Not useful** on a finding hides it and counts against its rule. The Rules tab shows each rule's noise rate, the share of its findings dismissed, and marks a rule *noisy* above 10 %.
 
 ## In CI

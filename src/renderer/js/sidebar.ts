@@ -1,4 +1,5 @@
 /* Code Atlas renderer — right sidebar: inspector, impact analysis, tests, proposed changes. */
+import * as falsepos from './falsepos.js';
 import * as graph from './graphview.js';
 import { $, h, diffHtml, plural, toast, type Child } from './util.js';
 import { kindColor, relColor } from './palette.js';
@@ -335,7 +336,7 @@ function findingGroup(g: Finding[], open: boolean): HTMLElement {
 }
 const SEV_ICON: Record<string, true> = { error: true, warning: true, info: true, hint: true };
 
-/** One place of a finding: location, symbol and its own detail, the note when the group's notes differ, and actions (fix with AI, add docs, fix preview) on the right. */
+/** One place of a finding: location, symbol and its own detail, the note when the group's notes differ, and actions (fix with AI, add docs, fix preview) on the right. Has False positive. */
 function findingItem(f: Finding, detail = '', withNote = true): HTMLElement {
   const model = state.model!;
   const where = `${f.file.split('/').pop()}:${f.line}`;
@@ -352,6 +353,7 @@ function findingItem(f: Finding, detail = '', withNote = true): HTMLElement {
   } else if (findingActions.fix) {
     tools.appendChild(h('button.link.f-act.fix-ai', { title: 'Ask the assistant to fix this finding', onclick: () => findingActions.fix!([f], `${f.file}:${f.line}`) }, icon('sparkle'), 'Fix'));
   }
+  if (f.fp && findingCategory(f) !== 'docs') tools.appendChild(h('button.link.f-act.f-fp', { title: 'False positive: the code is right and the rule is wrong here. Hides it and keeps it to improve the rule.', onclick: () => { void falsepos.mark(f); } }, icon('x'), 'False positive'));
   if (f.fix != null && f.text != null) {
     const pre = h('pre.diff');
     pre.innerHTML = diffHtml(unifiedDiff(f.text, f.fix, f.file, 2).split('\n').filter((l) => !/^(---|\+\+\+)/.test(l)).join('\n'));

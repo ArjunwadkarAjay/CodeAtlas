@@ -3,6 +3,7 @@ import { $, h, short, plural, toast, errText } from './util.js';
 import * as views from './views.js';
 import * as lens from './lens.js';
 import { initTips } from './glossary.js';
+import * as falsepos from './falsepos.js';
 import * as graph from './graphview.js';
 import * as filters from './filters.js';
 import * as search from './search.js';
@@ -459,7 +460,7 @@ async function baselineAll(): Promise<void> {
   catch (e) { toast(errText(e), 'error'); }
 }
 
-/** Use an index as the base graph. Loads the dismissed findings and counts the ones fixed since the last index. */
+/** Use an index as the base graph. Loads the dismissed findings and counts the ones fixed since the last index. Loads the hidden findings and false positives. */
 function setIndex(index: CodeAtlasIndex, opts?: { keepView?: boolean }): void {
   if (!index || index.format !== INDEX_FORMAT) { toast(`Not a Code Atlas index (expected format ${INDEX_FORMAT})`, 'error'); return; }
   const keep = opts && opts.keepView ? { container: state.container, selected: state.selected } : null;
@@ -468,7 +469,7 @@ function setIndex(index: CodeAtlasIndex, opts?: { keepView?: boolean }): void {
   const r = index.meta && index.meta.root;
   const sameRoot = !!prev && !!prev.meta && prev.meta.root === r;
   state.root = r && (isAbsolute(r) || r.startsWith('workspace:')) ? r : null;
-  if (state.root) { const root = state.root; void window.atlas.findingFeedback(root).then((fb) => { if (state.root === root) { state.filters.dismissed = new Set(fb.dismissed); renderLevel(true); } }).catch(() => undefined); }
+  if (state.root) { const root = state.root; void falsepos.refresh().then(() => { if (state.root === root) renderLevel(true); }).catch(() => undefined); }
   if (sameRoot && prev) countFixed(prev, index);
   state.container = '';
   state.selected = null;

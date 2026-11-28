@@ -982,10 +982,10 @@ const specs: Spec[] = [
       const before = await c.win.evaluate(() => document.querySelectorAll('#findingList .find-row').length);
       const dismissed = await c.win.evaluate(() => (document.querySelector('#findingList .find-row') as Any).dataset.key as string);
       await c.win.click('#findingList .find-row .find-dismiss');
-      await c.win.waitForFunction((n: number) => document.querySelectorAll('#findingList .find-row').length === n - 1 && /Show 1 baselined \/ dismissed/.test(document.querySelector('#rulesRan')!.textContent || ''), before);
+      await c.win.waitForFunction((n: number) => document.querySelectorAll('#findingList .find-row').length === n - 1 && /Show 1 hidden/.test(document.querySelector('#rulesRan')!.textContent || ''), before);
       c.step(`"Not useful" hides a finding (${dismissed.split('|')[0]}) and counts it against its rule`);
       await c.palette('Baseline Current Findings');
-      await c.win.waitForFunction(() => !document.querySelector('#findingList .find-row') && /Show \d+ baselined/.test((document.querySelector('#rulesRan') || { textContent: '' }).textContent || ''), undefined, { timeout: 120000 });
+      await c.win.waitForFunction(() => !document.querySelector('#findingList .find-row') && /Show \d+ hidden/.test((document.querySelector('#rulesRan') || { textContent: '' }).textContent || ''), undefined, { timeout: 120000 });
       const baseFile = path.join(c.repo, 'codeatlas', 'baseline.json');
       const recorded = JSON.parse(fs.readFileSync(baseFile, 'utf8')).findings.length;
       assert.ok(recorded >= before - 1, `the current findings are recorded (${recorded})`);
@@ -1528,6 +1528,22 @@ specs.push({
     await c.win.waitForFunction(() => !!(document.querySelector('#aiChatSelect') as Any).value, undefined, { timeout: 20000 });
     const fixChat = await c.win.evaluate(() => (document.querySelector('#aiChatSelect') as Any).value as string);
     await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    // The assistant calls a finding a false positive: the chat offers to mark it; marking hides it and keeps it for the rule
+    const fpf = await c.win.evaluate((id: string) => { const f = (window.CA.app.state.base.findings || []).find((x: Any) => x.node === id && x.category !== 'docs' && x.fp); return { file: f.file, line: f.line, rule: f.rule, fp: f.fp }; }, withFinding);
+    script([[{ say: `Checked it.\n\nFALSE POSITIVE: ${fpf.file}:${fpf.line} — the value is validated by the caller` }]]);
+    await c.win.evaluate((id: string) => window.CA.app.reveal(id), withFinding);
+    await c.win.waitForSelector('#inspector button.fix-ai', { timeout: 10000 });
+    await c.win.click('#inspector button.fix-ai');
+    await c.win.waitForSelector('#aiLog .ai-fp .ai-fp-btn', { timeout: 60000 });
+    await c.win.click('#aiLog .ai-fp .ai-fp-btn');
+    await c.win.waitForFunction((fp: string) => window.CA.app.state.filters.dismissed.has(fp), fpf.fp, { timeout: 10000 });
+    const fb = await c.win.evaluate(() => (window as Any).atlas.findingFeedback(window.CA.app.state.root));
+    const rec = fb.falsePositives.find((x: Any) => x.fp === fpf.fp);
+    assert.ok(rec && rec.reason.includes('validated') && rec.code.length > 0, 'the false positive keeps the reason and the code it flagged');
+    assert.ok(fb.rules[fpf.rule.replace(/@.*$/, '')].falsePositive >= 1, 'counted against the rule');
+    await c.win.evaluate(async (x: Any) => { const r = await (window as Any).atlas.findingFeedback(window.CA.app.state.root, { undismiss: { rule: x.rule, fp: x.fp } }); window.CA.app.state.filters.dismissed = new Set(r.dismissed); window.CA.app.openContainer(window.CA.app.state.container); }, fpf);
+    await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    c.step('when the assistant says a finding is a false positive, the chat offers "Mark as false positive"; marking hides it, keeps the code and the reason and counts it against the rule');
     // Fix a selection together, and one by one (a queue in one chat)
     script([[{ echo: true }]]);
     await c.win.evaluate(() => window.CA.workbench.showView('findings'));
