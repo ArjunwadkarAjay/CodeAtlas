@@ -53,6 +53,11 @@ CLI keeps a documentation wiki and links repositories into workspaces.
   *Document Everything Missing…* write it with the AI; the docs check compares changed
   code with its docs (after AI edits or for uncommitted changes) and says when a change
   needs no doc edit. Folders are documented by README or package doc and shown on hover.
+- **Tests view.** Coverage, files tested, test cases, described tests and tests without
+  assertions; tests per layer (design.yml) and per module with the untested files; every test file
+  with its cases and what each checks; the tests of a file in the Inspector; describe tests with AI.
+- **False positives.** Mark a finding the rule got wrong (or let the assistant flag it); it is
+  hidden and the rule can be improved from it with AI.
 - **Design view (architecture health).** A score and grade with what costs points; dependency
   cycles between files and folders; layer rules from `codeatlas/design.yml`; coupling per folder
   (Ca, Ce, instability, abstractness, distance); hotspots (long functions, many parameters, large

@@ -30,6 +30,8 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | GRF-023 | Event-driven | When the developer Shift+clicks two files in Canvas, the system shall highlight the shortest dependency path between them. | views.test: shortest path |
 | GRF-024 | Event-driven | When the developer picks a lens (Hotspots, Activity, Risk, Coverage, Instability, Cycles, Findings, Docs; "Lens: Choose…", Mod+Shift+K), the system shall colour every view by it, green to red, with a key, and colour each graph box by the highest value inside it. | e2e: Views |
 | GRF-025 | State-driven | While "Views: scope" is "Level by level", every view shall show the current level (the breadcrumb); while it is "Full repository", every view shall show the whole repository, the graph opening boxes within the link limit and the current level's box. | e2e: Views |
+| GRF-026 | Event-driven | When the developer clicks Back or Forward in the breadcrumb bar (Ctrl/Cmd+Alt+← / →), the system shall return to the level and selection visited before or after, like a browser. | e2e: Graph navigation |
+| GRF-027 | Event-driven | When the developer clicks the empty canvas (or presses Escape with nothing selected), the system shall clear the impact heat and highlights. | e2e: Graph navigation |
 | GRF-013 | Optional | Where hover cards are turned off with "Toggle Hover Cards", the system shall not show them. | e2e: hover cards |
 
 Back to [terms](../terms.md) · flow: [app-flows/graph-navigation.md](../app-flows/graph-navigation.md)

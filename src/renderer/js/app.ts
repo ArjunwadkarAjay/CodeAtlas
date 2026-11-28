@@ -4,6 +4,7 @@ import * as views from './views.js';
 import * as lens from './lens.js';
 import { initTips } from './glossary.js';
 import * as falsepos from './falsepos.js';
+import * as tests from './tests.js';
 import * as graph from './graphview.js';
 import * as filters from './filters.js';
 import * as search from './search.js';
@@ -125,11 +126,15 @@ function renderLevel(keepViewport?: boolean, anchor?: string | true): void {
   ai.renderContext();
 }
 
-/** Render the breadcrumb of the current container. */
+/** Render the breadcrumb of the current container. Back / Forward buttons come first. */
 function renderCrumbs(): void {
   const c = $('#crumbs');
   c.textContent = '';
   const model = state.model!;
+  c.appendChild(h('span.crumb-nav',
+    h('button.ibtn#navBack', { title: 'Back to the previous level or selection (Ctrl/Cmd+Alt+←)', 'aria-label': 'Back', onclick: () => goNav(-1) }, icon('arrow-left')),
+    h('button.ibtn#navFwd', { title: 'Forward (Ctrl/Cmd+Alt+→)', 'aria-label': 'Forward', onclick: () => goNav(1) }, icon('arrow-right'))));
+  syncNavButtons();
   c.appendChild(h('a.crumb-home', { title: 'Top level', onclick: () => openContainer('') }, icon('home'), 'Home'));
   if (!state.container) return;
   const chain = model.ancestors(state.container).concat([state.container]);
@@ -205,18 +210,21 @@ function renderIndexLine(): void {
 
 // ------------------------------------------------------------ navigation
 
-/** Open a folder or file as the graph level (loading its symbols first when the index is still loading per folder). */
+/** Open a folder or file as the graph level (loading its symbols first when the index is still loading per folder). Remembered for Back / Forward. */
 function openContainer(id: string): void {
   state.container = id || '';
   state.selected = null;
+  recordNav();
   renderLevel(false);
   if (id) sidebar.showNode(id); else sidebar.clear();
   if (id && lazy) void ensureLoaded(id); // its symbols may not be loaded yet (lazy per folder)
 }
 
-/** Select a node: graph (or the current view), Inspector and the chat's context chip. */
+/** Select a node: graph (or the current view), Inspector and the chat's context chip. Remembered for Back / Forward; selecting nothing clears the impact heat. */
 function select(id: string | null): void {
   state.selected = id;
+  if (id) recordNav();
+  else if (state.impact || state.highlight) clearHeat(); // clicking away also clears the impact heat and highlights
   ai.renderContext();
   graph.select(id);
   views.showSelection(id);
@@ -225,7 +233,56 @@ function select(id: string | null): void {
   if (id) dock.reveal('inspector');
 }
 
-/** Open the container of a node and select it (back in the Graph view when it is a symbol). */
+/** Clear the impact heat and highlights (and the Inspector's impact results). */
+function clearHeat(): void {
+  state.impact = null;
+  state.highlight = null;
+  applyHeat();
+  const box = document.getElementById('impactBox');
+  if (box) box.textContent = '';
+}
+
+// ------------------------------------------------------------ back / forward through the places visited
+
+/** The levels and selections visited, like a browser's history, and where we are in it. */
+const nav: { list: { container: string; selected: string | null }[]; at: number; moving: boolean } = { list: [], at: -1, moving: false };
+
+/** Remember the current level and selection (skipped while going back or forward, and when nothing changed). */
+function recordNav(): void {
+  if (nav.moving) return;
+  const here = { container: state.container || '', selected: state.selected };
+  const cur = nav.list[nav.at];
+  if (cur && cur.container === here.container && cur.selected === here.selected) return;
+  // selecting inside the same level replaces a bare level entry, so Back does not stop on every click
+  if (cur && cur.container === here.container && !cur.selected) nav.list[nav.at] = here;
+  else { nav.list = nav.list.slice(0, nav.at + 1); nav.list.push(here); nav.at = nav.list.length - 1; }
+  if (nav.list.length > 100) { nav.list.shift(); nav.at--; }
+  syncNavButtons();
+}
+
+/** Go back (-1) or forward (+1) to a level and selection visited before. */
+function goNav(step: number): void {
+  const to = nav.at + step;
+  const e = nav.list[to];
+  if (!e || !state.model) return;
+  nav.at = to;
+  nav.moving = true;
+  try {
+    if (e.container && !state.model.get(e.container)) return;
+    if (e.container !== (state.container || '')) openContainer(e.container);
+    if (e.selected && state.model.get(e.selected)) { if (graph.has(e.selected)) { select(e.selected); graph.center(e.selected); } else reveal(e.selected); }
+    else if (!e.selected && state.selected) select(null);
+  } finally { nav.moving = false; syncNavButtons(); }
+}
+
+/** Enable the Back / Forward buttons of the breadcrumb bar. */
+function syncNavButtons(): void {
+  const b = document.getElementById('navBack') as HTMLButtonElement | null, f = document.getElementById('navFwd') as HTMLButtonElement | null;
+  if (b) b.disabled = nav.at <= 0;
+  if (f) f.disabled = nav.at >= nav.list.length - 1;
+}
+
+/** Open the container of a node and select it (back in the Graph view when it is a symbol). Remembered for Back / Forward. */
 function reveal(id: string): void {
   const model = state.model;
   if (!model) return;
@@ -238,6 +295,7 @@ function reveal(id: string): void {
   const changed = parent !== state.container;
   state.container = parent;
   state.selected = id;
+  recordNav();
   renderLevel(!changed);
   graph.select(id);
   graph.center(id);
@@ -460,7 +518,7 @@ async function baselineAll(): Promise<void> {
   catch (e) { toast(errText(e), 'error'); }
 }
 
-/** Use an index as the base graph. Loads the dismissed findings and counts the ones fixed since the last index. Loads the hidden findings and false positives. */
+/** Use an index as the base graph. Loads the dismissed findings and counts the ones fixed since the last index. Loads the hidden findings and false positives. Resets the Tests view. */
 function setIndex(index: CodeAtlasIndex, opts?: { keepView?: boolean }): void {
   if (!index || index.format !== INDEX_FORMAT) { toast(`Not a Code Atlas index (expected format ${INDEX_FORMAT})`, 'error'); return; }
   const keep = opts && opts.keepView ? { container: state.container, selected: state.selected } : null;
@@ -469,6 +527,7 @@ function setIndex(index: CodeAtlasIndex, opts?: { keepView?: boolean }): void {
   const r = index.meta && index.meta.root;
   const sameRoot = !!prev && !!prev.meta && prev.meta.root === r;
   state.root = r && (isAbsolute(r) || r.startsWith('workspace:')) ? r : null;
+  tests.reset();
   if (state.root) { const root = state.root; void falsepos.refresh().then(() => { if (state.root === root) renderLevel(true); }).catch(() => undefined); }
   if (sameRoot && prev) countFixed(prev, index);
   state.container = '';
@@ -993,7 +1052,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Includes the center views (View: Graph / Canvas / Wheel / Districts, Mod+Shift+1…4), lenses (Mod+Shift+K), the scope toggle and Show / Hide Name-Only Links. Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. Includes Show Files (Mod+Shift+E), the project menu and Toggle Editor Panel. */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Includes the center views (View: Graph / Canvas / Wheel / Districts, Mod+Shift+1…4), lenses (Mod+Shift+K), the scope toggle and Show / Hide Name-Only Links. Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. Includes Show Files (Mod+Shift+E), the project menu and Toggle Editor Panel. Includes Go Back / Forward, Clear Impact, Show Tests and Describe Test Cases. */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -1046,6 +1105,11 @@ function registerCommands(): void {
     C('graph.collapseAll', 'Graph', 'Collapse All Boxes', () => { setInnerDepth(0); }, undefined, { when: has, keywords: 'close boxes inner contents' }),
     C('graph.boxesDefault', 'Graph', 'Reset Boxes to the Default Depth', () => { setInnerDepth(state.settings.graphDepth ?? 1); }, undefined, { when: has, keywords: 'open boxes inner contents default depth' }),
     ...views.VIEWS.map(([v, t], i) => C(`center.${v}`, 'View', `View: ${t}`, () => views.setView(v), `Mod+Shift+${i + 1}`, { when: has, keywords: 'view canvas wheel districts treemap graph files dependencies' })),
+    C('view.tests', 'View', 'Show Tests', () => workbench.showView('tests'), undefined, { keywords: 'tests coverage quality test cases layers modules' }),
+    C('tests.document', 'Tests', 'Describe Test Cases with AI', () => { workbench.showView('tests'); document.querySelector<HTMLElement>('.t-doc-all')?.click(); }, undefined, { when: has, keywords: 'tests docs describe document' }),
+    C('nav.back', 'Graph', 'Go Back', () => goNav(-1), 'Mod+Alt+ArrowLeft', { when: has, keywords: 'back previous history navigate' }),
+    C('nav.forward', 'Graph', 'Go Forward', () => goNav(1), 'Mod+Alt+ArrowRight', { when: has, keywords: 'forward next history navigate' }),
+    C('graph.clearHeat', 'Graph', 'Clear Impact and Highlights', () => clearHeat(), undefined, { when: has, keywords: 'impact heat highlight clear' }),
     C('center.next', 'View', 'View: Next View', () => views.nextView(), undefined, { when: has, keywords: 'switch view canvas wheel districts graph' }),
     C('center.lens', 'View', 'Lens: Choose…', () => { const sel = document.getElementById('lensSelect') as HTMLSelectElement | null; if (sel) { sel.focus(); sel.showPicker?.(); } }, 'Mod+Shift+K', { when: has, keywords: 'lens colour hotspots activity churn risk coverage instability cycles findings docs' }),
     ...lens.LENSES.map(([v, t]) => C(`center.lens.${v}`, 'View', `Lens: ${t}`, () => views.setLens(v), undefined, { when: has, keywords: 'lens colour recolour' })),
@@ -1123,7 +1187,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -1174,6 +1238,8 @@ async function boot(): Promise<void> {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#projMenu').hidden) toggleProjectMenu(false); });
   $('#projMenu').addEventListener('click', (e) => { if ((e.target as Element).closest('button, a')) setTimeout(() => toggleProjectMenu(false), 0); });
   workbench.onView('explorer', () => { void dock.ensureExplorer(); });
+  tests.init();
+  sidebar.testsHook.section = tests.inspectorSection;
   renderProjectButton();
   on2('#cvFit', () => (views.current() === 'graph' ? graph.fit() : views.fit()));
   on2('#cvReset', resetView);
@@ -1215,6 +1281,7 @@ async function boot(): Promise<void> {
     if (e.key === 'Escape') {
       if (plan.isOpen()) { plan.toggle(false); return; }
       if (state.selected) { select(null); return; }
+      if (state.impact || state.highlight) { clearHeat(); return; }
       goUp();
       e.preventDefault();
     }

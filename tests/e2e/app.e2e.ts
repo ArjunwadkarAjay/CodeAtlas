@@ -204,6 +204,24 @@ const specs: Spec[] = [
       await c.win.keyboard.press('Enter');
       await c.win.waitForFunction(() => /pricing\.ts::quote$/.test(window.CA.app.state.selected || ''));
       c.step('Mod+P search jumps to and selects a symbol');
+      // back / forward through the levels and selections visited
+      await c.win.evaluate(() => window.CA.app.openContainer('web'));
+      await c.win.evaluate(() => window.CA.app.openContainer('web/lib'));
+      await c.win.click('#navBack');
+      assert.equal(await c.win.evaluate(() => window.CA.app.state.container), 'web', 'Back returns to the previous level');
+      await c.win.click('#navFwd');
+      assert.equal(await c.win.evaluate(() => window.CA.app.state.container), 'web/lib', 'Forward goes there again');
+      c.step('Back / Forward in the breadcrumb bar move through the levels and selections visited');
+      // impact heat goes away when clicking on the empty canvas
+      await c.win.evaluate(() => window.CA.app.openContainer('web/lib'));
+      await c.win.evaluate(() => window.CA.app.state.highlight = new Set(['web/lib/pricing.ts']));
+      await c.win.evaluate(() => { const cy = window.CA.graph.cy; cy.emit('tap'); });
+      await c.win.evaluate(async (id: string) => { window.CA.app.reveal(id); }, 'web/lib/pricing.ts::quote');
+      await c.palette('Impact Analysis of Selected Node');
+      await c.win.waitForFunction(() => window.CA.graph.cy.nodes('.heat-0, .heat-1, .heat-2, .heat-3').length > 0, undefined, { timeout: 10000 });
+      await c.win.evaluate(() => { const cy = window.CA.graph.cy; cy.emit('tap'); });
+      await c.win.waitForFunction(() => window.CA.graph.cy.nodes('.heat-0, .heat-1, .heat-2, .heat-3').length === 0 && !window.CA.app.state.impact, undefined, { timeout: 5000 });
+      c.step('clicking the empty canvas clears the impact heat');
       await c.shot('10-graph.png');
     },
   },
@@ -300,6 +318,29 @@ const specs: Spec[] = [
       c.step('"View file" opens the viewer with the symbol highlighted');
       await c.shot('11-inspector.png');
       await c.win.evaluate(() => window.CA.app.state.impact = null);
+    },
+  },
+  {
+    name: 'Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector',
+    async run(c) {
+      await c.win.click('#actTests');
+      await c.win.waitForSelector('#testsView .t-summary', { timeout: 30000 });
+      const sum = await c.win.evaluate(() => (document.querySelector('#testsView .t-summary') as Any).textContent as string);
+      assert.match(sum, /test cases in \d+ files/);
+      assert.match(sum, /files tested/);
+      c.step('the Tests view sums up coverage, files tested, test cases, described tests and tests without assertions');
+      await c.win.click('#testsTabs [data-sub="modules"]');
+      assert.ok(await c.win.evaluate(() => [...document.querySelectorAll('.t-group .t-gname')].some((e: Any) => /web|services/.test(e.textContent))), 'tests per module');
+      await c.win.click('#testsTabs [data-sub="files"]');
+      await c.win.fill('#testsFilter', 'merges quantity');
+      await c.win.waitForFunction(() => /adding the same sku merges quantity/.test((document.querySelector('#testFileList') as Any).textContent), undefined, { timeout: 5000 });
+      assert.ok(await c.win.evaluate(() => [...document.querySelectorAll('#testFileList .t-file summary')].some((e: Any) => /cart\.test\.ts/.test(e.textContent))));
+      await c.win.fill('#testsFilter', '');
+      c.step('Test files lists each test file with its cases, what each checks (or that it has no description) and its assertions; the filter searches names and descriptions');
+      await c.win.evaluate(async (id: string) => window.CA.app.reveal(id), await c.findId('web/lib/cart.ts'));
+      await c.win.waitForFunction(() => /cart\.test\.ts/.test((document.querySelector('#testsBox') as Any)?.textContent || ''), undefined, { timeout: 10000 });
+      c.step('the Inspector of a source file lists the tests that test it, with their cases');
+      await c.win.click('#actGraph');
     },
   },
   {

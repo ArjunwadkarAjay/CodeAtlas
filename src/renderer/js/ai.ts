@@ -23,8 +23,9 @@ import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
 import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt } from '../../shared/prompts.js';
 import * as falsepos from './falsepos.js';
+import * as testsView from './tests.js';
 import { designDelta, configOf } from '../../shared/verify.js';
-import type { AiEventIpc, AiFileChange, AiLink, AiMode, DocsCheckIpc, DocsCheckItemIpc, StandardsIpc, RuleEntryIpc, FalsePositiveIpc } from '../../shared/ipc.js';
+import type { AiEventIpc, AiFileChange, AiLink, AiMode, DocsCheckIpc, DocsCheckItemIpc, StandardsIpc, RuleEntryIpc, FalsePositiveIpc, TestFileIpc } from '../../shared/ipc.js';
 import type { CodeAtlasIndex, Finding } from '../../shared/types.js';
 
 let mode: AiMode = 'plan';
@@ -875,6 +876,17 @@ function offerFalsePositives(el: HTMLElement, text: string): void {
   el.after(bar);
 }
 
+/** Describe test cases in a new chat: a short doc comment (or docstring) above each case saying what behaviour it checks; the test code itself is not changed. */
+function documentTests(files: TestFileIpc[]): void {
+  if (!needAi()) return;
+  const list = files.slice(0, 30).map((f) => `- ${f.file}: ${f.cases.filter((c) => !c.suite && !c.doc).slice(0, 40).map((c) => `${c.name} (line ${c.line})`).join('; ')}`).join('\n');
+  const n = files.reduce((s, f) => s + f.cases.filter((c) => !c.suite && !c.doc).length, 0);
+  void (async () => {
+    await startTask(`Describe ${plural(n, 'test case')}`, 'auto');
+    void ask(`Describe these test cases: above each one, add a one- or two-sentence doc comment that says what behaviour it checks and why it matters (a /** … */ comment in JS / TS, a docstring in Python, a // comment in Go, the language's doc comment elsewhere). Read each test and the code it tests first (atlas_read). Do not change the test code, names or assertions. ${files.length > 30 ? `Start with these ${30} files, then the rest.` : ''}\n\n${list}`, 'auto', { quiet: true });
+  })();
+}
+
 /** Improve a rule from its false positives in a new chat: the assistant writes a project rule with the same id that no longer flags them (they become its good examples) and still flags its bad example. */
 function improveRule(rule: RuleEntryIpc, fps: FalsePositiveIpc[]): void {
   if (!needAi()) return;
@@ -977,7 +989,7 @@ async function loadModels(): Promise<void> {
 /** Settings changed (engine or default model): refresh the model picker. */
 export function onSettingsChanged(): void { void loadModels(); }
 
-/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. Hooks Improve the rule with AI. */
+/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. Hooks Improve the rule with AI. Hooks Describe test cases. */
 export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }): void {
   reopenWorkspace = hooks.reopenWorkspace;
   const pane = $('#aiPane');
@@ -1040,6 +1052,7 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   findingActions.addDocs = addDocs;
   findingActions.fix = fixFindings;
   falsepos.hooks.improve = improveRule;
+  testsView.hooks.document = documentTests;
   applyview.hooks.implementWithAi = (p, ids, applied) => { void applyProposal(p, ids, applied); };
   verifyview.hooks.revise = (p, findings) => { void reviseProposal(p, findings); };
   design.setAi({ explain: explainDesign, refactor: suggestRefactoring, adr: draftAdr });

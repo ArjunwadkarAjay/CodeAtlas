@@ -91,6 +91,7 @@
       <button id="actExplorer" class="act" data-act="explorer" data-kind="view" title="Files — browse the repository; a file opens in the editor (Ctrl/Cmd+Shift+E)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></button>
       <button id="actGraph" class="act" data-act="graph" data-kind="view" title="Graph filters — kinds, relations, confidence, legend" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.3 7.2l7.3.4M7.2 8.2l3.7 7.6M16.9 9.3l-3.8 6.5"/></svg></button>
       <button id="actFindings" class="act" data-act="findings" data-kind="view" title="Findings — rules and missing docs" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg></button>
+      <button id="actTests" class="act" data-act="tests" data-kind="view" title="Tests — coverage, quality, tests per layer and module, and what each test checks" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.5L4.8 18.6A1.6 1.6 0 0 0 6.2 21h11.6a1.6 1.6 0 0 0 1.4-2.4L14 9.5V3"/><path d="M7.5 15h9"/></svg></button>
       <button id="actScm" class="act" data-act="scm" data-kind="view" title="Source control — changes, stage, commit, branches, pull and push" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 7.2v9.6M18 11.2c0 4-6 3-11.2 6.3"/></svg></button>
       <button id="actProposals" class="act" data-act="proposals" data-kind="view" title="Proposals — load, review, plan, export" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-4m0 0 2-2m-2 2 2 2"/></svg></button>
       <button id="actDesign" class="act" data-act="design" data-kind="view" title="Design — architecture health: cycles, layers, coupling, hotspots, patterns" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg></button>
@@ -194,6 +195,7 @@
           </section>
         </div>
       </div>
+      <div class="view" data-view="tests" hidden><div id="testsView" class="tests-view"></div></div>
       <div class="view" data-view="scm" hidden><div id="scmView" class="scm-view"></div></div>
       <div class="view" data-view="design" hidden><div id="designView" class="design-view"></div></div>
       <div class="view" data-view="wiki" hidden><div id="wikiView" class="wiki-view"></div></div>

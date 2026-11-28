@@ -58,6 +58,13 @@ export const TIPS: Record<string, [string, string]> = {
   patterns: ['Design patterns recognised from the structure (factory, facade…).', '“likely” means the structure fits but is not certain.'],
   'layer-violations': ['Dependencies that go the wrong way between your layers.', 'Should be 0. Define layers in Config first.'],
   cycles: ['Groups of files or folders that depend on each other in a loop.', 'Should be 0. Break the loop by moving or inverting one dependency.'],
+  // tests
+  'test-coverage': ['The share of code lines your tests run, from the coverage report.', 'Higher is better; 70–80 % is a common goal. — means no report: set one in Settings ▸ Indexing.'],
+  'tested-files': ['Source files that at least one test imports or calls (or that have coverage).', 'Higher is better. A file no test touches can break unnoticed.'],
+  'test-cases': ['Test cases found in the test files (test / it, def test_, func Test, @Test…).', 'More is not always better: look at what each one checks.'],
+  'test-docs': ['Test cases with a description: a doc comment or docstring saying what behaviour it checks.', 'Higher is better. The description is what you read when a test fails.'],
+  'no-assert': ['Test cases that call no assertion (assert, expect, t.Error…).', 'Should be 0: such a test passes whatever the code does.'],
+  'test-ratio': ['Lines of test code per line of source code.', 'Around 0.5–1.5 is common; much lower usually means thin tests.'],
   // rules
   'rule-project': ['Rules written for this repository (codeatlas/rules/).', 'They replace a bundled rule with the same id.'],
   'rule-bundled': ['Rules that ship with Code Atlas: docs, design smells, links, and standards packs you turned on.', 'Turn one off or change its severity for this repository.'],

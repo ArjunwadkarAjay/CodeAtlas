@@ -1,0 +1,195 @@
+/*
+ * Code Atlas renderer — Tests view: the test suite at a glance and test by test.
+ *
+ *   Overview      coverage, files tested, test cases, documented tests, tests without assertions, test-to-code
+ *                 ratio — each with an ⓘ — and the untested files that matter most
+ *   By layer      the same per layer of design.yml, By module per top folder: files tested, cases, coverage
+ *   Test files    every test file with its cases and what each checks (its doc comment, else its name), the code it
+ *                 tests; click a case to open it at its line
+ *
+ * The Inspector shows a test file's cases with their descriptions, and for a source file the tests that test it.
+ * Data comes from the main process (src/main/testsuite.ts, IPC testsReport), cached per index.
+ */
+import { h, plural, toast, errText } from './util.js';
+import { icon } from './icons.js';
+import { info } from './glossary.js';
+import { state, actions, aiReady } from './context.js';
+import * as workbench from './workbench.js';
+import { openFile } from './dock.js';
+import type { TestFileIpc, TestGroupIpc, TestReportIpc } from '../../shared/ipc.js';
+
+/** The tabs of the Tests view. */
+type Sub = 'overview' | 'layers' | 'modules' | 'files';
+let sub: Sub = 'overview';
+let report: TestReportIpc | null = null;
+let reportFor: unknown = null;
+let loading: Promise<TestReportIpc | null> | null = null;
+let query = '';
+const openFiles = new Set<string>();
+
+/** Hooks set by the AI module: write the missing descriptions of test cases. */
+export const hooks: { document?: (files: TestFileIpc[]) => void } = {};
+
+/** The test report of the open index (loaded once per index). */
+export async function load(): Promise<TestReportIpc | null> {
+  if (!state.root || !state.base || state.root.startsWith('workspace:')) return null;
+  if (report && reportFor === state.base) return report;
+  if (loading && reportFor === state.base) return loading;
+  reportFor = state.base;
+  loading = window.atlas.testsReport(state.root).then((r) => (report = r)).catch((e) => { toast(errText(e), 'error'); return null; });
+  return loading;
+}
+
+/** A percentage, or — when there is nothing to divide. */
+const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : '—');
+
+/** Register the view's title-bar actions and its hook. */
+export function init(): void {
+  workbench.onView('tests', () => { void render(); });
+  workbench.setViewActions('tests', () => [
+    { icon: 'edit', title: 'Write the missing descriptions of test cases with AI (a doc comment saying what each checks)', run: () => { void documentAll(); } },
+    { icon: 'refresh', title: 'Read the tests again', run: () => { report = null; reportFor = null; void render(); } },
+  ]);
+}
+
+/** Ask the assistant to describe every undocumented test case. */
+async function documentAll(): Promise<void> {
+  const r = await load();
+  if (!r) return;
+  const files = r.files.filter((f) => f.cases.some((c) => !c.suite && !c.doc));
+  if (!files.length) { toast('Every test case has a description'); return; }
+  if (!aiReady()) { toast('Set up an AI provider in Settings ▸ AI assistant'); void actions.openSettings('ai'); return; }
+  if (hooks.document) hooks.document(files);
+}
+
+/** Render the Tests view. */
+export async function render(): Promise<void> {
+  const host = document.getElementById('testsView');
+  if (!host) return;
+  if (!state.base) { host.replaceChildren(h('div.empty-state', icon('info'), h('span', 'Open a repository to see its tests.'))); return; }
+  if (!report || reportFor !== state.base) host.replaceChildren(h('div.muted.small', { style: { padding: '12px' } }, 'Reading the tests…'));
+  const r = await load();
+  if (!r) { host.replaceChildren(h('div.empty-state', icon('info'), h('span', 'Tests are read from an indexed repository on disk.'))); return; }
+  const tabs = h('div.subtabs#testsTabs', { role: 'tablist' }, ...([['overview', 'Overview'], ['layers', 'By layer'], ['modules', 'By module'], ['files', 'Test files']] as [Sub, string][])
+    .map(([k, t]) => h('button', { class: k === sub ? 'on' : '', 'data-sub': k, role: 'tab', onclick: () => { sub = k; void render(); } }, t)));
+  const body = sub === 'overview' ? overview(r) : sub === 'layers' ? groups(r.layers, 'layer') : sub === 'modules' ? groups(r.modules, 'module') : filesList(r);
+  host.replaceChildren(h('p.view-intro.small', 'How well the code is tested: coverage, how tests spread over layers and modules, and every test with what it checks. Click a test to open it.'), summary(r), tabs, body);
+}
+
+/** The summary card: the main numbers, each with its ⓘ. */
+function summary(r: TestReportIpc): HTMLElement {
+  const t = r.totals;
+  /** One number with its label and tip; `bad` colours it. */
+  const stat = (v: string, label: string, tip: string, bad?: boolean) => h('div.t-stat' + (bad ? '.bad' : ''), h('b', v), h('span', label, info(tip)));
+  return h('div.card.t-summary',
+    stat(t.coverage == null ? '—' : `${t.coverage}%`, t.coverage == null ? 'coverage (no report)' : 'line coverage', 'test-coverage', t.coverage != null && t.coverage < 60),
+    stat(pct(t.testedFiles, t.sourceFiles), `files tested (${t.testedFiles}/${t.sourceFiles})`, 'tested-files', t.sourceFiles > 0 && t.testedFiles / t.sourceFiles < 0.5),
+    stat(String(t.cases), `test cases in ${plural(t.testFiles, 'file')}`, 'test-cases'),
+    stat(pct(t.documented, t.cases), `described (${t.documented}/${t.cases})`, 'test-docs', t.cases > 0 && t.documented / t.cases < 0.5),
+    stat(String(t.noAssert), 'without assertions', 'no-assert', t.noAssert > 0),
+    stat(t.codeLoc ? (t.testLoc / t.codeLoc).toFixed(2) : '—', 'test : code lines', 'test-ratio'));
+}
+
+/** Overview: what to look at (quality notes) and the most complex untested files. */
+function overview(r: TestReportIpc): HTMLElement {
+  const t = r.totals;
+  const notes: [boolean, string][] = [
+    [t.coverage != null, t.coverage == null ? 'No coverage report: run your tests with coverage and set it in Settings ▸ Indexing to see line coverage.' : `${t.coverage}% of the lines in ${plural(t.coverageFiles, 'file')} run in tests.`],
+    [t.sourceFiles === 0 || t.testedFiles / t.sourceFiles >= 0.7, `${t.sourceFiles - t.testedFiles} of ${plural(t.sourceFiles, 'source file')} have no test that imports or calls them.`],
+    [t.cases === 0 || t.documented / t.cases >= 0.7, `${t.cases - t.documented} test case${t.cases - t.documented === 1 ? '' : 's'} without a description (a doc comment saying what it checks).`],
+    [t.noAssert === 0, t.noAssert ? `${plural(t.noAssert, 'test case')} make${t.noAssert === 1 ? 's' : ''} no assertion: they pass whatever the code does.` : 'Every test case makes at least one assertion.'],
+  ];
+  const untested = [...r.modules].flatMap((g) => g.untested.slice(0, 3)).slice(0, 10);
+  return h('div.t-body',
+    h('ul.t-notes', ...notes.map(([ok, text]) => h('li' + (ok ? '.ok' : '.warn'), icon(ok ? 'check2' : 'sev-warning'), h('span', text)))),
+    ...(t.cases > t.documented ? [h('button.tiny.primary.t-doc-all', { onclick: () => { void documentAll(); } }, icon('edit'), `Describe ${plural(t.cases - t.documented, 'test case')} with AI`)] : []),
+    ...(untested.length ? [h('div.sec-label', 'Untested files, most complex first', info('', 'Source files no test imports or calls, ordered by complexity: the riskiest to change without tests.')),
+      h('ul.t-files', ...untested.map((f) => h('li', h('button.list-row', { title: 'Show it on the graph and open it', onclick: () => go(f) }, icon('file'), h('span.mono.grow', f)))))] : []));
+}
+
+/** Show a file on the graph and open it in the editor (at a line). */
+function go(file: string, line?: number): void {
+  if (state.model && state.model.get(file)) actions.reveal(file);
+  void openFile(file, line);
+}
+
+/** By layer / by module: one row per group with files tested, cases and coverage; open a row for its untested files. */
+function groups(list: TestGroupIpc[], what: 'layer' | 'module'): HTMLElement {
+  if (!list.length) return h('div.t-body', h('div.dnote', icon('layers'), h('div', what === 'layer' ? 'No layers defined. Define them in Design ▸ Config (design.yml) to see tests per layer.' : 'No source files.')));
+  return h('div.t-body', h('ul.t-groups', ...list.map((g) => {
+    const share = g.sourceFiles ? g.tested / g.sourceFiles : 0;
+    const det = h('details.t-group',
+      h('summary',
+        h('span.t-gname', g.name),
+        h('span.t-gbar', { title: `${g.tested} of ${g.sourceFiles} files tested` }, h('span', { class: share >= 0.7 ? 'good' : share >= 0.4 ? 'mid' : 'low', style: { width: `${Math.round(share * 100)}%` } })),
+        h('span.t-gnum', `${g.tested}/${g.sourceFiles}`),
+        h('span.t-gmeta', `${plural(g.cases, 'case')}${g.coverage != null ? ` · ${g.coverage}%` : ''}`)),
+      g.untested.length ? h('div.t-gsub', h('div.small.muted', 'Not tested:'), h('ul.t-files', ...g.untested.map((f) => h('li', h('button.list-row', { onclick: () => go(f) }, icon('file'), h('span.mono.grow', f)))))) : h('div.small.muted.t-gsub', 'Every file here is tested.'));
+    return h('li', det);
+  })));
+}
+
+/** Test files: each with its cases and their descriptions; a filter on file names, test names and descriptions. */
+function filesList(r: TestReportIpc): HTMLElement {
+  const host = h('div.t-tfiles-host', fileRows(r, query));
+  const input = h('input#testsFilter', { type: 'search', placeholder: 'Filter tests by file, name or description…', value: query, oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; host.replaceChildren(fileRows(r, query)); } });
+  return h('div.t-body', input, host);
+}
+
+/** The test file rows matching a filter. */
+function fileRows(r: TestReportIpc, q: string): HTMLElement {
+  const ql = q.trim().toLowerCase();
+  const withCases = r.files.filter((f) => f.cases.length);
+  const helpers = r.files.length - withCases.length;
+  const list = withCases.filter((f) => !ql || f.file.toLowerCase().includes(ql) || f.cases.some((c) => c.name.toLowerCase().includes(ql) || (c.doc || '').toLowerCase().includes(ql)));
+  return h('div', h('ul.t-tfiles#testFileList', ...list.map((f) => h('li', testFileBlock(f, ql))), ...(list.length ? [] : [h('li.muted.small', { style: { padding: '8px 10px' } }, 'No test matches.')])),
+    helpers ? h('div.small.muted', { style: { marginTop: '6px' } }, `${plural(helpers, 'file')} under test folders hold no test cases (helpers, fixtures).`) : null);
+}
+
+/** One test file: name, case count, what it covers; open it for its cases with their descriptions. */
+export function testFileBlock(f: TestFileIpc, q = ''): HTMLElement {
+  const cases = f.cases.filter((c) => !q || f.file.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || (c.doc || '').toLowerCase().includes(q));
+  const real = f.cases.filter((c) => !c.suite);
+  const undocumented = real.filter((c) => !c.doc).length;
+  const det = h('details.t-file', { open: openFiles.has(f.file) || !!q, ontoggle: (e: Event) => { if ((e.target as HTMLDetailsElement).open) openFiles.add(f.file); else openFiles.delete(f.file); } },
+    h('summary', { title: f.file }, icon('file'), h('span.mono.grow', f.file), undocumented ? h('span.t-undoc', { 'data-tip': `${undocumented} of its ${real.length} cases have no description` }, `${undocumented} undescribed`) : null, h('span.count', String(real.length))),
+    f.covers.length ? h('div.t-covers.small', 'Tests ', ...f.covers.slice(0, 6).flatMap((c, i) => [i ? ', ' : '', h('button.link.mono', { onclick: () => go(c) }, c.split('/').pop()!)]), f.covers.length > 6 ? ` and ${f.covers.length - 6} more` : '') : null,
+    h('ul.t-cases', ...cases.map((c) => h('li.t-case' + (c.suite ? '.suite' : '') + (c.doc ? '' : '.nodoc'),
+      h('button.t-case-row', { title: `Open ${f.file}:${c.line}`, onclick: () => { void openFile(f.file, c.line); } },
+        h('span.t-case-name', c.suite ? h('b', c.name) : c.name),
+        !c.suite ? h('span.t-asserts' + (c.assertions ? '' : '.none'), { 'data-tip': c.assertions ? `${plural(c.assertions, 'assertion')}` : 'No assertion: it passes whatever the code does' }, c.assertions ? `${c.assertions}✓` : 'no assert') : null),
+      !c.suite ? h('div.t-case-doc', c.doc || h('span.muted', 'No description — add a doc comment saying what it checks.')) : null))));
+  return det;
+}
+
+/** The Inspector's Tests section: for a test file its cases with descriptions; for a source file the tests that test it. */
+export async function inspectorSection(id: string): Promise<void> {
+  const box = document.getElementById('testsBox');
+  const n = state.model && state.model.get(id);
+  if (!box || !n || !n.path || (n.kind !== 'file' && n.kind !== 'test' && n.kind !== 'dir')) return;
+  const r = await load();
+  if (!r || !document.getElementById('testsBox') || state.selected !== id && state.container !== id) return;
+  const sec = h('div.sec.t-insp', h('h4', 'Tests', info('test-cases')));
+  if (n.test) {
+    const f = r.files.find((x) => x.file === n.path);
+    if (!f) return;
+    sec.appendChild(h('ul.t-ins-list', h('li', testFileBlock(f, n.kind === 'test' ? n.name.toLowerCase() : ''))));
+    (sec.querySelector('details.t-file') as HTMLDetailsElement | null)?.setAttribute('open', '');
+  } else if (n.kind === 'file') {
+    const tfiles = (r.testedBy[n.path] || []).map((p) => r.files.find((x) => x.file === p)).filter((x): x is TestFileIpc => !!x);
+    if (!tfiles.length) { sec.appendChild(h('div.small.warn', 'No test imports or calls this file.')); }
+    else sec.appendChild(h('ul.t-ins-list', ...tfiles.map((f) => h('li', testFileBlock(f)))));
+  } else {
+    const g = r.modules.find((x) => x.name === n.path) || r.layers.find((x) => x.name === n.name);
+    const under = r.files.filter((f) => f.covers.some((c) => c.startsWith(n.path + '/')) || f.file.startsWith(n.path + '/'));
+    if (!under.length && !g) return;
+    sec.appendChild(h('div.small', `${plural(under.length, 'test file')} with ${plural(under.reduce((s, f) => s + f.cases.filter((c) => !c.suite).length, 0), 'case')} test code here.`, ' ', h('button.link', { onclick: () => { sub = 'files'; query = n.path!; workbench.showView('tests'); } }, 'Show them')));
+  }
+  box.replaceChildren(sec);
+}
+
+/** Forget the report (a new index was loaded). */
+export function reset(): void { report = null; reportFor = null; if (workbench.currentView() === 'tests') void render(); }
+
+/** Show the Tests view on a tab. */
+export function show(s?: Sub): void { if (s) sub = s; workbench.showView('tests'); }

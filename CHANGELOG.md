@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Tests view:** coverage, files tested, test cases, described tests, tests without assertions and
+  the test-to-code ratio; tests per layer and per module with the untested files; every test file
+  with its cases and what each checks; the tests of a file in the Inspector; Describe test cases
+  with AI.
+- **Back / Forward** in the breadcrumb bar; clicking the empty canvas clears the impact heat.
+- **False positives:** mark findings (also from the assistant's answer), hide them and improve the
+  rule from them with AI.
+- **Files view first** with the editor in a panel, and the project (name, branch, details, recent)
+  in the top bar; ⓘ tips on every metric, score and rule group; Docs: Document all, per folder.
 - **Views and lenses:** Canvas (files in columns by dependency depth), Wheel (a ring by folder with
   dependency chords) and Districts (a treemap by lines of code) next to the Graph, after Flare (MIT);
   lenses colour every view by hotspots, activity, risk, coverage, instability, cycles, findings or

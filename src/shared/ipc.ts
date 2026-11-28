@@ -205,7 +205,7 @@ export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex; stage:
 /** An updated index pushed to the renderer. The window reloads the stored parts. */
 export interface IndexUpdatedEvent { repo: string; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. findingFeedback also marks false positives. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. findingFeedback also marks false positives. Includes testsReport. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
@@ -304,6 +304,8 @@ export interface AtlasApi {
   baselineWrite(root: string, project: string, rules: string[] | null): Promise<{ file: string; added: number; total: number }>;
   /** Record what the developer did with findings (dismissed as not useful, marked a false positive with its reason, fixed per rule) and return the repository's feedback; no change reads it. */
   findingFeedback(root: string, change?: { dismiss?: { rule: string; fp: string }; undismiss?: { rule: string; fp: string }; falsePositive?: { rule: string; fp: string; file: string; line: number; reason?: string }; fixed?: Record<string, number> }): Promise<FeedbackIpc>;
+  /** The test suite of the open repository: test cases with what they check, and how tests spread over layers and modules. */
+  testsReport(root: string): Promise<TestReportIpc>;
   /** Skip suggestions (remembered per repository in user data, not in the repository); `reset` shows every skipped one again. */
   discoverSkip(root: string, project: string, ids: string[], reset?: boolean): Promise<number>;
   /** The project's design.yml text (null when absent), the defaults written out, and the projects to pick from. */
@@ -360,6 +362,20 @@ export interface GitStatusIpc { repo: boolean; branch: string; detached: boolean
   files: { path: string; index: string; work: string; staged: boolean; unstaged: boolean; untracked: boolean; conflict: boolean; from?: string }[] }
 /** A project's design config: its file text (null: defaults apply), the defaults written out, and the projects. */
 export interface DesignConfigIpc { project: string; projects: { path: string; root: string }[]; file: string; text: string | null; defaults: string; errors: string[] }
+/** One test case (or suite): its name, where it is, what it checks (doc) and how many assertions it makes. */
+export interface TestCaseIpc { name: string; line: number; suite?: boolean; doc?: string; assertions: number }
+/** A test file: its cases and the source files it tests. */
+export interface TestFileIpc { file: string; language?: string; loc: number; cases: TestCaseIpc[]; covers: string[] }
+/** How tests are spread over one layer or module: its source files, how many are tested, test cases, coverage. */
+export interface TestGroupIpc { name: string; sourceFiles: number; tested: number; cases: number; coverage: number | null; untested: string[] }
+/** The test suite of a repository: test files with their cases, totals, the spread over layers and modules, and source file → test files. */
+export interface TestReportIpc {
+  files: TestFileIpc[];
+  totals: { testFiles: number; cases: number; documented: number; noAssert: number; sourceFiles: number; testedFiles: number; testLoc: number; codeLoc: number; coverage: number | null; coverageFiles: number };
+  layers: TestGroupIpc[];
+  modules: TestGroupIpc[];
+  testedBy: Record<string, string[]>;
+}
 /** A finding marked as a false positive: the rule, where, the code it flagged and why. */
 export interface FalsePositiveIpc { rule: string; fp: string; file: string; line: number; code: string; reason: string; at: string }
 /** Feedback on the findings of a repository: per rule fixed / dismissed / false positives, the hidden fingerprints and the false positives. */
@@ -438,6 +454,7 @@ export const CHANNELS = {
   discoverAsk: 'discover:ask',
   baselineWrite: 'baseline:write',
   findingFeedback: 'finding:feedback',
+  testsReport: 'tests:report',
   aiRevert: 'ai:revert',
   aiLinksSave: 'ai:linksSave',
   aiLinksGet: 'ai:linksGet',

@@ -26,6 +26,7 @@ export default defineConfig({
         { text: 'Views and lenses', link: '/guide/views' },
         { text: 'Findings and rules', link: '/guide/findings-and-rules' },
         { text: 'Discover rules and limits', link: '/guide/discover' },
+        { text: 'Tests', link: '/guide/tests' },
         { text: 'Code design', link: '/guide/design' },
         { text: 'AI assistant', link: '/guide/ai-assistant' },
         { text: 'Docs and the docs wiki', link: '/guide/docs-and-wiki' },

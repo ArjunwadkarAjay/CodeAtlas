@@ -178,7 +178,7 @@ export function clear(): void {
   $('#inspector').innerHTML = '<p class="muted">Click a node to inspect it.</p>';
 }
 
-/** Show a node in the Inspector: a header card (tags, name, id, location, Impact and icon tools), then its sections. Shows code-metric tiles for functions and files. */
+/** Show a node in the Inspector: a header card (tags, name, id, location, Impact and icon tools), then its sections. Shows code-metric tiles for functions and files. Includes the Tests section. */
 export function showNode(id: string): void {
   const model = state.model;
   const n = model && model.get(id);
@@ -249,6 +249,8 @@ export function showNode(id: string): void {
 
   box.appendChild(h('div#findingsBox'));
   refreshFindings(id);
+  box.appendChild(h('div#testsBox'));
+  if (testsHook.section) void testsHook.section(id);
   box.appendChild(h('div#wikiBox'));
   void wikiSection(id);
   box.appendChild(h('div#sourceBox'));
@@ -262,6 +264,9 @@ export function showNode(id: string): void {
   if (i) box.appendChild(i);
   if (!o && !i) box.appendChild(section('Relations', h('div.muted.small', 'No resolved relations.')));
 }
+
+/** Hook for the Tests section (set by the Tests view, to avoid an import cycle). */
+export const testsHook: { section?: (id: string) => Promise<void> } = {};
 
 /** Hook for the AI side panel ("Document this" / "Document missing"); set by the AI module. */
 export const findingActions: { document?: (nodeId: string, findings: Finding[]) => void; addDocs?: (nodeId: string, update: boolean) => void; fix?: (findings: Finding[], label: string) => void } = {};

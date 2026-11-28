@@ -16,9 +16,9 @@ import { iconButton, type IconName } from './icons.js';
 import * as layout from './layout.js';
 import * as dock from './dock.js';
 
-/** The side views of the activity bar: files (explorer), graph filters, findings, source control, proposals, design and docs wiki. The project itself is in the top bar. */
-export type SideView = 'explorer' | 'graph' | 'findings' | 'scm' | 'proposals' | 'design' | 'wiki';
-const TITLES: Record<SideView, string> = { explorer: 'Files', graph: 'Graph filters', findings: 'Findings', scm: 'Source control', proposals: 'Proposals', design: 'Design', wiki: 'Docs wiki' };
+/** The side views of the activity bar: files (explorer), graph filters, findings, tests, source control, proposals, design and docs wiki. The project itself is in the top bar. */
+export type SideView = 'explorer' | 'graph' | 'findings' | 'tests' | 'scm' | 'proposals' | 'design' | 'wiki';
+const TITLES: Record<SideView, string> = { explorer: 'Files', tests: 'Tests', graph: 'Graph filters', findings: 'Findings', scm: 'Source control', proposals: 'Proposals', design: 'Design', wiki: 'Docs wiki' };
 let current: SideView | null = 'graph';
 const viewHooks: Partial<Record<SideView, () => void>> = {};
 
