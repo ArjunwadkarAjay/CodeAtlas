@@ -1699,3 +1699,19 @@ body.alt-on #cy { visibility: hidden; }
 /* project actions: primary on its own row, the others side by side */
 .btn-row { display: flex; gap: 6px; }
 .btn-row > button { flex: 1; }
+
+/* ---------- ⓘ info tips: what a measure is and how to read it ---------- */
+.info-tip { display: inline-flex; align-items: center; justify-content: center; margin-left: 4px; color: var(--faint); cursor: help; vertical-align: middle; border-radius: 50%; }
+.info-tip .ico { width: 12px; height: 12px; }
+.info-tip:hover, .info-tip:focus-visible { color: var(--accent); outline: none; }
+.sec-label .info-tip, .sec > h4 .info-tip { text-transform: none; }
+.tip-pop { position: fixed; z-index: 1000; max-width: 280px; padding: 8px 10px; background: var(--text); color: var(--panel); border-radius: 8px; box-shadow: var(--shadow); font-size: 11.5px; line-height: 1.4; pointer-events: none; }
+.tip-pop[hidden] { display: none; }
+.tip-pop .tip-what { font-weight: 600; }
+.tip-pop .tip-read { opacity: .85; margin-top: 3px; }
+[data-tip] { cursor: help; }
+button[data-tip], .find-cat[data-tip] { cursor: pointer; }
+.cms { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.cm { color: var(--muted); }
+.cm b { color: var(--text); font-variant-numeric: tabular-nums; }
+.mlabel { display: inline-flex; align-items: center; }

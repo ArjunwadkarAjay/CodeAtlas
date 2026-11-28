@@ -268,7 +268,7 @@ function externalRules(): RuleEntryIpc[] {
   } as unknown as RuleEntryIpc));
 }
 
-/** Render the Rules sub-tab: four groups (Project, Bundled, Analysis, Other analyzers) and Suggested, topics folded inside. */
+/** Render the Rules sub-tab: four groups (Project, Bundled, Analysis, Other analyzers) and Suggested, topics folded inside. Group chips explain themselves on hover. */
 export function render(): void {
   const box = $('#rulesView');
   if (!box) return;
@@ -290,7 +290,7 @@ export function render(): void {
         ...d.projects.map((p) => h('option', { value: p.root, selected: p.root === d.project }, p.path === '.' ? '(repository)' : p.path))))] : []),
       h('div.find-cats.rules-filter', ...groups.map((g) => {
         const c = g === 'suggested' ? discover.count() : inGroup(g).length;
-        return h('button.find-cat' + (filter === g ? '.on' : '') + (g === 'suggested' ? '.suggested' : ''), { 'data-filter': g, title: GROUPS[g][1], onclick: () => { filter = g; render(); } },
+        return h('button.find-cat' + (filter === g ? '.on' : '') + (g === 'suggested' ? '.suggested' : ''), { 'data-filter': g, 'data-tip': `${GROUPS[g][0]}\n${GROUPS[g][1]}`, onclick: () => { filter = g; render(); } },
           ...(g === 'suggested' ? [icon('sparkle')] : []), GROUPS[g][0], ...(c != null ? [h('span.n', String(c))] : []));
       })),
       ...(filter === 'suggested' ? [] : [h('div.find-tools',
@@ -311,7 +311,7 @@ function stateBadge(r: RuleEntryIpc): HTMLElement | null {
   return null;
 }
 
-/** Render the rules of the group, in folded topics (open while searching or when there is one topic). */
+/** Render the rules of the group, in folded topics (open while searching or when there is one topic). The noisy tag explains itself on hover. */
 function renderRows(rows: RuleEntryIpc[], d: RulesListIpc): void {
   const box = $('#rulesRows');
   if (!box) return;
@@ -349,7 +349,7 @@ function renderRows(rows: RuleEntryIpc[], d: RulesListIpc): void {
           (r as { origin: string }).origin === 'external' ? h('span') : ruleSwitch(r),
           sevIco(r.effectiveSeverity),
           h('div.rule-text', h('div.rule-title', titleOf(r)), h('div.rule-sub', h('span.rule-id', r.id), ...(stateBadge(r) ? [stateBadge(r)!] : []),
-            ...((() => { const z = noise(r.id); return z.rate != null && z.rate > 0.1 ? [h('span.rule-noisy', { title: `${Math.round(z.rate * 100)} % of its findings here were dismissed as not useful` }, 'noisy')] : []; })()))),
+            ...((() => { const z = noise(r.id); return z.rate != null && z.rate > 0.1 ? [h('span.rule-noisy', { 'data-tip': `Noisy: ${Math.round(z.rate * 100)} % of its findings here were marked not useful or false positive.\nOver 10 % developers stop trusting a rule: narrow it, use it for new code only, or turn it off.` }, 'noisy')] : []; })()))),
           h('span.rule-matches', { title: r.disabled ? 'Turned off' : r.overridden ? 'Replaced by the project rule' : `${m} findings in this repository` }, r.disabled ? 'off' : r.overridden ? '—' : String(m))));
       if (rowOpen && (r as { origin: string }).origin !== 'external') li.appendChild(detail(r, d));
       ul.appendChild(li);

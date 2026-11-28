@@ -715,6 +715,10 @@ const specs: Spec[] = [
       await c.win.waitForSelector('#inspector .mlist', { timeout: 10000 });
       const tiles = await c.win.evaluate(() => [...document.querySelectorAll('#inspector .mrow .mlabel')].map((x: Any) => x.textContent));
       assert.ok(['Cyclomatic', 'Cognitive', 'Growth', 'Maintainability', 'CRAP'].every((t) => tiles.includes(t)), tiles.join(','));
+      await c.win.evaluate(() => (document.querySelector('#inspector .mrow .info-tip') as Any).focus()); // keyboard focus shows it too
+      await c.win.waitForSelector('.tip-pop:not([hidden])', { timeout: 3000 });
+      assert.match(await c.win.textContent('.tip-pop') || '', /paths run through the function[\s\S]*Lower is better/, 'the ⓘ says what it is and how to read it');
+      await (c.win as Any).mouse.move(5, 300);
       c.step(`code health: a second score from complexity, CRAP, duplication, maintainability and git change risk (${hc.fns} functions measured); the Health tab shows the evidence; the Inspector shows a function's metrics`);
       await c.win.evaluate(() => (document.querySelector('#designTabs button[data-sub="overview"]') as Any).click());
       // design.yml: suggested from the structure in the editor; nothing is written until Save
@@ -759,7 +763,7 @@ const specs: Spec[] = [
       assert.equal(await c.win.evaluate(() => window.CA.graph.cy.nodes('.ov').length), 0);
       c.step('overlays colour the graph by layer and by coupling, and turn off');
       await c.win.evaluate(() => window.CA.app.reveal('web/lib'));
-      await c.win.waitForFunction(() => /Design/.test(document.querySelector('#inspector').textContent) && /Ca \d+ · Ce \d+/.test(document.querySelector('#inspector').textContent), undefined, { timeout: 10000 });
+      await c.win.waitForFunction(() => /Design/.test(document.querySelector('#inspector').textContent) && /Ca \d+[\s\S]*Ce \d+/.test(document.querySelector('#inspector').textContent), undefined, { timeout: 10000 });
       c.step('the Inspector shows a folder\'s layer and coupling (Ca, Ce, I, A, D)');
       // edge descriptions without AI
       await c.win.evaluate(() => window.CA.app.reveal('web/lib/pricing.ts::quote'));
@@ -940,7 +944,7 @@ const specs: Spec[] = [
       await c.palette('Discover Rules and Limits');
       await c.win.waitForSelector('.disc-limit[data-limit="cyclomatic"]', { timeout: 60000 });
       const v = await c.win.evaluate(() => ({
-        limits: document.querySelectorAll('.disc-limit').length,
+        limits: document.querySelectorAll('#rulesView .disc-limit').length,
         cc: (document.querySelector('.disc-limit[data-limit="cyclomatic"]') as Any).textContent as string,
         cands: [...document.querySelectorAll('.disc-row')].map((e: Any) => e.dataset.cand as string),
         stack: (document.querySelector('.disc-stack') as Any).textContent as string,

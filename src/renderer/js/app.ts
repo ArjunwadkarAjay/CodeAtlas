@@ -2,6 +2,7 @@
 import { $, h, short, plural, toast, errText } from './util.js';
 import * as views from './views.js';
 import * as lens from './lens.js';
+import { initTips } from './glossary.js';
 import * as graph from './graphview.js';
 import * as filters from './filters.js';
 import * as search from './search.js';
@@ -1084,7 +1085,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -1093,6 +1094,7 @@ async function boot(): Promise<void> {
   });
 
   enhanceAll();
+  initTips();
   graph.init($('#cy'), {
     onSelect: (id) => select(id),
     onOpen: (id) => { if (state.model && state.model.hasChildren(id)) openContainer(id); else select(id); },

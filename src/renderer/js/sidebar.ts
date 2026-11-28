@@ -5,6 +5,7 @@ import { kindColor, relColor } from './palette.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { openFile } from './dock.js';
 import { icon, iconButton, type IconName } from './icons.js';
+import { info, TIPS } from './glossary.js';
 import { enhanceAll } from './select.js';
 import { designInfo } from './design.js';
 import * as verifyview from './verifyview.js';
@@ -266,7 +267,7 @@ export const findingActions: { document?: (nodeId: string, findings: Finding[]) 
 
 const MAX_FINDINGS = 60;
 
-/** Findings in the selected node's subtree (filtered like the graph badges): a severity summary, one action row, then one row per problem (rule and message) with its places. */
+/** Findings in the selected node's subtree (filtered like the graph badges): a severity summary, one action row, then one row per problem (rule and message) with its places. The header has an ⓘ on severities. */
 export function refreshFindings(id: string): void {
   const box = document.getElementById('findingsBox');
   const model = state.model;
@@ -278,7 +279,7 @@ export function refreshFindings(id: string): void {
   const docs = list.filter((f) => findingCategory(f) === 'docs');
   const fixable = list.filter((f) => findingCategory(f) !== 'docs');
   const bySev = SEVS.map((sv) => [sv, list.filter((f) => f.severity === sv).length] as const).filter(([, n]) => n);
-  const sec = h('div.sec.findings', h('h4', 'Findings', h('span.count', String(list.length))));
+  const sec = h('div.sec.findings', h('h4', 'Findings', h('span.count', String(list.length)), info('severity')));
   sec.appendChild(h('div.f-summary', ...bySev.map(([sv, n]) => h('span.f-sev.sev-' + sv, icon(('sev-' + sv) as IconName), `${n} ${sv}${n > 1 && sv !== 'info' ? 's' : ''}`)),
     docs.length ? h('span.f-sev.sev-docs', icon('edit'), `${docs.length} docs`) : null));
   // one row of actions for the whole list
@@ -619,13 +620,17 @@ export function renderChanges(): void {
 }
 
 /** One metric: value, label and an explanation in its tooltip; `bad` colours it. */
-/** One measure: label, value and (with a limit) whether it is within it; the tooltip explains it. */
+/** The glossary key of each metric label. */
+const METRIC_TIP: Record<string, string> = { Cyclomatic: 'cyclomatic', Cognitive: 'cognitive', Maintainability: 'maintainability', CRAP: 'crap', Growth: 'growth', Nesting: 'nesting', Lines: 'lines', Coverage: 'coverage', Functions: 'file-functions', Complexity: 'file-complexity', 'Most complex': 'file-maxcc', Comments: 'comments', Copied: 'copied' };
+/** A metric's tooltip: what it is and how to read it (glossary), then this value's own note. */
+const tipText = (key: string | undefined, own: string) => { const t = key ? TIPS[key] : null; return t ? `${t[0]}\n${t[1]}\n${own}` : own; };
+/** One measure: label with its ⓘ (what it is, how to read it), value and (with a limit) whether it is within it. */
 const metric = (label: string, value: string, tip: string, bad?: boolean, limit?: string) =>
-  h('div.mrow' + (bad ? '.bad' : bad === false && limit ? '.ok' : ''), { title: tip },
-    h('span.mlabel', label),
+  h('div.mrow' + (bad ? '.bad' : bad === false && limit ? '.ok' : ''),
+    h('span.mlabel', label, info(METRIC_TIP[label] || '', tipText(METRIC_TIP[label], tip))),
     h('span.mval', limit ? h('span.mdot') : null, h('b', value), limit ? h('span.mlim', limit) : null));
 
-/** The Metrics section of a function (complexity, growth, maintainability, coverage, CRAP) or a file (size, comments, duplication, coverage): rows of label and value, with a dot for measures that have a limit (amber when over it). */
+/** The Metrics section of a function (complexity, growth, maintainability, coverage, CRAP) or a file (size, comments, duplication, coverage): rows of label and value, with a dot for measures that have a limit (amber when over it). Each label has an ⓘ: what it is and how to read it. */
 function metricsInfo(n: IndexNode): HTMLElement | null {
   const th = (state.base && state.base.design && state.base.design.config.thresholds) || { cyclomatic: 10, cognitive: 15, crap: 30, maintainability: 10 };
   const m = n.metrics, f = n.fileMetrics;
@@ -642,7 +647,7 @@ function metricsInfo(n: IndexNode): HTMLElement | null {
         metric('Nesting', String(m.nest), 'Deepest nesting of control structures.', m.nest > 4 || undefined),
         metric('Lines', String(m.loc), 'Lines of code (no blanks or comments).'),
         metric('Coverage', m.cov == null ? '—' : `${m.cov}%`, m.cov == null ? 'Not in the coverage report (or none found).' : 'Share of its reported lines run by the tests.')),
-      h('details.m-more', h('summary', 'Halstead measures'),
+      h('details.m-more', h('summary', 'Halstead measures', info('halstead')),
         h('div.small.muted', `Volume ${m.hv} · difficulty ${m.hd} · effort ${m.he} · estimated bugs ${m.hb}${m.recursive ? ' · recursive' : ''}`)));
   }
   if (f) {

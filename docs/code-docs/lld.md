@@ -84,6 +84,7 @@ Channels are listed once in `CHANNELS`/`EVENTS` and mirrored in the preload (san
 - `layout.ts`: debounced save of `LayoutState` into `settings.layout`.
 - `findings.ts`, `rules.ts`: the Findings view and its Rules sub-tab.
 - `filters.ts`, `sidebar.ts`, `planview.ts`, `patterns.ts`, `ai.ts`, `wiki.ts`, `search.ts`, `graphview.ts`.
+- `glossary.ts`: `TIPS` (what a measure is, how to read it), `info(key)` (the ⓘ) and `initTips()` (one floating tooltip for every `[data-tip]`, on hover after 180 ms or on focus).
 - `views.ts`, `lens.ts`: the Canvas, Wheel and Districts views and the lenses (layout math in `shared/views.ts`).
 
 ## pi flow (`src/main/pi.ts`, `src/pi/extension.ts`)

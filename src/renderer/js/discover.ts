@@ -5,6 +5,7 @@
  * developer adopts or skips each one. Adopting writes codeatlas/design.yml or
  * codeatlas/rules/ after one confirmation, then re-indexes.
  */
+import { info } from './glossary.js';
 import { h, plural, toast, errText } from './util.js';
 import { icon } from './icons.js';
 import { state, actions, aiReady } from './context.js';
@@ -52,13 +53,13 @@ function riskBar(bands: RiskBand[]): HTMLElement {
     ...bands.filter((b) => b.share > 0).map((b) => h('span', { style: `flex:${b.share};background:${RISK_COLOR[b.risk]}` })));
 }
 
-/** One limit: its name and the limit in effect, the risk profile, the numbers and what they say. */
+/** One limit: its name and the limit in effect, the risk profile, the numbers and what they say. With an ⓘ for the measure. */
 function limitRow(l: LimitReport): HTMLElement {
   const nums = l.n && l.status !== 'few'
     ? `${l.n} ${l.unit.replace(/^per /, '').replace(/ \(.*\)$/, '')}s · ${Math.round(l.compliance * 100)} % within ${l.target} · p90 ${l.p90} (by lines ${l.weighted.p90})`
     : '';
   return h('li.disc-limit' + (l.status === 'over' ? '.over' : l.status === 'tighten' ? '.tighten' : ''), { 'data-limit': l.key, title: `Common limit ${l.target}: ${l.targetSource}` },
-    h('div.disc-lhead', h('span', l.label), h('span.disc-lval', { title: 'The limit in effect (design.yml or the default)' }, String(l.current))),
+    h('div.disc-lhead', h('span', l.label, info(l.key)), h('span.disc-lval', { title: 'The limit in effect (design.yml or the default)' }, String(l.current))),
     ...(l.n && l.risk.length && l.status !== 'few' ? [riskBar(l.risk)] : []),
     ...(nums ? [h('div.small.muted', nums)] : []),
     h('div.small', l.summary));

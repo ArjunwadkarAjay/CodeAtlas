@@ -15,6 +15,7 @@ import { $, h, plural, toast, askText, editText, errText } from './util.js';
 import * as workbench from './workbench.js';
 import * as commands from './commands.js';
 import { icon, type IconName } from './icons.js';
+import { info, TIPS } from './glossary.js';
 import { state, actions, aiReady } from './context.js';
 import type { DesignConfigIpc } from '../../shared/ipc.js';
 import * as graph from './graphview.js';
@@ -131,13 +132,13 @@ function focusIds(ids: string[]): void {
   actions.reveal(live[0]);
 }
 
-/** The code-health score card: grade, score and each part's loss (click opens the Health tab when `link`). */
+/** The code-health score card: grade, score and each part's loss (click opens the Health tab when `link`). Each part has a tooltip saying what it measures and how to read it. */
 function healthCard(hr: HealthReport, link: boolean): HTMLElement {
   return h('div.dscore' + (link ? '.dlink' : ''), { title: link ? 'Open the code-health details' : '', onclick: link ? () => { sub = 'health'; renderView(); } : null },
     h('div.dgrade.g-' + hr.grade, h('b', hr.grade), h('span', String(hr.score))),
     h('div.dbreak',
-      h('div.dtitle', 'Code health', h('span.muted', ` · ${plural(hr.functions, 'function')}`)),
-      ...hr.parts.map((p) => h('div.dpen', { title: `${p.value}\n${p.note}\n${p.lost} of at most ${p.max} points lost` },
+      h('div.dtitle', 'Code health', info('code-health'), h('span.muted', ` · ${plural(hr.functions, 'function')}`)),
+      ...hr.parts.map((p) => h('div.dpen', { 'data-tip': `${p.label}: ${p.value}\n${p.note}\n${Math.round(p.lost * 10) / 10} of at most ${p.max} points lost.` },
         h('span.dpen-k', p.label), h('span.dpen-bar', h('span', { style: { width: `${Math.min(100, (100 * p.lost) / p.max)}%` } })), h('span.dpen-v', p.lost ? `−${p.lost}` : '0')))));
 }
 
@@ -150,7 +151,7 @@ const go = (id: string) => { const n = state.model && state.model.get(id); actio
  * The health and design scores seen through ISO/IEC 25010:2023 maintainability: each sub-characteristic with the parts
  * that measure it and how much of their points are kept. Same numbers as the scores, another grouping.
  * Testability shows as not measured without a coverage report.
- */
+ Each row has an ⓘ. */
 function iso25010(hr: HealthReport, r: DesignReport): HTMLElement {
   /** A health part by id. */
   const part = (id: string) => hr.parts.find((p) => p.id === id);
@@ -165,7 +166,7 @@ function iso25010(hr: HealthReport, r: DesignReport): HTMLElement {
     ['Modularity', 'How well changes stay inside one part', [['Cycles', r.breakdown.cycles, 35], ['Layers', r.breakdown.layers, 30]]],
     ['Reusability', 'How readily parts can be used elsewhere', [hp('duplication'), ['Design smells', r.breakdown.smells, 15]]],
   ];
-  return h('div.dsec.iso25010', h('div.sec-label', 'ISO/IEC 25010 maintainability'),
+  return h('div.dsec.iso25010', h('div.sec-label', 'ISO/IEC 25010 maintainability', info('iso25010')),
     h('p.small.muted', 'The same measures grouped by the five maintainability sub-characteristics of ISO/IEC 25010:2023. The bar is the share of points kept.'),
     h('ul.disc-limits', ...rows.map(([name, desc, parts]) => {
       const ps = parts.filter((x): x is [string, number, number] => !!x);
@@ -174,7 +175,7 @@ function iso25010(hr: HealthReport, r: DesignReport): HTMLElement {
       // without a coverage report testability is not measured, not perfect
       const unmeasured = name === 'Testability' && !hr.coverage && !(hr.top.crap || []).length;
       return h('li.disc-limit', { 'data-iso': name.toLowerCase(), title: desc },
-        h('div.disc-lhead', h('span', name), h('span.disc-lval', unmeasured ? '—' : `${Math.round(k * 100)}%`)),
+        h('div.disc-lhead', h('span', name, info(name.toLowerCase())), h('span.disc-lval', unmeasured ? '—' : `${Math.round(k * 100)}%`)),
         ...(unmeasured ? [] : [h('div.hbar-b', h('span', { style: { width: `${Math.round(k * 100)}%` } }))]),
         h('div.small.muted', desc),
         h('div.small', unmeasured ? 'Not measured: no coverage report (Settings ▸ Indexing ▸ Coverage report).' : ps.map((x) => `${x[0]} −${Math.round(x[1] * 10) / 10}`).join(' · ')));
@@ -191,13 +192,13 @@ function fnTable(ids: string[], cols: [string, (m: CodeMetrics) => string, ((m: 
  * The Health tab: the code-health score and the evidence behind each part — coverage and CRAP, complexity,
  * estimated growth, maintainability, duplication, git hotspots and coupling, and class metrics.
  * Includes the ISO/IEC 25010 view.
- */
+ Each part has an ⓘ. */
 function renderHealth(host: HTMLElement): void {
   const hr = state.base && state.base.health;
   const th = report()!.config.thresholds;
   if (!hr) { host.appendChild(h('div.empty-state', icon('info'), h('span', 'Re-index to measure code health (Ctrl/Cmd+R).'))); return; }
   host.appendChild(healthCard(hr, false));
-  for (const p of hr.parts) host.appendChild(h('div.hpart', h('b', p.label), h('span.small', ` ${p.value}`), h('div.small.muted', p.note)));
+  for (const p of hr.parts) host.appendChild(h('div.hpart', h('b', p.label), info('part-' + p.id), h('span.small', ` ${p.value}`), h('div.small.muted', p.note)));
   host.appendChild(iso25010(hr, report()!));
   // Coverage and CRAP.
   const c = hr.coverage;
@@ -250,7 +251,7 @@ function renderHealth(host: HTMLElement): void {
 const section = (title: string, count: number | string, open: boolean, ...body: (HTMLElement | null)[]) =>
   h('details.dsec', { open: open ? true : null }, h('summary', title, h('span.count', String(count))), ...body);
 
-/** Render the Design view in the side bar: an explanation (behind ?), sub-tabs (Overview, Structure, Hotspots, Config) and the chosen one; the Overview has the health card, stat rows (one grouped list) and the overlays as chips; a likely pattern gets a spaced "likely" tag. Shows the health card on the Overview and the Health tab. */
+/** Render the Design view in the side bar: an explanation (behind ?), sub-tabs (Overview, Structure, Hotspots, Config) and the chosen one; the Overview has the health card, stat rows (one grouped list) and the overlays as chips; a likely pattern gets a spaced "likely" tag. Shows the health card on the Overview and the Health tab. Scores, statistics and ISO rows carry ⓘ tips. */
 export function renderView(): void {
   const host = document.getElementById('designView');
   if (!host) return;
@@ -270,16 +271,17 @@ export function renderView(): void {
     host.appendChild(h('div.dscore',
       h('div.dgrade.g-' + r.grade, h('b', r.grade), h('span', String(r.score))),
       h('div.dbreak',
-        h('div.dtitle', 'Architecture health', h('span.muted', r.config.source ? ` · ${r.config.source}` : ' · default rules')),
-        ...(Object.entries(b) as [string, number][]).map(([k, v]) => h('div.dpen', { title: `${v} of at most ${CAP[k]} points lost to ${k}` },
+        h('div.dtitle', 'Architecture health', info('arch-health'), h('span.muted', r.config.source ? ` · ${r.config.source}` : ' · default rules')),
+        ...(Object.entries(b) as [string, number][]).map(([k, v]) => h('div.dpen', { 'data-tip': `${TIPS['part-' + k] ? TIPS['part-' + k].join('\n') : k}\n${v} of at most ${CAP[k]} points lost.` },
           h('span.dpen-k', k[0].toUpperCase() + k.slice(1)), h('span.dpen-bar', h('span', { style: { width: `${Math.min(100, (100 * v) / CAP[k])}%` } })), h('span.dpen-v', v ? `−${v}` : '0'))))));
     const hr = state.base && state.base.health;
     if (hr) host.appendChild(healthCard(hr, true));
     if (!r.config.source) host.appendChild(h('div.dnote', icon('layers'), h('div', h('div', h('b', 'No design rules yet.'), ' Define layers and limits for this repository.'),
       h('div.dnote-actions', h('button.tiny', { onclick: () => { void createConfig(); } }, 'Suggest from structure'), h('button.tiny', { onclick: () => { void generateDesign(); } }, icon('sparkle'), 'Generate with AI')))));
-    /** One clickable statistic row that opens the sub-tab with the details. */
+    /** One clickable statistic row that opens the sub-tab with the details. With an ⓘ for the statistic. */
     const stat = (ic: IconName, label: string, value: string, go: Sub, bad: boolean, title: string) =>
-      h('button.dstat' + (bad ? '.bad' : ''), { title, onclick: () => { sub = go; renderView(); } }, icon(ic), h('span.dstat-l', label), h('span.dstat-v', value), icon('chevron-right', 'go'));
+      h('button.dstat' + (bad ? '.bad' : ''), { title, onclick: () => { sub = go; renderView(); } }, icon(ic), h('span.dstat-l', label, info(STAT_TIP[label] || '')), h('span.dstat-v', value), icon('chevron-right', 'go'));
+    const STAT_TIP: Record<string, string> = { 'Dependency cycles': 'cycles', 'Layer violations': 'layer-violations', Hotspots: 'hotspots', 'Design patterns': 'patterns' };
     const hot = r.hotspots.filter((x) => x.metric !== 'fanIn').length;
     host.appendChild(h('div.dstats',
       stat('cycle', 'Dependency cycles', String(r.cycles.length), 'structure', r.cycles.length > 0, 'Files or folders that depend on each other'),
@@ -434,7 +436,7 @@ async function generateConfig(): Promise<void> {
   finally { if (btn) { btn.disabled = false; btn.textContent = 'Generate with AI…'; } }
 }
 
-/** Design facts of one node for the Inspector (null when there are none); "1 file depends on it" in the singular. */
+/** Design facts of one node for the Inspector (null when there are none); "1 file depends on it" in the singular. Coupling letters (Ca, Ce, I, A, D) explain themselves on hover. */
 export function designInfo(id: string): HTMLElement | null {
   const r = report();
   if (!r) return null;
@@ -442,7 +444,9 @@ export function designInfo(id: string): HTMLElement | null {
   const layer = r.layerOf[id] || r.layerOf[id.split('::')[0]];
   if (layer) rows.push(h('div.small', 'Layer ', h('b', layer)));
   const u = r.units.find((x) => x.id === id);
-  if (u && u.ca + u.ce > 0) rows.push(h('div.small', `Ca ${u.ca} · Ce ${u.ce} · I ${u.instability} · A ${u.abstractness} · D ${u.distance}`, u.distance > 0.7 && u.types > 0 ? h('span.dchip.bad', ' far from the main sequence') : null));
+  /** One coupling measure with its explanation on hover. */
+  const cm = (k: string, key: string, v: number) => h('span.cm', { 'data-tip': `${TIPS[key][0]}\n${TIPS[key][1]}` }, `${k} `, h('b', String(v)));
+  if (u && u.ca + u.ce > 0) rows.push(h('div.small.cms', cm('Ca', 'ca', u.ca), cm('Ce', 'ce', u.ce), cm('I', 'instability', u.instability), cm('A', 'abstractness', u.abstractness), cm('D', 'distance', u.distance), info('', 'Hover a letter to see what it measures.\nCa / Ce: who depends on it / what it depends on. I: instability. A: abstractness. D: distance from the balance.'), u.distance > 0.7 && u.types > 0 ? h('span.dchip.bad', ' far from the main sequence') : null));
   else if (u) rows.push(h('div.small.muted', 'No dependencies in or out of this folder.'));
   const fcpl = r.fileCoupling[id];
   if (fcpl) rows.push(h('div.small', `${plural(fcpl.ca, 'file')} ${fcpl.ca === 1 ? 'depends' : 'depend'} on it · it depends on ${plural(fcpl.ce, 'file')}`));
