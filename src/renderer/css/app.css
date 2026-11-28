@@ -168,7 +168,7 @@ select { max-width: 280px; }
 
 /* ---------- main layout ---------- */
 .layout {
-  --side-w: 320px; --right-w: 360px;
+  --side-w: 380px; --right-w: 360px;
   display: grid; grid-template-columns: 48px var(--side-w) minmax(0, 1fr) var(--right-w); min-height: 0;
 }
 body.no-side .layout { grid-template-columns: 48px 0 minmax(0, 1fr) var(--right-w); }
@@ -1338,7 +1338,7 @@ li.apply-file > .ico { color: var(--muted); }
 /* rules: title on one line, source + id on the second */
 .rule-sub { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .rule-sub .rule-id { min-width: 0; }
-.rule-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rule-title { white-space: normal; overflow-wrap: anywhere; }
 /* source control */
 .side-head #sideTitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .scm-branch .ibtn { width: 24px; height: 24px; }

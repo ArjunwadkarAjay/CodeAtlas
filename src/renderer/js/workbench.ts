@@ -158,22 +158,22 @@ function setupSections(): void {
 
 const DEFAULT_ORDER = ['actProject', 'actGraph', 'actFindings', 'actProposals', 'btnWiki', 'sep', 'btnFiles', 'btnTerminal', 'btnPatterns', 'btnAI'];
 
-/** Back to the default arrangement (side bar 320px; in place, the window does not reload). */
+/** Back to the default arrangement (side bar 320px; in place, the window does not reload). The side bar goes back to 380 px. */
 export function reset(): void {
   const group = $('#actTop');
   const byId = new Map([...group.children].map((c) => [(c as HTMLElement).id || 'sep', c]));
   for (const id of DEFAULT_ORDER) { const el = byId.get(id); if (el) group.appendChild(el); }
-  setWidth('--side-w', 320);
+  setWidth('--side-w', 380);
   setWidth('--right-w', 360);
   for (const sec of document.querySelectorAll('#side .side-sec')) sec.classList.remove('collapsed');
   layout.load({});
   dock.resetTabs();
   showRight(true);
   showView('graph');
-  layout.save({ side: 'graph', rightOpen: true, dockOpen: false, sideW: 320, rightW: 360, order: DEFAULT_ORDER, collapsed: [] });
+  layout.save({ side: 'graph', rightOpen: true, dockOpen: false, sideW: 380, rightW: 360, order: DEFAULT_ORDER, collapsed: [] });
 }
 
-/** Wire the shell and apply the saved layout (default side bar 320px). */
+/** Wire the shell and apply the saved layout (default side bar 320px). The side bar starts at 380 px (a stored 320, the old default, counts as unset). */
 export function init(): void {
   const l = layout.get();
   dock.hooks.showRight = showRight;
@@ -195,7 +195,7 @@ export function init(): void {
   $('#toggleRight').onclick = () => showRight(!rightOpen());
   $('#toggleBottom').onclick = () => dock.toggle();
   // Sizes
-  setWidth('--side-w', l.sideW || 320);
+  setWidth('--side-w', l.sideW && l.sideW !== 320 ? l.sideW : 380); // 320 was the old default, not a choice
   setWidth('--right-w', l.rightW || 360);
   const width = (sel: string) => $(sel).getBoundingClientRect().width;
   let s0 = 0, r0 = 0, sideW = 0, rightW = 0;
