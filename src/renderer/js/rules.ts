@@ -24,7 +24,13 @@ let loadedFor = '';
 let loadedBase: object | null = null;
 /** Chosen sub-project root ('' = the repository). */
 let project = '';
-let filter: 'all' | 'default' | 'project' | 'overridden' | 'disabled' | 'builtin' | 'suggested' = 'all';
+/** The group shown: the project's own rules, bundled rules, analysis checks, other analyzers' results, or suggestions. */
+type Group = 'project' | 'bundled' | 'analysis' | 'external' | 'suggested';
+let filter: Group | null = null;
+/** Also list rules that are turned off or replaced by a project rule. */
+let showOff = false;
+/** Topics opened in the list (folded by default). */
+const openTopics = new Set<string>();
 let query = '';
 const open = new Set<string>();
 
@@ -36,6 +42,7 @@ const ORIGIN_DESC: Record<string, string> = {
   extra: 'From the extra rules folder in Settings ▸ Indexing.',
   builtin: 'Computed by Code Atlas from the whole index (design analysis, folder docs). Tune it in codeatlas/design.yml.',
 };
+/** Topic of a rule inside its group. */
 const CAT_LABEL: Record<string, string> = { docs: 'Docs', design: 'Design', health: 'Health', security: 'Security', external: 'Other analyzers', project: 'Project', '': 'Other' };
 const SEV_RANK: Record<string, number> = { error: 0, warning: 1, info: 2, hint: 3 };
 
@@ -241,7 +248,27 @@ metadata:
   codeatlas: { kind: finding, category: project }
 `;
 
-/** Render the Rules sub-tab: a sentence on how rules work, search, a filter, rules grouped by category. Includes the Suggested filter (discovered rules and limits). */
+/** The group a rule belongs to: the project's own (incl. the extra rules folder), bundled, or analysis. */
+function groupOf(r: RuleEntryIpc): Group {
+  return r.origin === 'project' || r.origin === 'extra' ? 'project' : r.origin === 'builtin' ? 'analysis' : r.category === 'external' ? 'external' : 'bundled';
+}
+const GROUPS: Record<Group, [string, string]> = {
+  project: ['Project', 'Written for this repository by you or the assistant (codeatlas/rules/), adopted from Suggested, or customized copies of bundled rules (they replace them).'],
+  bundled: ['Bundled', 'Ship with Code Atlas: documentation, design smells, links, and standards packs you turned on (security).'],
+  analysis: ['Analysis', 'Computed from the whole index: layers and forbidden dependencies, cycles, size and health limits. Tune them in design.yml (Design ▸ Config).'],
+  external: ['Other analyzers', 'Results of other tools read from their SARIF reports (ESLint, Ruff, Semgrep, CodeQL…).'],
+  suggested: ['Suggested', 'Rules and limits discovered for this codebase; nothing changes until you adopt one.'],
+};
+
+/** Rules of other analyzers (SARIF), from the open index, as rule entries. */
+function externalRules(): RuleEntryIpc[] {
+  return ((state.base && state.base.rules) || []).filter((x) => x.category === 'external').map((x) => ({
+    id: x.id, kind: 'finding', category: 'external', severity: x.severity, effectiveSeverity: x.severity, message: x.message, note: x.message, languages: [],
+    origin: 'external', file: x.source, yaml: '', overrides: false, overridden: false, disabled: false, editable: false,
+  } as unknown as RuleEntryIpc));
+}
+
+/** Render the Rules sub-tab: four groups (Project, Bundled, Analysis, Other analyzers) and Suggested, topics folded inside. */
 export function render(): void {
   const box = $('#rulesView');
   if (!box) return;
@@ -249,62 +276,85 @@ export function render(): void {
   void load().then((d) => {
     box.textContent = '';
     if (!d) return;
-    const rows = d.rules.filter((r) => r.kind === 'finding' || r.origin === 'project');
-    /** How many rules a filter would show. */
-    const n = (k: typeof filter) => rows.filter((r) => pass(r, k)).length;
+    const rows = [...d.rules.filter((r) => r.kind === 'finding' || r.origin === 'project'), ...externalRules()];
+    /** The rules a group lists (off and replaced ones only with the switch). */
+    const inGroup = (g: Group) => rows.filter((r) => groupOf(r) === g && (showOff || (!r.disabled && !r.overridden)));
     const on = rows.filter((r) => !r.disabled && !r.overridden).length;
+    const off = rows.filter((r) => r.disabled || r.overridden).length;
+    if (!filter) filter = inGroup('project').length ? 'project' : 'bundled';
+    const groups = (['project', 'bundled', 'analysis', 'external', 'suggested'] as Group[]).filter((g) => g === 'suggested' || g === 'project' || g === filter || inGroup(g).length);
     box.append(
-      h('div.rules-intro.small', `${on} rules check this project. `, h('span.muted', 'Bundled rules ship with Code Atlas, Analysis checks are computed from the whole index, and Project rules are yours in codeatlas/rules/ (one with a bundled rule\'s id replaces it). Switch a rule off to stop it here.')),
+      h('div.rules-intro.small', `${on} rules check this project. `, h('span.muted', GROUPS[filter][1])),
       ...(d.errors.length ? [h('div.small.warn', d.errors.join('; '))] : []),
       ...(d.projects.length > 1 ? [h('label.small.rules-project', 'Project ', h('select#rulesProject', { onchange: (e: Event) => { project = (e.target as HTMLSelectElement).value; void load(true).then(render); } },
         ...d.projects.map((p) => h('option', { value: p.root, selected: p.root === d.project }, p.path === '.' ? '(repository)' : p.path))))] : []),
-      h('div.find-tools',
-        h('input#rulesSearch', { type: 'search', placeholder: 'Filter rules…', 'aria-label': 'Filter rules', value: query, oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; renderRows(rows, d); } }),
-        iconButton('plus', 'New project rule (YAML)', () => { void edit(null); }, { id: 'ruleNew' }),
-        iconButton('sparkle', 'Describe a rule in plain English (Code search ▸ Ask)', () => { selectTab('patterns'); patterns.focusAsk(); })),
-      h('div.find-cats.rules-filter', ...(['all', 'suggested', 'builtin', 'default', 'project', 'overridden', 'disabled'] as const).filter((k) => k === 'all' || k === 'suggested' || n(k)).map((k) => {
-        const c = k === 'suggested' ? discover.count() : n(k);
-        return h('button.find-cat' + (filter === k ? '.on' : '') + (k === 'suggested' ? '.suggested' : ''), { 'data-filter': k, title: k === 'suggested' ? 'Rules and limits discovered for this codebase (nothing changes until you adopt one)' : '', onclick: () => { filter = k; render(); } },
-          ...(k === 'suggested' ? [icon('sparkle')] : []), { all: 'All', suggested: 'Suggested', default: 'Bundled', project: 'Project', overridden: 'Changed', disabled: 'Off', builtin: 'Analysis' }[k], ...(c != null ? [h('span.n', String(c))] : []));
+      h('div.find-cats.rules-filter', ...groups.map((g) => {
+        const c = g === 'suggested' ? discover.count() : inGroup(g).length;
+        return h('button.find-cat' + (filter === g ? '.on' : '') + (g === 'suggested' ? '.suggested' : ''), { 'data-filter': g, title: GROUPS[g][1], onclick: () => { filter = g; render(); } },
+          ...(g === 'suggested' ? [icon('sparkle')] : []), GROUPS[g][0], ...(c != null ? [h('span.n', String(c))] : []));
       })),
+      ...(filter === 'suggested' ? [] : [h('div.find-tools',
+        h('input#rulesSearch', { type: 'search', placeholder: 'Filter rules…', 'aria-label': 'Filter rules', value: query, oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; renderRows(inGroup(filter!), d); } }),
+        ...(off ? [h('label.check.small.rules-off', { title: 'Also list rules turned off in codeatlas/rules.yml and bundled rules a project rule replaces' }, h('input#rulesShowOff', { type: 'checkbox', checked: showOff, onchange: (e: Event) => { showOff = (e.target as HTMLInputElement).checked; render(); } }), ` Show off rules (${off})`)] : []),
+        iconButton('plus', 'New project rule (YAML)', () => { void edit(null); }, { id: 'ruleNew' }),
+        iconButton('sparkle', 'Describe a rule in plain English (Code search ▸ Ask)', () => { selectTab('patterns'); patterns.focusAsk(); }))]),
       h('div#rulesRows'));
-    renderRows(rows, d);
+    renderRows(filter === 'suggested' ? [] : inGroup(filter), d);
   });
 }
 
-/** Does a rule pass a filter? */
-function pass(r: RuleEntryIpc, k: typeof filter): boolean {
-  return k === 'all' || (k === 'default' ? r.origin === 'default' || r.origin === 'extra' : k === 'project' ? r.origin === 'project' : k === 'overridden' ? !!(r.overridden || r.overrides) : k === 'disabled' ? r.disabled : r.origin === 'builtin');
+/** A rule's state as a badge: replaces a bundled rule, replaced by a project rule, or off. */
+function stateBadge(r: RuleEntryIpc): HTMLElement | null {
+  if (r.overrides) return h('span.rule-state.changed', { title: 'This project rule has a bundled rule\'s id and runs instead of it' }, 'replaces bundled');
+  if (r.overridden) return h('span.rule-state', { title: 'A project rule with the same id runs instead' }, 'replaced');
+  if (r.disabled) return h('span.rule-state', { title: 'Turned off in codeatlas/rules.yml' }, 'off');
+  return null;
 }
 
-/** Render the rule rows (filtered), grouped by category. The Suggested filter shows the discovery list instead. Marks noisy rules. */
+/** Render the rules of the group, in folded topics (open while searching or when there is one topic). */
 function renderRows(rows: RuleEntryIpc[], d: RulesListIpc): void {
   const box = $('#rulesRows');
   if (!box) return;
   box.textContent = '';
   if (filter === 'suggested') { discover.render(box, project || (d.project || ''), () => render()); return; }
   const q = query.trim().toLowerCase();
-  const list = rows.filter((r) => pass(r, filter) && (!q || `${r.id} ${titleOf(r)} ${r.message} ${r.category || ''} ${r.languages.join(' ')}`.toLowerCase().includes(q)));
-  if (!list.length) { box.appendChild(h('div.empty-state', icon('info'), h('span', 'No rules match.'))); return; }
-  const cats = new Map<string, RuleEntryIpc[]>();
-  for (const r of list) { const c = r.category && CAT_LABEL[r.category] ? r.category : r.origin === 'project' ? 'project' : r.category || ''; (cats.get(c) || cats.set(c, []).get(c)!).push(r); }
-  for (const [c, items] of [...cats.entries()].sort((a, b) => (CAT_LABEL[a[0]] || a[0]).localeCompare(CAT_LABEL[b[0]] || b[0]))) {
+  const list = rows.filter((r) => !q || `${r.id} ${titleOf(r)} ${r.message} ${r.category || ''} ${r.languages.join(' ')}`.toLowerCase().includes(q));
+  if (!list.length) {
+    box.appendChild(h('div.empty-state', icon('info'), h('span', q ? 'No rules match.' : filter === 'project' ? 'No project rules yet. Adopt some from Suggested, describe one in plain English, or customize a bundled rule.' : 'No rules here.')));
+    return;
+  }
+  /** The topic of a rule: its category, or the tool for other analyzers. */
+  const topicOf = (r: RuleEntryIpc) => (r.category === 'external' ? (r.id.split(':')[0] || 'external') : r.category && CAT_LABEL[r.category] ? r.category : r.origin === 'project' ? 'project' : r.category || '');
+  /** A topic's label. */
+  const topicLabel = (t: string) => (filter === 'external' ? t : CAT_LABEL[t] || t);
+  const topics = new Map<string, RuleEntryIpc[]>();
+  for (const r of list) { const t = topicOf(r); (topics.get(t) || topics.set(t, []).get(t)!).push(r); }
+  const single = topics.size === 1;
+  for (const [t, items] of [...topics.entries()].sort((a, b) => topicLabel(a[0]).localeCompare(topicLabel(b[0])))) {
+    items.sort((a, b) => Number(a.disabled || a.overridden) - Number(b.disabled || b.overridden) || matchesOf(b.id) - matchesOf(a.id) || (SEV_RANK[a.effectiveSeverity] ?? 9) - (SEV_RANK[b.effectiveSeverity] ?? 9) || titleOf(a).localeCompare(titleOf(b)));
+    const key = `${filter}:${t}`;
+    const isOpen = single || !!q || openTopics.has(key);
+    const hits = items.reduce((n, r) => n + (r.disabled ? 0 : matchesOf(r.id)), 0);
+    const head = h('button.rules-topic' + (isOpen ? '.open' : ''), { 'data-topic': t, 'aria-expanded': String(isOpen), onclick: () => { if (openTopics.has(key)) openTopics.delete(key); else openTopics.add(key); renderRows(rows, d); } },
+      icon(isOpen ? 'arrow-down' : 'arrow-up'), h('span.grow', topicLabel(t)), h('span.muted.small', `${plural(items.length, 'rule')}${hits ? ` · ${plural(hits, 'finding')}` : ''}`));
+    box.appendChild(head);
+    if (!isOpen) continue;
     const ul = h('ul.rule-rows');
-    items.sort((a, b) => Number(a.disabled) - Number(b.disabled) || matchesOf(b.id) - matchesOf(a.id) || (SEV_RANK[a.effectiveSeverity] ?? 9) - (SEV_RANK[b.effectiveSeverity] ?? 9) || titleOf(a).localeCompare(titleOf(b)));
     for (const r of items) {
-      const key = `${r.origin}:${r.id}`;
-      const isOpen = open.has(key);
+      const k = `${r.origin}:${r.id}`;
+      const rowOpen = open.has(k);
       const m = matchesOf(r.id);
-      const li = h('li.rule-row', { 'data-rule': r.id, 'data-origin': r.origin, class: `rule-row${r.disabled ? ' off' : ''}${r.overridden ? ' shadowed' : ''}${isOpen ? ' open' : ''}` },
-        h('div.rule-line', { role: 'button', tabindex: 0, 'aria-expanded': String(isOpen), title: `${r.message}\n${r.id}`, onclick: () => { if (isOpen) open.delete(key); else open.add(key); renderRows(rows, d); } },
-          ruleSwitch(r),
+      const li = h('li.rule-row', { 'data-rule': r.id, 'data-origin': r.origin, class: `rule-row${r.disabled ? ' off' : ''}${r.overridden ? ' shadowed' : ''}${rowOpen ? ' open' : ''}` },
+        h('div.rule-line', { role: 'button', tabindex: 0, 'aria-expanded': String(rowOpen), title: `${r.message}\n${r.id}`, onclick: () => { if (rowOpen) open.delete(k); else open.add(k); renderRows(rows, d); } },
+          (r as { origin: string }).origin === 'external' ? h('span') : ruleSwitch(r),
           sevIco(r.effectiveSeverity),
-          h('div.rule-text', h('div.rule-title', titleOf(r)), h('div.rule-sub', badge(r), h('span.rule-id', r.id), ...((() => { const z = noise(r.id); return z.rate != null && z.rate > 0.1 ? [h('span.rule-noisy', { title: `${Math.round(z.rate * 100)} % of its findings here were dismissed as not useful` }, 'noisy')] : []; })()))),
+          h('div.rule-text', h('div.rule-title', titleOf(r)), h('div.rule-sub', h('span.rule-id', r.id), ...(stateBadge(r) ? [stateBadge(r)!] : []),
+            ...((() => { const z = noise(r.id); return z.rate != null && z.rate > 0.1 ? [h('span.rule-noisy', { title: `${Math.round(z.rate * 100)} % of its findings here were dismissed as not useful` }, 'noisy')] : []; })()))),
           h('span.rule-matches', { title: r.disabled ? 'Turned off' : r.overridden ? 'Replaced by the project rule' : `${m} findings in this repository` }, r.disabled ? 'off' : r.overridden ? '—' : String(m))));
-      if (isOpen) li.appendChild(detail(r, d));
+      if (rowOpen && (r as { origin: string }).origin !== 'external') li.appendChild(detail(r, d));
       ul.appendChild(li);
     }
-    box.append(h('div.sec-label', `${CAT_LABEL[c] || c} · ${items.length}`), ul);
+    box.appendChild(ul);
   }
 }
 
@@ -316,3 +366,6 @@ export function invalidate(): void { data = null; loadedFor = ''; discover.inval
 
 /** Show the Suggested list (discover rules and limits for this codebase). */
 export function showSuggested(): void { filter = 'suggested'; discover.invalidate(); render(); }
+
+/** Show one group of rules (project, bundled, analysis, external). */
+export function showGroup(g: 'project' | 'bundled' | 'analysis' | 'external'): void { filter = g; render(); }

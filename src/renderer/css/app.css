@@ -1551,3 +1551,11 @@ body.dock-open .empty { bottom: calc(var(--dock-h, 300px) + 4px); }
 .disc-tag.std { background: color-mix(in srgb, var(--sev-warning) 14%, transparent); color: var(--text); }
 .disc-bullet { color: var(--muted); padding-top: 2px; } .disc-bullet svg { width: 14px; height: 14px; }
 .rule-noisy { font-size: 10.5px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--sev-warning) 18%, transparent); } .find-row.baselined .find-msg { opacity: .6; } .find-row.baselined .find-meta::after { content: ' · baselined'; }
+/* Rules tab: folded topics inside a group; state badges */
+.rules-topic { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 4px; margin-top: 2px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); font-weight: 600; font-size: 12px; text-align: left; cursor: pointer; }
+.rules-topic svg { width: 12px; height: 12px; color: var(--muted); transform: rotate(90deg); }
+.rules-topic.open svg { transform: none; }
+.rules-topic:hover { background: var(--hover, rgba(127,127,127,.08)); }
+.rule-state { font-size: 10.5px; padding: 0 6px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+.rule-state.changed { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.rules-off { margin-left: auto; white-space: nowrap; }

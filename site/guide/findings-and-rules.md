@@ -2,6 +2,17 @@
 
 <!--@include: ../../docs/RULES.md{2,}-->
 
+## The Rules tab
+
+Findings ▸ **Rules** sorts every rule into four groups:
+
+- **Project:** the rules written for this repository, by you or the assistant (`codeatlas/rules/`), the ones adopted from Suggested, and customized copies of bundled rules (marked *replaces bundled*).
+- **Bundled:** the rules that ship with Code Atlas (documentation, design smells, links) and the standards packs you turned on.
+- **Analysis:** checks computed from the whole index (layers, forbidden dependencies, cycles, size and health limits). Tune them in design.yml.
+- **Other analyzers:** results read from SARIF reports, shown only when there are some.
+
+Inside a group, rules sit in folded topics (Docs, Design, Health, Security…) with a count; searching opens them. Rules you turned off, and bundled rules a project rule replaces, are hidden until *Show off rules*. **Suggested** lists what Discover found.
+
 ## Discover rules and limits
 
 **Discover Rules and Limits…** (`Ctrl/Cmd+Alt+R`, or Findings ▸ Rules ▸ **Suggested**, or Design ▸ Config ▸ *Discover limits*) looks at the open repository and suggests what fits it. Nothing changes until you adopt a suggestion.
