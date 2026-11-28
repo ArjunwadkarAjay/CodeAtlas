@@ -24,6 +24,7 @@ export default defineConfig({
         { text: 'Getting started', link: '/guide/getting-started' },
         { text: 'The code graph', link: '/guide/graph' },
         { text: 'Findings and rules', link: '/guide/findings-and-rules' },
+        { text: 'Discover rules and limits', link: '/guide/discover' },
         { text: 'Code design', link: '/guide/design' },
         { text: 'AI assistant', link: '/guide/ai-assistant' },
         { text: 'Docs and the docs wiki', link: '/guide/docs-and-wiki' },

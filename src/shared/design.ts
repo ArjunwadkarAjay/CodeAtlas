@@ -91,7 +91,7 @@ export interface PatternRole { id: string; role: string }
 /** A design pattern recognised from the structure, with its participants and evidence. */
 export interface PatternHit { pattern: string; id: string; participants: PatternRole[]; evidence: string; confidence: 'high' | 'medium' }
 
-/** The design analysis of an index: score, metrics, cycles, layer violations, hotspots and patterns, and the config it used (layers with descriptions, which limits the project set). The config carries targets. `forbidden` lists dependencies a forbid entry rules out. */
+/** The design analysis of an index: score, metrics, cycles, layer violations, hotspots and patterns, and the config it used (layers with descriptions, which limits the project set). The config carries targets. `forbidden` lists dependencies a forbid entry rules out. `layerSkips` lists dependencies that skip a layer. */
 export interface DesignReport {
   score: number;
   grade: 'A' | 'B' | 'C' | 'D' | 'E';
@@ -102,6 +102,8 @@ export interface DesignReport {
   violations: LayerViolation[];
   /** dependencies design.yml `forbid:` rules out */
   forbidden: ForbiddenDep[];
+  /** dependencies the layer order allows but that skip a layer in between (ISO/IEC 5055 layer-skipping calls) */
+  layerSkips: LayerViolation[];
   hotspots: Hotspot[];
   patterns: PatternHit[];
   /** node id → layer name (files and folders) */
@@ -185,7 +187,7 @@ export function stronglyConnected(nodes: Iterable<string>, out: Map<string, Set<
   return result;
 }
 
-/** Analyse the design of an index against a config (the defaults when none): coupling, cycles, layers, hotspots, patterns, score and grade. Passes the targets through. Checks the forbid entries. */
+/** Analyse the design of an index against a config (the defaults when none): coupling, cycles, layers, hotspots, patterns, score and grade. Passes the targets through. Checks the forbid entries. Finds layer-skipping dependencies. */
 export function analyzeDesign(index: CodeAtlasIndex, cfg: DesignConfig = DEFAULT_CONFIG): DesignReport {
   const t = { ...DEFAULT_THRESHOLDS, ...(cfg.thresholds || {}) };
   const ignore = (cfg.ignore || []).map(globToRegExp);
@@ -247,6 +249,14 @@ export function analyzeDesign(index: CodeAtlasIndex, cfg: DesignConfig = DEFAULT
     const la = layerOf[a], lb = layerOf[b];
     if (!la || !lb || allowed(la, lb)) continue;
     violations.push({ fromLayer: la, toLayer: lb, from: a, to: b, count: 1, line: edgeLine.get(a + '\u0000' + b) });
+  }
+  // ---- layer-skipping dependencies: allowed by the order alone, but jumping over a layer in between
+  const layerSkips: LayerViolation[] = [];
+  if (layerRes.length >= 3) for (const [a, outs] of fileOut) for (const b of outs) {
+    const la = layerOf[a], lb = layerOf[b];
+    if (!la || !lb || la === lb || (cfg.allow || []).some((x) => x.from === la)) continue;
+    const ia = order.get(la) ?? -1, ib = order.get(lb) ?? -1;
+    if (ia >= 0 && ib > ia + 1) layerSkips.push({ fromLayer: la, toLayer: lb, from: a, to: b, count: 1, line: edgeLine.get(a + '\u0000' + b) });
   }
   // ---- forbidden dependencies (design.yml forbid:)
   const forbidRes = (cfg.forbid || []).map((f) => ({ from: f.from.map(globToRegExp), to: f.to.map(globToRegExp), reason: f.reason || 'forbidden in codeatlas/design.yml' }));
@@ -370,7 +380,7 @@ export function analyzeDesign(index: CodeAtlasIndex, cfg: DesignConfig = DEFAULT
     score, grade,
     breakdown: { cycles: Math.round(breakdown.cycles), layers: Math.round(breakdown.layers), hotspots: Math.round(breakdown.hotspots), smells: Math.round(breakdown.smells) },
     config: { source: cfg.source, layers: (cfg.layers || []).map((l) => l.name), errors: cfg.errors || [], thresholds: t, description: cfg.description, layerDefs: cfg.layers, allow: cfg.allow, reasons: cfg.reasons, projectThresholds: cfg.projectThresholds, targets: cfg.targets, forbid: cfg.forbid, ignore: cfg.ignore },
-    units, cycles, violations, forbidden, hotspots, patterns, layerOf, fileCoupling,
+    units, cycles, violations, forbidden, layerSkips, hotspots, patterns, layerOf, fileCoupling,
   };
 }
 
@@ -490,9 +500,9 @@ export function detectPatterns(
 const short = (id: string) => id.split('/').pop() || id;
 
 /** Rule ids of the findings produced by the analysis (not by smell rules). */
-export const ANALYSIS_RULES = new Set(['design-cycle', 'design-folder-cycle', 'design-layer', 'design-forbidden', 'design-long-function', 'design-many-params', 'design-large-class', 'design-large-file', 'design-high-fan-out', 'design-zone-of-pain']);
+export const ANALYSIS_RULES = new Set(['design-cycle', 'design-folder-cycle', 'design-layer', 'design-forbidden', 'design-layer-skip', 'design-long-function', 'design-many-params', 'design-large-class', 'design-large-file', 'design-high-fan-out', 'design-zone-of-pain']);
 
-/** Design problems as findings (category "design") so they show on boxes and in Findings. Includes design-forbidden. */
+/** Design problems as findings (category "design") so they show on boxes and in Findings. Includes design-forbidden. Includes design-layer-skip. */
 export function designFindings(r: DesignReport, index: CodeAtlasIndex): Finding[] {
   const byId = new Map(index.nodes.map((n) => [n.id, n]));
   const out: Finding[] = [];
@@ -506,6 +516,7 @@ export function designFindings(r: DesignReport, index: CodeAtlasIndex): Finding[
     if (c.level !== 'folder') continue;
     for (const [a, b] of c.edges) out.push({ rule: 'design-folder-cycle', category: 'design', severity: 'warning', message: `Folders depend on each other: ${a} ↔ ${b}`, note: 'Folders in a cycle cannot be understood, tested or released separately.', file: a, line: 1, endLine: 1, node: a });
   }
+  for (const v of r.layerSkips || []) out.push({ rule: 'design-layer-skip', category: 'design', severity: 'info', message: `Layer "${v.fromLayer}" reaches "${v.toLayer}" past the layer between them: ${short(v.from)} → ${short(v.to)}`, note: 'Skipping a layer couples the top to details the middle layer should hide. Go through the layer in between, or list the dependency in design.yml `allow` if it is intended. ISO/IEC 5055 maintainability weakness (layer-skipping call).', file: v.from, line: v.line || 1, endLine: v.line || 1, node: v.from });
   for (const v of r.forbidden || []) out.push({ rule: 'design-forbidden', category: 'design', severity: 'error', message: `${short(v.from)} must not depend on ${short(v.to)}`, note: v.reason, file: v.from, line: v.line || 1, endLine: v.line || 1, node: v.from });
   for (const v of r.violations) out.push({ rule: 'design-layer', category: 'design', severity: 'error', message: `Layer "${v.fromLayer}" must not depend on "${v.toLayer}": ${short(v.from)} → ${short(v.to)}`, note: 'See codeatlas/design.yml for the allowed direction.', file: v.from, line: v.line || 1, endLine: v.line || 1, node: v.from });
   const H: Record<string, [string, Finding['severity'], (h: Hotspot) => string, string]> = {

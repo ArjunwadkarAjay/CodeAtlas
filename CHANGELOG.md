@@ -14,6 +14,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
   findings with limits in design.yml.
 - **Other analyzers:** findings from SARIF 2.1.0 reports (ESLint, Ruff, Semgrep / Opengrep,
   CodeQL, golangci-lint…) under *Other analyzers*.
+- **Discover rules and limits** (Findings ▸ Rules ▸ Suggested, `codeatlas discover`): health limits
+  calibrated on the codebase (risk profiles, gate and target), conventions mined from the code
+  (names, call pairs, layers), rules the docs and docs wiki state (`forbid:` in design.yml), the
+  commit-message convention, standards packs and rules written by the assistant — each with its
+  evidence and self-tested; adopt for new code only with `codeatlas/baseline.json`.
+- **Security pack:** 172 rules for 15 languages (from ast-grep-essentials, Apache-2.0), CWE and
+  OWASP Top 10:2025 tagged, off until enabled.
+- **Not useful** on a finding and per-rule noise rates; **Baseline Current Findings**.
+- ISO/IEC 25010 view of code health; dead-code and layer-skip checks (ISO/IEC 5055).
+- Rules tab grouped into Project, Bundled, Analysis and Other analyzers, with folded topics.
 - **Open boxes in place:** each box in the graph can show its contents and the links between
   them, at every level (1 level deep by default); the ⊞ / ⊟ button in a box's corner opens or
   closes it. *Expand / Collapse Selected Box* (Ctrl/Cmd+Alt+E), *Collapse All Boxes*.

@@ -30,6 +30,19 @@ Next to the architecture score, the Design view has a **Code health** score (and
 
 Every function also gets an **estimated Big-O** (from loop nesting, sorting inside loops and recursion — a guide to where input size hurts, not a proof), and classes get Chidamber & Kemerer metrics (WMC, DIT, NOC, CBO, RFC). Select a function to see its metrics in the Inspector. Limits are in `codeatlas/design.yml` (`thresholds: cyclomatic, cognitive, crap, maintainability`); findings show under **Health** in Findings.
 
+## ISO/IEC 25010 view
+
+Design ▸ Health also groups the same measures by the five maintainability sub-characteristics of ISO/IEC 25010:2023:
+- **analysability:** complexity, Maintainability Index;
+- **modifiability:** change risk, hotspots;
+- **testability:** CRAP;
+- **modularity:** cycles, layers;
+- **reusability:** duplication, smells.
+
+Each row shows the share of its points kept. Two checks follow ISO/IEC 5055 maintainability weaknesses:
+- **Never used** (`health-dead-code`): private or unexported functions that nothing in the repository refers to.
+- **Layer skipped** (`design-layer-skip`): with three or more layers, a dependency that jumps over the layer in between.
+
 ## Other analyzers (SARIF)
 
 Code Atlas reads the SARIF reports other analyzers write — ESLint (`--format @microsoft/eslint-formatter-sarif`), Ruff (`--output-format sarif`), Semgrep / Opengrep (`--sarif`), CodeQL, golangci-lint, PMD, SpotBugs — from `*.sarif` in the repository root, `codeatlas/reports/`, `reports/` or `build/reports/` (or the paths in Settings ▸ Indexing). Their results show under **Other analyzers** in Findings, on the right symbol. Code Atlas does not run these tools.

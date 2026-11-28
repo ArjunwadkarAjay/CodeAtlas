@@ -18,6 +18,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
+import * as os from 'os';
 import * as readline from 'readline';
 import * as workspaces from '../main/workspaces.js';
 import * as ow from '../main/openwiki.js';
@@ -94,6 +95,11 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { scope: { type: 'string', description: 'folder or file id to focus on' } } },
   },
   {
+    name: 'codeatlas_discover',
+    description: 'Rules and limits that fit this repository (read-only): its stack, health limits calibrated on its own numbers, conventions it follows, rules its docs and docs wiki state (with file and line), its commit style and the standards packs (CWE / OWASP) for its languages, each with the evidence.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
     name: 'codeatlas_docs_check',
     description: 'Check that the documentation of changed code was updated: compares uncommitted changes with a git revision per symbol (signature, logic, doc). Verdicts: docs-required, docs-updated, no-logic-change (no docs change needed), removed.',
     inputSchema: { type: 'object', properties: { base: { type: 'string', description: 'git revision (default HEAD)' } } },
@@ -112,7 +118,7 @@ const TOOLS = [
 /** Wrap text as an MCP tool result. */
 const text = (t: string, isError?: boolean) => ({ content: [{ type: 'text', text: t }], isError: !!isError });
 
-/** Run one MCP tool and return its result. `codeatlas_design` appends the code-health report. */
+/** Run one MCP tool and return its result. `codeatlas_design` appends the code-health report. Includes codeatlas_discover. */
 async function callTool(cwd: string, name: string, args: Record<string, unknown>) {
   const ws = typeof args.workspace === 'string' ? args.workspace : undefined;
   try {
@@ -180,6 +186,14 @@ async function callTool(cwd: string, name: string, args: Record<string, unknown>
         const { index } = await loadScope(cwd, undefined, { build: true });
         const { healthMarkdown } = await import('../shared/health.js');
         return text(designMarkdown(index.design || analyzeDesign(index), args.scope ? String(args.scope) : null) + (args.scope ? '' : healthMarkdown(index.health)));
+      }
+      case 'codeatlas_discover': {
+        const { discoverAll } = await import('../main/discover/index.js');
+        const { discoveryMarkdown } = await import('../shared/discover.js');
+        const root = workspaces.findRepoRoot(cwd);
+        const { index } = await (await import('../main/store.js')).sync(root);
+        if (!index) return text(`Could not index ${root}.`);
+        return text(discoveryMarkdown(await discoverAll(root, index, { stateDir: path.join(os.tmpdir(), 'codeatlas-discover') })));
       }
       case 'codeatlas_docs_check': {
         const { checkChanges, formatDocsCheck } = await import('../main/docscheck.js');

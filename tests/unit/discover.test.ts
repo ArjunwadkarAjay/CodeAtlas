@@ -16,7 +16,8 @@ import { writeBaseline, applyBaseline, loadBaseline, fingerprint } from '../../s
 import { recordFeedback, noiseRate } from '../../src/main/feedback.js';
 import { filterFindings } from '../../src/shared/aggregate.js';
 import { parseCommits, summarizeCommits, commitCandidates } from '../../src/main/discover/commits.js';
-import { analyzeDesign, designFindings } from '../../src/shared/design.js';
+import { analyzeDesign, designFindings, DEFAULT_THRESHOLDS } from '../../src/shared/design.js';
+import { deadCode } from '../../src/main/health.js';
 import { detectStack } from '../../src/main/discover/stack.js';
 import { parseDesignConfig } from '../../src/main/design.js';
 import type { CodeAtlasIndex, IndexNode } from '../../src/shared/types.js';
@@ -353,4 +354,37 @@ test('adopt for new code only names the rules to baseline', () => {
   const gate = r.candidates.find((c) => c.id.startsWith('limit:cyclomatic:'))!;
   assert.ok(gate.newCodeOnly);
   assert.deepEqual(adopt(root, [gate.id]).baseline, ['health-complexity']);
+});
+
+test('dead code: only private / unexported functions nothing refers to; exported, used and entry points are not', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-dead-'));
+  const files: Record<string, string> = {
+    'a.ts': 'function unusedHelper() { return 1; }\nfunction usedByName() { return 2; }\nexport function api() { return [1].map(usedByName); }\nexport function exportedButUnused() {}\n',
+    'm.py': 'def _private_unused():\n    pass\n\ndef _private_used():\n    pass\n\ndef public():\n    _private_used()\n',
+    'g/x.go': 'package g\n\nfunc helper() {}\nfunc other() {}\n', 'g/y.go': 'package g\n\nfunc Use() { other() }\n',
+  };
+  for (const [f, t] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), t); }
+  /** A function node in a file. */
+  const fn = (file: string, name: string, lang: string): IndexNode => ({ id: `${file}::${name}`, kind: 'function', name, parent: file, path: file, line: 1, signature: `function ${name}()` } as IndexNode);
+  const nodes = [
+    ...Object.keys(files).map((f) => ({ id: f, kind: 'file', name: f, parent: null, path: f, language: f.endsWith('.ts') ? 'TypeScript' : f.endsWith('.py') ? 'Python' : 'Go' } as IndexNode)),
+    fn('a.ts', 'unusedHelper', 'TypeScript'), fn('a.ts', 'usedByName', 'TypeScript'), fn('a.ts', 'api', 'TypeScript'), fn('a.ts', 'exportedButUnused', 'TypeScript'),
+    fn('m.py', '_private_unused', 'Python'), fn('m.py', '_private_used', 'Python'), fn('m.py', 'public', 'Python'),
+    fn('g/x.go', 'helper', 'Go'), fn('g/x.go', 'other', 'Go'), fn('g/y.go', 'Use', 'Go'), fn('g/y.go', 'main', 'Go'),
+  ];
+  const edges = [{ from: 'm.py::public', to: 'm.py::_private_used', relation: 'calls', confidence: 'typed', count: 1 }];
+  const dead = deadCode({ nodes, edges } as unknown as CodeAtlasIndex, root).map((n) => n.id).sort();
+  assert.deepEqual(dead, ['a.ts::unusedHelper', 'g/x.go::helper', 'm.py::_private_unused']);
+});
+
+test('layer skip: with 3+ layers in order, a dependency over the layer in between is reported (not when allow lists it)', () => {
+  const nodes: IndexNode[] = [];
+  for (const d of ['ui', 'app', 'domain']) { nodes.push({ id: d, kind: 'dir', name: d, parent: null, path: d } as IndexNode); nodes.push({ id: `${d}/a.ts`, kind: 'file', name: 'a.ts', parent: d, path: `${d}/a.ts`, language: 'TypeScript' } as IndexNode); }
+  const index = { nodes, edges: [{ from: 'ui/a.ts', to: 'domain/a.ts', relation: 'imports', confidence: 'typed', count: 1 }, { from: 'ui/a.ts', to: 'app/a.ts', relation: 'imports', confidence: 'typed', count: 1 }], findings: [] } as unknown as CodeAtlasIndex;
+  const layers = [{ name: 'ui', paths: ['ui/**'] }, { name: 'app', paths: ['app/**'] }, { name: 'domain', paths: ['domain/**'] }];
+  const rep = analyzeDesign(index, { layers, thresholds: DEFAULT_THRESHOLDS, ignore: [] });
+  assert.deepEqual(rep.layerSkips.map((v) => [v.fromLayer, v.toLayer]), [['ui', 'domain']]);
+  assert.deepEqual(rep.violations, [], 'the order allows it: not a violation');
+  assert.ok(designFindings(rep, index).some((f) => f.rule === 'design-layer-skip' && f.severity === 'info'));
+  assert.deepEqual(analyzeDesign(index, { layers, allow: [{ from: 'ui', to: ['app', 'domain'] }], thresholds: DEFAULT_THRESHOLDS, ignore: [] }).layerSkips, [], 'listed in allow: intended');
 });

@@ -15,7 +15,7 @@ import { DEFAULT_THRESHOLDS, DEPENDENCY_RELATIONS, type Thresholds } from '../sh
 import type { CodeAtlasIndex, CloneRef, CodeMetrics, Finding, HealthPart, HealthRef, HealthReport, IndexNode } from '../shared/types.js';
 
 /** Rule ids of the health findings (built-in checks, like the design analysis). */
-export const HEALTH_RULES = new Set(['health-complexity', 'health-cognitive', 'health-crap', 'health-maintainability', 'health-big-o', 'health-duplicate', 'health-hotspot', 'health-change-coupling']);
+export const HEALTH_RULES = new Set(['health-complexity', 'health-cognitive', 'health-crap', 'health-maintainability', 'health-big-o', 'health-duplicate', 'health-hotspot', 'health-change-coupling', 'health-dead-code']);
 
 const CLASSY = new Set(['class', 'struct', 'record', 'object', 'trait', 'interface', 'enum', 'impl', 'protocol']);
 
@@ -97,7 +97,59 @@ function ownerClass(n: IndexNode | undefined, byId: Map<string, IndexNode>): str
 /** Options of the health analysis. */
 export interface HealthOptions { fps: Map<string, number[] | undefined>; coverageFile?: string; cacheDir: string; history?: Promise<RepoHistory | null> | null; thresholds?: Thresholds; /** keep the coverage already on the nodes (a workspace: each project read its own report) */ reuseCoverage?: boolean }
 
-/** Analyse the code health of an index and attach it (index.health) with its findings. */
+/** Names that are entry points or called by a framework, never "unused". */
+const ENTRY = /^(main|init|setup|teardown|constructor|__\w+__|test\w*|Test\w*|Benchmark\w*|Example\w*|handler|handle|run|default)$/;
+
+/**
+ * Private or unexported functions and methods that no edge of the index points to (no call, reference, type use).
+ * Private by language: TypeScript / JavaScript without `export` (functions) or `private` / `#` (methods); Python `_name`;
+ * Go lower-case; Java / Kotlin / C# / Swift `private`; Rust without `pub`. Tests and entry points are left out.
+ */
+export function deadCode(index: CodeAtlasIndex, root?: string): IndexNode[] {
+  const used = new Set<string>();
+  for (const e of index.edges) if (e.relation !== 'member' && e.from !== e.to) used.add(e.to);
+  const langOf = new Map(index.nodes.filter((n) => n.kind === 'file').map((n) => [n.id, n.language || '']));
+  const out: IndexNode[] = [];
+  for (const n of index.nodes) {
+    if ((n.kind !== 'function' && n.kind !== 'method') || n.test || n.proposed || used.has(n.id) || !n.name || ENTRY.test(n.name)) continue;
+    // functions nested in functions are closures: calls to them are not tracked
+    if ((n.id.split('::')[1] || '').includes('.') && n.kind === 'function') continue;
+    const lang = langOf.get(n.path || '') || '';
+    const sig = n.signature || '';
+    const priv = /TypeScript|JavaScript|Tsx/.test(lang) ? (n.kind === 'function' ? !/\bexport\b/.test(sig) && !/^\s*(module\.)?exports\b/.test(sig) : /\bprivate\b/.test(sig) || n.name.startsWith('#'))
+      : lang === 'Python' ? /^_[^_]/.test(n.name)
+        : lang === 'Go' ? /^[a-z]/.test(n.name)
+          : /Java|Kotlin|C#|CSharp|Swift|Scala/.test(lang) ? /\bprivate\b/.test(sig)
+            : lang === 'Rust' ? !/\bpub\b/.test(sig) : false;
+    if (priv) out.push(n);
+  }
+  if (!root) return out;
+  // A name written anywhere else in its file (or, for Go, its package) is used: module-level calls and functions
+  // passed by name are not edges.
+  const text = new Map<string, string>();
+  /** A file's text (read once). */
+  const read = (f: string) => { if (!text.has(f)) { try { text.set(f, fs.readFileSync(path.join(root, f), 'utf8')); } catch { text.set(f, ''); } } return text.get(f)!; };
+  const filesIn = new Map<string, string[]>();
+  for (const n of index.nodes) if (n.kind === 'file' && n.path) { const d = path.posix.dirname(n.path); (filesIn.get(d) || filesIn.set(d, []).get(d)!).push(n.path); }
+  return out.filter((n) => {
+    const name = n.name.replace(/^#/, '').replace(/^.*[.:]/, '');
+    const re = new RegExp(`(^|[^\\w$#])#?${name.replace(/[$]/g, '\\$')}(?![\\w$])`, 'g');
+    const lang = langOf.get(n.path || '') || '';
+    const scope = lang === 'Go' ? filesIn.get(path.posix.dirname(n.path || '')) || [n.path || ''] : [n.path || ''];
+    let count = 0;
+    for (const f of scope) count += (read(f).match(re) || []).length;
+    if (count > 1) return false;
+    // TypeScript / JavaScript signatures do not keep `export`: an exported function may be used from outside
+    if (/TypeScript|JavaScript|Tsx/.test(lang) && n.kind === 'function') {
+      const t = read(n.path || '');
+      const e = name.replace(/[$]/g, '\\$');
+      if (new RegExp(`\\bexport\\s+(default\\s+)?(async\\s+)?(function\\*?|const|let|var)\\s+${e}\\b`).test(t) || new RegExp(`\\bexport\\s*\\{[^}]*\\b${e}\\b`).test(t) || new RegExp(`\\bmodule\\.exports\\b|\\bexports\\.${e}\\b`).test(t)) return false;
+    }
+    return true;
+  });
+}
+
+/** Analyse the code health of an index and attach it (index.health) with its findings. Reports dead code (private functions nothing uses). */
 export async function attachHealth(index: CodeAtlasIndex, root: string, o: HealthOptions): Promise<void> {
   const th = { ...DEFAULT_THRESHOLDS, ...((index.design && index.design.config && index.design.config.thresholds) || {}), ...(o.thresholds || {}) };
   const byId = new Map(index.nodes.map((n) => [n.id, n]));
@@ -225,6 +277,9 @@ export async function attachHealth(index: CodeAtlasIndex, root: string, o: Healt
     fns.filter((f) => key(f.metrics) != null).sort((a, b) => key(b.metrics)! - key(a.metrics)!).slice(0, n).map((f) => ({ id: f.id, value: key(f.metrics)! }));
   /** Sort by a measure, highest first. */
   const order = (s: string) => (/2ⁿ/.test(s) ? 100 : (/\^(\d+)/.exec(s) ? Number(/\^(\d+)/.exec(s)![1]) * 10 : /³/.test(s) ? 30 : /²/.test(s) ? 20 : /n/.test(s) ? 10 : 0) + (/log/.test(s) ? 5 : 0));
+
+  // Dead code (ISO/IEC 5055 maintainability, CWE-561): private / unexported functions nothing in the repository refers to.
+  for (const n of deadCode(index, root)) add('health-dead-code', 'info', n, `${n.name} is never used: nothing in the repository calls or refers to it`, 'Code that cannot be reached still has to be read and kept compiling. Remove it, or export it if it is used from outside. Only private / unexported functions are checked. ISO/IEC 5055 maintainability weakness (CWE-561, dead code).');
 
   // Score: each part loses points up to its maximum; the parts add up to 100.
   const crapShare = measured ? crapOver / measured : 0;

@@ -61,6 +61,9 @@ Structural search & rules (ast-grep; scope: this repo)
   findings [same filters]    Findings stored with the last sync
   docs-check [--base rev]    Did the docs of changed code change too? (uncommitted changes vs HEAD)
   design [folder]            Architecture health: cycles, layers, coupling, hotspots, patterns (exit 1 on layer violations)
+  discover [folder]          Rules and limits that fit the repository: stack, calibrated limits, conventions, rules its docs
+                             state, commit style, standards packs (--json; nothing is written)
+  discover --check           CI: do the last commit messages follow codeatlas/rules.yml commitMessage? (--commits N, exit 1 if not)
                              Exits 1 when docs are required
   rules [id]                 Rules that produce findings (default, project, built-in; overrides and turned-off rules)
   init-rules [dir]           Create codeatlas/rules/example.yml
@@ -97,7 +100,7 @@ const log = (m: string) => process.stderr.write(`· ${m}\n`);
 /** A flag value if it is a string, else undefined. */
 const str = (v: string | boolean | undefined) => (typeof v === 'string' ? v : undefined);
 
-/** Run the command given on the command line (sync, scan, rules, design, docs-check, wiki, mcp, …) and return its exit code. Includes `cache export|import` (a portable parse cache, e.g. from CI) and `index --out x.gz`. `design` also prints the code-health report. */
+/** Run the command given on the command line (sync, scan, rules, design, docs-check, wiki, mcp, …) and return its exit code. Includes `cache export|import` (a portable parse cache, e.g. from CI) and `index --out x.gz`. `design` also prints the code-health report. `discover` lists what fits the repository; `discover --check` checks commit messages for CI. */
 async function main(): Promise<number> {
   const { _: pos, flags } = parse(process.argv.slice(2));
   const cmd = pos.shift() || 'help';
@@ -237,6 +240,28 @@ async function main(): Promise<number> {
       const { healthMarkdown } = await import('../shared/health.js');
       print(r, designMarkdown(r, pos[0] || null) + (pos[0] ? '' : healthMarkdown(index.health)) + '\n');
       return r.violations.length ? 1 : 0;
+    }
+    case 'discover': {
+      const root = pos[0] ? path.resolve(cwd, pos[0]) : workspaces.findRepoRoot(cwd);
+      if (flags.check) {
+        const { loadRuleConfig } = await import('../main/ruleset.js');
+        const { readCommits } = await import('../main/discover/commits.js');
+        const cm = loadRuleConfig(root).commitMessage;
+        if (!cm) { process.stdout.write('No commit-message convention in codeatlas/rules.yml (adopt one from Discover).\n'); return 0; }
+        const re = new RegExp(cm.pattern);
+        const commits = readCommits(root, 1200, Math.max(1, Number(str(flags.commits)) || 1));
+        const bad = commits.filter((c) => !re.test(c.subject));
+        print({ convention: cm, checked: commits.length, bad: bad.map((c) => ({ sha: c.sha, subject: c.subject })) },
+          `${bad.length ? bad.map((c) => `✗ ${c.sha.slice(0, 8)} ${c.subject}`).join('\n') + '\n' : ''}${commits.length - bad.length} of ${commits.length} commit message(s) follow "${cm.name || cm.pattern}"${cm.example ? ` (e.g. "${cm.example}")` : ''}.\n`);
+        return bad.length ? 1 : 0;
+      }
+      const { discoverAll } = await import('../main/discover/index.js');
+      const { discoveryMarkdown } = await import('../shared/discover.js');
+      const { index } = await store.sync(root); // current: limits are calibrated on today's code
+      if (!index) { process.stderr.write(`Could not index ${root}\n`); return 2; }
+      const res = await discoverAll(root, index, { stateDir: path.join(store.cacheBase(), 'state') });
+      print(res, discoveryMarkdown(res) + '\n');
+      return 0;
     }
     case 'docs-check': {
       const { checkChanges, formatDocsCheck } = await import('../main/docscheck.js');

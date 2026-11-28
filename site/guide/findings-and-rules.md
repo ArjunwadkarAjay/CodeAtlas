@@ -15,7 +15,7 @@ Inside a group, rules sit in folded topics (Docs, Design, Health, Security…) w
 
 ## Discover rules and limits
 
-**Discover Rules and Limits…** (`Ctrl/Cmd+Alt+R`, or Findings ▸ Rules ▸ **Suggested**, or Design ▸ Config ▸ *Discover limits*) looks at the open repository and suggests what fits it. Nothing changes until you adopt a suggestion.
+**Discover Rules and Limits…** (`Ctrl/Cmd+Alt+R`, or Findings ▸ Rules ▸ **Suggested**, or Design ▸ Config ▸ *Discover limits*) looks at the open repository and suggests what fits it. Nothing changes until you adopt a suggestion. The [Discover page](/guide/discover) has the overview and the research behind it.
 
 - **Stack:** the languages (with files), frameworks, test runners, linters already set up, and the docstring style.
 - **Health limits calibrated on your code.** For each limit (cyclomatic and cognitive complexity, function length, parameters, functions called, Maintainability Index, CRAP, members per class, functions per file) you see the share of code in each risk band, how much is within the common limit, and the 90th percentile by count and by lines.

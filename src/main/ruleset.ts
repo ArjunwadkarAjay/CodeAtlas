@@ -61,6 +61,7 @@ export interface RuleEntry {
 export const BUILTIN_CHECKS: { id: string; category: string; severity: Severity; message: string; note: string; setting?: string }[] = [
   { id: 'design-cycle', category: 'design', severity: 'warning', message: 'Files that depend on each other in a cycle', note: 'Tarjan strongly connected components over file imports and calls.' },
   { id: 'design-folder-cycle', category: 'design', severity: 'warning', message: 'Folders that depend on each other', note: 'Cycles between folders, from file dependencies rolled up.' },
+  { id: 'design-layer-skip', category: 'design', severity: 'info', message: 'A dependency that skips a layer in between', note: 'With 3+ layers and no explicit allow for the layer: ISO/IEC 5055 layer-skipping call.', setting: 'layers / allow' },
   { id: 'design-forbidden', category: 'design', severity: 'error', message: 'A dependency the project forbids', note: 'From codeatlas/design.yml forbid: (path globs), e.g. a rule the project docs state.', setting: 'forbid' },
   { id: 'design-layer', category: 'design', severity: 'error', message: 'A dependency the layer rules do not allow', note: 'Layers and allowed dependencies come from codeatlas/design.yml (layers, allow).', setting: 'layers / allow' },
   { id: 'design-long-function', category: 'design', severity: 'info', message: 'Function longer than the threshold', note: `Default ${DEFAULT_THRESHOLDS.functionLines} lines.`, setting: 'thresholds.functionLines' },
@@ -77,6 +78,7 @@ export const BUILTIN_CHECKS: { id: string; category: string; severity: Severity;
   { id: 'health-duplicate', category: 'health', severity: 'info', message: 'Copied code', note: 'Copies of 40+ tokens with names normalized (winnowing fingerprints).' },
   { id: 'health-hotspot', category: 'health', severity: 'warning', message: 'Complex file that changes often', note: 'Git churn (12 months) × complexity (Tornhill hotspots).' },
   { id: 'health-change-coupling', category: 'health', severity: 'info', message: 'Files that change together with no dependency', note: 'Temporal coupling from git history: half or more of their commits are shared.' },
+  { id: 'health-dead-code', category: 'health', severity: 'info', message: 'A private / unexported function nothing uses', note: 'No edge points to it and its name appears nowhere else in its file (or Go package). ISO/IEC 5055 maintainability (CWE-561).' },
   { id: 'docs-folder-missing', category: 'docs', severity: 'info', message: 'Folder has no README or package documentation', note: 'README.md, or the language package doc (doc.go, __init__.py, package-info.java, mod.rs, index.ts header).' },
   { id: 'docs-missing', category: 'docs', severity: 'info', message: 'Missing documentation (docstring extractor)', note: 'For languages without a docs rule pack.' },
 ];
