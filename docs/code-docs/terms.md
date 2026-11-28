@@ -44,6 +44,10 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Link site | A route, client, producer or consumer found by a link rule; matched across projects. | `links.ts` |
 | Cross-project link | An edge between two projects (http_calls, messages, depends_on); `ai` when accepted from the agent. | `links.ts`, `workspaces.ts` |
 | Proposal | JSON plan (what, why, how, steps, risks, testing) plus node/edge changes. | `proposal.ts`, `docs/PROPOSAL_FORMAT.md` |
+| Link budget | The most links a level may draw before boxes stop opening by default (smallest first); boxes opened by hand ignore it. Over it, name-only links are hidden. | `LevelFilters.linkBudget` / `trimAmbiguous`, `Level.foldReason`, `settings.graphLinkBudget` |
+| View | A way to draw the files of the scope in the center area: Graph, Canvas (dependency-depth columns), Wheel (ring by folder) or Districts (treemap by lines of code). | `views.ts`, `src/shared/views.ts` |
+| Lens | A measure every view is coloured by, green to red: hotspots, activity, risk, coverage, instability, cycles, findings, docs. | `lens.ts` |
+| Scope | What every view shows: the current level (level by level, follows the breadcrumb) or the full repository. | `settings.viewScope` |
 | Overlay | The graph with proposal changes drawn over it, rebuilt on every change. | `proposal.apply` |
 | Anchor | A graph node a proposal change points at (for badges and focus). | `ChangeAnchor` |
 | Heat | Underlay colour on boxes from impact analysis or a highlight. | `applyHeat` (app.ts), `graphview.ts` |

@@ -16,6 +16,8 @@ export const DEFAULTS: AppSettings = {
   indexIgnore: DEFAULT_INDEX_IGNORE.join(', '),
   coverageFile: '',
   graphDepth: 1,
+  graphLinkBudget: 150,
+  viewScope: 'level',
   sarifFiles: '',
   docsSync: 'notify',
   docsAddMode: 'auto',

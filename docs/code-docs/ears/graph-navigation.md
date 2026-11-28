@@ -2,7 +2,7 @@
 
 Draw one level of the graph, drill in and out, filter, search.
 
-EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …"; **State-driven** "While …"; **Unwanted** "If … then …"; **Optional** "Where …". Code: `src/shared/aggregate.ts`, `src/shared/model.ts`, `src/renderer/js/{graphview,filters,search,app}.ts`.
+EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …"; **State-driven** "While …"; **Unwanted** "If … then …"; **Optional** "Where …". Code: `src/shared/aggregate.ts`, `src/shared/model.ts`, `src/shared/views.ts`, `src/renderer/js/{graphview,filters,search,app,views,lens}.ts`.
 
 | ID | EARS type | Requirement | Verified by |
 | --- | --- | --- | --- |
@@ -21,6 +21,15 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | GRF-014 | Ubiquitous | The system shall draw, inside each box of a level, its contents to the default depth from Settings ("Graph: open boxes", 1 level; 0 = closed), with every link rolled up to the innermost drawn boxes and no link between a box and the box drawn around it. | graph.test: inner contents; e2e: Graph navigation |
 | GRF-015 | Ubiquitous | The system shall keep a box closed by default when it holds more than 40 visible parts, or when opening it would draw more than 400 boxes, and shall say how many boxes stayed closed in the status line. | graph.test: inner contents |
 | GRF-016 | Event-driven | When the developer clicks the ⊞ / ⊟ button in a box's top-right corner (or runs "Expand / Collapse Selected Box", Mod+Alt+E), the system shall open that box in place (whatever the depth or its size) or close it, keep the other boxes as they are and not change the selection; "Collapse All Boxes" closes every box and "Reset Boxes to the Default Depth" forgets the choices. | graph.test: overrides; e2e: Graph navigation |
+| GRF-017 | Ubiquitous | The system shall open boxes by default (not by hand) smallest first — the ones adding the fewest links first — only while the level keeps at most "Graph: max links when opening boxes" links (Settings, default 150; 0 = no limit), keep the others closed with their ⊞ button, and say how many were kept closed in the status line. | graph.test: link budget; e2e: Views |
+| GRF-018 | Event-driven | When the developer opens a box by hand, the system shall open it whatever the link limit. | graph.test: link budget; e2e: Views |
+| GRF-019 | State-driven | While a level has more links than the limit, the system shall leave out links that are only name matches (ambiguous, no proposal change) and count them in the status line, until "Show / Hide Name-Only Links Over the Limit" is run. | e2e: Views (status line) |
+| GRF-020 | Event-driven | When the developer opens or closes a box with ⊞ / ⊟ (or runs Collapse All / Reset Boxes), the system shall keep the zoom and pan and keep the toggled box (or the box nearest the middle of the view) where it was on screen. | views.test: anchor; e2e: Views |
+| GRF-021 | Event-driven | When the developer picks a view (Graph, Canvas, Wheel, Districts; Mod+Shift+1…4, "View: Next View"), the system shall show the files of the scope in that view: Canvas as cards in columns by dependency depth, Wheel as a ring grouped by folder with dependencies as chords, Districts as a treemap with area = lines of code. | views.test; e2e: Views |
+| GRF-022 | Event-driven | When the developer clicks a file in Canvas, Wheel or Districts, the system shall select it (Inspector), highlight what it imports and what imports it, and open it in the editor on double-click; double-clicking a folder in Districts opens it as the level. | e2e: Views |
+| GRF-023 | Event-driven | When the developer Shift+clicks two files in Canvas, the system shall highlight the shortest dependency path between them. | views.test: shortest path |
+| GRF-024 | Event-driven | When the developer picks a lens (Hotspots, Activity, Risk, Coverage, Instability, Cycles, Findings, Docs; "Lens: Choose…", Mod+Shift+K), the system shall colour every view by it, green to red, with a key, and colour each graph box by the highest value inside it. | e2e: Views |
+| GRF-025 | State-driven | While "Views: scope" is "Level by level", every view shall show the current level (the breadcrumb); while it is "Full repository", every view shall show the whole repository, the graph opening boxes within the link limit and the current level's box. | e2e: Views |
 | GRF-013 | Optional | Where hover cards are turned off with "Toggle Hover Cards", the system shall not show them. | e2e: hover cards |
 
 Back to [terms](../terms.md) · flow: [app-flows/graph-navigation.md](../app-flows/graph-navigation.md)

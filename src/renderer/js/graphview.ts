@@ -5,6 +5,7 @@ import { kindColor, kindTint, relColor } from './palette.js';
 import type { Model } from '../../shared/model.js';
 import type { Badge, FindingBadge, Level, LevelLink } from '../../shared/aggregate.js';
 import type { IndexNode } from '../../shared/types.js';
+import { anchorShift, nearestTo } from '../../shared/views.js';
 
 /** Callbacks the graph reports to. `onToggle` is the expand / collapse button of a box. */
 export interface GraphHandlers {
@@ -307,7 +308,11 @@ function nestedLayout(c: Core, parents: Record<string, string>, rankdir: 'LR' | 
 }
 
 /** Draw a level in the graph. Inner boxes go inside their parent box, laid out with nestedLayout. Boxes with contents get their open / closed button. */
-export function render(level: Level, model: Model, opts: { badges?: Map<string, Badge>; findings?: Map<string, FindingBadge>; layout?: string; keepViewport?: boolean }): void {
+/**
+ * Draw a level. `keepViewport` keeps positions when the boxes are the same. `anchor` keeps zoom and pan after a relayout:
+ * the anchor box (or, with `true`, the box nearest the middle of the view) stays where it was on screen.
+ */
+export function render(level: Level, model: Model, opts: { badges?: Map<string, Badge>; findings?: Map<string, FindingBadge>; layout?: string; keepViewport?: boolean; anchor?: string | true }): void {
   if (!cy) return;
   const c = cy;
   const badges = opts.badges || new Map<string, Badge>();
@@ -323,6 +328,15 @@ export function render(level: Level, model: Model, opts: { badges?: Map<string, 
   const same = key === lastLevelKey && opts.keepViewport;
   const positions = same ? new Map(c.nodes().map((n) => [n.id(), { ...n.position() }])) : null;
   const zoom = c.zoom(), pan = { ...c.pan() };
+  // the anchor: where it is now (model coordinates), to put it back there after the layout
+  let anchor: { id: string; at: { x: number; y: number } } | null = null;
+  if (opts.anchor && c.nodes().length) {
+    const ext = c.extent(), mid = { x: (ext.x1 + ext.x2) / 2, y: (ext.y1 + ext.y2) / 2 };
+    const pts = c.nodes().map((n) => ({ id: n.id(), ...n.position() }));
+    const id = typeof opts.anchor === 'string' && !c.getElementById(opts.anchor).empty() ? opts.anchor
+      : nearestTo(pts.filter((p) => level.nodes.some((n) => n.id === p.id)), mid);
+    if (id) anchor = { id, at: { ...c.getElementById(id).position() } };
+  }
   c.batch(() => {
     c.elements().remove();
     c.add(els);
@@ -331,9 +345,18 @@ export function render(level: Level, model: Model, opts: { badges?: Map<string, 
     c.nodes().forEach((n) => { const p = positions.get(n.id()); if (p) n.position(p); });
     c.zoom(zoom); c.pan(pan);
   } else {
-    if (Object.keys(parents).length) { nestedLayout(c, parents, opts.layout === 'layered' ? 'TB' : 'LR'); c.fit(undefined, 40); }
-    else c.layout(layoutOptions(opts.layout || 'auto', level.nodes.length, level.links.length)).run();
-    if (c.zoom() > 1.25) { c.zoom(1.25); c.center(); }
+    if (Object.keys(parents).length) { nestedLayout(c, parents, opts.layout === 'layered' ? 'TB' : 'LR'); if (!anchor) c.fit(undefined, 40); }
+    else c.layout({ ...layoutOptions(opts.layout || 'auto', level.nodes.length, level.links.length), fit: !anchor } as LayoutOptions).run();
+    const a = anchor && c.getElementById(anchor.id);
+    if (anchor && a && !a.empty()) {
+      const d = anchorShift(anchor.at, a.position());
+      c.nodes().filter((n) => !n.isParent()).shift(d);
+      c.zoom(zoom); c.pan(pan);
+      // an opened box that now runs off the window is panned (not zoomed) just enough to show it, top-left first
+      const bb = a.renderedBoundingBox({ includeLabels: true }), W = c.width(), H = c.height(), m = 24;
+      const dx = bb.x2 > W - m ? Math.max(W - m - bb.x2, m - bb.x1) : 0, dy = bb.y2 > H - m ? Math.max(H - m - bb.y2, m - bb.y1) : 0;
+      if (a.isParent() && (dx < 0 || dy < 0)) c.panBy({ x: Math.min(0, dx), y: Math.min(0, dy) });
+    } else if (c.zoom() > 1.25) { c.zoom(1.25); c.center(); }
   }
   lastLevelKey = key;
 }

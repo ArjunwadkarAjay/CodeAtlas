@@ -199,6 +199,8 @@
       <div id="centerTabs" class="area-tabs center-tabs" data-area="center" hidden><div id="graphTab" class="dtab active" data-tab="graph"><span>Graph</span></div><div class="spacer"></div></div>
       <div id="centerBody" class="area-body center-body" hidden></div>
       <div id="cy" aria-label="Code graph"></div>
+      <div id="altView" class="alt-view" aria-label="Files view" hidden></div>
+      <div id="viewBar" class="view-bar" role="toolbar" aria-label="Views and lens"></div>
       <div class="hint">Folders → files → classes → methods: double-click a box to open it; click a node to see only its relations · click a breadcrumb to jump back up</div>
       <div id="empty" class="empty">
         <div class="empty-card">
@@ -366,6 +368,8 @@
           <div class="setting-row"><div class="setting-text"><div class="setting-title">Terminal shell</div><div class="setting-desc">Empty = <code>$SHELL</code>, or PowerShell on Windows.</div></div><div class="setting-control"><input name="terminalShell" placeholder="/bin/zsh" spellcheck="false" ></div></div>
           <div class="setting-row"><div class="setting-text"><div class="setting-title">Test command</div><div class="setting-desc">Empty = detect the test runner. <code>{files}</code> and <code>{tests}</code> are replaced.</div></div><div class="setting-control"><input name="testCommand" placeholder="npx vitest run {files}" spellcheck="false" ></div></div>
           <div class="setting-row"><div class="setting-text"><div class="setting-title">Graph: open boxes</div><div class="setting-desc">How many levels of each box's contents the graph draws inside it, with the links between them, at every level. Boxes with more than 40 parts stay closed. Open or close any box with the ⊞ / ⊟ button in its corner.</div></div><div class="setting-control"><select name="graphDepth"><option value="0">Closed</option><option value="1">1 level</option><option value="2">2 levels</option><option value="3">3 levels</option></select></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Graph: max links when opening boxes</div><div class="setting-desc">Boxes open by default, smallest first, only while the view keeps at most this many links; the rest stay closed so the graph does not turn into a hairball. Boxes you open with ⊞ always open. 0 = no limit.</div></div><div class="setting-control"><input name="graphLinkBudget" type="number" min="0" max="5000" step="10" style="width:90px"></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Views: scope</div><div class="setting-desc">What every view (Graph, Canvas, Wheel, Districts) shows. <b>Level by level</b> follows the breadcrumb: the current folder's contents, drilling in on double-click. <b>Full repository</b> shows every file at once (the graph opens boxes within the link limit).</div></div><div class="setting-control"><select name="viewScope"><option value="level">Level by level</option><option value="full">Full repository</option></select></div></div>
           <div class="setting-row"><div class="setting-text"><div class="setting-title">Default impact depth</div><div class="setting-desc">How many hops impact analysis follows.</div></div><div class="setting-control"><input name="impactDepth" type="number" min="1" max="8"></div></div>
         </section>
         <section class="set-pane" data-pane="about" hidden>

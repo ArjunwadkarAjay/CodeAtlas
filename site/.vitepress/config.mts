@@ -23,6 +23,7 @@ export default defineConfig({
       { text: 'Guide', items: [
         { text: 'Getting started', link: '/guide/getting-started' },
         { text: 'The code graph', link: '/guide/graph' },
+        { text: 'Views and lenses', link: '/guide/views' },
         { text: 'Findings and rules', link: '/guide/findings-and-rules' },
         { text: 'Discover rules and limits', link: '/guide/discover' },
         { text: 'Code design', link: '/guide/design' },

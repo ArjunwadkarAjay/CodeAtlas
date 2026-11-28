@@ -165,6 +165,7 @@ const specs: Spec[] = [
       await c.win.mouse.click(pt.x, pt.y);
       await c.win.waitForFunction(() => window.CA.graph.cy.getElementById('web/lib').isParent());
       assert.ok(await c.win.evaluate(() => window.CA.app.state.selected !== 'web/lib'), 'the button opens the box without selecting it');
+      await c.win.evaluate(() => window.CA.graph.cy.fit(undefined, 40)); // the opened box kept the zoom; bring the whole graph in
       pt = await corner('web');
       await c.win.mouse.click(pt.x, pt.y);
       await c.win.waitForFunction(() => !window.CA.graph.cy.getElementById('web').isParent());
@@ -198,6 +199,77 @@ const specs: Spec[] = [
       await c.win.waitForFunction(() => /pricing\.ts::quote$/.test(window.CA.app.state.selected || ''));
       c.step('Mod+P search jumps to and selects a symbol');
       await c.shot('10-graph.png');
+    },
+  },
+  {
+    name: 'Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom',
+    async run(c) {
+      try {
+        await c.win.evaluate(() => window.CA.app.openContainer(''));
+        await c.win.waitForTimeout(300);
+        /** The graph's zoom and pan, rounded. */
+        const vp = () => c.win.evaluate(() => { const cy = window.CA.graph.cy; return { z: Math.round(cy.zoom() * 1000), x: Math.round(cy.pan().x), y: Math.round(cy.pan().y) }; });
+        await c.win.evaluate(() => { const cy = window.CA.graph.cy; cy.zoom(cy.zoom() * 1.5); cy.panBy({ x: 40, y: -30 }); });
+        const v0 = await vp();
+        /** Where the web box is on screen. */
+        const anchorAt = () => c.win.evaluate(() => { const p = window.CA.graph.cy.getElementById('web').renderedPosition(); return { x: Math.round(p.x), y: Math.round(p.y) }; });
+        const a0 = await anchorAt();
+        await c.win.evaluate(() => window.CA.app.toggleBox('web'));
+        await c.win.waitForFunction(() => !window.CA.graph.cy.getElementById('web').isParent());
+        assert.deepEqual(await vp(), v0, 'closing a box keeps zoom and pan');
+        const a1 = await anchorAt();
+        assert.ok(Math.abs(a1.x - a0.x) < 2 && Math.abs(a1.y - a0.y) < 2, `the toggled box stays where it was on screen (${JSON.stringify(a0)} → ${JSON.stringify(a1)})`);
+        await c.win.evaluate(() => window.CA.app.toggleBox('web'));
+        assert.equal((await vp()).z, v0.z, 'opening it again keeps the zoom (it pans only if the opened box would run off the window)');
+        c.step('the ⊞ / ⊟ toggle keeps zoom and pan, and the box stays in place');
+
+        await c.win.evaluate(async () => { window.CA.app.state.settings = await (window as Any).atlas.setSettings({ graphLinkBudget: 2 }); window.CA.app.state.boxOpen.clear(); window.CA.app.state.boxClosed.clear(); window.CA.app.openContainer(''); });
+        const stats = (await c.win.textContent('#statsLine')) || '';
+        assert.match(stats, /kept closed to stay under 2 links/);
+        const kept = await c.win.evaluate(() => window.CA.graph.cy.nodes('[toggle = "closed"]').map((n: Any) => n.id()) as string[]);
+        assert.ok(kept.length > 0, 'boxes over the budget stay closed with a button');
+        await c.win.evaluate((id: string) => window.CA.app.toggleBox(id), kept[0]);
+        assert.ok(await c.win.evaluate((id: string) => window.CA.graph.cy.getElementById(id).isParent(), kept[0]), 'a box kept closed opens with its button');
+        await c.win.evaluate(async () => { window.CA.app.state.settings = await (window as Any).atlas.setSettings({ graphLinkBudget: 150 }); window.CA.app.state.boxOpen.clear(); window.CA.app.openContainer(''); });
+        c.step(`link budget: boxes over the limit stay closed (${kept.length}) with a note; ⊞ still opens them`);
+
+        await c.palette('View: Canvas');
+        for (const [cmd, view, item] of [['center.canvas', 'canvas', '.alt-card'], ['center.wheel', 'wheel', '.alt-dot'], ['center.districts', 'districts', '.tile']] as const) {
+          await c.win.evaluate((id: string) => window.CA.commands.run(id), cmd);
+          await c.win.waitForFunction((v: string) => window.CA.views.current() === v && !document.getElementById('altView').hidden, view);
+          const n = await c.win.evaluate((sel: string) => document.querySelectorAll('#altView ' + sel).length, item);
+          const d = await c.win.evaluate(() => window.CA.views.data());
+          assert.equal(n, d.files, `${view}: one item per file`);
+          const id = await c.win.evaluate((sel: string) => { const el = document.querySelector('#altView ' + sel) as Any; el.dispatchEvent(new MouseEvent('click', { bubbles: true })); return el.dataset.id; }, item);
+          await c.win.waitForFunction((i: string) => window.CA.app.state.selected === i, id);
+          c.step(`${view}: ${n} files, ${d.links} dependencies; clicking a file selects it in the Inspector`);
+        }
+        await c.shot('11-districts.png');
+        await c.win.evaluate(() => window.CA.commands.run('center.lens.docs'));
+        assert.equal(await c.win.evaluate(() => window.CA.views.lens()), 'docs');
+        assert.ok(await c.win.evaluate(() => [...document.querySelectorAll('#altView .tile-bg')].some((r: Any) => /^hsl\((\d+), 70%/.test(r.getAttribute('fill')))), 'tiles take the lens colours');
+        await c.win.evaluate(() => window.CA.commands.run('center.graph'));
+        await c.win.waitForFunction(() => document.getElementById('altView').hidden);
+        assert.ok(await c.win.evaluate(() => window.CA.graph.cy.nodes('.ov').length > 0), 'the lens colours the graph too');
+        await c.win.evaluate(() => window.CA.commands.run('center.lens.none'));
+        c.step('a lens recolours Districts and the Graph');
+
+        await c.win.evaluate(() => window.CA.app.openContainer('web'));
+        await c.win.evaluate(() => window.CA.views.setView('districts'));
+        const level = await c.win.evaluate(() => window.CA.views.data());
+        await c.win.evaluate(() => window.CA.views.setScope('full'));
+        const full = await c.win.evaluate(() => window.CA.views.data());
+        assert.ok(full.files > level.files, `full scope shows files of every folder (${level.files} → ${full.files})`);
+        await c.win.evaluate(() => window.CA.views.setView('graph'));
+        assert.ok(await c.win.evaluate(() => window.CA.graph.cy.getElementById('services').nonempty()), 'the graph shows the whole repository in full scope');
+        await c.win.evaluate(() => window.CA.views.setScope('level'));
+        assert.ok(await c.win.evaluate(() => window.CA.graph.cy.getElementById('services').empty()), 'level by level follows the breadcrumb again');
+        await c.win.evaluate(() => window.CA.app.openContainer(''));
+        c.step('scope: level by level follows the breadcrumb; full shows the whole repository in every view');
+      } finally {
+        // leave the Graph, no lens and level-by-level scope for the next specs
+        await c.win.evaluate(async () => { window.CA.views.setView('graph'); window.CA.views.setLens('none'); window.CA.app.state.settings = await (window as Any).atlas.setSettings({ viewScope: 'level', graphLinkBudget: 150 }); window.CA.app.openContainer(''); });
+      }
     },
   },
   {

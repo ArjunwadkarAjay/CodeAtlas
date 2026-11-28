@@ -70,6 +70,32 @@ test('computeLevel draws inner contents to a depth, with links between inner box
   assert.equal(computeLevel(m, '', { open: new Set(['lib']), maxInner: 0 }).parents['lib/math.ts'], 'lib', 'a box opened by hand ignores the size limit');
 });
 
+test('computeLevel opens default boxes smallest first within a link budget; boxes opened by hand always open', () => {
+  /** n files in a folder. */
+  const files = (dir: string, n: number) => Array.from({ length: n }, (_, i) => N(`${dir}/f${i}.ts`, 'file', dir));
+  const a = files('a', 2), b = files('b', 10), c = files('c', 1);
+  const fan: CodeAtlasIndex = {
+    format: 'codeatlas.index/v1', meta: {},
+    nodes: [N('a', 'dir', null), N('b', 'dir', null), N('c', 'dir', null), ...a, ...b, ...c],
+    edges: [...a.flatMap((x) => b.map((y) => E(x.id, y.id, 'imports'))), E('c/f0.ts', 'a/f0.ts', 'imports')],
+  };
+  const m = createModel(fan);
+  const all = computeLevel(m, '', { depth: 1 });
+  assert.equal(all.links.length, 21, 'without a budget every box opens');
+  const lv = computeLevel(m, '', { depth: 1, linkBudget: 5 });
+  assert.ok(lv.links.length <= 5, `stays within the budget (${lv.links.length})`);
+  assert.equal(lv.parents['c/f0.ts'], 'c', 'the box that adds no links opens');
+  assert.equal(lv.parents['a/f0.ts'], 'a', 'the next smallest opens while under the budget');
+  assert.ok(!lv.parents['b/f0.ts'], 'the box that would pass the budget stays closed');
+  assert.ok(lv.folded.includes('b') && lv.foldReason.b === 'links', 'and is listed as kept closed for links');
+  assert.ok(lv.openable.includes('b'), 'it can still be opened with its button');
+  const asked = computeLevel(m, '', { depth: 1, linkBudget: 5, open: new Set(['b']) });
+  assert.equal(asked.parents['b/f3.ts'], 'b', 'a box opened by hand opens whatever the budget');
+  const shut = computeLevel(m, '', { depth: 1, linkBudget: 500, closed: new Set(['a']) });
+  assert.ok(!shut.parents['a/f0.ts'] && shut.parents['b/f0.ts'] === 'b', 'closed by hand stays closed; the rest open under a large budget');
+  assert.equal(computeLevel(m, '', { depth: 1, linkBudget: 5, strongestOnly: true }).links.length <= 5, true, 'the budget counts the drawn links when only the strongest show');
+});
+
 test('impact walks callers and finds tests', () => {
   const r = impact(createModel(index), ['lib/math.ts::add'], { depth: 3 });
   assert.deepEqual(r.impacted.map((x) => x.id).sort(), ['app/page.ts::Page', 'lib/math.ts::mul']);

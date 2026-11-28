@@ -1560,3 +1560,45 @@ body.dock-open .empty { bottom: calc(var(--dock-h, 300px) + 4px); }
 .rule-state.changed { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 .rules-off { margin-left: auto; white-space: nowrap; }
 .rules-filter { flex-wrap: wrap; }
+
+/* ---------- views of the center area (Graph, Canvas, Wheel, Districts) and lenses ---------- */
+.view-bar { position: absolute; left: 50px; top: 12px; z-index: 13; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: calc(100% - 120px); padding: 3px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-md); box-shadow: var(--shadow); font-size: 12px; }
+.view-bar:empty { display: none; }
+.view-bar .seg { background: transparent; border: 0; padding: 0; }
+.view-bar .seg button { padding: 3px 10px; }
+.view-bar select { font-size: 12px; padding: 2px 6px; max-width: 150px; }
+.view-bar .lens-key { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); padding-right: 6px; }
+.view-bar .lens-key:empty { display: none; }
+body.center-on .view-bar { top: 43px; }
+.empty:not([hidden]) ~ .view-bar { display: none; }
+.alt-view { position: absolute; inset: 0 0 26px 0; z-index: 2; background: var(--canvas); overflow: hidden; cursor: grab; user-select: none; }
+.alt-view[hidden] { display: none; }
+.alt-view:active { cursor: grabbing; }
+body.alt-on #cy { visibility: hidden; }
+.alt-svg { display: block; }
+.alt-empty { position: absolute; inset: 0; display: grid; place-items: center; }
+.alt-root [data-id] { cursor: pointer; }
+.alt-link { fill: none; stroke: var(--line-strong); stroke-width: 1; opacity: .55; }
+.alt-link.chord { opacity: .3; }
+.alt-root.has-hl .alt-link { opacity: .06; }
+.alt-root.has-hl .alt-card, .alt-root.has-hl .alt-dot { opacity: .3; }
+.alt-root.has-hl .tile { opacity: .55; }
+.alt-root.has-hl .hl { opacity: 1; }
+.alt-root .alt-link.hl-out { stroke: var(--accent); opacity: .95; stroke-width: 1.8; }
+.alt-root .alt-link.hl-in { stroke: #d97706; opacity: .95; stroke-width: 1.8; }
+.alt-root .alt-link.on-path { stroke: #9333ea; stroke-width: 2.6; }
+.card-bg { fill: var(--panel); stroke: var(--line-strong); }
+.alt-card.is-sel .card-bg, .tile.is-sel .tile-bg { stroke: var(--accent); stroke-width: 2; }
+.alt-card.on-path .card-bg { stroke: #9333ea; stroke-width: 2; }
+.card-name { font-size: 12px; fill: var(--text); font-weight: 600; }
+.card-sub, .col-head { font-size: 10px; fill: var(--muted); }
+.col-head { text-transform: uppercase; letter-spacing: .04em; }
+.wheel-arc { fill: none; stroke-width: 8; stroke-linecap: butt; opacity: .8; }
+.wheel-dir { font-size: 12px; font-weight: 600; fill: var(--text); }
+.wheel-name { font-size: 10px; fill: var(--muted); }
+.alt-dot.is-sel circle { stroke: var(--accent); stroke-width: 3; }
+.alt-dot.hl .wheel-name { fill: var(--text); font-weight: 600; }
+.district-bg { fill: color-mix(in srgb, var(--chip) 60%, transparent); stroke: var(--line-strong); }
+.district-name { font-size: 11px; font-weight: 600; fill: var(--text); pointer-events: none; }
+.tile-bg { stroke: var(--canvas); stroke-width: 1; }
+.tile-name { font-size: 10px; fill: #fff; pointer-events: none; paint-order: stroke; stroke: rgba(0, 0, 0, .35); stroke-width: 2px; }

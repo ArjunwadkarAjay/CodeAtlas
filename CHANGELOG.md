@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Views and lenses:** Canvas (files in columns by dependency depth), Wheel (a ring by folder with
+  dependency chords) and Districts (a treemap by lines of code) next to the Graph, after Flare (MIT);
+  lenses colour every view by hotspots, activity, risk, coverage, instability, cycles, findings or
+  docs; Settings ▸ Views: scope shows the current level or the full repository in every view.
+- **Link limit for open boxes:** boxes open by default, smallest first, only while a level keeps at
+  most 150 links (configurable); boxes you open always open; over the limit name-only links are
+  hidden too. Opening or closing a box keeps the zoom and the box in place.
 - **Code health:** per-function cyclomatic and cognitive complexity, nesting, estimated Big-O,
   Halstead measures and the Maintainability Index; **CRAP** from your coverage report (lcov,
   Istanbul, Cobertura, coverage.py, JaCoCo, Go); duplication (copies found even when renamed);

@@ -11,7 +11,7 @@ import { CONF_RANK, type Model } from './model.js';
 export const REL_PRIORITY = ['http_calls', 'messages', 'calls', 'renders', 'extends', 'implements', 'overrides', 'instantiates', 'injects', 'throws',
   'uses_type', 'writes', 'reads', 'decorated_by', 'uses', 'imports', 'exports', 'depends_on', 'tested_by', 'member'];
 
-/** Filters applied when computing a level of the graph. `depth` draws inner contents inside boxes, within the `maxInner` / `maxNodes` limits. `open` / `closed` are boxes opened or closed by hand. */
+/** Filters applied when computing a level of the graph. `depth` draws inner contents inside boxes, within the `maxInner` / `maxNodes` limits. `open` / `closed` are boxes opened or closed by hand. `linkBudget` limits the links that boxes opened by default may bring; `trimAmbiguous` drops name-only links over it. */
 export interface LevelFilters {
   hiddenKinds?: Set<string>;
   hiddenRelations?: Set<string>;
@@ -29,6 +29,10 @@ export interface LevelFilters {
   maxInner?: number;
   /** stop opening boxes inline once this many boxes are drawn */
   maxNodes?: number;
+  /** boxes opened by default (not by hand) open, smallest first, only while the level keeps at most this many links (0 / unset = no limit) */
+  linkBudget?: number;
+  /** when more links than the budget are drawn, leave out the ones that are only name matches (ambiguous, no proposal change) */
+  trimAmbiguous?: boolean;
 }
 
 /** A link between two boxes of a level with its rolled-up counts. */
@@ -46,7 +50,7 @@ export interface LevelLink {
   cross?: boolean;
 }
 
-/** One level of the graph: the boxes and links visible inside a container. `parents` places inner boxes in their box; `folded` lists boxes kept closed. `openable` lists the drawn boxes that have contents. */
+/** One level of the graph: the boxes and links visible inside a container. `parents` places inner boxes in their box; `folded` lists boxes kept closed. `openable` lists the drawn boxes that have contents; `foldReason` says why a box stayed closed and `hiddenAmbiguous` counts name-only links left out. */
 export interface Level {
   container: string;
   nodes: IndexNode[];
@@ -54,14 +58,18 @@ export interface Level {
   parents: Record<string, string>;
   /** boxes not opened inline because they hold too much */
   folded: string[];
+  /** why each folded box stayed closed: too many children or boxes ('size'), or opening it would pass the link budget ('links') */
+  foldReason: Record<string, 'size' | 'links'>;
   /** drawn boxes that have contents (each can be opened or closed in place) */
   openable: string[];
   links: LevelLink[];
+  /** name-only links left out because the level had more links than the budget (trimAmbiguous) */
+  hiddenAmbiguous: number;
   totalLinks: number;
   totalUnderlying: number;
 }
 
-/** Compute the boxes and rolled-up links shown inside a container. With a depth, boxes are opened inline and links go to the innermost drawn boxes. Boxes opened by hand open past the depth and size limit; boxes closed by hand stay closed. */
+/** Compute the boxes and rolled-up links shown inside a container. With a depth, boxes are opened inline and links go to the innermost drawn boxes. Boxes opened by hand open past the depth, size and link limits; boxes closed by hand stay closed. Boxes opened by default open smallest first while the level stays within `linkBudget` links. */
 export function computeLevel(model: Model, container: string | null, f?: LevelFilters): Level {
   const filters = f || {};
   const hiddenKinds = filters.hiddenKinds || new Set<string>();
@@ -91,9 +99,69 @@ export function computeLevel(model: Model, container: string | null, f?: LevelFi
   const maxInner = filters.maxInner || 40, maxNodes = filters.maxNodes || 400;
   const opened = filters.open || new Set<string>(), closed = filters.closed || new Set<string>();
   const openable: string[] = [];
+  const foldReason: Record<string, 'size' | 'links'> = {};
+  const budget = Math.max(0, filters.linkBudget || 0);
+  // Link budget: the links the level would draw, counted per (from, to[, relation]) key and kept up to date as boxes open.
+  const keep = (e: IndexEdge): boolean => {
+    if (e.relation === 'member' || hiddenRel.has(e.relation) || hiddenConf.has(e.confidence)) return false;
+    if (!showTests) { const fn = model.get(e.from), tn = model.get(e.to); if ((fn && fn.test) || (tn && tn.test)) return false; }
+    return true;
+  };
+  const edges = budget ? model.edges.filter(keep) : [];
+  const incident = new Map<string, number[]>();
+  /** The innermost drawn box holding a node, walking up (null when outside the level). */
+  const drawnOf = (id: string): string | null => {
+    for (let cur: string | undefined = id; cur && cur !== key; cur = model.get(cur)?.parent || undefined) if (visibleSet.has(cur)) return cur;
+    return null;
+  };
+  /** The key of the link an edge rolls up to now, or null when it is not drawn. */
+  const linkKey = (e: IndexEdge): string | null => {
+    const a = drawnOf(e.from), b = a && drawnOf(e.to);
+    if (!a || !b || a === b || enclosesNow(a, b) || enclosesNow(b, a)) return null;
+    return filters.strongestOnly ? a + '\u0000' + b : a + '\u0000' + b + '\u0000' + e.relation;
+  };
+  /** Is box `a` drawn around box `b` (with the parents placed so far)? */
+  const enclosesNow = (a: string, b: string): boolean => { for (let p = parents[b]; p; p = parents[p]) if (p === a) return true; return false; };
+  const keyCount = new Map<string, number>();
+  /** Count a link key up or down (dropped at 0). */
+  const bump = (k: string | null, by: number) => { if (!k) return; const v = (keyCount.get(k) || 0) + by; if (v > 0) keyCount.set(k, v); else keyCount.delete(k); };
+  if (budget) {
+    edges.forEach((e, i) => {
+      for (const end of [e.from, e.to]) { let l = incident.get(end); if (!l) incident.set(end, (l = [])); l.push(i); }
+      bump(linkKey(e), 1);
+    });
+  }
+  /** Edges with an end inside a box. */
+  const edgesUnder = (id: string): number[] => {
+    const out = new Set<number>();
+    for (const d of [id, ...model.descendants(id)]) for (const i of incident.get(d) || []) out.add(i);
+    return [...out];
+  };
+  /** Open a box: draw its children inside it (and keep the link count current). */
+  const openBox = (box: IndexNode, kids: IndexNode[], next: IndexNode[]) => {
+    const touched = budget ? edgesUnder(box.id) : [];
+    for (const i of touched) bump(linkKey(edges[i]), -1);
+    for (const k of kids) { visible.push(k); visibleSet.add(k.id); parents[k.id] = box.id; next.push(k); }
+    for (const i of touched) bump(linkKey(edges[i]), 1);
+  };
+  /** How many links the level would have with a box open (it is opened and closed again). */
+  const linksIfOpen = (box: IndexNode, kids: IndexNode[]): number => {
+    const touched = edgesUnder(box.id);
+    const before = touched.map((i) => linkKey(edges[i]));
+    for (const k of before) bump(k, -1);
+    for (const k of kids) { visibleSet.add(k.id); parents[k.id] = box.id; }
+    const after = touched.map((i) => linkKey(edges[i]));
+    for (const k of after) bump(k, 1);
+    const n = keyCount.size;
+    for (const k of after) bump(k, -1);
+    for (const k of kids) { visibleSet.delete(k.id); delete parents[k.id]; }
+    for (const k of before) bump(k, 1);
+    return n;
+  };
   let ring = visible.slice();
   for (let d = 0; ring.length && d < 50; d++) {
     const next: IndexNode[] = [];
+    const auto: { box: IndexNode; kids: IndexNode[]; cost: number }[] = [];
     for (const box of ring) {
       const kids = shown(box.id);
       if (!kids.length) continue;
@@ -101,8 +169,18 @@ export function computeLevel(model: Model, container: string | null, f?: LevelFi
       if (closed.has(box.id)) continue;
       const asked = opened.has(box.id);
       if (!asked && d >= depth) continue;
-      if ((!asked && kids.length > maxInner) || visible.length + kids.length > maxNodes) { folded.push(box.id); continue; }
-      for (const k of kids) { visible.push(k); visibleSet.add(k.id); parents[k.id] = box.id; next.push(k); }
+      if ((!asked && kids.length > maxInner) || visible.length + kids.length > maxNodes) { folded.push(box.id); foldReason[box.id] = 'size'; continue; }
+      // boxes opened by hand open first, whatever the budget
+      if (asked || !budget) openBox(box, kids, next);
+      else auto.push({ box, kids, cost: 0 });
+    }
+    // boxes opened by default: the ones that add the fewest links first, while the level stays within the budget
+    for (const a of auto) a.cost = linksIfOpen(a.box, a.kids) - keyCount.size;
+    auto.sort((x, y) => x.cost - y.cost || x.kids.length - y.kids.length || x.box.id.localeCompare(y.box.id));
+    for (const a of auto) {
+      if (visible.length + a.kids.length > maxNodes) { folded.push(a.box.id); foldReason[a.box.id] = 'size'; continue; }
+      if (linksIfOpen(a.box, a.kids) > budget) { folded.push(a.box.id); foldReason[a.box.id] = 'links'; continue; }
+      openBox(a.box, a.kids, next);
     }
     ring = next;
   }
@@ -169,7 +247,13 @@ export function computeLevel(model: Model, container: string | null, f?: LevelFi
     }
     links = [...best.values()];
   }
-  return { container: key, nodes: visible, parents, folded, openable, links, totalLinks, totalUnderlying };
+  let hiddenAmbiguous = 0;
+  if (filters.trimAmbiguous && budget && links.length > budget) {
+    const kept = links.filter((g) => g.confidence !== 'ambiguous' || g.status);
+    hiddenAmbiguous = links.length - kept.length;
+    links = kept;
+  }
+  return { container: key, nodes: visible, parents, folded, foldReason, openable, links, hiddenAmbiguous, totalLinks, totalUnderlying };
 }
 
 /** Is link `a` stronger than link `b` (changes, count, relation priority)? */

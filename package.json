@@ -67,7 +67,8 @@
       "skills/**",
       "schema/**",
       "package.json",
-      "LICENSE"
+      "LICENSE",
+      "NOTICE"
     ],
     "asarUnpack": [
       "node_modules/@ast-grep/**",

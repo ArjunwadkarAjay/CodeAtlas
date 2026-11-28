@@ -1,5 +1,7 @@
 /* Code Atlas renderer — application state and wiring (entry module). */
 import { $, h, short, plural, toast, errText } from './util.js';
+import * as views from './views.js';
+import * as lens from './lens.js';
 import * as graph from './graphview.js';
 import * as filters from './filters.js';
 import * as search from './search.js';
@@ -60,41 +62,60 @@ function recompute(keepViewport?: boolean): void {
   renderReviewBar();
 }
 
-/** Open boxes this many levels deep by default (0 = closed), forget the boxes opened or closed by hand, and redraw. */
+/** Open boxes this many levels deep by default (0 = closed), forget the boxes opened or closed by hand, and redraw keeping the zoom (the box in the middle stays in place). */
 function setInnerDepth(d: number): void {
   state.innerDepth = Math.max(0, Math.min(3, d | 0));
   state.boxOpen.clear();
   state.boxClosed.clear();
-  renderLevel(false);
+  renderLevel(false, true);
 }
 
-/** Open a closed box in place (drawing its contents inside it), or close an open one. */
+/** Show the name-only (ambiguous) links even when a level has more links than the limit. */
+let showNameOnly = false;
+
+/** Show every view level by level (following the breadcrumb) or the full repository, and save it in Settings. */
+async function setScope(scope: 'level' | 'full'): Promise<void> {
+  state.settings = await window.atlas.setSettings({ viewScope: scope });
+  renderLevel(false);
+  toast(scope === 'full' ? 'Views show the full repository' : 'Views follow the breadcrumb, level by level');
+}
+
+/** Open a closed box in place (drawing its contents inside it), or close an open one; zoom and pan stay and the box stays where it was. */
 function toggleBox(id: string): void {
   const cy = graph.instance();
   const n = cy && cy.getElementById(id);
   if (!n || n.empty() || !state.model || !state.model.hasChildren(id)) return;
   if (n.isParent()) { state.boxOpen.delete(id); state.boxClosed.add(id); }
   else { state.boxClosed.delete(id); state.boxOpen.add(id); }
-  renderLevel(false);
+  renderLevel(false, id);
   graph.select(state.selected);
 }
 
-/** Draw the current level of the graph, then refresh the filter chips, the Findings view and the chat's context chip. Opens boxes to the default depth plus the ones opened or closed by hand. */
-function renderLevel(keepViewport?: boolean): void {
+/** Draw the current level of the graph, then refresh the filter chips, the Findings view and the chat's context chip. Opens boxes to the default depth (within the link budget) plus the ones opened or closed by hand. With an `anchor`, zoom and pan stay and that box stays in place. */
+function renderLevel(keepViewport?: boolean, anchor?: string | true): void {
   const model = state.model;
   if (!model || !state.overlay) return;
-  const level = computeLevel(model, state.container, { ...state.filters, strongestOnly: state.linksMode === 'strongest', depth: state.innerDepth, open: state.boxOpen, closed: state.boxClosed });
+  const budget = state.settings.graphLinkBudget ?? 150;
+  // Full scope: the whole repository, boxes opened deep (within the link budget) and the current level's box opened
+  const full = state.settings.viewScope === 'full';
+  const open = full && state.container ? new Set([...state.boxOpen, ...model.ancestors(state.container), state.container]) : state.boxOpen;
+  const level = computeLevel(model, full ? '' : state.container, { ...state.filters, strongestOnly: state.linksMode === 'strongest', depth: full ? 5 : state.innerDepth, open, closed: state.boxClosed, linkBudget: budget, trimAmbiguous: !showNameOnly });
   for (const l of level.links) if (CROSS.has(l.relation)) l.cross = true;
   const badges = changeBadges(model, level.nodes.map((n) => n.id), state.overlay.anchors);
   const fb = state.filters.findingBadges && state.base && state.base.findings
     ? findingBadges(model, level.nodes.map((n) => n.id), filterFindings(state.base.findings, state.filters)) : undefined;
-  graph.render(level, model, { badges, findings: fb, layout: state.layout, keepViewport });
+  graph.render(level, model, { badges, findings: fb, layout: state.layout, keepViewport, anchor });
   if (state.selected) sidebar.refreshFindings(state.selected);
   applyHeat();
-  design.applyOverlay();
+  if (!lens.applyGraph()) design.applyOverlay();
   if (state.selected && graph.has(state.selected)) graph.select(state.selected);
-  const where = state.container ? `in ${model.get(state.container)!.name}` : 'top level';
-  const folded = level.folded.length ? ` · ${level.folded.length} large box${level.folded.length > 1 ? 'es' : ''} closed` : '';
+  if (full && state.container && !keepViewport && !anchor && graph.has(state.container)) graph.fitTo([state.container]);
+  views.render();
+  const where = full ? 'full repository' : state.container ? `in ${model.get(state.container)!.name}` : 'top level';
+  const byLinks = level.folded.filter((id) => level.foldReason[id] === 'links').length, large = level.folded.length - byLinks;
+  const folded = (large ? ` · ${large} large box${large > 1 ? 'es' : ''} closed` : '')
+    + (byLinks ? ` · ${byLinks} box${byLinks > 1 ? 'es' : ''} kept closed to stay under ${budget} links — click ⊞ to open` : '')
+    + (level.hiddenAmbiguous ? ` · ${level.hiddenAmbiguous} name-only links hidden (over ${budget}) — "Show Name-Only Links" to see them` : '');
   $('#statsLine').textContent = `${model.nodes.size} nodes total · ${level.nodes.length} shown (${where}) · ${level.links.length} of ${level.totalLinks} links${folded}`;
   renderCrumbs();
   filters.render(state, () => renderLevel(true));
@@ -155,17 +176,18 @@ function openContainer(id: string): void {
   if (id && lazy) void ensureLoaded(id); // its symbols may not be loaded yet (lazy per folder)
 }
 
-/** Select a node: graph, Inspector and the chat's context chip. */
+/** Select a node: graph (or the current view), Inspector and the chat's context chip. */
 function select(id: string | null): void {
   state.selected = id;
   ai.renderContext();
   graph.select(id);
+  views.showSelection(id);
   if (id) sidebar.showNode(id); else sidebar.clear();
   // Like an IDE's details view: selecting a node brings the Inspector forward.
   if (id) dock.reveal('inspector');
 }
 
-/** Open the container of a node and select it. */
+/** Open the container of a node and select it (back in the Graph view when it is a symbol). */
 function reveal(id: string): void {
   const model = state.model;
   if (!model) return;
@@ -174,6 +196,7 @@ function reveal(id: string): void {
   state.filters.hiddenKinds.delete(n.kind);
   if (n.test && !state.filters.showTests) { state.filters.showTests = true; ($('#showTests') as HTMLInputElement).checked = true; }
   const parent = n.parent && model.get(n.parent) ? n.parent : '';
+  if (views.current() !== 'graph' && n.kind !== 'file') views.setView('graph'); // symbols are shown in the Graph
   const changed = parent !== state.container;
   state.container = parent;
   state.selected = id;
@@ -753,13 +776,14 @@ async function toggleTheme(): Promise<void> {
   state.settings = await window.atlas.setSettings({ theme: next });
 }
 
-/** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. Includes the coverage and SARIF report paths. Includes the default depth of open graph boxes. */
-type SettingField = 'graphDepth' | 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'indexIgnore' | 'coverageFile' | 'sarifFiles' | 'docsSync' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
+/** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. Includes the coverage and SARIF report paths. Includes the default depth of open graph boxes, the link limit and the views' scope. */
+type SettingField = 'graphDepth' | 'graphLinkBudget' | 'viewScope' | 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'indexIgnore' | 'coverageFile' | 'sarifFiles' | 'docsSync' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
 /** Open-source components, listed in Settings ▸ About (licenses). */
 const CREDITS: [string, string, string][] = [
   ['ast-grep', 'MIT', 'structural code parsing and search'],
   ['Essentials rule set (CodeRabbit)', 'Apache-2.0', 'the security rule pack (CWE / OWASP Top 10:2025 tagged)'],
+  ['Flare (AlgoNoRhythm)', 'MIT', 'the ideas of the Canvas, Wheel and Districts views and their lenses'],
   ['OpenWiki', 'MIT', 'documentation wiki and workspaces'],
   ['pi coding agent', 'MIT', 'AI assistant runtime'],
   ['Cytoscape.js + dagre', 'MIT', 'graph drawing and layout'],
@@ -771,7 +795,7 @@ const CREDITS: [string, string, string][] = [
 
 const SETTINGS_TABS = ['indexing', 'docs', 'ai', 'editor', 'about'];
 
-/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. Loads and saves the coverage and SARIF report paths. Saving applies the default depth of open boxes to the graph. */
+/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. Loads and saves the coverage and SARIF report paths. Saving applies the default depth of open boxes, the link limit and the views' scope to the graph. */
 async function openSettings(tab?: string): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
@@ -794,7 +818,7 @@ async function openSettings(tab?: string): Promise<void> {
   prov.textContent = '';
   prov.appendChild(h('option', { value: '' }, 'Use the configuration already on this computer'));
   for (const p of st.providers) prov.appendChild(h('option', { value: p.id }, p.label));
-  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'standardsAfterAi', 'proposalCheck', 'testCommand', 'editorCommand', 'impactDepth', 'graphDepth', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'indexIgnore', 'coverageFile', 'sarifFiles', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'standardsAfterAi', 'proposalCheck', 'testCommand', 'editorCommand', 'impactDepth', 'graphDepth', 'graphLinkBudget', 'viewScope', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'indexIgnore', 'coverageFile', 'sarifFiles', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
   for (const k of ['hideDotfiles', 'hideGitIgnored', 'hideOtherIgnored'] as const) (field(k) as HTMLInputElement).checked = !!s[k];
   (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
   const tokenInput = form.elements.namedItem('aiToken') as HTMLInputElement;
@@ -868,6 +892,8 @@ async function openSettings(tab?: string): Promise<void> {
         editorCommand: field('editorCommand').value.trim(),
         impactDepth: Math.max(1, Math.min(8, parseInt(field('impactDepth').value, 10) || 3)),
         graphDepth: Math.max(0, Math.min(3, parseInt(field('graphDepth').value, 10) || 0)),
+        graphLinkBudget: Math.max(0, Math.min(5000, parseInt(field('graphLinkBudget').value, 10) || 0)),
+        viewScope: field('viewScope').value === 'full' ? 'full' : 'level',
         workspaceMode: field('workspaceMode').value as AppSettings['workspaceMode'],
         autoSync: (field('autoSync') as HTMLInputElement).checked,
         aiEngine: (field('aiEngine').value || 'pi') as AppSettings['aiEngine'],
@@ -929,7 +955,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Includes the center views (View: Graph / Canvas / Wheel / Districts, Mod+Shift+1…4), lenses (Mod+Shift+K), the scope toggle and Show / Hide Name-Only Links. Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -981,6 +1007,12 @@ function registerCommands(): void {
     C('graph.box', 'Graph', 'Expand / Collapse Selected Box', () => { if (state.selected) toggleBox(state.selected); else toast('Select a box first'); }, 'Mod+Alt+E', { when: has, keywords: 'open close expand collapse inner contents children inline' }),
     C('graph.collapseAll', 'Graph', 'Collapse All Boxes', () => { setInnerDepth(0); }, undefined, { when: has, keywords: 'close boxes inner contents' }),
     C('graph.boxesDefault', 'Graph', 'Reset Boxes to the Default Depth', () => { setInnerDepth(state.settings.graphDepth ?? 1); }, undefined, { when: has, keywords: 'open boxes inner contents default depth' }),
+    ...views.VIEWS.map(([v, t], i) => C(`center.${v}`, 'View', `View: ${t}`, () => views.setView(v), `Mod+Shift+${i + 1}`, { when: has, keywords: 'view canvas wheel districts treemap graph files dependencies' })),
+    C('center.next', 'View', 'View: Next View', () => views.nextView(), undefined, { when: has, keywords: 'switch view canvas wheel districts graph' }),
+    C('center.lens', 'View', 'Lens: Choose…', () => { const sel = document.getElementById('lensSelect') as HTMLSelectElement | null; if (sel) { sel.focus(); sel.showPicker?.(); } }, 'Mod+Shift+K', { when: has, keywords: 'lens colour hotspots activity churn risk coverage instability cycles findings docs' }),
+    ...lens.LENSES.map(([v, t]) => C(`center.lens.${v}`, 'View', `Lens: ${t}`, () => views.setLens(v), undefined, { when: has, keywords: 'lens colour recolour' })),
+    C('graph.nameOnly', 'Graph', 'Show / Hide Name-Only Links Over the Limit', () => { showNameOnly = !showNameOnly; renderLevel(true); toast(showNameOnly ? 'Name-only links shown' : `Name-only links hidden when a level has more than ${state.settings.graphLinkBudget ?? 150} links`); }, undefined, { when: has, keywords: 'ambiguous name only links hairball limit budget' }),
+    C('center.scope', 'View', 'View: Toggle Scope (Level by Level / Full Repository)', () => { void setScope(state.settings.viewScope === 'full' ? 'level' : 'full'); }, undefined, { when: has, keywords: 'scope full repository level breadcrumb all files' }),
     C('graph.links', 'Graph', 'Toggle Strongest / All Links', () => { const sel = $('#linksMode') as HTMLSelectElement; sel.value = sel.value === 'all' ? 'strongest' : 'all'; sel.dispatchEvent(new Event('change')); }, 'Mod+Alt+L', { when: has }),
     C('impact', 'Graph', 'Impact Analysis of Selected Node', () => state.selected && sidebar.runImpact([state.selected], state.model!.get(state.selected)!.name), 'Mod+Alt+I', { when: () => !!state.selected }),
     C('openRepo', 'Project', 'Open Repository or Folder…', chooseAndOpenRepo, 'Mod+O'),
@@ -1052,7 +1084,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button. */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -1068,6 +1100,12 @@ async function boot(): Promise<void> {
     onToggle: (id) => toggleBox(id),
     onHover: (t, a) => hover.schedule(a, () => (t.node ? hover.nodeCard(t.node) : t.link ? hover.edgeCard(t.link) : null)),
     onHoverEnd: () => hover.hide(),
+  });
+  views.init({
+    select: (id) => select(id),
+    open: (id) => { const n = state.model && state.model.get(id); if (n && n.path) void dock.openFile(n.path); },
+    openFolder: (dir) => { const id = state.model && [...state.model.nodes.values()].find((n) => (n.kind === 'dir' || n.kind === 'package') && n.path === dir)?.id; if (id) openContainer(id); },
+    changed: () => renderLevel(true),
   });
   search.init(() => state.model, (id) => reveal(id));
   dock.init();
@@ -1091,10 +1129,10 @@ async function boot(): Promise<void> {
     btn.addEventListener('click', () => { pinned = !pinned; sync(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pinned && !pop.hidden) { pinned = false; sync(); } });
   }
-  on2('#cvFit', () => graph.fit());
+  on2('#cvFit', () => (views.current() === 'graph' ? graph.fit() : views.fit()));
   on2('#cvReset', resetView);
-  on2('#cvZoomIn', () => graph.zoomBy(1.25));
-  on2('#cvZoomOut', () => graph.zoomBy(0.8));
+  on2('#cvZoomIn', () => (views.current() === 'graph' ? graph.zoomBy(1.25) : views.zoomBy(1.25)));
+  on2('#cvZoomOut', () => (views.current() === 'graph' ? graph.zoomBy(0.8) : views.zoomBy(0.8)));
   const on = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
   on('#btnOpenRepo', chooseAndOpenRepo);
   on('#fixShown', fixShown);
@@ -1182,6 +1220,8 @@ window.CA = {
   },
   /** The graph (for tests). */
   graph: { /** The Cytoscape instance. */ get cy() { return graph.instance(); } },
+  /** The views and lenses (for tests). */
+  views: { setView: views.setView, current: views.current, setLens: views.setLens, lens: lens.current, setScope: (s: 'level' | 'full') => setScope(s), data: () => { const d = views.data(); return { files: d.files.length, links: d.links.length }; } },
   dock: { viewer: dock.viewer, openFile: dock.openFile, openTerminal: dock.openTerminal, moveTab: dock.moveTab, select: dock.select, compare: dock.compare, diffSideBySide: dock.diffSideBySide },
   commands: { run: commands.run, all: () => commands.all().map((c) => ({ id: c.id, title: c.title, keys: commands.keysOf(c) })) },
   wiki: { run: wiki.run },
