@@ -342,6 +342,19 @@ const specs: Spec[] = [
       await c.win.evaluate(async (id: string) => window.CA.app.reveal(id), await c.findId('web/lib/cart.ts'));
       await c.win.waitForFunction(() => /cart\.test\.ts/.test((document.querySelector('#testsBox') as Any)?.textContent || ''), undefined, { timeout: 10000 });
       c.step('the Inspector of a source file lists the tests that test it, with their cases');
+      await c.win.evaluate(() => window.CA.workbench.showView('tests'));
+      await c.win.click('#testsTabs [data-sub="suggested"]');
+      await c.win.waitForSelector('.t-sug', { timeout: 30000 });
+      const before = await c.win.evaluate(() => document.querySelectorAll('.t-sug').length);
+      await c.win.evaluate(() => (document.querySelector('.t-sug .t-skip') as Any).click());
+      await c.win.waitForFunction((n: number) => document.querySelectorAll('.t-sug').length === n - 1, before, { timeout: 10000 });
+      await c.win.evaluate(() => (document.querySelector('.t-sug input') as Any).click());
+      await c.win.waitForFunction(() => /Add selected tests \(1\)/.test((document.querySelector('#testsAddPicked') as Any).textContent));
+      c.step(`Suggested lists tests the repository is missing (${before}: entry points, complex code, documented behaviour…); Skip hides one; a checkbox picks it`);
+      await c.win.click('#testsTabs [data-sub="files"]');
+      await c.win.evaluate(() => { const d = [...document.querySelectorAll('.t-file')].find((x: Any) => /cart\.test\.ts/.test(x.textContent)) as Any; d.open = true; d.querySelector('.t-run-file').click(); });
+      await c.win.waitForSelector('.t-run-status.pass, .t-run-status.fail, .t-run-out .warn', { timeout: 120000 });
+      c.step('▶ Run on a test file runs it with the project\'s test runner and shows passed / failed with the output');
       await c.win.click('#actGraph');
     },
   },
@@ -1584,6 +1597,27 @@ specs.push({
     assert.equal(await c.win.evaluate(() => !!document.querySelector('.disc-row[data-cand="ai:project-broken"]')), false, 'a rule that does not flag its own bad example is not listed');
     assert.match(await c.win.evaluate(() => (document.querySelector('.disc-row[data-cand="ai:project-no-console-log"]') as Any).textContent as string), /AGENTS\.md:1/);
     c.step('"Ask the assistant" in Discover: the engine submits rules; only the one that passes its own examples and runs on the code is listed, with the doc line it comes from');
+    // Tests: the engine suggests scenarios; only the one on a real target is listed; picking it and Add selected sends it
+    script([[{ mcp: { name: 'atlas_submit_tests', arguments: { scenarios: [
+      { title: 'free shipping applies above $50 after discounts', target: 'web/lib/pricing.ts', given: 'a cart of $60 with a $15 discount', when: 'quote() runs', then: 'shipping is charged ($45 < $50)', why: 'The pricing page states the threshold.', priority: 'high' },
+      { title: 'a scenario on a file that does not exist', target: 'nope/missing.ts' }] } } }, { say: 'Suggested two.' }]]);
+    await c.win.evaluate(() => window.CA.commands.run('tests.discover'));
+    await c.win.waitForSelector('#testsAskAi', { timeout: 30000 });
+    await c.win.click('#testsAskAi');
+    await c.win.waitForFunction(() => [...document.querySelectorAll('.t-sug .t-sug-title')].some((e: Any) => /free shipping applies above/.test(e.textContent)), undefined, { timeout: 180000 });
+    assert.ok(await c.win.evaluate(() => ![...document.querySelectorAll('.t-sug-title')].some((e: Any) => /does not exist/.test(e.textContent))), 'a scenario whose target is not in the index is rejected');
+    assert.ok(await c.win.evaluate(() => !(document.querySelector('#testsAddPicked') as Any).disabled), 'the assistant\'s scenarios come selected');
+    await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    script([[{ echo: true }]]);
+    await c.win.click('#testsAddPicked');
+    await c.win.waitForFunction(() => /Write a test for each of these scenarios[\s\S]*free shipping applies above/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 60000 });
+    await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    script([[{ echo: true }]]);
+    await c.win.evaluate(() => window.CA.commands.run('tests.run'));
+    await c.win.waitForFunction(() => /Run the tests that the uncommitted changes affect/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 60000 });
+    await c.win.evaluate(() => (window as Any).atlas.aiStop());
+    c.step('Tests: the assistant suggests scenarios (checked against the index), Add selected tests writes them, and Run Tests with AI asks it to pick and run the affected tests');
+    await c.win.evaluate(() => window.CA.workbench.showView('findings'));
     await c.win.click('#findingsTabs [data-sub="list"]');
     // Fix findings with AI
     const withFinding = await c.win.evaluate(() => { const f = (window.CA.app.state.base.findings || []).find((x: Any) => x.category !== 'docs' && x.node && window.CA.app.state.model.get(x.node)); return f ? f.node : null; });

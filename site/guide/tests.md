@@ -30,6 +30,27 @@ Inspecting a source file lists the tests that test it, with their cases and desc
 
 Tests deserve docs too. **Describe test cases with AI** (✎ in the view's title bar, the button in Overview, **Describe N with AI** on a test file, or **Describe with AI** next to a test without a description) asks the assistant to add a short doc comment above each undescribed case saying what behaviour it checks. It does not change the test code; every edit can be reviewed and reverted.
 
+## Run tests
+
+- **Run with AI** (Overview, ▶ in the title bar, or "Run Tests with AI"): *what my changes affect*, *the selection* or *all tests*. The assistant decides which test files to run and says why, runs them, changes nothing, and explains each failure: the assertion, the likely cause and a suggested fix.
+- **▶ Run** on a test file (Test files tab) runs it with your project's test runner, no AI, and shows passed / failed with the output — and a link to ask the assistant why it failed.
+
+## Describe a test, or discover the missing ones
+
+- **Describe what you want to test** (Overview and Suggested), e.g. *"free shipping applies above $50 after discounts"*: **Write tests** has the assistant write them; **Suggest scenarios** has it suggest scenarios to pick from.
+- **Suggested** lists tests the repository is missing, like Rules ▸ Suggested — each with its scenario (given / when / then), why, the code it tests and a priority:
+
+| Group | Where it comes from |
+| --- | --- |
+| Requirements nothing verifies | EARS rows ("The system shall …") with an empty Verified-by column |
+| Behaviour the docs promise | Errors (`@throws`) and examples the docstrings document, on code no test touches |
+| From the assistant | Scenarios it found in the docs, requirements, wiki and code — each checked against the index |
+| Entry points | HTTP routes and message handlers no test calls |
+| Complex code without tests | The most complex functions of untested files |
+| Bug-prone code | Untested files that fixes touched most in the last year |
+
+Tick the ones you want (a group's checkbox picks them all) and click **Add selected tests**: the assistant writes one test per scenario, described, and runs them. **Skip** hides a suggestion for this repository.
+
 ## Write tests with AI
 
 **Write tests for untested code** (Overview, ✨ in the title bar, or "Write Tests with AI" in the palette), **Write tests** on any untested file, **Write tests for N** on a module or layer, and **Write tests with AI** in the Inspector of a file no test covers. The assistant follows a test-writing guide:

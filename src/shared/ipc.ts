@@ -209,7 +209,7 @@ export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex; stage:
 /** An updated index pushed to the renderer. The window reloads the stored parts. */
 export interface IndexUpdatedEvent { repo: string; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. findingFeedback also marks false positives. Includes testsReport. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. findingFeedback also marks false positives. Includes testsReport. Includes testsDiscover, testsDiscoverAsk and testsSkip. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
@@ -310,6 +310,12 @@ export interface AtlasApi {
   findingFeedback(root: string, change?: { dismiss?: { rule: string; fp: string }; undismiss?: { rule: string; fp: string }; falsePositive?: { rule: string; fp: string; file: string; line: number; reason?: string }; fixed?: Record<string, number> }): Promise<FeedbackIpc>;
   /** The test suite of the open repository: test cases with what they check, and how tests spread over layers and modules. */
   testsReport(root: string): Promise<TestReportIpc>;
+  /** Tests the repository is missing, from requirements, docs, complexity, history and entry points (plus the assistant's). */
+  testsDiscover(root: string): Promise<TestDiscoveryIpc>;
+  /** Ask the assistant for test scenarios (optionally on a topic the developer describes); each is checked before it is listed. */
+  testsDiscoverAsk(root: string, focus?: string): Promise<TestDiscoveryIpc>;
+  /** Skip test candidates (remembered in user data), or bring them all back with reset. */
+  testsSkip(root: string, ids: string[], reset?: boolean): Promise<number>;
   /** Skip suggestions (remembered per repository in user data, not in the repository); `reset` shows every skipped one again. */
   discoverSkip(root: string, project: string, ids: string[], reset?: boolean): Promise<number>;
   /** The project's design.yml text (null when absent), the defaults written out, and the projects to pick from. */
@@ -380,6 +386,19 @@ export interface TestReportIpc {
   modules: TestGroupIpc[];
   testedBy: Record<string, string[]>;
 }
+/** A test the repository is missing: where it comes from, the behaviour (title, given / when / then), the code it tests, why, and how important. */
+export interface TestCandidateIpc {
+  id: string;
+  source: 'requirements' | 'docs' | 'complexity' | 'history' | 'entry' | 'ai';
+  title: string;
+  scenario?: { given?: string; when?: string; then?: string };
+  target: { file: string; symbol?: string };
+  why: string;
+  cites?: { file: string; line?: number; text: string }[];
+  priority: 'high' | 'medium' | 'low';
+}
+/** Discovered tests: the candidates not skipped, and how many are skipped. */
+export interface TestDiscoveryIpc { candidates: TestCandidateIpc[]; skipped: number }
 /** A finding marked as a false positive: the rule, where, the code it flagged and why. */
 export interface FalsePositiveIpc { rule: string; fp: string; file: string; line: number; code: string; reason: string; at: string }
 /** Feedback on the findings of a repository: per rule fixed / dismissed / false positives, the hidden fingerprints and the false positives. */
@@ -459,6 +478,9 @@ export const CHANNELS = {
   baselineWrite: 'baseline:write',
   findingFeedback: 'finding:feedback',
   testsReport: 'tests:report',
+  testsDiscover: 'tests:discover',
+  testsDiscoverAsk: 'tests:discoverAsk',
+  testsSkip: 'tests:skip',
   aiRevert: 'ai:revert',
   aiLinksSave: 'ai:linksSave',
   aiLinksGet: 'ai:linksGet',

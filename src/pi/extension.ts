@@ -28,6 +28,8 @@ import { healthMarkdown } from '../shared/health.js';
 import { parseDesignConfig } from '../main/design.js';
 import { planTests, runJobs } from '../main/tests/runner.js';
 import { testReport, testsMarkdown } from '../main/testsuite.js';
+import { checkScenario, saveScenarios, type SubmittedScenario } from '../main/discover/tests.js';
+import type { TestCandidateIpc } from '../shared/ipc.js';
 import { snapshotFile } from '../main/snapshots.js';
 import { McpClient, type McpLaunch, type McpTool } from '../main/mcp-client.js';
 import { OPENWIKI_RETRIEVAL } from '../main/openwiki-tools.js';
@@ -81,7 +83,7 @@ const guard = async (fn: () => Promise<ToolResult> | ToolResult): Promise<ToolRe
   try { return await fn(); } catch (e) { return fail((e as Error).message); }
 };
 
-/** Register the Code Atlas tools with the agent; atlas_propose asks for the code of every change (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). `atlas_design` also returns the code-health report. Includes atlas_discover, atlas_history and (query mode) atlas_submit_rules. atlas_discover previews the standards packs too. Includes atlas_tests and the "tests" guide. */
+/** Register the Code Atlas tools with the agent; atlas_propose asks for the code of every change (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). `atlas_design` also returns the code-health report. Includes atlas_discover, atlas_history and (query mode) atlas_submit_rules. atlas_discover previews the standards packs too. Includes atlas_tests and the "tests" guide. Query mode adds atlas_submit_tests. */
 export default function codeAtlas(pi: ExtensionAPI): void {
   const S = Type.String, O = Type.Optional, N = Type.Number;
 
@@ -383,6 +385,26 @@ export default function codeAtlas(pi: ExtensionAPI): void {
         }
         saveAccepted(OUT, accepted);
         return ok(`${lines.join('\n')}\n${accepted.length} of ${(p.rules || []).length} accepted.${accepted.length < (p.rules || []).length ? ' Fix the rejected ones and submit them again, or drop them.' : ''}`, { accepted: accepted.length });
+      }),
+    });
+  }
+
+  if (MODE === 'query') {
+    pi.registerTool({
+      name: 'atlas_submit_tests',
+      label: 'Submit test scenarios',
+      description: 'Submit test scenarios this repository is missing (each: title naming the behaviour, target = repo-relative file path or node id, optional symbol, given / when / then, why, source docs|requirements|wiki|code|history, cites [{file, line, text}], priority high|medium|low). Each is checked: the target must be in the index and the title must name a behaviour. Rejected ones come back with the reason.',
+      parameters: Type.Object({ scenarios: Type.Array(Type.Object({ title: S(), target: S(), symbol: O(S()), given: O(S()), when: O(S()), then: O(S()), why: O(S()), source: O(S()), cites: O(Type.Array(Type.Object({ file: S(), line: O(N()), text: S() }))), priority: O(S()) })) }),
+      execute: (_id, p) => guard(async () => {
+        const { index } = await loadScope(ROOT, undefined, { build: true });
+        const lines: string[] = [];
+        const accepted: TestCandidateIpc[] = [];
+        for (const raw of (p.scenarios || []) as SubmittedScenario[]) {
+          const r = checkScenario(index, raw);
+          if (r.ok) { accepted.push(r.candidate); lines.push(`✓ ${r.candidate.title}`); } else lines.push(`✗ ${String(raw.title || '(no title)').slice(0, 80)}: ${r.error}`);
+        }
+        saveScenarios(OUT, accepted);
+        return ok(`${lines.join('\n')}\n${accepted.length} of ${(p.scenarios || []).length} accepted.`, { accepted: accepted.length });
       }),
     });
   }

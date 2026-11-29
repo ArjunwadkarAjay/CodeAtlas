@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Tests: run, describe, discover.** Run tests with AI (it picks what your changes affect, the
+  selection or all, and explains failures) or ▶ Run a test file directly; describe a test in plain
+  words; **Suggested** tests the repository is missing (requirements, documented errors and
+  examples, complex or bug-prone untested code, entry points, the assistant's scenarios) — pick and
+  Add selected tests.
 - **Set up a repository:** an optional step-by-step flow when a repository is first opened —
   inline docs, docs wiki, rules (discover + your own rules in plain words), tests and coverage;
   reopen it from the project menu.

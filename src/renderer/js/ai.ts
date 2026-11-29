@@ -22,7 +22,7 @@ import * as applyview from './applyview.js';
 import * as verifyview from './verifyview.js';
 import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
-import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt, writeTestsPrompt } from '../../shared/prompts.js';
+import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt, writeTestsPrompt, runTestsPrompt } from '../../shared/prompts.js';
 import * as falsepos from './falsepos.js';
 import * as testsView from './tests.js';
 import { designDelta, configOf } from '../../shared/verify.js';
@@ -911,12 +911,21 @@ function offerTests(changes: AiFileChange[]): void {
   scroll();
 }
 
-/** Write tests with the assistant in a new chat (Agent mode, every edit reviewable and revertible): for files, or the whole project with none; `setup` when the repository has no tests. */
-export function writeTests(files: string[], label: string, opts: { setup?: boolean; changed?: boolean } = {}): void {
+/** Write tests with the assistant in a new chat (Agent mode, every edit reviewable and revertible): for files, or the whole project with none; `setup` when the repository has no tests. Also from a description (focus) or picked scenarios. */
+export function writeTests(files: string[], label: string, opts: Parameters<typeof writeTestsPrompt>[1] = {}): void {
   if (!needAi()) return;
   void (async () => {
-    await startTask(opts.setup ? 'Set up tests' + (label ? ` (${label})` : '') : `Write tests${label ? ` for ${label}` : ''}`, 'auto');
+    await startTask(opts.setup ? 'Set up tests' + (label ? ` (${label})` : '') : opts.scenarios ? `Add ${plural(opts.scenarios.length, 'test scenario')}` : `Write tests${label ? ` for ${label}` : ''}`, 'auto');
     void ask(writeTestsPrompt(files, opts), 'auto', { quiet: true });
+  })();
+}
+
+/** Run tests with the assistant deciding which (what the changes affect, a selection, or all); it reports failures with their likely cause and edits nothing. */
+export function runTestsAi(scope: 'changes' | 'selection' | 'all', target?: string): void {
+  if (!needAi()) return;
+  void (async () => {
+    await startTask(scope === 'changes' ? 'Run the tests my changes affect' : scope === 'selection' ? `Run the tests of ${target}` : 'Run all tests', 'auto');
+    void ask(runTestsPrompt(scope, target), 'auto', { quiet: true });
   })();
 }
 
@@ -1022,7 +1031,7 @@ async function loadModels(): Promise<void> {
 /** Settings changed (engine or default model): refresh the model picker. */
 export function onSettingsChanged(): void { void loadModels(); }
 
-/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. Hooks Improve the rule with AI. Hooks Describe test cases. Hooks Write tests. */
+/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. Hooks Improve the rule with AI. Hooks Describe test cases. Hooks Write tests. Hooks Run tests with AI. */
 export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }): void {
   reopenWorkspace = hooks.reopenWorkspace;
   const pane = $('#aiPane');
@@ -1087,6 +1096,7 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   falsepos.hooks.improve = improveRule;
   testsView.hooks.document = documentTests;
   testsView.hooks.write = writeTests;
+  testsView.hooks.run = runTestsAi;
   applyview.hooks.implementWithAi = (p, ids, applied) => { void applyProposal(p, ids, applied); };
   verifyview.hooks.revise = (p, findings) => { void reviseProposal(p, findings); };
   design.setAi({ explain: explainDesign, refactor: suggestRefactoring, adr: draftAdr });

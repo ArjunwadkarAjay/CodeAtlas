@@ -53,8 +53,13 @@ export function improveRulePrompt(rule: { id: string; yaml: string; file: string
   return `The ast-grep rule \`${rule.id}\` flags code that is fine: ${fps.length} false positive${fps.length === 1 ? '' : 's'} in this repository (below). Improve the rule so it no longer matches them, while it still matches what it is meant to catch.\n\nSteps: read each place (atlas_read) to see why it is fine; narrow the rule (add \`not\`, \`inside\`, \`has\`, a \`constraints\` regex, or a more specific pattern) rather than turning it off; add the false positives' code as \`examples.good\` (keep \`examples.bad\`); write it to ${target}${rule.origin === 'project' ? '' : ' (a project rule with the same id replaces the bundled one)'}; then check it with atlas_rules / atlas_findings that the false positives are gone and the bad example is still flagged. Say in one line what you changed and why.\n\nCurrent rule (${rule.file}):\n\`\`\`yaml\n${rule.yaml.slice(0, 4000)}\n\`\`\`\n\nFalse positives:\n${list}`;
 }
 
-/** Write tests for files (or the whole project with none): business rules first, from the index, inline docs, requirements and the docs wiki, following the tests skill; `setup` when the repository has no tests yet. */
-export function writeTestsPrompt(files: string[], opts: { setup?: boolean; changed?: boolean } = {}): string {
+/** Write tests for files (or the whole project with none): business rules first, from the index, inline docs, requirements and the docs wiki, following the tests skill; `setup` when the repository has no tests yet. With `focus` (a plain-words description) or `scenarios` (picked in Suggested) it writes those. */
+export function writeTestsPrompt(files: string[], opts: { setup?: boolean; changed?: boolean; focus?: string; scenarios?: { title: string; target: string; given?: string; when?: string; then?: string; why?: string }[] } = {}): string {
+  if (opts.scenarios && opts.scenarios.length) {
+    const list = opts.scenarios.slice(0, 40).map((c, i) => `${i + 1}. ${c.title} — in ${c.target}${c.given || c.when || c.then ? `\n   given ${c.given || '…'}; when ${c.when || '…'}; then ${c.then || '…'}` : ''}${c.why ? `\n   why: ${c.why}` : ''}`).join('\n');
+    return `Write a test for each of these scenarios (the developer picked them):\n${list}\n\nRead atlas_guide "tests" first and follow it: atlas_tests for the framework and layout to follow, the symbol's docs (atlas_read), the requirements and the docs wiki for the exact rule. One test per scenario, named after it, with a doc comment saying what it checks. Run them with atlas_run_tests and fix the tests until they pass; do not change production code — if a scenario shows a bug, keep its test failing and report it. Finish with the scenarios and the tests that check them.`;
+  }
+  if (opts.focus) return `Write tests for this, as the developer describes it: "${opts.focus}"\n\nRead atlas_guide "tests" first and follow it. Find the code that does it (atlas_search, atlas_read, atlas_impact), the rules the docs, requirements and docs wiki state about it, and what is tested already (atlas_tests). Write the tests for its business rules and edge cases, each described; run them with atlas_run_tests; do not change production code. Finish with each test and what it checks.`;
   const what = files.length
     ? `${opts.changed ? 'the code just changed' : 'these files'}:\n${files.slice(0, 40).map((f) => `- ${f}`).join('\n')}${files.length > 40 ? `\n… and ${files.length - 40} more (atlas_tests lists them)` : ''}`
     : 'the untested code of the whole project — module by module, the business logic and the most complex files first (atlas_tests lists them)';
@@ -66,4 +71,24 @@ Read atlas_guide "tests" first and follow it. In short:
 3. Write tests for the business rules first, then the edges and error paths; one behaviour per test, a clear name and a doc comment saying what it checks; real assertions.
 4. Run them with atlas_run_tests and fix the tests until they pass. Do not change production code; if a test shows a bug, keep it failing and report it.
 Finish with each test file and the behaviours it checks.`;
+}
+
+/** Run the tests with the assistant deciding which: what the uncommitted changes affect, the tests of a selection, or all of them; report failures with their likely cause. No edits. */
+export function runTestsPrompt(scope: 'changes' | 'selection' | 'all', target?: string): string {
+  const which = scope === 'changes'
+    ? 'the tests that the uncommitted changes affect: find the changed files and symbols (atlas_doc_check lists the changes; or git status / diff), follow them with atlas_impact to the tests that reach them, and run those'
+    : scope === 'selection' && target ? `the tests of ${target}: atlas_tests scoped to it lists them; add the tests atlas_impact finds for its symbols`
+      : 'all the tests, module by module (atlas_tests lists them); stop early and report if a whole module fails to start';
+  return `Run ${which}.\n\nSay first which test files you will run and why (one line each). Run them with atlas_run_tests. Do not edit any file. Then report: how many passed and failed; for each failure the test, the assertion that failed, the likely cause (read the test and the code it tests with atlas_read) and the fix you suggest. If something cannot run (missing runner, config, dependencies), say what is missing and how to fix it.`;
+}
+
+/** Ask the assistant for test scenarios the repository is missing (or on a topic), each submitted with atlas_submit_tests; nothing is edited. */
+export function testScenariosPrompt(focus: string): string {
+  return `Suggest test scenarios this repository is missing${focus ? ` for this: "${focus}"` : ''}, and submit them with atlas_submit_tests. Do not edit files.
+
+1. atlas_tests: what is tested already, and the untested files (most complex first).
+2. Find the business rules: each symbol's docs (atlas_read — inputs, outputs, errors, examples), the requirements and decisions (atlas_doc_statements: EARS "shall" rows, ADRs, README rules), and the docs wiki (openwiki_search / atlas_wiki).
+3. For the code ${focus ? 'that does this (atlas_search, atlas_impact)' : 'that matters most (business logic first, then complex or bug-prone code: atlas_history)'}, write scenarios a good test suite would check and does not yet: one behaviour each, with given / when / then, the target (a repo-relative file path or a node id), why it matters, and cites (doc file and line) when a doc states the rule. Priority high for business rules and documented errors.
+
+Submit 5–15 scenarios in one or two calls; fix any that are rejected and submit them again.`;
 }

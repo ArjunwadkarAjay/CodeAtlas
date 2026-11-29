@@ -27,6 +27,12 @@ Good tests check behaviour the business relies on, not lines. Find out what the 
 - No network, clock or randomness without a fake; keep tests fast and independent.
 - Do not change production code to make a test pass. If you find a bug, write the failing test, stop, and report it.
 
+## Scenarios
+When the developer picked scenarios (title, target, given / when / then), write one test per scenario, named after it, with a doc comment that restates the scenario. Keep to the target named; if the scenario turns out to be wrong (the docs or code say otherwise), say so instead of forcing a test.
+
+## Running tests
+Asked to run tests: decide which (what the changes affect via atlas_impact, a selection, or all), say why, run them with `atlas_run_tests`, and report each failure with the assertion, the likely cause and a suggested fix. Do not edit files unless asked.
+
 ## 4. Check
 - Run them with `atlas_run_tests` (the files you wrote) and fix failures in the tests.
 - `atlas_tests` again: the files you targeted are now tested.

@@ -31,6 +31,8 @@ import { aiCandidates } from './discover/ai.js';
 import { writeBaseline } from './baseline.js';
 import { loadFeedback, recordFeedback, type FeedbackChange } from './feedback.js';
 import { testReport } from './testsuite.js';
+import { discoverTests, setAiTestCandidates, skipTests, readScenarios } from './discover/tests.js';
+import { testScenariosPrompt } from '../shared/prompts.js';
 import * as gitSvc from './git.js';
 import { computeEdits, changeCounts, type CodeChange } from '../shared/applycode.js';
 import { saveDesignConfig, readDesignFile, writeDesignConfig, parseDesignConfig, defaultDesignYaml, DESIGN_FILE } from './design.js';
@@ -151,7 +153,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. Includes the baseline and finding feedback. findingFeedback reads the flagged code of a false positive (inside the root). testsReport reads the test suite. */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. Includes the baseline and finding feedback. findingFeedback reads the flagged code of a false positive (inside the root). testsReport reads the test suite. testsDiscover / testsDiscoverAsk / testsSkip find missing tests. */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -826,6 +828,22 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     if (!index) throw new Error('Index the repository first.');
     return testReport(dir, index);
   });
+  handle(CHANNELS.testsDiscover, (root: unknown) => {
+    const dir = repoDir(root);
+    const index = store.loadIndex(dir);
+    if (!index) throw new Error('Index the repository first.');
+    return discoverTests(dir, index, testReport(dir, index), discoverState());
+  });
+  handle(CHANNELS.testsDiscoverAsk, async (root: unknown, focus: unknown) => {
+    const dir = repoDir(root);
+    const index = store.loadIndex(dir);
+    if (!index) throw new Error('Index the repository first.');
+    const f = typeof focus === 'string' && focus.trim() ? focus.trim().slice(0, 1500) : '';
+    const { outDir } = await querySession(root, testScenariosPrompt(f), undefined, 600000);
+    setAiTestCandidates(dir, readScenarios(outDir));
+    return discoverTests(dir, index, testReport(dir, index), discoverState());
+  });
+  handle(CHANNELS.testsSkip, (root: unknown, ids: unknown, reset: unknown) => skipTests(discoverState(), repoDir(root), Array.isArray(ids) ? ids.map(String) : [], !!reset));
   handle(CHANNELS.findingFeedback, (root: unknown, change: unknown) => {
     const dir = repoDir(root);
     if (!change || typeof change !== 'object') return loadFeedback(discoverState(), dir);
