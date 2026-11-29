@@ -1,6 +1,6 @@
 # Views and lenses
 
-Besides the **Graph**, the center area can show the files and their dependencies three more ways. Pick one in the view bar at the top left of the graph (in the Graph the bar shows its layout — Auto, Layered, Grid…; in the other views the lens), with `Ctrl/Cmd+Shift+1…4` or "View: Next View". The ideas come from [Flare](https://github.com/AlgoNoRhythm/Flare) (MIT), re-implemented in Code Atlas.
+Besides the **Graph**, the center area can show the files and their dependencies three more ways. Pick one in the view bar at the top left of the graph (the lens is there in every view; the Graph also has its layout — Auto, Layered, Grid…), with `Ctrl/Cmd+Shift+1…4` or "View: Next View". The ideas come from [Flare](https://github.com/AlgoNoRhythm/Flare) (MIT), re-implemented in Code Atlas.
 
 | View | What it shows | Good for |
 | --- | --- | --- |
@@ -12,16 +12,16 @@ Besides the **Graph**, the center area can show the files and their dependencies
 In every view:
 
 - **Hover** a file to light up what it imports (blue) and what imports it (amber); the rest dims.
-- **Click** a file to select it: the Inspector shows it, as in the Graph. **Double-click** opens it in the editor.
+- **Click** a file to select it: the Inspector shows it, as in the Graph. **Double-click** opens it (a file with symbols opens as the level; otherwise in the editor).
 - **Shift+click** two files in Canvas to highlight the shortest dependency path between them.
-- **Double-click** a folder in Districts to make it the current level.
+- **Double-click** a folder, file or class to open it as the level — inside a file the views show its functions, classes and types and the calls between them, level by level like the Graph.
 - Drag to pan, scroll to zoom; the zoom buttons and Fit work too.
 
 Dependencies here are the typed and unique ones between files (imports, calls, types, inheritance…). Name-only (ambiguous) matches are left out.
 
 ## Lenses
 
-A lens colours Canvas, Wheel and Districts from green to red (the Graph keeps its Design overlays, Design ▸ Colour the graph by). Pick it from the **Lens** menu in the view bar ("Lens: Choose…", `Ctrl/Cmd+Shift+K`).
+A lens colours every view, the Graph too, from green to red. In the Graph, each box takes the highest value of the files inside it. Pick it from the **Lens** menu in the view bar ("Lens: Choose…", `Ctrl/Cmd+Shift+K`).
 
 | Lens | Red means |
 | --- | --- |

@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Views level by level inside files:** Canvas, Wheel and Districts show a file's functions,
+  classes and types and the calls between them; double-click drills in.
+- **Code search explained:** what it is for, Say what to find → Replace every match, examples per
+  mode, and "Try a pattern on a snippet" (was the rule lab).
+
+### Fixed
+- Open boxes in the graph no longer overlap (the layout measures what it drew and lays out again).
+- Zoom buttons zoom around the selected box; the Graph shows both the lens and the layout pickers.
+
+### Added
 - **Tests: run, describe, discover.** Run tests with AI (it picks what your changes affect, the
   selection or all, and explains failures) or ▶ Run a test file directly; describe a test in plain
   words; **Suggested** tests the repository is missing (requirements, documented errors and

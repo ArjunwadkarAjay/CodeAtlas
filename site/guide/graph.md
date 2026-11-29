@@ -15,6 +15,7 @@ language packs and builds one graph: repositories → folders → files → clas
   the status line says how many stayed closed, and ⊞ opens any of them. Over the limit,
   name-only (ambiguous) links are hidden too ("Show / Hide Name-Only Links Over the Limit").
   Opening or closing a box keeps your zoom and the box stays where it was.
+- **Zoom.** The + / − buttons zoom around the selected box, so it stays in view.
 - **Back and Forward.** The arrows before Home in the breadcrumb bar (Ctrl/Cmd+Alt+← / →) go back to the levels and selections you visited, like a browser.
 - **Impact.** Impact analysis colours what depends on the selection; click the empty canvas (or press Escape) to clear it.
 - **ⓘ tips.** Every metric, score and rule group has an ⓘ: hover it for what it is and how to read the value.

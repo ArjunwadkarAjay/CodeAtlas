@@ -274,9 +274,10 @@ const specs: Spec[] = [
         assert.ok(await c.win.evaluate(() => [...document.querySelectorAll('#altView .tile-bg')].some((r: Any) => /^hsl\((\d+), 70%/.test(r.getAttribute('fill')))), 'tiles take the lens colours');
         await c.win.evaluate(() => window.CA.commands.run('center.graph'));
         await c.win.waitForFunction(() => document.getElementById('altView').hidden);
-        assert.ok(await c.win.evaluate(() => (document.querySelector('#viewBar .lens-pick') as Any).hidden && !(document.querySelector('#viewBar .view-layout') as Any).hidden), 'in the Graph the layout picker takes the lens picker\'s place');
+        assert.ok(await c.win.evaluate(() => !(document.querySelector('#viewBar .lens-pick') as Any).hidden && !(document.querySelector('#viewBar .view-layout') as Any).hidden), 'in the Graph both the layout and the lens pickers show');
+        assert.ok(await c.win.evaluate(() => window.CA.graph.cy.nodes('.ov').length > 0), 'the lens colours the graph too');
         await c.win.evaluate(() => window.CA.commands.run('center.lens.none'));
-        c.step('a lens recolours Districts; in the Graph the bar shows the layout picker instead of the lens');
+        c.step('a lens recolours Districts and the Graph; the Graph shows both the layout and the lens pickers');
 
         await c.win.evaluate(() => window.CA.app.openContainer('web'));
         await c.win.evaluate(() => window.CA.views.setView('districts'));
@@ -290,6 +291,13 @@ const specs: Spec[] = [
         assert.ok(await c.win.evaluate(() => window.CA.graph.cy.getElementById('services').empty()), 'level by level follows the breadcrumb again');
         await c.win.evaluate(() => window.CA.app.openContainer(''));
         c.step('scope: level by level follows the breadcrumb; full shows the whole repository in every view');
+        // inside a file the views show its symbols (level by level)
+        await c.win.evaluate((id: string) => { window.CA.app.openContainer(id); window.CA.views.setView('canvas'); }, await c.findId('web/lib/pricing.ts'));
+        const inner = await c.win.evaluate(() => window.CA.views.data());
+        assert.ok(inner.files >= 2, `inside pricing.ts the views show its functions (${inner.files})`);
+        assert.ok(await c.win.evaluate(() => [...document.querySelectorAll('#altView .alt-card')].some((e: Any) => /quote/.test(e.textContent))));
+        await c.win.evaluate(() => window.CA.views.setView('graph'));
+        c.step('inside a file Canvas, Wheel and Districts show its symbols and the calls between them');
       } finally {
         // leave the Graph, no lens and level-by-level scope for the next specs
         await c.win.evaluate(async () => { window.CA.views.setView('graph'); window.CA.views.setLens('none'); window.CA.app.state.settings = await (window as Any).atlas.setSettings({ viewScope: 'level', graphLinkBudget: 150 }); window.CA.app.openContainer(''); });
@@ -530,6 +538,7 @@ const specs: Spec[] = [
       c.step('an invalid YAML rule reports an error instead of crashing');
       await c.win.click('#patModePattern');
       await c.win.fill('#patInput', '($A / $B).toFixed($N)');
+      await c.win.evaluate(() => { (document.querySelector('.pat-replace') as Any).open = true; });
       await c.win.fill('#patRewrite', 'formatCents($A)');
       await c.win.click('#patPreview');
       await c.win.waitForSelector('#patResults pre.diff');

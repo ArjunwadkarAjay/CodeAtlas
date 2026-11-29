@@ -250,7 +250,7 @@ const PAD = 24, TITLE = 18;
  * Lay out boxes drawn inside boxes without overlaps: each open box's contents are laid out on their own
  * (innermost first, layered by their links, or packed in rows when they have none), the open box takes
  * the size of its contents, and its parent lays it out as one block.
- */
+ Lays out twice when the drawn boxes are larger than estimated, so boxes never overlap. */
 function nestedLayout(c: Core, parents: Record<string, string>, rankdir: 'LR' | 'TB'): void {
   const dagre = (window as unknown as { dagre?: Dagre }).dagre;
   const kids = new Map<string, string[]>();
@@ -260,8 +260,14 @@ function nestedLayout(c: Core, parents: Record<string, string>, rankdir: 'LR' | 
   const under = (id: string, p: string): string | null => { let x: string | undefined = id; while (x && (parents[x] || '') !== p) x = parents[x]; return x || null; };
   const size = new Map<string, { w: number; h: number }>();
   const rel = new Map<string, { x: number; y: number }>();
-  /** Width and height of a box: its contents' size when open. */
-  const dims = (id: string) => size.get(id) || { w: Number(c.getElementById(id).data('w')) || 80, h: Number(c.getElementById(id).data('h')) || 38 };
+  /** Sizes measured after a first pass (what was really drawn), when larger than the estimate. */
+  const real = new Map<string, { w: number; h: number }>();
+  /** Width and height of a box: its contents' size when open, at least what was drawn. */
+  const dims = (id: string) => {
+    const est = size.get(id) || { w: Number(c.getElementById(id).data('w')) || 80, h: Number(c.getElementById(id).data('h')) || 38 };
+    const r = real.get(id);
+    return r ? { w: Math.max(est.w, r.w), h: Math.max(est.h, r.h) } : est;
+  };
   /** Lay out the contents of one box, innermost boxes first. */
   const arrange = (p: string): void => {
     const ids = kids.get(p) || [];
@@ -295,7 +301,6 @@ function nestedLayout(c: Core, parents: Record<string, string>, rankdir: 'LR' | 
     for (const id of ids) { const q = pos.get(id)!; rel.set(id, { x: q.x - cx, y: q.y - cy }); }
     if (p) size.set(p, { w: Math.max(x2 - x1 + 2 * PAD, Number(c.getElementById(p).data('w')) || 0), h: y2 - y1 + 2 * PAD + TITLE });
   };
-  arrange('');
   /** Give the drawn boxes absolute positions from their box's center. */
   const place = (p: string, cx: number, cy: number): void => {
     for (const id of kids.get(p) || []) {
@@ -304,7 +309,21 @@ function nestedLayout(c: Core, parents: Record<string, string>, rankdir: 'LR' | 
       else c.getElementById(id).position({ x: cx + r.x, y: cy + r.y });
     }
   };
-  c.batch(() => place('', 0, 0));
+  // Two passes: the drawn size of a box (its title, labels and badges) can be larger than the estimate, which made
+  // neighbouring boxes overlap. Measure what was drawn, then lay out again with the real sizes plus a margin.
+  for (let pass = 0; pass < 2; pass++) {
+    size.clear(); rel.clear();
+    arrange('');
+    c.batch(() => place('', 0, 0));
+    let grew = false;
+    c.nodes().forEach((n) => {
+      const bb = n.boundingBox({ includeLabels: true, includeOverlays: false });
+      const est = size.get(n.id()) || { w: Number(n.data('w')) || 80, h: Number(n.data('h')) || 38 };
+      const w = bb.w + 6, h = bb.h + 6;
+      if (w > est.w + 2 || h > est.h + 2) { real.set(n.id(), { w: Math.max(w, est.w), h: Math.max(h, est.h) }); grew = true; }
+    });
+    if (!grew) break;
+  }
 }
 
 /** Draw a level in the graph. Inner boxes go inside their parent box, laid out with nestedLayout. Boxes with contents get their open / closed button. */
@@ -412,11 +431,19 @@ export function fitTo(ids: string[]): void {
 export function restyle(): void { if (cy) cy.style(style()); }
 /** Fit the graph in the window. */
 export function fit(): void { if (cy) cy.fit(undefined, 40); }
-/** Zoom by a factor. */
+/** Zoom by a factor. Around the selected box when there is one. */
 export function zoomBy(f: number): void {
   if (!cy) return;
   const z = Math.max(cy.minZoom(), Math.min(cy.maxZoom(), cy.zoom() * f));
-  cy.animate({ zoom: { level: z, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } }, duration: 120 });
+  // zoom around the selected box when it is in view, so it stays where you are looking; else around the middle
+  let at = { x: cy.width() / 2, y: cy.height() / 2 };
+  const sel = cy.$('node:selected');
+  if (sel.nonempty()) {
+    const p = (sel.first() as unknown as NodeSingular).renderedPosition();
+    if (p.x >= 0 && p.y >= 0 && p.x <= cy.width() && p.y <= cy.height()) at = p;
+    else { cy.center(sel.first() as unknown as NodeSingular); at = { x: cy.width() / 2, y: cy.height() / 2 }; }
+  }
+  cy.animate({ zoom: { level: z, renderedPosition: at }, duration: 120 });
 }
 /** Is a node drawn at this level? */
 export function has(id: string): boolean { return !!cy && !cy.getElementById(id).empty(); }

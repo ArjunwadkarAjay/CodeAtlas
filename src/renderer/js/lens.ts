@@ -1,5 +1,5 @@
 /*
- * Code Atlas renderer — lenses: recolour Canvas, Wheel and Districts by one measure (the Graph has the Design overlays).
+ * Code Atlas renderer — lenses: recolour every view (Graph, Canvas, Wheel, Districts) by one measure.
  *
  *   hotspots     long, large or highly coupled symbols in the file (design report)
  *   activity     commits touching the file (git history)
@@ -15,6 +15,7 @@
  */
 import { h } from './util.js';
 import { state } from './context.js';
+import * as graph from './graphview.js';
 import { fileOfId } from '../../shared/model.js';
 import { DOCUMENTABLE_KINDS, filterFindings } from '../../shared/aggregate.js';
 
@@ -103,6 +104,16 @@ export function valueOf(id: string): number | undefined {
   let best: number | undefined;
   for (const [f, x] of v) if (f.startsWith(id + '/') && (best === undefined || x > best)) best = x;
   return best;
+}
+
+/** Colour the graph's drawn boxes by the lens (each box gets the highest value inside it). Returns false with no lens. */
+export function applyGraph(): boolean {
+  const model = state.model;
+  if (lens === 'none' || !model) return false;
+  const best = new Map<string, number>();
+  for (const [f, x] of values()) { const a = graph.boxOf(model, f); if (a) best.set(a, Math.max(best.get(a) ?? -1, x)); }
+  graph.setOverlay(new Map([...best].map(([id, x]) => [id, ramp(x)])));
+  return true;
 }
 
 /** The colour key of the lens: a green-to-red gradient between its two labels (a dot for one-sided lenses); empty for none. */

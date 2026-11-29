@@ -1,37 +1,37 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-29T18:20:00.335Z · linux · Electron (Playwright)
+Run: 2026-11-29T18:32:06.515Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
 | Launch, logo, theme | ✅ pass | 4 checks | 1.9s |
-| Activity bar, side views, command palette | ✅ pass | 5 checks | 1.0s |
-| Settings dialog | ✅ pass | 2 checks | 0.1s |
+| Activity bar, side views, command palette | ✅ pass | 5 checks | 1.1s |
+| Settings dialog | ✅ pass | 2 checks | 0.2s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
 | Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.3s |
-| Graph navigation and filters | ✅ pass | 8 checks | 21.5s |
-| Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | ✅ pass | 7 checks | 1.6s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 1.1s |
+| Graph navigation and filters | ✅ pass | 8 checks | 21.1s |
+| Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | ✅ pass | 8 checks | 1.6s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 1.0s |
 | Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector | ✅ pass | 5 checks | 0.8s |
-| Set up this repository: docs, wiki, rules, tests — step by step; Write tests with AI | ✅ pass | 2 checks | 2.0s |
+| Set up this repository: docs, wiki, rules, tests — step by step; Write tests with AI | ✅ pass | 2 checks | 1.9s |
 | Findings and docs rules | ✅ pass | 4 checks | 2.0s |
-| Findings list, selection and project rules | ✅ pass | 10 checks | 2.6s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 1.1s |
+| Findings list, selection and project rules | ✅ pass | 10 checks | 2.5s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 1.2s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.6s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.7s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 13.0s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 1.1s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.5s |
-| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.5s |
-| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.3s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.8s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 13.4s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 1.0s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.3s |
+| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
+| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.1s |
 | Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.4s |
 | Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.4s |
 | Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.6s |
-| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 2.8s |
+| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 3.1s |
 | Terminal | ✅ pass | 2 checks | 0.5s |
-| Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
-| OpenWiki and workspaces | ✅ pass | 5 checks | 1.7s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 17 checks | 17.1s |
+| Movable panels and layout persistence | ✅ pass | 3 checks | 1.1s |
+| OpenWiki and workspaces | ✅ pass | 5 checks | 1.9s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 17 checks | 16.6s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -79,8 +79,9 @@ Run: 2026-11-29T18:20:00.335Z · linux · Electron (Playwright)
 - canvas: 25 files, 19 dependencies; clicking a file selects it in the Inspector
 - wheel: 25 files, 19 dependencies; clicking a file selects it in the Inspector
 - districts: 25 files, 19 dependencies; clicking a file selects it in the Inspector
-- a lens recolours Districts; in the Graph the bar shows the layout picker instead of the lens
+- a lens recolours Districts and the Graph; the Graph shows both the layout and the lens pickers
 - scope: level by level follows the breadcrumb; full shows the whole repository in every view
+- inside a file Canvas, Wheel and Districts show its symbols and the calls between them
 
 ### Inspector, impact and tests
 - inspector shows docstring and relations
@@ -176,7 +177,7 @@ Run: 2026-11-29T18:20:00.335Z · linux · Electron (Playwright)
 
 ### Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing
 - the stored index is per folder: an outline (folders, files, file relations) drawn first, one symbol chunk per folder, then findings and the design report — all compressed
-- opening an unchanged repository shows the stored graph (after 6ms here), attaches findings and design, and does not re-index
+- opening an unchanged repository shows the stored graph (after 5ms here), attaches findings and design, and does not re-index
 - lazy per folder: the outline shows first (0 symbols loaded), opening a folder loads its symbols, then the rest and the findings attach
 
 ### Verify a proposal against the standards (rules, design.yml) and auto-approve what passes

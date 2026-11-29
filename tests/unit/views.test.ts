@@ -88,3 +88,22 @@ test('Districts: squarified treemap areas are proportional, inside the bounds an
   assert.deepEqual(t.children!.map((c) => c.label).sort(), ['p', 'q']);
   assert.equal(t.children!.find((c) => c.label === 'p')!.children!.length, 3, 'files inside their folder');
 });
+
+test('inside a file the views show its symbols and the links between them (level by level)', async () => {
+  const { symbolGraph } = await import('../../src/shared/views.js');
+  const index: CodeAtlasIndex = {
+    format: 'codeatlas.index/v1', meta: {},
+    nodes: [N('lib/p.ts', 'file', null), N('lib/p.ts::quote', 'function', 'lib/p.ts', { line: 1, endLine: 20 }), N('lib/p.ts::tax', 'function', 'lib/p.ts', { line: 22, endLine: 26 }),
+      N('lib/p.ts::Cart', 'class', 'lib/p.ts', { line: 30, endLine: 60 }), N('lib/p.ts::Cart.total', 'method', 'lib/p.ts::Cart'), N('lib/p.ts::x', 'import', 'lib/p.ts')],
+    edges: [
+      { from: 'lib/p.ts::quote', to: 'lib/p.ts::tax', relation: 'calls', confidence: 'typed', count: 2 },
+      { from: 'lib/p.ts::Cart.total', to: 'lib/p.ts::quote', relation: 'calls', confidence: 'typed', count: 1 },
+      { from: 'lib/p.ts::quote', to: 'lib/p.ts::Cart', relation: 'uses_type', confidence: 'ambiguous', count: 1 },
+    ],
+  };
+  const g = symbolGraph(createModel(index), 'lib/p.ts');
+  assert.deepEqual(g.files.map((f) => f.id).sort(), ['lib/p.ts::Cart', 'lib/p.ts::quote', 'lib/p.ts::tax'], 'imports are not units');
+  assert.equal(g.files.find((f) => f.id === 'lib/p.ts::quote')!.loc, 20);
+  assert.equal(g.files.find((f) => f.id === 'lib/p.ts::Cart')!.dir, 'types');
+  assert.deepEqual(g.links.map((l) => `${l.from}>${l.to}`).sort(), ['lib/p.ts::Cart>lib/p.ts::quote', 'lib/p.ts::quote>lib/p.ts::tax'], 'a method rolls up to its class; name-only links are left out');
+});

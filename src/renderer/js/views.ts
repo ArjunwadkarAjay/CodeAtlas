@@ -15,7 +15,7 @@ import { $, h } from './util.js';
 import { icon, type IconName } from './icons.js';
 import { state } from './context.js';
 import * as lens from './lens.js';
-import { canvasLayout, fileGraph, folderTree, polar, shortestPath, treemap, wheelLayout, type FileGraph, type Tile } from '../../shared/views.js';
+import { canvasLayout, fileGraph, symbolGraph, folderTree, polar, shortestPath, treemap, wheelLayout, type FileGraph, type Tile } from '../../shared/views.js';
 
 /** A view of the center area. */
 export type View = 'graph' | 'canvas' | 'wheel' | 'districts';
@@ -139,7 +139,7 @@ export function setLens(l: lens.Lens): void {
   handlers && handlers.changed();
 }
 
-/** Reflect the view and lens in the bar (selected tab, lens picker tinted when a lens is set, the key); show the graph or the other view. The layout picker shows only in the Graph view. One picker: layout in the Graph, lens in the other views. */
+/** Reflect the view and lens in the bar (selected tab, lens picker tinted when a lens is set, the key); show the graph or the other view. The layout picker shows only in the Graph view. One picker: layout in the Graph, lens in the other views. The lens picker in every view, the layout picker in the Graph. */
 function syncBar(): void {
   for (const b of document.querySelectorAll<HTMLElement>('#viewBar [data-view]')) { b.classList.toggle('on', b.dataset.view === view); b.setAttribute('aria-selected', String(b.dataset.view === view)); }
   const sel = document.getElementById('lensSelect') as HTMLSelectElement | null;
@@ -147,13 +147,9 @@ function syncBar(): void {
   const k = document.getElementById('lensKey');
   if (k) { k.textContent = ''; k.append(lens.key()); }
   document.body.classList.toggle('alt-on', view !== 'graph');
-  // one picker at a time: the layout in the Graph, the lens in Canvas, Wheel and Districts
   const lay = document.querySelector<HTMLElement>('#viewBar .view-layout');
   if (lay) lay.hidden = view !== 'graph';
-  const lp = document.querySelector<HTMLElement>('#viewBar .lens-pick');
-  if (lp) lp.hidden = view === 'graph';
-  const lk = document.getElementById('lensKey');
-  if (lk) lk.hidden = view === 'graph';
+  // both in the Graph (layout and lens); the lens alone in the other views
   $('#altView').hidden = view === 'graph';
 }
 
@@ -162,10 +158,14 @@ function scopeContainer(): string {
   return state.settings.viewScope === 'full' ? '' : state.container || '';
 }
 
-/** The file graph of the scope, with the graph's filters. */
+/** The file graph of the scope, with the graph's filters. Inside a file or class: its symbols (symbolGraph). */
 export function data(): FileGraph {
   const model = state.model!;
-  return fileGraph(model, scopeContainer(), { showTests: state.filters.showTests, loc: (id) => model.get(id)?.fileMetrics?.loc || 0 });
+  const c = scopeContainer();
+  const n = c ? model.get(c) : null;
+  // a file or a class is a level too: its symbols and the links between them
+  if (n && !/^(dir|package|repository|module|namespace)$/.test(n.kind)) return symbolGraph(model, c);
+  return fileGraph(model, c, { showTests: state.filters.showTests, loc: (id) => model.get(id)?.fileMetrics?.loc || 0 });
 }
 
 /** Redraw the current view (after the level, filters, selection, lens or scope changed). Graph draws itself. */
@@ -337,10 +337,12 @@ function drawWheel(root: SVGElement, g: FileGraph): { w: number; h: number } {
 
 // ------------------------------------------------------------ Districts
 
-/** Draw the Districts view; returns the content size. */
+/** Draw the Districts view; returns the content size. Inside a file the tiles are its symbols, grouped by kind. */
 function drawDistricts(root: SVGElement, g: FileGraph, w: number, ht: number): { w: number; h: number } {
   const base = scopeContainer();
-  const basePath = base ? state.model!.get(base)?.path || base : '';
+  const baseNode = base ? state.model!.get(base) : null;
+  // inside a file or class the tiles are its symbols, grouped by kind; otherwise folders and files
+  const basePath = baseNode && /^(dir|package|repository|module|namespace)$/.test(baseNode.kind) ? baseNode.path || base : '';
   const t = treemap(folderTree(g, basePath), { x: 0, y: 0, w: Math.max(300, w), h: Math.max(200, ht) });
   const dirOf = new Map(g.files.map((f) => [f.id, f.dir]));
   /** Draw a tile and its children. */

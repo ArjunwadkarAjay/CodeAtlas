@@ -1969,3 +1969,21 @@ dialog.setup:focus, dialog.setup:focus-visible { outline: none; }
 .t-sug-foot { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .t-sug-foot .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .t-sug-foot .grow { flex: 1; }
+
+/* ---------- Code search: what it is for, step 1 find, step 2 replace, try on a snippet ---------- */
+.pat-intro { padding: 9px 11px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 7%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line)); display: grid; gap: 3px; font-size: 12.5px; line-height: 1.5; }
+.pat-intro code, .pat-help code, .pat-replace code, .pat-lab code { font-size: 11px; padding: 0 3px; border-radius: 4px; background: var(--chip); }
+.pat-step, .pat-replace > summary, .pat-lab > summary { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; margin-top: 4px; }
+.pat-num { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 10.5px; font-weight: 700; flex: none; align-self: center; }
+.pat-or { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; margin: 2px 0; }
+.pat-or::before, .pat-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.pat-help { line-height: 1.5; }
+.pat-examples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pat-ex { font-family: var(--mono); font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+.pat-ex:hover { border-color: var(--accent); color: var(--accent); }
+.pat-run-row { justify-content: flex-start; }
+.pat-replace, .pat-lab { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; display: grid; gap: 6px; }
+.pat-replace > summary, .pat-lab > summary { cursor: pointer; list-style: none; margin: 0; }
+.pat-replace > summary::-webkit-details-marker, .pat-lab > summary::-webkit-details-marker { display: none; }
+.pat-replace[open], .pat-lab[open] { background: var(--panel); }
+.pat-empty { padding: 12px; }

@@ -144,23 +144,44 @@ function guessLang(snippet: string): string {
   return 'TypeScript';
 }
 
-/** Switch between pattern and rule editing. */
+/** Example queries per mode: [label, pattern or rule, what it finds]. */
+const EXAMPLES: Record<'pattern' | 'rule', [string, string, string][]> = {
+  pattern: [
+    ['console.log($$$)', 'console.log($$$)', 'every console.log call, whatever its arguments'],
+    ['fetch($URL, $$$)', 'fetch($URL, $$$)', 'every call to fetch'],
+    ['$A == null', '$A == null', 'loose null checks'],
+    ['await $P', 'await $P', 'every await'],
+  ],
+  rule: [
+    ['fetch without catch', 'id: fetch-without-catch\nlanguage: TypeScript\nrule:\n  pattern: fetch($$$)\n  not:\n    inside:\n      kind: try_statement\n      stopBy: end\n', 'calls to fetch not inside a try block'],
+    ['empty catch', 'id: empty-catch\nlanguage: TypeScript\nrule:\n  kind: catch_clause\n  not:\n    has:\n      kind: statement_block\n      has:\n        kind: expression_statement\n        stopBy: end\n', 'catch blocks that do nothing'],
+  ],
+};
+
+/** Switch between pattern and rule editing, with what each mode is and examples to start from. */
 function setMode(m: 'pattern' | 'rule'): void {
   mode = m;
   $('#patModePattern').classList.toggle('on', m === 'pattern');
   $('#patModeRule').classList.toggle('on', m === 'rule');
   const input = $('#patInput') as HTMLTextAreaElement;
-  input.placeholder = m === 'pattern' ? 'e.g.  fetch($URL, $$$ARGS)   ·   $OBJ.reserve($QTY)   ·   console.log($$$)' : 'Rule (YAML)';
+  input.placeholder = m === 'pattern' ? 'Code with placeholders, e.g.  fetch($URL, $$$ARGS)' : 'Rule (YAML)';
   if (m === 'rule' && !input.value.trim()) input.value = RULE_TEMPLATE;
   input.rows = m === 'rule' ? 9 : 2;
+  const help = document.getElementById('patModeHelp');
+  if (help) help.innerHTML = m === 'pattern'
+    ? '<b>Pattern</b>: a piece of code with placeholders. <code>$X</code> matches any one expression or name; <code>$$$</code> any number of them (arguments, statements). The same name twice must match the same code.'
+    : '<b>Rule (YAML)</b>: for what a pattern cannot say — <code>kind</code> (a syntax node), <code>has</code> / <code>inside</code> (what it contains or sits in), <code>not</code>, <code>any</code> / <code>all</code>. "Try a pattern on a snippet" below shows the node kinds.';
+  const ex = document.getElementById('patExamples');
+  if (ex) ex.replaceChildren(h('span.small.muted', 'Start from:'), ...EXAMPLES[m].map(([label, q, what]) => h('button.chip.pat-ex', { title: `Finds ${what} — click to use it`, onclick: () => { input.value = q; input.focus(); } }, label)));
 }
 
-/** Pre-fill the panel (used by the AI panel and the inspector). */
+/** Pre-fill the panel (used by the AI panel and the inspector). Opens "Replace every match" when there is a replacement. */
 export function prefill(q: { pattern?: string; rule?: string; lang?: string; rewrite?: string }): void {
   setMode(q.rule ? 'rule' : 'pattern');
   ($('#patInput') as HTMLTextAreaElement).value = q.rule || q.pattern || '';
   if (q.lang) ($('#patLang') as HTMLSelectElement).value = q.lang;
   ($('#patRewrite') as HTMLInputElement).value = q.rewrite || '';
+  if (q.rewrite) (document.querySelector('.pat-replace') as HTMLDetailsElement | null)?.setAttribute('open', '');
 }
 
 // ------------------------------------------------------------ describe in English
@@ -233,7 +254,7 @@ async function saveRule(): Promise<void> {
   } catch (e) { toast((e as Error).message, 'error'); }
 }
 
-/** Wire up the Code search tab. */
+/** Wire up the Code search tab. Shows the mode help, examples and an empty-state line. */
 export async function init(): Promise<void> {
   $('#patGenerate').onclick = () => { void ask(false); };
   $('#patRefine').onclick = () => { void ask(true); };
@@ -245,6 +266,8 @@ export async function init(): Promise<void> {
   const sel = $('#patLang') as HTMLSelectElement;
   sel.appendChild(h('option', { value: '' }, 'Language (from rule / all)'));
   for (const l of langs) sel.appendChild(h('option', { value: l }, l));
+  setMode('pattern');
+  $('#patResults').replaceChildren(h('div.pat-empty.small.muted', 'Matches show here — each with its file, line and code; click one to open it. They are also lit up on the graph.'));
   $('#patModePattern').onclick = () => setMode('pattern');
   $('#patModeRule').onclick = () => setMode('rule');
   $('#patRun').onclick = () => { void run(); };
@@ -254,7 +277,7 @@ export async function init(): Promise<void> {
   };
   $('#patTest').onclick = () => { void test(); };
   $('#patTree').onclick = () => { void tree(); };
-  $('#patClear').onclick = () => { last = null; $('#patResults').textContent = ''; actions.highlight(null); };
+  $('#patClear').onclick = () => { last = null; $('#patResults').replaceChildren(h('div.pat-empty.small.muted', 'Matches show here — each with its file, line and code; click one to open it.')); actions.highlight(null); };
   ($('#patInput') as HTMLTextAreaElement).addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void run(); } });
   setMode('pattern');
 }

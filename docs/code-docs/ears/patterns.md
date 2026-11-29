@@ -16,5 +16,6 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | PAT-008 | State-driven | While no AI provider is configured, the system shall disable the description box and link to Settings ▸ AI assistant; manual editing is unchanged. | e2e: Describe a search |
 | PAT-009 | Event-driven | When the user chooses "Save as project rule…" and confirms, the system shall write `codeatlas/rules/<id>.yml` (never overwriting); without confirmation it shall write nothing. | query.test; e2e: Describe a search |
 | PAT-010 | Event-driven | When the user selects Refine or Explain, the system shall change the current query from a follow-up description, or describe it in plain English. | e2e: Describe a search |
+| PAT-UX1 | Ubiquitous | The Code search tab shall say what it is for (find code by its structure, change every match at once), then step 1 "Say what to find" (in words — the assistant writes the query — or as a pattern / YAML rule, with what each mode is and examples to start from), step 2 "Replace every match" (optional, previewed as diffs), and "Try a pattern on a snippet" (does it match, the syntax tree and what it is for). | e2e: Patterns |
 
 Back to [terms](../terms.md) · flow: [app-flows/patterns.md](../app-flows/patterns.md)

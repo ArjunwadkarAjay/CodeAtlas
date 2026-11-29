@@ -96,7 +96,7 @@ function toggleBox(id: string): void {
   graph.select(state.selected);
 }
 
-/** Draw the current level of the graph, then refresh the filter chips, the Findings view and the chat's context chip. Opens boxes to the default depth (within the link budget) plus the ones opened or closed by hand. With an `anchor`, zoom and pan stay and that box stays in place. The Graph is coloured by the Design overlay (lenses colour the other views). */
+/** Draw the current level of the graph, then refresh the filter chips, the Findings view and the chat's context chip. Opens boxes to the default depth (within the link budget) plus the ones opened or closed by hand. With an `anchor`, zoom and pan stay and that box stays in place. The Graph is coloured by the Design overlay (lenses colour the other views). A lens colours the graph when set. */
 function renderLevel(keepViewport?: boolean, anchor?: string | true): void {
   const model = state.model;
   if (!model || !state.overlay) return;
@@ -112,8 +112,8 @@ function renderLevel(keepViewport?: boolean, anchor?: string | true): void {
   graph.render(level, model, { badges, findings: fb, layout: state.layout, keepViewport, anchor });
   if (state.selected) sidebar.refreshFindings(state.selected);
   applyHeat();
-  // the Graph is coloured by the Design overlay; lenses colour Canvas, Wheel and Districts
-  design.applyOverlay();
+  // a lens colours the Graph too; without one, the Design overlay (if any) does
+  if (!lens.applyGraph()) design.applyOverlay();
   if (state.selected && graph.has(state.selected)) graph.select(state.selected);
   if (full && state.container && !keepViewport && !anchor && graph.has(state.container)) graph.fitTo([state.container]);
   views.render();
@@ -1199,7 +1199,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. Wires the setup flow. */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. Wires the setup flow. Double-click in the views drills into a file or class. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -1219,7 +1219,7 @@ async function boot(): Promise<void> {
   });
   views.init({
     select: (id) => select(id),
-    open: (id) => { const n = state.model && state.model.get(id); if (n && n.path) void dock.openFile(n.path); },
+    open: (id) => { const n = state.model && state.model.get(id); if (!n) return; if (state.model!.hasChildren(id) && state.settings.viewScope !== 'full') { openContainer(id); return; } /* level by level: drill in, like the Graph */ if (n.path) void dock.openFile(n.path, n.kind === 'file' ? undefined : n.line, n.kind === 'file' ? undefined : n.endLine); },
     openFolder: (dir) => { const id = state.model && [...state.model.nodes.values()].find((n) => (n.kind === 'dir' || n.kind === 'package') && n.path === dir)?.id; if (id) openContainer(id); },
     changed: () => renderLevel(true),
   });

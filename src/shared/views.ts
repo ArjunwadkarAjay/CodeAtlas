@@ -71,6 +71,40 @@ export function fileGraph(model: Model, container: string, opts: { showTests?: b
   return { files, links: [...pairs.values()] };
 }
 
+/** Kinds that are not drawn as their own unit inside a file (they belong to the symbol around them). */
+const NOT_UNITS = new Set(['import', 'export', 'field', 'parameter', 'variable', 'property', 'accessor', 'member']);
+/** The group a symbol is shown in (Wheel arcs, Districts blocks): what kind of thing it is. */
+const kindGroup = (k: string) => (/^(class|struct|interface|trait|protocol|record|object|enum|union|type)$/.test(k) ? 'types' : /^(function|method|constructor|component|test)$/.test(k) ? 'functions' : 'values');
+
+/**
+ * Inside a file (or a class): the same graph one level down — its symbols as units and the calls, type uses and
+ * other dependencies between them (rolled up to these units). So the views go level by level below files too.
+ */
+export function symbolGraph(model: Model, container: string): FileGraph {
+  const units: ViewFile[] = [];
+  const set = new Set<string>();
+  for (const id of model.childrenOf(container)) {
+    const n = model.get(id);
+    if (!n || NOT_UNITS.has(n.kind)) continue;
+    const loc = n.metrics ? n.metrics.loc : n.line && n.endLine ? n.endLine - n.line + 1 : 1;
+    units.push({ id: n.id, name: n.name || id, path: `${n.path || ''}${n.line ? ':' + n.line : ''}`, dir: kindGroup(n.kind), loc: Math.max(1, loc), language: n.language });
+    set.add(n.id);
+  }
+  /** The unit a node belongs to (itself, or the unit around it), or null. */
+  const unitOf = (id: string): string | null => { for (let x: string | null | undefined = id; x && x !== container; x = model.get(x)?.parent) if (set.has(x)) return x; return null; };
+  const pairs = new Map<string, ViewLink>();
+  for (const e of model.edges) {
+    if (e.relation === 'member' || e.relation === 'tested_by' || e.confidence === 'ambiguous') continue;
+    const a = unitOf(e.from), b = a && unitOf(e.to);
+    if (!a || !b || a === b) continue;
+    const k = a + '\u0000' + b;
+    const l = pairs.get(k);
+    if (l) l.count += e.count || 1; else pairs.set(k, { from: a, to: b, count: e.count || 1 });
+  }
+  units.sort((a, b) => a.dir.localeCompare(b.dir) || a.name.localeCompare(b.name));
+  return { files: units, links: [...pairs.values()] };
+}
+
 /** Lines of a file node (its line span, or 1). */
 function locOf(n: IndexNode): number { return n.endLine && n.line ? n.endLine - n.line + 1 : n.endLine || 1; }
 

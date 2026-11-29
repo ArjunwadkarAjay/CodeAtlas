@@ -270,35 +270,50 @@
         <div id="dockBody" class="dock-body area-body">
           <div id="patternsPane" class="patterns-pane" hidden>
             <div class="pat-editor">
+              <div class="pat-intro">
+                <div><b>Code search</b> finds code by its <b>structure</b>, not its text — and can change every match at once.</div>
+                <div class="small muted">For example: every call to <code>fetch</code> without error handling, every <code>== null</code>, every <code>console.log</code>. Matches are listed below and lit up on the graph; a search can be saved as a project rule so it is checked from then on.</div>
+              </div>
+              <div class="pat-step"><span class="pat-num">1</span><b>Say what to find</b><span class="small muted"> — in words (the assistant writes and tests the query), or write the query yourself.</span></div>
               <div class="pat-ask">
                 <div class="row">
-                  <input id="patAsk" placeholder="Describe what to find or change… e.g. calls to fetch without error handling" spellcheck="true" title="Plain English; the assistant writes and tests the query">
-                  <button id="patGenerate" class="primary" title="Write the query from this description (Enter)">Generate</button>
+                  <input id="patAsk" placeholder="In words… e.g. calls to fetch without error handling" spellcheck="true" title="Plain English; the assistant writes and tests the query">
+                  <button id="patGenerate" class="primary" title="Write the query from this description (Enter)">Write the query</button>
                 </div>
                 <div id="patAskNote" class="muted small"></div>
                 <div id="patExplain" class="pat-explain" hidden></div>
                 <div id="patAskActions" class="row" hidden>
                   <button id="patRefine" class="tiny" title="Change the current query using the description above">Refine</button>
                   <button id="patExplainBtn" class="tiny" title="Describe the current query in plain English">Explain</button>
-                  <button id="patSaveRule" class="tiny" title="Save as a project rule in codeatlas/rules/">Save as project rule…</button>
+                  <button id="patSaveRule" class="tiny" title="Save as a project rule in codeatlas/rules/ — it is then checked on every index">Save as project rule…</button>
                 </div>
               </div>
+              <div class="pat-or"><span>or write the query yourself</span></div>
               <div class="row">
-                <div class="seg"><button id="patModePattern" class="on">Pattern</button><button id="patModeRule">Rule</button></div>
+                <div class="seg"><button id="patModePattern" class="on" title="A piece of code with placeholders">Pattern</button><button id="patModeRule" title="A full YAML rule, for what a pattern cannot say">Rule (YAML)</button></div>
                 <select id="patLang" title="Language"></select>
-                <input id="patScope" placeholder="paths (optional): web/lib services" title="Limit to paths or folders">
+                <input id="patScope" placeholder="Only in (optional): web/lib services" title="Limit to these paths or folders">
               </div>
+              <div id="patModeHelp" class="pat-help small muted"></div>
+              <div id="patExamples" class="pat-examples"></div>
               <textarea id="patInput" rows="2" spellcheck="false" placeholder="fetch($URL, $$$ARGS)"></textarea>
-              <div class="row">
-                <input id="patRewrite" placeholder="rewrite (optional): logger.debug($X)" spellcheck="false">
+              <div class="row pat-run-row">
                 <button id="patRun" class="primary" title="Ctrl/Cmd+Enter">Search</button>
-                <button id="patPreview" title="Preview the rewrite as diffs">Preview rewrite</button>
-                <button id="patClear" class="tiny">Clear</button>
+                <button id="patClear" class="tiny ghost">Clear</button>
               </div>
+              <details class="pat-replace">
+                <summary><span class="pat-num">2</span><b>Replace every match</b><span class="small muted"> — optional</span></summary>
+                <div class="small muted">A template with the same placeholders: e.g. pattern <code>console.log($X)</code> → <code>logger.debug($X)</code>. Preview shows each file's diff; nothing is written until you apply it.</div>
+                <div class="row">
+                  <input id="patRewrite" placeholder="Replace with… e.g. logger.debug($X)" spellcheck="false">
+                  <button id="patPreview" title="Preview the replacement as diffs, file by file">Preview changes</button>
+                </div>
+              </details>
               <details class="pat-lab">
-                <summary>Rule lab — test on a snippet · syntax tree</summary>
+                <summary><b>Try a pattern on a snippet</b><span class="small muted"> — check it before searching</span></summary>
+                <div class="small muted">Paste a few lines of code: <b>Does it match?</b> shows whether the query above finds them. <b>Syntax tree</b> shows the code's node kinds (e.g. <code>call_expression</code>), the names rules use in <code>kind:</code>, <code>has:</code> and <code>inside:</code>.</div>
                 <textarea id="patSnippet" rows="5" spellcheck="false" placeholder="paste a code snippet"></textarea>
-                <div class="row"><button id="patTest" class="tiny">Test</button><button id="patTree" class="tiny">Syntax tree</button></div>
+                <div class="row"><button id="patTest" class="tiny">Does it match?</button><button id="patTree" class="tiny">Syntax tree</button></div>
                 <pre id="patTestOut" class="test-output"></pre>
               </details>
             </div>
