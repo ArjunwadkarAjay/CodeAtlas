@@ -24,7 +24,7 @@ import { icon, iconButton, type IconName } from './icons.js';
 /** Display names, colours and explanations of the finding categories. */
 export const CATEGORIES: Record<string, { label: string; color: () => string; desc: string }> = {
   docs: { label: 'Docs', color: () => css('--sev-docs'), desc: 'Missing docstrings, doc comments, file headers and folder READMEs' },
-  design: { label: 'Design', color: () => '#9333ea', desc: 'Code design: dependency cycles, layer rules, long or large code and smells' },
+  design: { label: 'Design', color: () => '#0d9488', desc: 'Code design: dependency cycles, layer rules, long or large code and smells' },
   rules: { label: 'Project', color: () => css('--muted'), desc: 'Your own rules in codeatlas/rules/ and the extra rules folder' },
   health: { label: 'Health', color: () => '#0891b2', desc: 'Code health: complexity, CRAP (with coverage), maintainability, duplication, growth, git hotspots and hidden coupling' },
   security: { label: 'Security', color: () => '#dc2626', desc: 'Security weaknesses from the standards pack (CWE / OWASP Top 10:2025 tagged), when the project turns it on' },

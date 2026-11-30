@@ -522,12 +522,12 @@ function fitTerm(id: number): void {
   } catch { /* not visible yet */ }
 }
 
-/** Terminal colours for the current theme. */
+/** Terminal colours for the current theme (neutral Graphite tones, blue cursor). */
 function termTheme(): Record<string, string> {
   const dark = document.documentElement.dataset.theme === 'dark';
   return dark
-    ? { background: '#12151a', foreground: '#e3e6eb', cursor: '#8ea2ff', selectionBackground: '#33406b' }
-    : { background: '#fbfbfc', foreground: '#22262d', cursor: '#3b4f9a', selectionBackground: '#cfd8f3' };
+    ? { background: '#111113', foreground: '#ededef', cursor: '#60a5fa', selectionBackground: '#2c3e5c' }
+    : { background: '#fbfbfc', foreground: '#18181b', cursor: '#2563eb', selectionBackground: '#cfe0fb' };
 }
 
 /** Re-apply the theme to all terminals. */

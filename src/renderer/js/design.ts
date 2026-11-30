@@ -34,7 +34,7 @@ const report = (): DesignReport | undefined => state.base?.design;
 const short = (id: string) => id.split('/').pop() || id;
 /** Short label for a node id. */
 const label = (id: string) => { const n = state.model?.get(id); return n ? (n.kind === 'file' || !n.path ? short(id) : `${n.name}`) : short(id); };
-const LAYER_COLORS = ['#4f7cff', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#dc2626', '#65a30d', '#db2777'];
+const LAYER_COLORS = ['#2563eb', '#16a34a', '#d97706', '#0891b2', '#64748b', '#dc2626', '#65a30d', '#c2410c'];
 /** Green (0) → amber → red (1). */
 const ramp = (v: number) => `hsl(${Math.round(130 - 130 * Math.max(0, Math.min(1, v)))}, 70%, 45%)`;
 
@@ -75,7 +75,7 @@ export function setOverlay(o: Overlay): void {
 /** The current overlay. */
 export const currentOverlay = () => overlay;
 
-/** Colour the visible boxes for the current overlay (called after every graph render). Colours the innermost drawn box. */
+/** Colour the visible boxes for the current overlay (called after every graph render). Colours the innermost drawn box. Patterns use teal. */
 export function applyOverlay(): void {
   const r = report(), model = state.model;
   if (!r || !model || overlay === 'off') { graph.setOverlay(null); return; }
@@ -103,12 +103,12 @@ export function applyOverlay(): void {
     for (const [id, n] of count) colors.set(id, ramp(0.35 + 0.65 * (n / max)));
   } else if (overlay === 'patterns') {
     for (const p of r.patterns) for (const x of p.participants) put(x.id, 1);
-    for (const id of vals.keys()) colors.set(id, '#9333ea');
+    for (const id of vals.keys()) colors.set(id, '#0d9488');
   }
   graph.setOverlay(colors);
 }
 
-/** Render the colour key of the current overlay. */
+/** Render the colour key of the current overlay (neutral layer colours; patterns in teal). */
 function renderOverlayKey(): void {
   const key = document.getElementById('designKey');
   const r = report();
@@ -121,7 +121,7 @@ function renderOverlayKey(): void {
     else key.append(...r.config.layers.map((l, i) => sw(LAYER_COLORS[i % LAYER_COLORS.length], l)));
   } else if (overlay === 'cycles') key.append(sw('#dc2626', 'in a dependency cycle or breaking a layer rule'));
   else if (overlay === 'hotspots') key.append(sw(ramp(0.4), 'some'), sw(ramp(1), 'many long / large / highly coupled symbols'));
-  else if (overlay === 'patterns') key.append(sw('#9333ea', 'takes part in a design pattern'));
+  else if (overlay === 'patterns') key.append(sw('#0d9488', 'takes part in a design pattern'));
 }
 
 /** Highlight a set of nodes and show the first one. */

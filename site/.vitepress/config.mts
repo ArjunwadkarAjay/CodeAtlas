@@ -32,6 +32,7 @@ export default defineConfig({
         { text: 'AI assistant', link: '/guide/ai-assistant' },
         { text: 'Docs and the docs wiki', link: '/guide/docs-and-wiki' },
         { text: 'Editor and source control', link: '/guide/editor-and-git' },
+        { text: 'Appearance and languages', link: '/guide/appearance' },
       ] },
       { text: 'Reference', items: [
         { text: 'Bundled rules', link: '/reference/rules' },

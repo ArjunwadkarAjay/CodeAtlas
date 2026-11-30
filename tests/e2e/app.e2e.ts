@@ -750,12 +750,13 @@ const specs: Spec[] = [
   },
   {
     name: 'Settings tabs and native wording',
+    /** Run the checks of “Settings tabs and native wording”. */
     async run(c) {
       await c.palette('AI Assistant: Provider');
       await c.win.waitForSelector('#settingsDialog[open]');
       assert.equal(await c.win.evaluate(() => document.querySelector('.set-tabs button.on').dataset.tab), 'ai', 'the command deep-links to the AI tab');
       const tabs = await c.win.evaluate(() => [...document.querySelectorAll('.set-tabs button')].map((b: Any) => b.textContent.trim()) as string[]);
-      assert.deepEqual(tabs, ['Indexing & rules', 'Standards', 'Documentation', 'AI assistant', 'Editor & terminal', 'About']);
+      assert.deepEqual(tabs, ['Appearance', 'Indexing & rules', 'Standards', 'Documentation', 'AI assistant', 'Editor & terminal', 'About']);
       assert.ok(await c.win.evaluate(() => !document.querySelector('[data-pane="ai"]').hidden && document.querySelector('[data-pane="indexing"]').hidden));
       await c.shot('22-settings-ai.png');
       await c.win.click('.set-tabs button[data-tab="indexing"]');
@@ -1319,9 +1320,82 @@ const specs: Spec[] = [
 ];
 
 // ------------------------------------------------------------ AI (needs pi)
+specs.push({
+  name: 'Appearance: Graphite default, accent, density, system theme, colour schemes, languages',
+  /** Check the default scheme, accent, density, System theme, colour schemes and two languages, then restore the defaults. */
+  async run(c) {
+    try {
+    /** The appearance state of the document. */
+    const vars = () => c.win.evaluate(() => { const cs = getComputedStyle(document.documentElement); return { accent: cs.getPropertyValue('--accent').trim(), added: cs.getPropertyValue('--added').trim(), row: cs.getPropertyValue('--row').trim(), theme: document.documentElement.dataset.theme, preset: document.documentElement.dataset.accent, density: document.documentElement.dataset.density, lang: document.documentElement.lang, dir: document.documentElement.dir }; });
+    let v = await vars();
+    assert.equal(v.preset, 'graphite');
+    assert.ok(!/#3b4f9a|#8ea2ff/i.test(v.accent), `no indigo accent: ${v.accent}`);
+    const primaryBg = await c.win.evaluate(() => { const b = document.createElement('button'); b.className = 'primary'; document.body.appendChild(b); const bg = getComputedStyle(b).backgroundColor; b.remove(); return bg; });
+    assert.ok(/rgb\((24, 24, 27|244, 244, 245)\)/.test(primaryBg), `the primary button is graphite: ${primaryBg}`);
+    c.step('the default scheme is Graphite: a neutral near-black (or near-white) primary, no indigo');
+    await c.win.evaluate(() => window.CA.commands.run('appearance.open'));
+    await c.win.waitForSelector('#appearancePane [data-accent-opt="teal"]');
+    await c.win.click('#appearancePane [data-accent-opt="teal"]');
+    await c.win.waitForFunction(() => document.documentElement.dataset.accent === 'teal');
+    await c.win.fill('#apAccentHex', '#c2410c');
+    await c.win.evaluate(() => document.querySelector('#apAccentHex')!.dispatchEvent(new Event('change')));
+    await c.win.waitForFunction(() => document.documentElement.dataset.accent === 'custom');
+    v = await vars();
+    assert.equal(v.accent, '#c2410c');
+    const saved = await c.win.evaluate(() => (window as Any).atlas.getState().then((s: Any) => s.settings.appearance));
+    assert.equal(saved.accent, '#c2410c', 'the custom accent is saved');
+    c.step('Settings ▸ Appearance: a preset swatch (Teal) and a custom colour change the accent at once and are saved');
+    await c.win.click('#appearancePane [data-density-opt="compact"]');
+    await c.win.waitForFunction(() => document.documentElement.dataset.density === 'compact');
+    assert.equal((await vars()).row, '22px');
+    c.step('Compact density lowers row heights');
+    await c.win.click('#appearancePane [data-theme-opt="system"]');
+    await c.win.emulateMedia({ colorScheme: 'dark' });
+    await c.win.waitForFunction(() => document.documentElement.dataset.theme === 'dark', undefined, { timeout: 5000 });
+    await c.win.emulateMedia({ colorScheme: 'light' });
+    await c.win.waitForFunction(() => document.documentElement.dataset.theme === 'light', undefined, { timeout: 5000 });
+    c.step('System follows the operating system\'s light / dark setting while it runs');
+    await c.win.keyboard.press('Escape');
+    // a colour scheme for the graph kinds and the proposal colours
+    const scheme = JSON.stringify({ version: 1, name: 'E2E red', base: 'any', kinds: { dir: '#ff0000', package: '#ff0000', file: '#ff0000' }, proposal: { added: '#00aa00' } });
+    await c.win.evaluate((t: string) => window.CA.appearance.importScheme(t), scheme);
+    await c.win.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--added').trim() === '#00aa00');
+    const kc = await c.win.evaluate(() => window.CA.graph.cy.nodes().map((n: Any) => n.data('kc')).filter(Boolean));
+    assert.ok(kc.length && kc.every((x: string) => x === '#ff0000'), `the graph uses the scheme's kind colours: ${[...new Set(kc)].join(',')}`);
+    const bad = await c.win.evaluate(() => (window as Any).atlas.themeImport('{"version":1,"name":"x","kinds":{"dir":"red"}}'));
+    assert.ok(!bad.ok && /hex/.test(bad.error), 'an invalid scheme is refused');
+    assert.ok(await c.win.evaluate(() => (window as Any).atlas.themeDelete('E2E red')));
+    await c.win.evaluate(() => window.CA.appearance.update({ scheme: '' }));
+    assert.notEqual((await vars()).added, '#00aa00');
+    c.step('Import colour scheme: kind and proposal colours apply to the graph; invalid files are refused; Delete removes it');
+    // languages
+    await c.win.evaluate(() => window.CA.appearance.update({ language: 'es' }));
+    await c.win.waitForFunction(() => document.documentElement.lang === 'es');
+    assert.equal(await c.win.textContent('#settingsDialog .set-tabs [data-tab="appearance"]'), 'Apariencia');
+    await c.win.evaluate(() => window.CA.commands.run('palette'));
+    await c.win.fill('#palette input', 'Mostrar todos');
+    assert.match(await c.win.textContent('#palette .pal-list') || '', /Mostrar todos los comandos/);
+    await c.win.keyboard.press('Escape');
+    c.step('Language Español: settings, palette titles (searchable in Spanish) and labels are translated');
+    await c.win.evaluate(() => window.CA.appearance.update({ language: 'ar' }));
+    await c.win.waitForFunction(() => document.documentElement.dir === 'rtl');
+    assert.equal(await c.win.evaluate(() => getComputedStyle(document.querySelector('#cy')!).direction), 'ltr');
+    assert.equal(await c.win.textContent('#settingsDialog .set-tabs [data-tab="appearance"]'), 'المظهر');
+    c.step('Language العربية: the window is right-to-left; the graph and code stay left-to-right');
+    await c.win.evaluate(() => window.CA.appearance.update({ language: 'en', accent: 'graphite', density: 'comfortable', theme: 'system', scheme: '' }));
+    await c.win.waitForFunction(() => document.documentElement.dir === 'ltr' && document.documentElement.dataset.accent === 'graphite');
+    assert.equal(await c.win.textContent('#settingsDialog .set-tabs [data-tab="appearance"]'), 'Appearance');
+    c.step('back to English and Graphite: the original texts come back');
+    } finally {
+      await c.win.evaluate(() => window.CA.appearance.update({ language: 'en', accent: 'graphite', density: 'comfortable', theme: 'system', scheme: '' }));
+    }
+  },
+});
+
 if (process.env.CODEATLAS_PI) {
   specs.push({
     name: 'AI agent (pi): plan, apply, revert, errors',
+    /** Run the checks of “AI agent (pi): plan, apply, revert, errors”. */
     async run(c) {
       const docProposal = {
         id: 'ai-docs', title: 'Document pricing helpers', plan: { summary: 'Add docstrings', steps: [{ id: 's1', title: 'docs', changes: ['c1'] }] },
@@ -1370,6 +1444,7 @@ if (process.env.CODEATLAS_PI) {
 if (process.env.CODEATLAS_PI) {
   specs.push({
     name: 'Folder docs: hover summary, Add documentation, Document Everything order',
+    /** Run the checks of “Folder docs: hover summary, Add documentation, Document Everything order”. */
     async run(c) {
       // a folder with a README shows its summary; one without offers to add docs
       fs.writeFileSync(path.join(c.repo, 'web/app/README.md'), '# app\n\nPages of the shop front end. Rendered by the router.\n');
@@ -1415,6 +1490,7 @@ if (process.env.CODEATLAS_PI) {
 if (process.env.CODEATLAS_PI) {
   specs.push({
     name: 'Describe a search in English (Code search)',
+    /** Run the checks of “Describe a search in English (Code search)”. */
     async run(c) {
       // without a provider the Ask line is disabled and points to Settings
       await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiProvider: '', aiModel: '', aiBaseUrl: '' }).then((st: Any) => { window.CA.app.state.settings = st; }));
@@ -1466,6 +1542,7 @@ process.env.CODEATLAS_ACP_CLAUDE = path.join(__dirname, '..', 'fixtures', 'fake-
 process.env.FAKE_ACP_SCRIPT = ACP_SCRIPT;
 specs.push({
   name: 'AI engines: a local CLI (ACP) runs the assistant, edits and code search',
+  /** Run the checks of “AI engines: a local CLI (ACP) runs the assistant, edits and code search”. */
   async run(c) {
     const script = (turns: unknown[][]) => fs.writeFileSync(ACP_SCRIPT, JSON.stringify(turns));
     await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiEngine: 'claude', aiProvider: '', aiModel: '', aiBaseUrl: '' }).then((st: Any) => { window.CA.app.state.settings = st; window.CA.patterns.refreshAsk(); }));

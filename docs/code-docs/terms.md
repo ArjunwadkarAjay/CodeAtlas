@@ -33,6 +33,10 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Fingerprint (finding) | sha1 of rule, file, symbol name and the normalized line text: stays when lines move. | `Finding.fp`, `fingerprint()` |
 | Noise rate | Share of a rule's acted-on findings dismissed as "Not useful" (vs fixed); above 10 % a rule is noisy. | `main/feedback.ts` |
 | Stack profile | Languages (files, lines), frameworks, test runners, linters and docstring style of a repository. | `discover/stack.ts detectStack` |
+| Accent | The one colour that marks primary buttons, the selection, focus and links (Graphite by default); a preset or a custom hex. | `shared/theme.ts ACCENTS`, `appearance.ts`, `[data-accent]` |
+| Colour scheme | An imported `codeatlas-theme.json` with colours for node kinds, relations, proposals, severities and impact; validated, kept in the user data folder. | `shared/theme.ts validateScheme`, `main/themes.ts`, `palette.setScheme` |
+| Density | Comfortable or compact spacing and row heights. | `[data-density]`, `--row`, `--s-*` |
+| Display language, catalog | The UI language (System or a code); a catalog maps English UI strings to a language; core strings must all be translated. | `i18n.ts`, `src/renderer/i18n/*.json`, `scripts/i18n-check.mjs` |
 | Level | The set of children of a container plus rolled-up edges. | `computeLevel` (aggregate.ts) |
 | Open box (inner depth) | A box drawn with its contents inside it; links roll up to the innermost drawn box. Boxes open to a default depth and each can be opened or closed with its corner button; large boxes start closed (folded). | `LevelFilters.depth` / `open` / `closed`, `Level.parents`, `settings.graphDepth`, `state.boxOpen` / `boxClosed` |
 | Relation | A typed edge: calls, imports, extends, renders, http_calls, messages, tested_by, … | `model.ts` RELATIONS |

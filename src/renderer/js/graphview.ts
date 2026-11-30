@@ -46,7 +46,7 @@ function toggleIcon(open: boolean): string {
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
-/** The graph stylesheet for the current theme. Open boxes (compound nodes) get a title above and a light fill; boxes with contents get an expand / collapse button. */
+/** The graph stylesheet for the current theme. Open boxes (compound nodes) get a title above and a light fill; boxes with contents get an expand / collapse button. The selected box is outlined in the focus colour. */
 function style(): StylesheetStyle[] {
   const v = css;
   /** Style of the expand (closed box) or collapse (open box) button in the top-right corner. */
@@ -94,7 +94,7 @@ function style(): StylesheetStyle[] {
     { selector: 'node[status = "removed"]', style: { 'border-color': v('--removed'), 'border-width': 2.5, 'border-style': 'dashed', 'background-gradient-stop-colors': 'data(gradRemoved)' } },
     { selector: 'node[status = "modified"]', style: { 'border-color': v('--modified'), 'border-width': 2.5, 'background-gradient-stop-colors': 'data(gradModified)' } },
     { selector: 'node[?changed]', style: { 'border-color': v('--modified'), 'border-width': 2 } },
-    { selector: 'node:selected', style: { 'border-color': v('--accent'), 'border-width': 3 } },
+    { selector: 'node:selected', style: { 'border-color': v('--focus'), 'border-width': 3 } },
     heat('heat-0', '--impact-seed', 7, 0.55),
     heat('heat-1', '--impact-1', 6, 0.55),
     heat('heat-2', '--impact-2', 5, 0.5),

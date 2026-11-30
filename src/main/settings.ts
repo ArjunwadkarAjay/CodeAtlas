@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import type { AppSettings } from '../shared/ipc.js';
 import { DEFAULT_INDEX_IGNORE } from './indexer/tree.js';
+import { DEFAULT_APPEARANCE, normalizeAppearance } from '../shared/theme.js';
 
 export type { AppSettings };
 
@@ -29,6 +30,7 @@ export const DEFAULTS: AppSettings = {
   editorCommand: 'code',
   impactDepth: 3,
   theme: 'light',
+  appearance: { ...DEFAULT_APPEARANCE },
   workspaceMode: 'auto',
   autoSync: false,
   aiEngine: 'pi',
@@ -41,29 +43,34 @@ export const DEFAULTS: AppSettings = {
   keybindings: {},
 };
 
-/** Persistent app settings stored as JSON in the user data folder. */
+/** Persistent app settings stored as JSON in the user data folder. `appearance` is normalised on load (the old `theme` is migrated) and merged on set. */
 export class Settings {
   private readonly file: string;
   private data: AppSettings;
 
+  /** Load the settings file of a folder (defaults for what is missing or invalid). */
   constructor(dir: string) {
     this.file = path.join(dir, 'settings.json');
     this.data = { ...DEFAULTS };
     try {
       const saved = JSON.parse(fs.readFileSync(this.file, 'utf8')) as Record<string, unknown>;
       for (const k of Object.keys(DEFAULTS)) if (k in saved && typeof saved[k] === typeof (DEFAULTS as unknown as Record<string, unknown>)[k]) (this.data as unknown as Record<string, unknown>)[k] = saved[k];
+      // a theme chosen before Appearance existed is kept
+      this.data.appearance = normalizeAppearance(saved.appearance, saved.appearance ? undefined : (saved.theme as string | undefined));
     } catch { /* first run */ }
   }
 
-  /** A copy of the current settings. */
-  get(): AppSettings { return { ...this.data, recentRepos: [...this.data.recentRepos] }; }
+  /** A copy of the current settings. Includes a copy of the appearance. */
+  get(): AppSettings { return { ...this.data, appearance: { ...this.data.appearance }, recentRepos: [...this.data.recentRepos] }; }
 
-  /** Merge a patch into the settings, persist it and return the result. */
+  /** Merge a patch into the settings, persist it and return the result. A partial `appearance` is merged into the current one. */
   set(patch: Partial<AppSettings>): AppSettings {
     const allowed = Object.keys(DEFAULTS) as (keyof AppSettings)[];
+    const prev = this.data.appearance;
     for (const k of Object.keys(patch || {}) as (keyof AppSettings)[]) {
       if (allowed.includes(k) && typeof patch[k] === typeof DEFAULTS[k]) (this.data as unknown as Record<string, unknown>)[k] = patch[k];
     }
+    if (patch && 'appearance' in patch) this.data.appearance = normalizeAppearance({ ...prev, ...(patch.appearance as object) });
     this.save();
     return this.get();
   }

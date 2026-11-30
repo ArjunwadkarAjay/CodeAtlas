@@ -92,7 +92,7 @@ function toggleChip(box: HTMLElement, label: string, n: number, off: boolean, co
   box.appendChild(chip);
 }
 
-/** Findings filters: severity, category (Docs / Design / project) and per-rule chips (the list itself is in findings.ts). */
+/** Findings filters: severity, category (Docs / Design / project) and per-rule chips (the list itself is in findings.ts). Design findings use teal. */
 function renderFindings(st: AppStateRenderer, onChange: () => void): void {
   const box = $('#findingChips');
   box.textContent = '';
@@ -107,7 +107,7 @@ function renderFindings(st: AppStateRenderer, onChange: () => void): void {
   box.appendChild(h('div.chip-group-label', 'Category'));
   const CAT: Record<string, [string, string, string]> = {
     docs: ['Docs', css('--sev-docs'), 'Missing docstrings / doc comments (Settings ▸ Docs rules)'],
-    design: ['Design', '#9333ea', 'Architecture and code design: cycles, layer rules, large or long code, smells (see the Design view)'],
+    design: ['Design', '#0d9488', 'Architecture and code design: cycles, layer rules, large or long code, smells (see the Design view)'],
   };
   for (const c of Object.keys(cat).sort()) toggleChip(box, (CAT[c] || [c])[0], cat[c], f.hiddenCategories.has(c), CAT[c] ? CAT[c][1] : css('--muted'),
     CAT[c] ? CAT[c][2] : `Findings in category "${c}"`, tog(f.hiddenCategories, c));

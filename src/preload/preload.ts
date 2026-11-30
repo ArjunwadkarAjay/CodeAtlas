@@ -10,6 +10,9 @@ import type { AtlasApi, CHANNELS, EVENTS } from '../shared/ipc.js';
 const C: typeof CHANNELS = {
   getState: 'app:getState',
   setSettings: 'settings:set',
+  themeList: 'theme:list',
+  themeImport: 'theme:import',
+  themeDelete: 'theme:delete',
   chooseRepo: 'repo:choose',
   chooseFolders: 'repo:chooseFolders',
   indexRepo: 'repo:index',
@@ -103,6 +106,9 @@ const subscribe = <T>(ch: string) => (cb: (payload: T) => void) => {
 const api: AtlasApi = {
   getState: invoke(C.getState),
   setSettings: invoke(C.setSettings),
+  themeList: invoke(C.themeList),
+  themeImport: invoke(C.themeImport),
+  themeDelete: invoke(C.themeDelete),
   chooseRepo: invoke(C.chooseRepo),
   chooseFolders: invoke(C.chooseFolders),
   indexRepo: invoke(C.indexRepo),

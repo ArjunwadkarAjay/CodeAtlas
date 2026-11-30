@@ -11,6 +11,7 @@
  * "Document this / Document missing" (inspector findings) and "Suggest
  * cross-repo links" (workspaces) are prompts on the same pipeline.
  */
+import * as i18n from './i18n.js';
 import { isTestPath } from '../../shared/model.js';
 import { $, h, plural, toast, diffHtml, md, askText } from './util.js';
 import { state, actions, aiReady, type LoadedProposal } from './context.js';
@@ -22,7 +23,7 @@ import * as applyview from './applyview.js';
 import * as verifyview from './verifyview.js';
 import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
-import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt, writeTestsPrompt, runTestsPrompt } from '../../shared/prompts.js';
+import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt, writeTestsPrompt, runTestsPrompt, replyLanguage } from '../../shared/prompts.js';
 import * as falsepos from './falsepos.js';
 import * as testsView from './tests.js';
 import { designDelta, configOf } from '../../shared/verify.js';
@@ -299,7 +300,7 @@ function context(): string {
   return bits.length ? `\n\n[Code Atlas context]\n${bits.join('\n')}` : '';
 }
 
-/** Send a prompt to the shown chat with the current context, or (`opts.chat`) straight to a task chat that is not shown; Propose prompts ask for the code of every change so Apply needs no AI. */
+/** Send a prompt to the shown chat with the current context, or (`opts.chat`) straight to a task chat that is not shown; Propose prompts ask for the code of every change so Apply needs no AI. Asks for replies in the display language when it is not English. */
 export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boolean; chat?: string | null }): Promise<void> {
   if (!text.trim()) return;
   const instructions = m === 'plan'
@@ -311,7 +312,7 @@ export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boole
     const label = pendingLabel || text.slice(0, 200);
     pendingLabel = '';
     if (!sessions.has(target)) throw new Error('That chat\'s assistant has stopped');
-    await window.atlas.aiPrompt(text + instructions, target, label);
+    await window.atlas.aiPrompt(text + instructions + replyLanguage(i18n.info().english), target, label);
     busyChats.add(target);
     renderChatPicker();
     return;
@@ -320,7 +321,7 @@ export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boole
   if (!opts || !opts.quiet) addMsg('user', text);
   const label = !opts || !opts.quiet ? text : (pendingLabel || text.slice(0, 200));
   pendingLabel = '';
-  try { await window.atlas.aiPrompt(text + context() + instructions, chatId || undefined, label); setBusy(true); if (chatId) busyChats.add(chatId); } catch (e) { addMsg('error', (e as Error).message); }
+  try { await window.atlas.aiPrompt(text + context() + instructions + replyLanguage(i18n.info().english), chatId || undefined, label); setBusy(true); if (chatId) busyChats.add(chatId); } catch (e) { addMsg('error', (e as Error).message); }
 }
 
 /**

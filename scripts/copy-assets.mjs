@@ -1,5 +1,5 @@
 // Build helper: copy static renderer assets and vendored graph libraries into dist/web.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +11,17 @@ mkdirSync(join(out, 'vendor'), { recursive: true });
 cpSync(join(root, 'src', 'renderer', 'index.html'), join(out, 'index.html'));
 rmSync(join(out, 'css'), { recursive: true, force: true });
 cpSync(join(root, 'src', 'renderer', 'css'), join(out, 'css'), { recursive: true });
+// Display-language catalogs: src/renderer/i18n/<code>.json → i18n/<code>.js (ES modules the renderer imports on demand).
+rmSync(join(out, 'i18n'), { recursive: true, force: true });
+mkdirSync(join(out, 'i18n'), { recursive: true });
+const i18nSrc = join(root, 'src', 'renderer', 'i18n');
+if (existsSync(i18nSrc)) {
+  for (const f of readdirSync(i18nSrc).filter((x) => x.endsWith('.json'))) {
+    const cat = JSON.parse(readFileSync(join(i18nSrc, f), 'utf8'));
+    delete cat._meta;
+    writeFileSync(join(out, 'i18n', f.replace(/\.json$/, '.js')), 'export default ' + JSON.stringify(cat) + ';\n');
+  }
+}
 rmSync(join(out, 'assets'), { recursive: true, force: true });
 cpSync(join(root, 'src', 'renderer', 'assets'), join(out, 'assets'), { recursive: true });
 // App / dock / taskbar icon: PNG rendered from the SVG (Electron cannot load SVG icons).

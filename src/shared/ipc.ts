@@ -2,6 +2,7 @@
  * The typed contract between the renderer and the Electron main process.
  * The preload script exposes exactly this object as `window.atlas`.
  */
+import type { Appearance, ColorScheme } from './theme.js';
 import type { CodeAtlasIndex, Finding } from './types.js';
 import type { DiscoveryResult } from './discover.js';
 
@@ -28,7 +29,7 @@ export interface LayoutState {
   settingsTab?: string;
 }
 
-/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. `coverageFile` and `sarifFiles` point at reports to read (blank: the usual places). `graphDepth` is how deep graph boxes open by default, within `graphLinkBudget` links; `viewScope` is level by level or full for every view. `setupSeen` / `setupPrompt` drive the setup flow. */
+/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. `coverageFile` and `sarifFiles` point at reports to read (blank: the usual places). `graphDepth` is how deep graph boxes open by default, within `graphLinkBudget` links; `viewScope` is level by level or full for every view. `setupSeen` / `setupPrompt` drive the setup flow. `appearance` holds theme, accent, density, colour scheme and display language. */
 export interface AppSettings {
   /** extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules) */
   rulesDir: string;
@@ -72,7 +73,10 @@ export interface AppSettings {
   setupSeen: string[];
   /** offer the setup flow when a repository is opened for the first time */
   setupPrompt: boolean;
+  /** the last explicit light / dark choice (kept for older versions; `appearance.theme` wins) */
   theme: 'light' | 'dark';
+  /** theme (light, dark, system), accent, density, colour scheme and display language */
+  appearance: Appearance;
   /** auto | single | multi (index sub-projects separately and link them) */
   workspaceMode: WorkspaceModeSetting;
   /** keep the opened repository's index in sync while files change */
@@ -209,10 +213,16 @@ export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex; stage:
 /** An updated index pushed to the renderer. The window reloads the stored parts. */
 export interface IndexUpdatedEvent { repo: string; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. findingFeedback also marks false positives. Includes testsReport. Includes testsDiscover, testsDiscoverAsk and testsSkip. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. findingFeedback also marks false positives. Includes testsReport. Includes testsDiscover, testsDiscoverAsk and testsSkip. Includes themeList / themeImport / themeDelete. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
+  /** The imported colour schemes. */
+  themeList(): Promise<ColorScheme[]>;
+  /** Import a colour scheme: from `text` when given, otherwise from a file the user picks (null when cancelled). */
+  themeImport(text?: string): Promise<{ ok: true; scheme: ColorScheme } | { ok: false; error: string } | null>;
+  /** Remove an imported colour scheme. */
+  themeDelete(name: string): Promise<boolean>;
   chooseRepo(): Promise<string | null>;
   chooseFolders(): Promise<string[]>;
   /** Bring a repository's stored index up to date (an open: sync; Re-index: forced, reusing the parse cache). The window then loads the parts with indexPart. */
@@ -415,6 +425,9 @@ export interface RulesListIpc { project: string; projects: { path: string; root:
 export const CHANNELS = {
   getState: 'app:getState',
   setSettings: 'settings:set',
+  themeList: 'theme:list',
+  themeImport: 'theme:import',
+  themeDelete: 'theme:delete',
   chooseRepo: 'repo:choose',
   chooseFolders: 'repo:chooseFolders',
   indexRepo: 'repo:index',

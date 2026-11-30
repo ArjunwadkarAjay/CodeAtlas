@@ -9,6 +9,7 @@
  *
  * The renderer is the single key dispatcher (menu accelerators are display only).
  */
+import { t } from './i18n.js';
 import { $, h, toast } from './util.js';
 import { state } from './context.js';
 
@@ -110,7 +111,7 @@ function score(q: string, text: string): number {
 
 const recent: string[] = [];
 
-/** Open the command palette. */
+/** Open the command palette (titles in the display language, searchable in it and in English). */
 export function openPalette(prefill = ''): void {
   closePalette();
   const input = h('input', { type: 'text', placeholder: 'Type a command or setting…  (↑↓ to choose, Enter to run, Esc to close)', spellcheck: 'false', 'aria-label': 'Command palette' }) as HTMLInputElement;
@@ -120,10 +121,11 @@ export function openPalette(prefill = ''): void {
   document.body.appendChild(back);
   let items: Command[] = [];
   let sel = 0;
+  /** List the matching commands (by translated and English title). */
   const render = () => {
     const q = input.value.trim().replace(/^>\s*/, '');
     items = all().filter((c) => !c.when || c.when())
-      .map((c) => ({ c, s: score(q, `${c.category}: ${c.title} ${c.keywords || ''}`) + (q ? 0 : recent.includes(c.id) ? 50 - recent.indexOf(c.id) : 0) }))
+      .map((c) => ({ c, s: score(q, `${t(c.category)}: ${t(c.title)} ${c.category}: ${c.title} ${c.keywords || ''}`) + (q ? 0 : recent.includes(c.id) ? 50 - recent.indexOf(c.id) : 0) }))
       .filter((x) => x.s > 0).sort((a, b) => b.s - a.s || a.c.category.localeCompare(b.c.category) || a.c.title.localeCompare(b.c.title))
       .slice(0, 60).map((x) => x.c);
     sel = Math.min(sel, Math.max(0, items.length - 1));
@@ -131,7 +133,7 @@ export function openPalette(prefill = ''): void {
     items.forEach((c, i) => {
       const k = keysOf(c);
       list.appendChild(h('div.pal-item' + (i === sel ? '.on' : ''), { onmousemove: () => { if (sel !== i) { sel = i; render(); } }, onclick: () => choose(i) },
-        h('span.pal-cat', c.category + ': '), h('span.pal-title', c.title), recent.includes(c.id) && !input.value ? h('span.pal-recent', 'recently used') : null,
+        h('span.pal-cat', t(c.category) + ': '), h('span.pal-title', t(c.title)), recent.includes(c.id) && !input.value ? h('span.pal-recent', 'recently used') : null,
         k ? h('kbd.pal-keys', pretty(k.split(KEY_SEP)[0])) : null));
     });
     if (!items.length) list.appendChild(h('div.pal-empty', 'No matching commands'));
@@ -159,6 +161,40 @@ export function openPalette(prefill = ''): void {
   input.focus();
 }
 
+/** A quick pick in the palette's style: choose one value (null when closed with Esc or a click outside). */
+export function pick(title: string, options: { value: string; label: string; on?: boolean }[]): Promise<string | null> {
+  closePalette();
+  return new Promise((resolve) => {
+    let sel = Math.max(0, options.findIndex((o) => o.on));
+    const list = h('div.pal-list', { role: 'listbox', 'aria-label': title });
+    /** Close and answer. */
+    const done = (v: string | null) => { closePalette(); resolve(v); };
+    const input = h('input', { type: 'text', placeholder: title, spellcheck: 'false', 'aria-label': title }) as HTMLInputElement;
+    let shown = options;
+    /** List the matching options. */
+    const render = () => {
+      const q = input.value.trim();
+      shown = options.filter((o) => !q || score(q, `${o.label} ${o.value}`) > 0);
+      sel = Math.min(sel, Math.max(0, shown.length - 1));
+      list.textContent = '';
+      shown.forEach((o, i) => list.appendChild(h('div.pal-item' + (i === sel ? '.on' : ''), { role: 'option', 'aria-selected': String(o.on || false), 'data-value': o.value, onclick: () => done(o.value) },
+        h('span.pal-title', o.label), o.on ? h('span.pal-recent', '✓') : null)));
+    };
+    const box = h('div.palette#palette', input, list);
+    const back = h('div.pal-back#paletteBack', { onclick: (e: Event) => { if (e.target === back) done(null); } }, box);
+    document.body.appendChild(back);
+    input.addEventListener('input', () => { sel = 0; render(); });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { sel = Math.min(shown.length - 1, sel + 1); render(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); render(); e.preventDefault(); }
+      else if (e.key === 'Enter') { if (shown[sel]) done(shown[sel].value); e.preventDefault(); }
+      else if (e.key === 'Escape') { done(null); e.preventDefault(); }
+    });
+    render();
+    input.focus();
+  });
+}
+
 /** Close the command palette. */
 export function closePalette(): void { const b = document.getElementById('paletteBack'); if (b) b.remove(); }
 
@@ -171,6 +207,7 @@ export function openShortcuts(save: (k: Record<string, string>) => Promise<void>
   const dlg = $('#shortcutsDialog') as HTMLDialogElement;
   const filter = $('#shortcutsFilter') as HTMLInputElement;
   const table = $('#shortcutsTable');
+  /** List the commands with their keys. */
   const render = () => {
     const q = filter.value.trim();
     table.textContent = '';

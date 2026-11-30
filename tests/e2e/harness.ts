@@ -13,7 +13,7 @@ import { execFileSync } from 'child_process';
 export type Any = any;
 declare const document: Any;
 
-/** The parts of a Playwright page the specs use. */
+/** The parts of a Playwright page the specs use (including emulateMedia). */
 export interface Page {
   on(ev: string, cb: (x: Any) => void): void;
   waitForFunction<A = Any>(fn: (arg: A) => unknown, arg?: A, opts?: { timeout?: number }): Promise<unknown>;
@@ -27,6 +27,8 @@ export interface Page {
   /** Click at a point of the window. */
   mouse: { click(x: number, y: number): Promise<void> };
   waitForTimeout(ms: number): Promise<void>;
+  /** Emulate media features such as prefers-color-scheme. */
+  emulateMedia(o: { colorScheme?: 'light' | 'dark' | null }): Promise<void>;
 }
 export interface ElectronApp { firstWindow(): Promise<Page>; close(): Promise<void> }
 // eslint-disable-next-line @typescript-eslint/no-require-imports

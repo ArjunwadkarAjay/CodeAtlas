@@ -58,7 +58,7 @@ function load(): Promise<any> {
   return loading;
 }
 
-/** Define the Monaco theme from the app's CSS variables and apply it. */
+/** Define the Monaco theme from the app's CSS variables and apply it (neutral syntax colours, no purple). */
 function applyTheme(m: any): void {
   const dark = document.documentElement.dataset.theme === 'dark';
   const hex = (v: string, fallback: string) => { const c = css(v); return /^#[0-9a-f]{6}$/i.test(c) ? c : fallback; };
@@ -68,17 +68,17 @@ function applyTheme(m: any): void {
   m.editor.defineTheme(name, {
     base: dark ? 'vs-dark' : 'vs', inherit: true,
     rules: [
-      rule('keyword', '--hl-kw', '#8839ef'), rule('keyword.json', '--hl-attr', '#0e7490'), rule('string', '--hl-str', '#2f7d32'), rule('string.escape', '--hl-num', '#b45309'),
+      rule('keyword', '--hl-kw', '#cf222e'), rule('keyword.json', '--hl-attr', '#0e7490'), rule('string', '--hl-str', '#2f7d32'), rule('string.escape', '--hl-num', '#b45309'),
       rule('regexp', '--hl-str', '#2f7d32'), rule('number', '--hl-num', '#b45309'), rule('comment', '--hl-com', '#8a919c', 'italic'),
-      rule('type', '--hl-type', '#c2410c'), rule('type.identifier', '--hl-type', '#c2410c'), rule('predefined', '--hl-fn', '#1e66f5'),
-      rule('tag', '--hl-attr', '#0e7490'), rule('attribute.name', '--hl-attr', '#0e7490'), rule('metatag', '--hl-kw', '#8839ef'),
+      rule('type', '--hl-type', '#c2410c'), rule('type.identifier', '--hl-type', '#c2410c'), rule('predefined', '--hl-fn', '#0550ae'),
+      rule('tag', '--hl-attr', '#0e7490'), rule('attribute.name', '--hl-attr', '#0e7490'), rule('metatag', '--hl-kw', '#cf222e'),
     ],
     colors: {
       'editor.background': bg,
       'editor.foreground': hex('--text', dark ? '#d8dde6' : '#1f2430'),
       'editorLineNumber.foreground': hex('--faint', '#8a919c'),
       'editorGutter.background': bg,
-      'editor.selectionBackground': dark ? '#3a4a6b88' : '#b9cdf588',
+      'editor.selectionBackground': dark ? '#2c3e5c99' : '#cfe0fb99',
       'editorIndentGuide.background1': dark ? '#ffffff14' : '#00000014',
     },
   });

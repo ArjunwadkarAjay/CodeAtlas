@@ -3,6 +3,8 @@
  * repositories the user opened, and test commands are planned here (from
  * test file paths) rather than accepted from the renderer.
  */
+import * as themes from './themes.js';
+import { SCHEME_MAX_BYTES } from '../shared/theme.js';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -153,7 +155,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. Includes the baseline and finding feedback. findingFeedback reads the flagged code of a false positive (inside the root). testsReport reads the test suite. testsDiscover / testsDiscoverAsk / testsSkip find missing tests. */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. Includes the baseline and finding feedback. findingFeedback reads the flagged code of a false positive (inside the root). testsReport reads the test suite. testsDiscover / testsDiscoverAsk / testsSkip find missing tests. Includes the colour schemes (themeList, themeImport, themeDelete). */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -221,6 +223,18 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
     refreshMenu();
     return s;
   });
+
+  handle(CHANNELS.themeList, () => themes.listSchemes(app.getPath('userData')));
+  handle(CHANNELS.themeImport, async (text: unknown) => {
+    if (typeof text === 'string') return themes.importScheme(app.getPath('userData'), text);
+    const w = getWin();
+    const r = w ? await dialog.showOpenDialog(w, { title: 'Import colour scheme', properties: ['openFile'], filters: [{ name: 'Colour scheme', extensions: ['json'] }] }) : null;
+    if (!r || r.canceled || !r.filePaths[0]) return null;
+    const f = r.filePaths[0];
+    if (fs.statSync(f).size > SCHEME_MAX_BYTES) return { ok: false, error: 'The file is larger than 64 KB.' };
+    return themes.importScheme(app.getPath('userData'), fs.readFileSync(f, 'utf8'));
+  });
+  handle(CHANNELS.themeDelete, (name: unknown) => themes.deleteScheme(app.getPath('userData'), String(name || '')));
 
   handle(CHANNELS.chooseRepo, async () => {
     const w = getWin();

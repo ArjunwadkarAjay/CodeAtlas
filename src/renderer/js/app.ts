@@ -1,6 +1,9 @@
 /* Code Atlas renderer — application state and wiring (entry module). */
 import { $, h, short, plural, toast, errText } from './util.js';
 import * as views from './views.js';
+import * as appearance from './appearance.js';
+import * as i18n from './i18n.js';
+import { ACCENTS } from '../../shared/theme.js';
 import * as lens from './lens.js';
 import { initTips } from './glossary.js';
 import * as falsepos from './falsepos.js';
@@ -856,8 +859,8 @@ function setupDrop(): void {
 
 // ------------------------------------------------------------ settings & theme
 
-function applyTheme(theme: string | undefined): void {
-  document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+/** After the appearance changed (theme, accent, scheme, density, language): restyle the graph, the editor and the views. */
+function afterAppearance(): void {
   graph.restyle();
   dock.retheme();
   if (state.model) renderLevel(true);
@@ -871,11 +874,25 @@ function fixShown(): void {
   ai.fixFindings(list, '');
 }
 
-/** Toggle light and dark themes. */
+/** Toggle light and dark themes (saved in the appearance). */
 async function toggleTheme(): Promise<void> {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  applyTheme(next);
-  state.settings = await window.atlas.setSettings({ theme: next });
+  const next = appearance.isDark() ? 'light' : 'dark';
+  await appearance.update({ theme: next });
+  state.settings = await window.atlas.getState().then((x) => x.settings);
+}
+
+/** Pick one of several values from a short list (a small choice dialog). */
+async function pickAppearance(kind: 'theme' | 'accent' | 'density' | 'language'): Promise<void> {
+  const a = appearance.get();
+  const opts = kind === 'theme' ? [['light', i18n.t('Light')], ['dark', i18n.t('Dark')], ['system', i18n.t('System')]]
+    : kind === 'density' ? [['comfortable', i18n.t('Comfortable')], ['compact', i18n.t('Compact')]]
+      : kind === 'accent' ? ACCENTS.map((x) => [x.id, i18n.t(x.name)])
+        : [['system', i18n.t('System')], ...i18n.LANGUAGES.map((l) => [l.code, l.native])];
+  const title = kind === 'theme' ? i18n.t('Theme') : kind === 'density' ? i18n.t('Density') : kind === 'accent' ? i18n.t('Accent colour') : i18n.t('Display language');
+  const cur = kind === 'theme' ? a.theme : kind === 'density' ? a.density : kind === 'accent' ? a.accent : a.language;
+  const v = await commands.pick(title, opts.map(([value, label]) => ({ value, label, on: value === cur })));
+  if (v == null) return;
+  await appearance.update({ [kind]: v } as never);
 }
 
 /** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. Includes the coverage and SARIF report paths. Includes the default depth of open graph boxes, the link limit and the views' scope. */
@@ -895,9 +912,9 @@ const CREDITS: [string, string, string][] = [
   ['Electron', 'MIT', 'desktop shell'],
 ];
 
-const SETTINGS_TABS = ['indexing', 'docs', 'ai', 'editor', 'about'];
+const SETTINGS_TABS = ['appearance', 'indexing', 'standards', 'docs', 'ai', 'editor', 'about'];
 
-/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. Loads and saves the coverage and SARIF report paths. Saving applies the default depth of open boxes, the link limit and the views' scope to the graph. */
+/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. Loads and saves the coverage and SARIF report paths. Saving applies the default depth of open boxes, the link limit and the views' scope to the graph. Renders the Appearance tab (first). */
 async function openSettings(tab?: string): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
@@ -913,6 +930,7 @@ async function openSettings(tab?: string): Promise<void> {
     layoutStore.save({ settingsTab: id });
   };
   for (const b of dlg.querySelectorAll<HTMLElement>('.set-tabs button')) b.onclick = () => show(b.dataset.tab || 'indexing');
+  appearance.renderPane($('#appearancePane'));
   show(typeof tab === 'string' ? tab : layoutStore.get().settingsTab || 'indexing');
 
   // AI provider list
@@ -1057,7 +1075,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Includes the center views (View: Graph / Canvas / Wheel / Districts, Mod+Shift+1…4), lenses (Mod+Shift+K), the scope toggle and Show / Hide Name-Only Links. Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. Includes Show Files (Mod+Shift+E), the project menu and Toggle Editor Panel. Includes Go Back / Forward, Clear Impact, Show Tests and Describe Test Cases. Includes Set Up Repository and Write Tests with AI. Includes Run Tests with AI, Discover Tests, Suggest Test Scenarios and Describe a Test. */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Includes the center views (View: Graph / Canvas / Wheel / Districts, Mod+Shift+1…4), lenses (Mod+Shift+K), the scope toggle and Show / Hide Name-Only Links. Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. Includes Show Files (Mod+Shift+E), the project menu and Toggle Editor Panel. Includes Go Back / Forward, Clear Impact, Show Tests and Describe Test Cases. Includes Set Up Repository and Write Tests with AI. Includes Run Tests with AI, Discover Tests, Suggest Test Scenarios and Describe a Test. Includes the Appearance commands (theme, accent, density, colour scheme) and Change Display Language. */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -1068,6 +1086,12 @@ function registerCommands(): void {
     C('shortcuts', 'Preferences', 'Keyboard Shortcuts', () => commands.openShortcuts(async (k) => { state.settings = await window.atlas.setSettings({ keybindings: k }); }), 'Mod+Alt+K', { keywords: 'keybindings keys' }),
     C('settings', 'Preferences', 'Open Settings', () => openSettings(), 'Mod+,'),
     C('toggleTheme', 'Preferences', 'Toggle Light / Dark Theme', toggleTheme, 'Mod+Shift+L'),
+    C('appearance.theme', 'Preferences', 'Appearance: Theme (Light / Dark / System)…', () => pickAppearance('theme'), undefined, { keywords: 'dark light system mode colour color' }),
+    C('appearance.accent', 'Preferences', 'Appearance: Accent Colour…', () => pickAppearance('accent'), undefined, { keywords: 'theme color colour graphite blue teal green orange rose indigo' }),
+    C('appearance.density', 'Preferences', 'Appearance: Density…', () => pickAppearance('density'), undefined, { keywords: 'compact comfortable spacing rows' }),
+    C('appearance.scheme', 'Preferences', 'Appearance: Import Colour Scheme…', () => appearance.importScheme(), undefined, { keywords: 'theme colours colors graph kinds relations proposal upload json' }),
+    C('appearance.open', 'Preferences', 'Appearance Settings', () => openSettings('appearance'), undefined, { keywords: 'theme colour color accent density language' }),
+    C('language', 'Preferences', 'Change Display Language…', () => pickAppearance('language'), undefined, { keywords: 'language locale translate i18n español 中文 हिन्दी العربية français português русский 日本語 deutsch 한국어 indonesia türkçe' }),
     C('search', 'Go', 'Go to Symbol, File or Route…', () => search.focus(), 'Mod+P, Mod+K, /', { keywords: 'search find quick open' }),
     C('up', 'Go', 'Up One Level', goUp, 'Backspace', { when: has }),
     C('home', 'Go', 'Top Level (Home)', () => openContainer(''), 'Alt+Home', { when: has }),
@@ -1199,7 +1223,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. Wires the setup flow. Double-click in the views drills into a file or class. */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. Wires the setup flow. Double-click in the views drills into a file or class. Applies the appearance and the display language before the views render. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -1335,7 +1359,9 @@ async function boot(): Promise<void> {
   workbench.onView('scm', () => { void scm.refresh(); });
   state.impactDepth = s.settings.impactDepth || 3;
   state.innerDepth = s.settings.graphDepth ?? 1;
-  applyTheme(s.settings.theme);
+  appearance.setOnChange(afterAppearance);
+  await appearance.init(s.settings.appearance, s.settings.theme);
+  i18n.watch();
   $('#binaryInfo').textContent = s.engine;
   renderEmptyState(s.settings.recentRepos || [], s.workspaces);
   if (s.sampleRepo) {
@@ -1361,6 +1387,8 @@ window.CA = {
   wiki: { run: wiki.run },
   patterns: { refreshAsk: patterns.refreshAsk },
   workbench: { showView: workbench.showView },
+  /** Appearance and language (tests). */
+  appearance: { get: appearance.get, update: appearance.update, importScheme: appearance.importScheme, lang: i18n.lang },
   scm: { status: scm._test.status, refresh: scm.refresh },
   findings: { selected: findings._test.selected, selectAllShown: findings.selectAllShown, clearSelection: findings.clearSelection },
 };

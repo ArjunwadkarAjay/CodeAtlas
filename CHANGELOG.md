@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Appearance:** a calm Graphite default (no more indigo washes), Light / Dark / System themes,
+  accent presets (Graphite, Blue, Teal, Green, Orange, Rose, Indigo) or any custom colour,
+  Comfortable / Compact density, and importable colour schemes (`codeatlas-theme.json`) for the
+  graph's kinds and relations and the proposal, severity and impact colours. Neutral graph palette.
+- **Modern components:** one set of buttons, fields, segmented tabs, list rows (selection bar),
+  dialogs and toasts with clear hover, press and keyboard-focus states; reduced motion respected.
+- **13 display languages:** English, 简体中文, Español, हिन्दी, العربية (right to left), Français,
+  Português, Русский, 日本語, Deutsch, 한국어, Bahasa Indonesia, Türkçe; the assistant replies in yours.
 - **Views level by level inside files:** Canvas, Wheel and Districts show a file's functions,
   classes and types and the calls between them; double-click drills in.
 - **Code search explained:** what it is for, Say what to find → Replace every match, examples per

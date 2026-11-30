@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" dir="ltr" data-theme="light" data-accent="graphite" data-density="comfortable">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
@@ -347,8 +347,13 @@
   <dialog id="settingsDialog" class="settings-dlg">
     <form method="dialog" class="settings">
       <div class="set-body">
-        <nav class="set-tabs" role="tablist" aria-label="Settings sections"><div class="set-nav-title">Settings</div><button type="button" role="tab" data-tab="indexing" class="on">Indexing &amp; rules</button><button type="button" role="tab" data-tab="standards">Standards</button><button type="button" role="tab" data-tab="docs">Documentation</button><button type="button" role="tab" data-tab="ai">AI assistant</button><button type="button" role="tab" data-tab="editor">Editor &amp; terminal</button><button type="button" role="tab" data-tab="about">About</button></nav>
+        <nav class="set-tabs" role="tablist" aria-label="Settings sections"><div class="set-nav-title">Settings</div><button type="button" role="tab" data-tab="appearance">Appearance</button><button type="button" role="tab" data-tab="indexing" class="on">Indexing &amp; rules</button><button type="button" role="tab" data-tab="standards">Standards</button><button type="button" role="tab" data-tab="docs">Documentation</button><button type="button" role="tab" data-tab="ai">AI assistant</button><button type="button" role="tab" data-tab="editor">Editor &amp; terminal</button><button type="button" role="tab" data-tab="about">About</button></nav>
         <div class="set-panes">
+        <section class="set-pane" data-pane="appearance" hidden>
+          <h3 class="set-title">Appearance</h3>
+          <p class="small muted set-intro">Changes apply right away.</p>
+          <div id="appearancePane"></div>
+        </section>
         <section class="set-pane" data-pane="indexing">
           <h3 class="set-title">Indexing &amp; rules</h3>
           <div class="setting-row"><div class="setting-text"><div class="setting-title">Folders with several projects</div><div class="setting-desc">Microservices and polyrepo checkouts.</div></div><div class="setting-control"><select name="workspaceMode"><option value="auto" data-desc="Index each project separately and link them">Auto-detect</option><option value="multi" data-desc="Index every sub-project on its own">Always separate</option><option value="single" data-desc="Index the folder as a single project">One project</option></select></div></div>

@@ -92,3 +92,9 @@ export function testScenariosPrompt(focus: string): string {
 
 Submit 5–15 scenarios in one or two calls; fix any that are rejected and submit them again.`;
 }
+
+/** The line that asks the assistant to answer in the UI's language (empty for English). Code, docstrings and repository docs keep the repository's own language. */
+export function replyLanguage(language: string | undefined): string {
+  if (!language || /^english$/i.test(language)) return '';
+  return `\n\n(Reply to the user in ${language}. Keep code, identifiers, commit messages, docstrings and files in the repository in the language the repository already uses.)`;
+}

@@ -30,6 +30,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run rules:check
+      - run: npm run i18n:check
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: End-to-end suite
