@@ -19,6 +19,7 @@ import * as path from 'path';
 import { execFile, spawn } from 'child_process';
 import YAML from 'yaml';
 import { APP_ROOT } from './paths.js';
+import { AI_CONTEXT_FILES, BEHAVIOUR_DIR, BRIEF_FILE, agentsBlock, blockState, checkBehaviour, defaultBrief, docsCiting, isDefaultBrief, upsertBlock, type BehaviourItem } from '../shared/behaviour.js';
 
 export const OPENWIKI_VERSION = '0.9.0';
 const MIN_NODE: [number, number] = [22, 22];
@@ -253,17 +254,18 @@ function frontMatter(text: string): Record<string, unknown> | null {
   try { const v = YAML.parse(m[1]) as unknown; return v && typeof v === 'object' ? v as Record<string, unknown> : null; } catch { return null; }
 }
 
-/** Every page of a repository's OpenWiki with the source files it cites. */
+/** Every page of a repository's OpenWiki with the source files it cites. The brief (openwiki/INSTRUCTIONS.md) is not a page. */
 export function wikiPages(root: string): WikiPage[] {
   const base = path.join(root, WIKI_DIR);
   if (!fs.existsSync(base)) return [];
   const out: WikiPage[] = [];
+  /** Read the pages of a folder and its subfolders. */
   const walk = (dir: string) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       if (e.name.startsWith('.')) continue;
       const abs = path.join(dir, e.name);
       if (e.isDirectory()) { walk(abs); continue; }
-      if (!e.name.endsWith('.md')) continue;
+      if (!e.name.endsWith('.md') || (dir === base && e.name === 'INSTRUCTIONS.md')) continue; // the brief is control metadata, not a page
       let text = '';
       try { text = fs.readFileSync(abs, 'utf8'); } catch { continue; }
       const fm = frontMatter(text) || {};
@@ -442,4 +444,84 @@ export function candidateRepositories(start: string, dir = configDir()): { root:
   };
   if (start) { add(start); scan(path.dirname(path.resolve(start)), 1); }
   return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// ------------------------------------------------------------ the brief, behaviour docs and AI context files
+
+/** A text file under the repository, or null. */
+const readRel = (root: string, rel: string): string | null => { try { return fs.readFileSync(path.join(root, rel), 'utf8'); } catch { return null; } };
+
+/** OpenWiki's brief (openwiki/INSTRUCTIONS.md): present, the Code Atlas default (possibly edited), its text. */
+export function readBrief(root: string): { exists: boolean; isDefault: boolean; text: string; defaultText: string } {
+  const text = readRel(root, BRIEF_FILE);
+  return { exists: text !== null, isDefault: text !== null && isDefaultBrief(text), text: text || '', defaultText: defaultBrief() };
+}
+
+/** Write the default brief: `create` only when there is none, `reset` replaces it. Returns whether it was written. */
+export function writeBrief(root: string, mode: 'create' | 'reset'): boolean {
+  const f = path.join(root, BRIEF_FILE);
+  if (mode === 'create' && fs.existsSync(f)) return false;
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, defaultBrief());
+  return true;
+}
+
+/** The behaviour docs of a repository, by path relative to openwiki/behaviour (at most 300 files of 256 KB). */
+export function behaviourFiles(root: string): Record<string, string> {
+  const base = path.join(root, BEHAVIOUR_DIR);
+  const out: Record<string, string> = {};
+  let n = 0;
+  /** Read the markdown files of a folder and its subfolders. */
+  const walk = (dir: string) => {
+    let list: fs.Dirent[] = [];
+    try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of list) {
+      if (n >= 300 || e.name.startsWith('.')) continue;
+      const abs = path.join(dir, e.name);
+      if (e.isDirectory()) { walk(abs); continue; }
+      if (!/\.md$/i.test(e.name)) continue;
+      try { if (fs.statSync(abs).size > 256 * 1024) continue; out[path.relative(base, abs).split(path.sep).join('/')] = fs.readFileSync(abs, 'utf8'); n++; } catch { /* unreadable */ }
+    }
+  };
+  walk(base);
+  return out;
+}
+
+/** The behaviour docs checklist (see shared/behaviour.ts checkBehaviour). */
+export function behaviourStatus(root: string): { exists: boolean; dir: string; files: number; items: BehaviourItem[] } {
+  const files = behaviourFiles(root);
+  return { exists: Object.keys(files).length > 0, dir: BEHAVIOUR_DIR, files: Object.keys(files).length, items: checkBehaviour(files) };
+}
+
+/** The AI instruction files and the state of the Code Atlas block in each. */
+export function aiContextStatus(root: string): { file: string; state: ReturnType<typeof blockState> }[] {
+  return AI_CONTEXT_FILES.map((file) => {
+    const text = readRel(root, file);
+    return { file, state: blockState(text, agentsBlock({ importAgents: file === 'CLAUDE.md' && text !== null && !/@AGENTS\.md/.test(text.replace(/<!-- CODEATLAS:START -->[\s\S]*?<!-- CODEATLAS:END -->/, '')) })) };
+  });
+}
+
+/** Write the Code Atlas block: AGENTS.md (created when missing) and the other instruction files that exist. Returns what changed. */
+export function writeAiContext(root: string): { file: string; action: 'created' | 'updated' | 'unchanged' }[] {
+  const out: { file: string; action: 'created' | 'updated' | 'unchanged' }[] = [];
+  for (const file of AI_CONTEXT_FILES) {
+    const text = readRel(root, file);
+    if (text === null && file !== 'AGENTS.md') continue;
+    const outside = (text || '').replace(/<!-- CODEATLAS:START -->[\s\S]*?<!-- CODEATLAS:END -->/, '');
+    const block = agentsBlock({ importAgents: file === 'CLAUDE.md' && !/@AGENTS\.md/.test(outside) });
+    const next = upsertBlock(text === null ? '# AGENTS.md\n\nInstructions for AI coding assistants working in this repository.\n' : text, block);
+    if (next === text) { out.push({ file, action: 'unchanged' }); continue; }
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), next);
+    out.push({ file, action: text === null ? 'created' : 'updated' });
+  }
+  return out;
+}
+
+/** Docs that cite changed files: wiki pages (front-matter sources) and behaviour docs (paths in their text). */
+export function docsForChanges(root: string, changed: string[]): { pages: { page: string; title: string }[]; behaviour: { doc: string; files: string[] }[] } {
+  if (!changed.length || !hasWiki(root)) return { pages: [], behaviour: [] };
+  const pages = wikiPages(root).filter((p) => !p.page.startsWith(BEHAVIOUR_DIR + '/') && p.sources.some((s) => changed.includes(s))).map((p) => ({ page: p.page, title: p.title }));
+  const behaviour = docsCiting(behaviourFiles(root), changed).map((d) => ({ doc: `${BEHAVIOUR_DIR}/${d.doc}`, files: d.files }));
+  return { pages, behaviour };
 }

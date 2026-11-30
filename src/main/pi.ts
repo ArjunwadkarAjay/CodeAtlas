@@ -86,6 +86,8 @@ export const SKILL_DIR = unpacked(path.join(APP_ROOT, 'skills', 'codeatlas'));
 export const DOCS_SKILL_DIR = unpacked(path.join(APP_ROOT, 'skills', 'codeatlas-docs'));
 export const OPENWIKI_SKILL_DIR = unpacked(path.join(APP_ROOT, 'skills', 'openwiki'));
 export const TESTS_SKILL_DIR = unpacked(path.join(APP_ROOT, 'skills', 'codeatlas-tests'));
+/** The behaviour-docs skill (business logic, terms, C4, EARS, app flows in openwiki/behaviour). */
+export const BEHAVIOUR_SKILL_DIR = unpacked(path.join(APP_ROOT, 'skills', 'codeatlas-behaviour'));
 
 /** Env + argv for pi from the AI settings. The token is only ever in env. */
 export function piLaunch(ai: Partial<AiConfig>, token: string | null, opts: { agentDir: string }): { env: Record<string, string>; args: string[] } {
@@ -187,7 +189,7 @@ export interface SessionOptions {
   extraTools?: string[];
 }
 
-/** One agent process driven over JSON lines: prompts, aborts and the files it writes. Loads the tests skill too. */
+/** One agent process driven over JSON lines: prompts, aborts and the files it writes. Loads the tests skill too. And the behaviour-docs skill. */
 export class PiSession {
   private child: ChildProcessWithoutNullStreams | null = null;
   private seq = 0;
@@ -197,7 +199,7 @@ export class PiSession {
 
   constructor(private readonly o: SessionOptions) { this.mode = o.mode; this.outDir = o.outDir; this.cwd = o.cwd; }
 
-  /** Launch the agent with the extension, skills and tool set of its mode. With the codeatlas, docs and tests skills. */
+  /** Launch the agent with the extension, skills and tool set of its mode. With the codeatlas, docs, tests and behaviour skills. */
   async start(): Promise<void> {
     const cmd = this.o.command || await resolvePi();
     if (!cmd) throw new Error(PI_MISSING);
@@ -207,6 +209,7 @@ export class PiSession {
       ...(fs.existsSync(SKILL_DIR) ? ['--skill', SKILL_DIR] : []),
       ...(fs.existsSync(DOCS_SKILL_DIR) ? ['--skill', DOCS_SKILL_DIR] : []),
       ...(fs.existsSync(TESTS_SKILL_DIR) ? ['--skill', TESTS_SKILL_DIR] : []),
+      ...(fs.existsSync(BEHAVIOUR_SKILL_DIR) ? ['--skill', BEHAVIOUR_SKILL_DIR] : []),
       ...(this.o.extraTools && this.o.extraTools.some((t) => t.startsWith('openwiki_')) && fs.existsSync(OPENWIKI_SKILL_DIR) ? ['--skill', OPENWIKI_SKILL_DIR] : []),
       '--tools', [...TOOLS[this.o.mode], ...(this.o.extraTools || [])].join(','), ...launch.args];
     const env = childEnv({

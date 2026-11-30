@@ -24,6 +24,8 @@ export const DEFAULTS: AppSettings = {
   sarifFiles: '',
   docsSync: 'notify',
   docsAddMode: 'auto',
+  wikiBrief: 'behaviour',
+  wikiSync: 'notify',
   standardsAfterAi: 'ask',
   proposalCheck: 'verify',
   testCommand: '',

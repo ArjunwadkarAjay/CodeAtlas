@@ -1536,6 +1536,60 @@ if (process.env.CODEATLAS_PI) {
   });
 }
 
+specs.push({
+  name: 'Behaviour docs: wiki brief, checklist, AI context files',
+  /** Check the wiki brief card (create, never overwrite), the behaviour docs checklist and the AI context files (written once, kept, idempotent). */
+  async run(c) {
+    const brief = path.join(c.repo, 'openwiki', 'INSTRUCTIONS.md');
+    const hadWiki = fs.existsSync(path.join(c.repo, 'openwiki'));
+    const agents = path.join(c.repo, 'AGENTS.md');
+    const agentsBefore = fs.existsSync(agents) ? fs.readFileSync(agents, 'utf8') : null;
+    try {
+      await c.win.evaluate(() => window.CA.workbench.showView('wiki'));
+      await c.win.click('#wikiTabs [data-sub="wiki"]');
+      await c.win.waitForSelector('#wikiBrief #briefCreate', { timeout: 20000 });
+      await c.win.click('#wikiBrief #briefCreate');
+      await c.win.waitForSelector('#wikiBrief #briefEdit', { timeout: 20000 });
+      const text = fs.readFileSync(brief, 'utf8');
+      assert.match(text, /codeatlas:behaviour-brief/);
+      for (const w of ['business/<domain>.md', 'terms.md', 'c4-context.md', 'c4-containers.md', 'ears/<domain>.md', 'app-flows/<domain>.md']) assert.ok(text.includes(w), w);
+      fs.writeFileSync(brief, '# Our own brief\n');
+      assert.equal(await c.win.evaluate((r: string) => (window as Any).atlas.wikiBriefWrite(r, 'create'), c.repo), false, 'an existing brief is never overwritten');
+      assert.equal(fs.readFileSync(brief, 'utf8'), '# Our own brief\n');
+      c.step('Docs ▸ Wiki: "Create brief" writes openwiki/INSTRUCTIONS.md with the behaviour-docs brief (business logic, terms, C4, EARS, app flows); an edited brief is never overwritten');
+      // the checklist: all missing, then complete after the docs exist
+      await c.win.click('#wikiTabs [data-sub="wiki"]');
+      await c.win.waitForSelector('#behaviourDocs .beh-item.missing', { timeout: 20000 });
+      const dir = path.join(c.repo, 'openwiki', 'behaviour');
+      /** Write a behaviour doc. */
+      const put = (rel: string, t: string) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), t); };
+      put('business/checkout.md', '# Checkout\n\n## Rules\n| Rule | Detail | Where in code |\n| --- | --- | --- |\n| Money | cents | `web/lib/money.ts::formatMoney` |\n');
+      put('terms.md', '## Domains\n| Domain | Purpose | Main folders / services | Owner |\n| --- | --- | --- | --- |\n| Checkout | Orders | `web/app/checkout` | — |\n\n## Terms (cross-repo)\n| Term | Meaning | Domain | Where in code |\n| --- | --- | --- | --- |\n| Cents | Money unit | Checkout | `web/lib/money.ts` |\n');
+      put('c4-context.md', '```mermaid\nflowchart LR\n  a --> b\n```\n');
+      put('c4-containers.md', '```mermaid\nflowchart LR\n  web --> api\n```\n');
+      put('ears/checkout.md', '| ID | Pattern | Requirement | Verified by |\n| --- | --- | --- | --- |\n| CHK-001 | Ubiquitous | The system shall show prices in dollars. | — |\n');
+      put('app-flows/checkout.md', '## Pay\n- **Primary actor:** Shopper\n\n**Main success scenario**\n1. x\n\n**Extensions**\n- 1a. y\n\n**Postconditions:** z\n');
+      await c.win.click('#wikiTabs [data-sub="wiki"]');
+      await c.win.waitForFunction(() => document.querySelectorAll('#behaviourDocs .beh-item').length >= 7 && document.querySelectorAll('#behaviourDocs .beh-item:not(.ok)').length === 0, undefined, { timeout: 20000 });
+      c.step('the Behaviour docs card lists business logic, terms, C4 levels 1 and 2, EARS, app flows and domain coverage, and turns complete when the docs are there');
+      // AI context files
+      await c.win.waitForSelector('#aiContext #aiContextWrite');
+      await c.win.evaluate(() => { (window as Any).confirm = () => true; });
+      await c.win.click('#aiContext #aiContextWrite');
+      await c.win.waitForFunction(() => document.querySelector('#aiContext .beh-item[data-file="AGENTS.md"]')?.classList.contains('ok'), undefined, { timeout: 20000 });
+      const written = fs.readFileSync(agents, 'utf8');
+      assert.match(written, /<!-- CODEATLAS:START -->[\s\S]*openwiki\/behaviour[\s\S]*<!-- CODEATLAS:END -->/);
+      if (agentsBefore) assert.ok(written.startsWith(agentsBefore.replace(/\s*$/, '')), 'the rest of AGENTS.md is kept');
+      const again = await c.win.evaluate((r: string) => (window as Any).atlas.aiContextWrite(r), c.repo);
+      assert.ok(again.every((x: Any) => x.action === 'unchanged'), 'writing again changes nothing');
+      c.step('"Update AI context files" adds the Code Atlas section to AGENTS.md (read the behaviour docs, keep them and the wiki in sync), keeps the rest, and is idempotent');
+    } finally {
+      if (agentsBefore === null) fs.rmSync(agents, { force: true }); else fs.writeFileSync(agents, agentsBefore);
+      if (hadWiki) { fs.rmSync(path.join(c.repo, 'openwiki', 'behaviour'), { recursive: true, force: true }); fs.rmSync(brief, { force: true }); } else fs.rmSync(path.join(c.repo, 'openwiki'), { recursive: true, force: true });
+    }
+  },
+});
+
 // ------------------------------------------------------------ local CLI engines (ACP), with a scripted fake agent
 const ACP_SCRIPT = path.join(os.tmpdir(), `atlas-acp-script-${process.pid}.json`);
 process.env.CODEATLAS_ACP_CLAUDE = path.join(__dirname, '..', 'fixtures', 'fake-acp.js');
@@ -1622,6 +1676,27 @@ specs.push({
     await c.win.evaluate(() => (window as Any).atlas.aiStop());
     fs.rmSync(stdFile, { force: true });
     await c.win.evaluate(() => (window as Any).atlas.setSettings({ standardsAfterAi: 'ask' }).then((st: Any) => { window.CA.app.state.settings = st; }));
+    // Behaviour docs that cite changed code: the chat lists them and "Update them" asks the same chat to update them
+    {
+      const hadWiki = fs.existsSync(path.join(c.repo, 'openwiki'));
+      const doc = path.join(c.repo, 'openwiki', 'behaviour', 'business', 'money.md');
+      fs.mkdirSync(path.dirname(doc), { recursive: true });
+      fs.writeFileSync(doc, '# Money\n\n## Rules\n| Rule | Detail | Where in code |\n| --- | --- | --- |\n| Format | Dollars with two decimals | `web/lib/money.ts::formatMoney` |\n');
+      const money = fs.readFileSync(path.join(c.repo, 'web/lib/money.ts'), 'utf8');
+      script([[{ write: { path: 'web/lib/money.ts', content: money + '\n// rounding changed\n' } }, { say: 'Changed the rounding.' }], [{ say: 'Updated the behaviour docs.' }]]);
+      await c.win.click('#aiNewChat');
+      await c.win.click('#aiModeAuto');
+      await c.win.evaluate(() => { (document.querySelector('#aiInput') as Any).value = 'Change rounding'; });
+      await c.win.click('#aiSend');
+      await c.win.waitForSelector('#aiLog .ai-wiki-sync #wikiSyncUpdate', { timeout: 90000 });
+      assert.match(await c.win.textContent('#aiLog .ai-wiki-sync') || '', /openwiki\/behaviour\/business\/money\.md/);
+      await c.win.click('#wikiSyncUpdate');
+      await c.win.waitForFunction(() => /Updated the behaviour docs\./.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 90000 });
+      c.step('after Agent edits, the behaviour docs and wiki pages that cite the changed files show in the chat; "Update them" asks the same chat to bring them up to date');
+      await c.win.evaluate(() => (window as Any).atlas.aiStop());
+      c.git('checkout', '--', 'web/lib/money.ts');
+      if (hadWiki) fs.rmSync(path.join(c.repo, 'openwiki', 'behaviour'), { recursive: true, force: true }); else fs.rmSync(path.join(c.repo, 'openwiki'), { recursive: true, force: true });
+    }
     // Code search in English through the same engine (no API key set)
     script([[{ mcp: { name: 'atlas_submit_query', arguments: { kind: 'pattern', lang: 'TypeScript', pattern: 'formatMoney($$$ARGS)', explanation: 'Calls to formatMoney.' } } }]]);
     await c.palette('Find Code by Description');

@@ -1,38 +1,39 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-30T08:47:37.189Z · linux · Electron (Playwright)
+Run: 2026-11-30T15:11:28.714Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
 | Launch, logo, theme | ✅ pass | 4 checks | 1.9s |
-| Activity bar, side views, command palette | ✅ pass | 5 checks | 1.1s |
+| Activity bar, side views, command palette | ✅ pass | 5 checks | 1.0s |
 | Settings dialog | ✅ pass | 2 checks | 0.3s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
 | Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.4s |
-| Graph navigation and filters | ✅ pass | 8 checks | 21.1s |
+| Graph navigation and filters | ✅ pass | 8 checks | 21.2s |
 | Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | ✅ pass | 8 checks | 1.7s |
 | Inspector, impact and tests | ✅ pass | 4 checks | 1.1s |
 | Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector | ✅ pass | 5 checks | 0.8s |
 | Set up this repository: docs, wiki, rules, tests — step by step; Write tests with AI | ✅ pass | 2 checks | 2.0s |
-| Findings and docs rules | ✅ pass | 4 checks | 1.9s |
+| Findings and docs rules | ✅ pass | 4 checks | 2.0s |
 | Findings list, selection and project rules | ✅ pass | 10 checks | 2.7s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 1.2s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 1.1s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.6s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.6s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 11.8s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.8s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 12.2s |
 | Settings tabs and native wording | ✅ pass | 4 checks | 1.6s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.9s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 3.1s |
 | Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.5s |
-| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.6s |
+| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.4s |
 | Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.4s |
-| Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.5s |
-| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 5.0s |
-| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 4.5s |
+| Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.4s |
+| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.6s |
+| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 4.0s |
 | Terminal | ✅ pass | 2 checks | 0.6s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.1s |
-| OpenWiki and workspaces | ✅ pass | 5 checks | 2.2s |
-| Appearance: Graphite default, accent, density, system theme, colour schemes, languages | ✅ pass | 8 checks | 1.5s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 17 checks | 17.1s |
+| OpenWiki and workspaces | ✅ pass | 5 checks | 2.0s |
+| Appearance: Graphite default, accent, density, system theme, colour schemes, languages | ✅ pass | 8 checks | 1.6s |
+| Behaviour docs: wiki brief, checklist, AI context files | ✅ pass | 3 checks | 0.3s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 18 checks | 19.1s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -49,7 +50,7 @@ Run: 2026-11-30T08:47:37.189Z · linux · Electron (Playwright)
 - each activity item opens its side-bar view; Files is first
 - the project is in the top bar: its menu opens, offers Open / Re-index / Load index / recent, and closes with Escape
 - side bar hides via the active item and toggles with Mod+B
-- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 169 commands
+- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 173 commands
 - a rebound shortcut is saved to settings and works; reset restores defaults
 
 ### Settings dialog
@@ -178,7 +179,7 @@ Run: 2026-11-30T08:47:37.189Z · linux · Electron (Playwright)
 
 ### Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing
 - the stored index is per folder: an outline (folders, files, file relations) drawn first, one symbol chunk per folder, then findings and the design report — all compressed
-- opening an unchanged repository shows the stored graph (after 6ms here), attaches findings and design, and does not re-index
+- opening an unchanged repository shows the stored graph (after 5ms here), attaches findings and design, and does not re-index
 - lazy per folder: the outline shows first (0 symbols loaded), opening a folder loads its symbols, then the rest and the findings attach
 
 ### Verify a proposal against the standards (rules, design.yml) and auto-approve what passes
@@ -228,6 +229,11 @@ Run: 2026-11-30T08:47:37.189Z · linux · Electron (Playwright)
 - Language العربية: the window is right-to-left; the graph and code stay left-to-right
 - back to English and Graphite: the original texts come back
 
+### Behaviour docs: wiki brief, checklist, AI context files
+- Docs ▸ Wiki: "Create brief" writes openwiki/INSTRUCTIONS.md with the behaviour-docs brief (business logic, terms, C4, EARS, app flows); an edited brief is never overwritten
+- the Behaviour docs card lists business logic, terms, C4 levels 1 and 2, EARS, app flows and domain coverage, and turns complete when the docs are there
+- "Update AI context files" adds the Code Atlas section to AGENTS.md (read the behaviour docs, keep them and the wiki in sync), keeps the rest, and is idempotent
+
 ### AI engines: a local CLI (ACP) runs the assistant, edits and code search
 - Settings ▸ AI assistant: engine "Claude Code" is detected; provider, base URL and token rows are hidden (its own login is used)
 - Plan mode on the CLI engine: Code Atlas tools over MCP, edits refused, the proposal is drawn on the graph
@@ -236,6 +242,7 @@ Run: 2026-11-30T08:47:37.189Z · linux · Electron (Playwright)
 - Auto mode: the agent's writes (through the app and directly on disk) show as diffs and revert
 - after Agent edits the code is checked against the standards: new findings show in the chat (grouped by rule); "Fix as per standards" fixes them in that chat and the check then passes
 - with "Check and fix automatically" the same chat fixes what its edits added against the standards, without asking
+- after Agent edits, the behaviour docs and wiki pages that cite the changed files show in the chat; "Update them" asks the same chat to bring them up to date
 - code search in English runs on the CLI engine without any API key
 - "Ask the wiki" runs on the engine and calls OpenWiki's own search tool (no wiki program, no key)
 - "Generate wiki" runs the engine in Auto mode through OpenWiki's whole page-job lifecycle (begin, plan, next page, write, submit, finish): the pages are written

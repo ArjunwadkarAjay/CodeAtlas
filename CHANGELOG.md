@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Behaviour docs in the docs wiki:** a default OpenWiki brief (`openwiki/INSTRUCTIONS.md`) that
+  keeps business logic, terms (domains and cross-repo terms), C4 level 1 and 2 diagrams (Mermaid),
+  EARS requirements and Cockburn app flows per domain in `openwiki/behaviour/`; a checklist with
+  Write behaviour docs with AI / Fill gaps; `codeatlas behaviour-check`.
+- **Docs follow behaviour changes:** prompts read the behaviour docs first; after Agent edits the
+  chat lists the docs and wiki pages citing the changed files (Update them, or automatically).
+- **AI context files:** a managed Code Atlas section in AGENTS.md (and CLAUDE.md, GEMINI.md,
+  Copilot instructions when present); `codeatlas ai-context`.
 - **Appearance:** a calm Graphite default (no more indigo washes), Light / Dark / System themes,
   accent presets (Graphite, Blue, Teal, Green, Orange, Rose, Indigo) or any custom colour,
   Comfortable / Compact density, and importable colour schemes (`codeatlas-theme.json`) for the

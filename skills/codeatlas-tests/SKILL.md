@@ -14,7 +14,7 @@ Good tests check behaviour the business relies on, not lines. Find out what the 
 
 ## 2. Find the behaviour to test (in this order)
 1. Inline docs: `atlas_read` gives each symbol's docstring — summary, inputs, output, errors, side effects, examples. Every documented error and example is a test.
-2. Requirements and decisions: EARS rows ("The system shall …"), ADRs, README / CONTRIBUTING rules (`atlas_doc_statements` when available) — each "shall" is a test.
+2. Requirements and decisions: EARS rows ("The system shall …" — in `openwiki/behaviour/ears/<domain>.md` and the repo's docs), the app flows' main scenarios and extensions (`openwiki/behaviour/app-flows/`), the business rules (`openwiki/behaviour/business/`), ADRs, README / CONTRIBUTING rules (`atlas_doc_statements` when available) — each "shall", extension and rule is a test. Fill the requirement's "Verified by" cell with the test you write.
 3. The docs wiki: `openwiki_search` / `atlas_wiki` for the business rules of the feature (pricing, limits, permissions, states).
 4. Callers and impact: `atlas_impact` shows how the code is used — test it the way callers use it, and the edge cases they pass.
 5. The code: branches, guards, loops, error paths. Complexity (`atlas_design`) shows where most paths are.

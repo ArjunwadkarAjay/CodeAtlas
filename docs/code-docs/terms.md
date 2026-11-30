@@ -33,6 +33,9 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Fingerprint (finding) | sha1 of rule, file, symbol name and the normalized line text: stays when lines move. | `Finding.fp`, `fingerprint()` |
 | Noise rate | Share of a rule's acted-on findings dismissed as "Not useful" (vs fixed); above 10 % a rule is noisy. | `main/feedback.ts` |
 | Stack profile | Languages (files, lines), frameworks, test runners, linters and docstring style of a repository. | `discover/stack.ts detectStack` |
+| Behaviour docs | The project's behaviour in the docs wiki (`openwiki/behaviour/`): business logic, terms (Domains and Terms (cross-repo) tables), C4 L1/L2 diagrams, EARS requirements and Cockburn app flows per domain. | `shared/behaviour.ts`, `skills/codeatlas-behaviour/` |
+| Wiki brief | OpenWiki's user-owned `openwiki/INSTRUCTIONS.md`, read on every wiki run; the Code Atlas default asks for the behaviour docs. | `defaultBrief()`, `settings.wikiBrief` |
+| AI context files | AGENTS.md, CLAUDE.md, GEMINI.md, `.github/copilot-instructions.md`; Code Atlas keeps one managed section in them. | `agentsBlock()`, `writeAiContext()` |
 | Accent | The one colour that marks primary buttons, the selection, focus and links (Graphite by default); a preset or a custom hex. | `shared/theme.ts ACCENTS`, `appearance.ts`, `[data-accent]` |
 | Colour scheme | An imported `codeatlas-theme.json` with colours for node kinds, relations, proposals, severities and impact; validated, kept in the user data folder. | `shared/theme.ts validateScheme`, `main/themes.ts`, `palette.setScheme` |
 | Density | Comfortable or compact spacing and row heights. | `[data-density]`, `--row`, `--s-*` |

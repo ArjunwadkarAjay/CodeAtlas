@@ -3,6 +3,7 @@
  * The preload script exposes exactly this object as `window.atlas`.
  */
 import type { Appearance, ColorScheme } from './theme.js';
+import type { BehaviourItem } from './behaviour.js';
 import type { CodeAtlasIndex, Finding } from './types.js';
 import type { DiscoveryResult } from './discover.js';
 
@@ -29,7 +30,7 @@ export interface LayoutState {
   settingsTab?: string;
 }
 
-/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. `coverageFile` and `sarifFiles` point at reports to read (blank: the usual places). `graphDepth` is how deep graph boxes open by default, within `graphLinkBudget` links; `viewScope` is level by level or full for every view. `setupSeen` / `setupPrompt` drive the setup flow. `appearance` holds theme, accent, density, colour scheme and display language. */
+/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. `coverageFile` and `sarifFiles` point at reports to read (blank: the usual places). `graphDepth` is how deep graph boxes open by default, within `graphLinkBudget` links; `viewScope` is level by level or full for every view. `setupSeen` / `setupPrompt` drive the setup flow. `appearance` holds theme, accent, density, colour scheme and display language. `wikiBrief` and `wikiSync` steer the wiki brief and the docs sync after AI edits. */
 export interface AppSettings {
   /** extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules) */
   rulesDir: string;
@@ -52,6 +53,10 @@ export interface AppSettings {
   sarifFiles: string;
   /** after AI edits: check docs of changed code and notify, fix or do nothing */
   docsSync: 'off' | 'notify' | 'autofix';
+  /** the wiki brief (openwiki/INSTRUCTIONS.md) Generate adds when there is none: the Code Atlas behaviour docs, or none (the wiki's own default) */
+  wikiBrief: 'behaviour' | 'plain';
+  /** after AI edits: wiki pages and behaviour docs that cite the changed files — tell, update them in the same chat, or do nothing */
+  wikiSync: 'off' | 'notify' | 'autofix';
   /** what the Add documentation button does */
   docsAddMode: 'auto' | 'plan';
   /** after AI edits: check the changes against the project's standards (rules, design.yml) and ask before fixing, fix right away, or do nothing */
@@ -117,7 +122,7 @@ export type AiMode = 'plan' | 'auto';
 export interface AiLink { from: string; to: string; relation: string; evidence: string[]; rationale: string }
 /** A file the assistant changed, with its diff. */
 export interface AiFileChange { file: string; diff: string; created: boolean; deleted: boolean }
-/** Agent events streamed to the renderer (from main/pi.ts plus app-level results: changes, docs and standards checks). */
+/** Agent events streamed to the renderer (from main/pi.ts plus app-level results: changes, docs and standards checks, and the wiki / behaviour docs citing the changes). */
 export type AiEventIpc =
   | { type: 'status'; state: 'starting' | 'running' | 'idle' | 'exited'; detail?: string }
   | { type: 'text'; delta: string }
@@ -132,7 +137,8 @@ export type AiEventIpc =
   | { type: 'links'; links: AiLink[] }
   | { type: 'changes'; changes: AiFileChange[] }
   | { type: 'docs'; result: DocsCheckIpc; autofix: boolean }
-  | { type: 'standards'; result: StandardsIpc; autofix: boolean };
+  | { type: 'standards'; result: StandardsIpc; autofix: boolean }
+  | { type: 'wiki'; pages: { page: string; title: string }[]; behaviour: { doc: string; files: string[] }[]; files: string[]; autofix: boolean };
 /** Verdict of a docs check. */
 export type DocsVerdict = 'docs-required' | 'docs-updated' | 'no-logic-change' | 'removed';
 /** One symbol's docs check result. */
@@ -213,12 +219,24 @@ export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex; stage:
 /** An updated index pushed to the renderer. The window reloads the stored parts. */
 export interface IndexUpdatedEvent { repo: string; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. findingFeedback also marks false positives. Includes testsReport. Includes testsDiscover, testsDiscoverAsk and testsSkip. Includes themeList / themeImport / themeDelete. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. findingFeedback also marks false positives. Includes testsReport. Includes testsDiscover, testsDiscoverAsk and testsSkip. Includes themeList / themeImport / themeDelete. Includes wikiBrief / wikiBriefWrite, behaviourStatus, aiContextStatus / aiContextWrite and docsForChanges. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
   /** The imported colour schemes. */
   themeList(): Promise<ColorScheme[]>;
+  /** OpenWiki's brief of a repository (openwiki/INSTRUCTIONS.md) and the Code Atlas default. */
+  wikiBrief(root: string): Promise<{ exists: boolean; isDefault: boolean; text: string; defaultText: string }>;
+  /** Write the default brief: 'create' when there is none, 'reset' to replace it. */
+  wikiBriefWrite(root: string, mode: 'create' | 'reset'): Promise<boolean>;
+  /** The behaviour docs (openwiki/behaviour) checklist. */
+  behaviourStatus(root: string): Promise<{ exists: boolean; dir: string; files: number; items: BehaviourItem[] }>;
+  /** The AI instruction files (AGENTS.md, CLAUDE.md, GEMINI.md, Copilot) and the state of the Code Atlas block. */
+  aiContextStatus(root: string): Promise<{ file: string; state: 'no-file' | 'missing' | 'outdated' | 'current' }[]>;
+  /** Write the Code Atlas block (AGENTS.md created when missing; the others only when present). */
+  aiContextWrite(root: string): Promise<{ file: string; action: 'created' | 'updated' | 'unchanged' }[]>;
+  /** Wiki pages and behaviour docs citing these files. */
+  docsForChanges(root: string, files: string[]): Promise<{ pages: { page: string; title: string }[]; behaviour: { doc: string; files: string[] }[] }>;
   /** Import a colour scheme: from `text` when given, otherwise from a file the user picks (null when cancelled). */
   themeImport(text?: string): Promise<{ ok: true; scheme: ColorScheme } | { ok: false; error: string } | null>;
   /** Remove an imported colour scheme. */
@@ -428,6 +446,12 @@ export const CHANNELS = {
   themeList: 'theme:list',
   themeImport: 'theme:import',
   themeDelete: 'theme:delete',
+  wikiBrief: 'wiki:brief',
+  wikiBriefWrite: 'wiki:briefWrite',
+  behaviourStatus: 'wiki:behaviour',
+  aiContextStatus: 'ai:contextStatus',
+  aiContextWrite: 'ai:contextWrite',
+  docsForChanges: 'wiki:docsForChanges',
   chooseRepo: 'repo:choose',
   chooseFolders: 'repo:chooseFolders',
   indexRepo: 'repo:index',

@@ -155,7 +155,7 @@ export interface IpcContext {
   refreshMenu: () => void;
 }
 
-/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. Includes the baseline and finding feedback. findingFeedback reads the flagged code of a false positive (inside the root). testsReport reads the test suite. testsDiscover / testsDiscoverAsk / testsSkip find missing tests. Includes the colour schemes (themeList, themeImport, themeDelete). */
+/** Register every IPC handler between the renderer and the main process (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings). Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the window loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. Includes the baseline and finding feedback. findingFeedback reads the flagged code of a false positive (inside the root). testsReport reads the test suite. testsDiscover / testsDiscoverAsk / testsSkip find missing tests. Includes the colour schemes (themeList, themeImport, themeDelete). Includes the wiki brief, the behaviour docs checklist, the AI context files and the docs citing changed files (and after Agent runs, the wiki / behaviour docs sync). */
 export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu }: IpcContext): void {
   const roots = new Roots();
   const runs = new Map<number, { cancel(): void }>();
@@ -532,6 +532,14 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
   handle(CHANNELS.wikiUnlink, (name: unknown) => { ow.unlinkWorkspace(String(name || '')); refreshMenu(); return workspaces.list(); });
   handle(CHANNELS.wikiCandidates, (root: unknown) => ow.candidateRepositories(typeof root === 'string' && root && !root.startsWith('workspace:') ? repoDir(root) : ''));
 
+  /** A repository folder for the wiki and docs channels (no workspaces). */
+  const repoOnly = (root: unknown): string => { if (typeof root !== 'string' || !root || root.startsWith('workspace:')) throw new Error('Open a repository first.'); return repoDir(root); };
+  handle(CHANNELS.wikiBrief, (root: unknown) => ow.readBrief(repoOnly(root)));
+  handle(CHANNELS.wikiBriefWrite, (root: unknown, mode: unknown) => ow.writeBrief(repoOnly(root), mode === 'reset' ? 'reset' : 'create'));
+  handle(CHANNELS.behaviourStatus, (root: unknown) => ow.behaviourStatus(repoOnly(root)));
+  handle(CHANNELS.aiContextStatus, (root: unknown) => ow.aiContextStatus(repoOnly(root)));
+  handle(CHANNELS.aiContextWrite, (root: unknown) => ow.writeAiContext(repoOnly(root)));
+  handle(CHANNELS.docsForChanges, (root: unknown, files: unknown) => ow.docsForChanges(repoOnly(root), Array.isArray(files) ? files.map(String).slice(0, 500) : []));
   handle(CHANNELS.wikiStatus, (root: unknown) => (typeof root === 'string' && root && !root.startsWith('workspace:') ? ow.wikiStatus(repoDir(root)) : { exists: false, pages: 0, stale: [], sources: 0 }));
   handle(CHANNELS.wikiPages, (root: unknown, rel: unknown) => {
     const r = roots.resolve(String(root), typeof rel === 'string' && rel ? rel : '.');
@@ -631,6 +639,18 @@ export function registerIpc({ settings, secrets, getWin, startRepo, refreshMenu 
           const sync = settings.get().docsSync;
           if (sync !== 'off' && !e.aborted) {
             void checkChanges(cwd, { snapshots: outDir }).then((result) => { if (result.items.length) emit({ type: 'docs', result, autofix: sync === 'autofix' }); }).catch(() => undefined);
+          }
+          // Wiki pages and behaviour docs that cite the changed files.
+          const wsync = settings.get().wikiSync;
+          if (wsync !== 'off' && !e.aborted && changes.length && !workspace) {
+            try {
+              const files = changes.map((c) => c.file).filter((f) => !f.startsWith('openwiki/'));
+              const d = ow.docsForChanges(cwd, files);
+              if (d.pages.length || d.behaviour.length) {
+                emit({ type: 'wiki', ...d, files, autofix: wsync === 'autofix' });
+                record(key, chatId, [{ t: 'standards', text: `Docs citing the changes: ${[...d.behaviour.map((x) => x.doc), ...d.pages.map((x) => x.page)].slice(0, 8).join(', ')}` }]);
+              }
+            } catch { /* no wiki */ }
           }
           // Standards: the rule findings this session's edits added (vs the files before the session).
           const std = settings.get().standardsAfterAi;

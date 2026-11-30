@@ -31,6 +31,7 @@ export default defineConfig({
         { text: 'Code design', link: '/guide/design' },
         { text: 'AI assistant', link: '/guide/ai-assistant' },
         { text: 'Docs and the docs wiki', link: '/guide/docs-and-wiki' },
+        { text: 'Behaviour docs', link: '/guide/behaviour-docs' },
         { text: 'Editor and source control', link: '/guide/editor-and-git' },
         { text: 'Appearance and languages', link: '/guide/appearance' },
       ] },

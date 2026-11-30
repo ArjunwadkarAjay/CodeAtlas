@@ -83,7 +83,7 @@ const guard = async (fn: () => Promise<ToolResult> | ToolResult): Promise<ToolRe
   try { return await fn(); } catch (e) { return fail((e as Error).message); }
 };
 
-/** Register the Code Atlas tools with the agent; atlas_propose asks for the code of every change (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). `atlas_design` also returns the code-health report. Includes atlas_discover, atlas_history and (query mode) atlas_submit_rules. atlas_discover previews the standards packs too. Includes atlas_tests and the "tests" guide. Query mode adds atlas_submit_tests. */
+/** Register the Code Atlas tools with the agent; atlas_propose asks for the code of every change (search, read, impact, findings, rules, design, grep, docs check, proposals; plus the query and design submit tools in query mode, rewrite and tests in auto mode). `atlas_design` also returns the code-health report. Includes atlas_discover, atlas_history and (query mode) atlas_submit_rules. atlas_discover previews the standards packs too. Includes atlas_tests and the "tests" guide. Query mode adds atlas_submit_tests. atlas_guide also serves "behaviour" (the behaviour-docs format). */
 export default function codeAtlas(pi: ExtensionAPI): void {
   const S = Type.String, O = Type.Optional, N = Type.Number;
 
@@ -184,9 +184,9 @@ export default function codeAtlas(pi: ExtensionAPI): void {
   pi.registerTool({
     name: 'atlas_guide',
     label: 'Code Atlas guide',
-    description: 'Read the Code Atlas working guides: "codeatlas" (how to use these tools, proposals, queries, design reviews), "openwiki" (searching, reading and generating / updating the repository wiki with the openwiki_* tools), "docs" (the house documentation standard and workflow), "tests" (writing tests for business rules and coverage from the index, docs, wiki and requirements), "docs-standard", "folder-readme", or a language reference such as "lang:python" / "lang:typescript" for documentation conventions.',
-    promptGuidelines: ['Read atlas_guide "codeatlas" once at the start; read "docs" and the matching "lang:<language>" reference before writing documentation; read "tests" before writing tests.'],
-    parameters: Type.Object({ name: S({ description: 'codeatlas | docs | tests | docs-standard | folder-readme | lang:<language>' }) }),
+    description: 'Read the Code Atlas working guides: "codeatlas" (how to use these tools, proposals, queries, design reviews), "openwiki" (searching, reading and generating / updating the repository wiki with the openwiki_* tools), "docs" (the house documentation standard and workflow), "tests" (writing tests for business rules and coverage from the index, docs, wiki and requirements), "docs-standard", "folder-readme", or a language reference such as "lang:python" / "lang:typescript" for documentation conventions. "behaviour" (the behaviour docs in openwiki/behaviour: business logic, terms, C4 diagrams, EARS requirements, app flows — formats and when to update them).',
+    promptGuidelines: ['Read atlas_guide "codeatlas" once at the start; read "docs" and the matching "lang:<language>" reference before writing documentation; read "tests" before writing tests; read "behaviour" before writing or updating the behaviour docs (openwiki/behaviour: business logic, terms, C4, EARS, app flows).'],
+    parameters: Type.Object({ name: S({ description: 'codeatlas | openwiki | docs | tests | behaviour | docs-standard | folder-readme | lang:<language>' }) }),
     execute: (_id, p) => guard(() => {
       const skills = path.resolve(__dirname, '..', '..', '..', 'skills');
       const n = String(p.name || 'codeatlas').trim();
@@ -194,6 +194,7 @@ export default function codeAtlas(pi: ExtensionAPI): void {
         : n === 'openwiki' || n === 'wiki' ? path.join(skills, 'openwiki', 'SKILL.md')
         : n === 'docs' ? path.join(skills, 'codeatlas-docs', 'SKILL.md')
         : n === 'tests' ? path.join(skills, 'codeatlas-tests', 'SKILL.md')
+        : n === 'behaviour' || n === 'behavior' ? path.join(skills, 'codeatlas-behaviour', 'SKILL.md')
           : n === 'docs-standard' ? path.join(skills, 'codeatlas-docs', 'references', 'doc-standard.md')
             : n === 'folder-readme' ? path.join(skills, 'codeatlas-docs', 'references', 'folder-readme.md')
               : n.startsWith('lang:') ? path.join(skills, 'codeatlas-docs', 'references', 'languages', `${n.slice(5).toLowerCase().replace(/[^a-z+#]/g, '').replace('tsx', 'typescript').replace('javascript', 'typescript').replace('c#', 'csharp').replace('c++', 'cpp')}.md`) : '';

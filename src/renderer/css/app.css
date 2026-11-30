@@ -2153,3 +2153,14 @@ dialog::backdrop { background: rgba(9, 9, 11, .4); backdrop-filter: blur(1.5px);
 #apAccentColor { width: 30px; height: 30px; min-height: 0; padding: 2px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--panel); cursor: pointer; }
 #apAccentColor::-webkit-color-swatch-wrapper { padding: 0; } #apAccentColor::-webkit-color-swatch { border: 0; border-radius: 50%; }
 .ap-custom.on #apAccentColor { box-shadow: 0 0 0 2px var(--text); }
+
+/* behaviour docs and AI context checklists (Docs ▸ Wiki) */
+.beh-list { display: grid; gap: 2px; margin: 8px 0; }
+.beh-item { display: flex; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 6px; font-size: 12px; min-width: 0; }
+.beh-item .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.beh-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.beh-item.ok .beh-dot { background: var(--added); }
+.beh-item.incomplete .beh-dot { background: var(--modified); }
+.beh-item.missing .beh-dot { background: var(--removed); }
+.beh-item.none .beh-dot { background: transparent; border: 1px solid var(--line-strong); }
+.ai-wiki-sync ul { margin: 6px 0 2px; }

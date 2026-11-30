@@ -13,6 +13,8 @@
  * notice when cited sources changed after a page) and Workspaces (linked repositories).
  */
 import { $, h, plural, toast } from './util.js';
+import { t } from './i18n.js';
+import { BEHAVIOUR_DIR, BRIEF_FILE } from '../../shared/behaviour.js';
 import { state, actions, aiReady } from './context.js';
 import { docsCoverage } from '../../shared/aggregate.js';
 import { icon, actionItem } from './icons.js';
@@ -27,12 +29,12 @@ let openWorkspace: (name: string, sync?: boolean) => Promise<void> = async () =>
 /** Called when the workspace list changes (set at startup). */
 let onWorkspacesChanged: (list: WorkspaceSummary[]) => void = () => undefined;
 
-/** Run a wiki action: generate / update / ask on the AI engine, browse with the wiki program, link in the app. */
+/** Run a wiki action: generate / update / ask on the AI engine (generate waits for the brief step), browse with the wiki program, link in the app. */
 export async function run(action: WikiAction, arg?: string): Promise<void> {
   void arg;
   if (action === 'link') { await linkDialog(); return; }
   if (!state.root || String(state.root).startsWith('workspace:')) { toast('Open a repository first', 'error'); return; }
-  if (action === 'init' || action === 'update') { ai.generateWiki(action); return; }
+  if (action === 'init' || action === 'update') { await ai.generateWiki(action); return; }
   if (action === 'chat') { await ai.askWiki(); return; }
   if (action === 'visualize') {
     const status = await window.atlas.openwikiStatus();
@@ -94,7 +96,7 @@ function codeDocs(): HTMLElement {
   return box;
 }
 
-/** Docs wiki: a status card, the out-of-date notice and action rows (generate, update, ask, browse). */
+/** Docs wiki: a status card, the out-of-date notice, action rows (generate, update, ask, browse), and the Wiki brief, Behaviour docs and AI context files cards. */
 async function wikiSection(): Promise<HTMLElement> {
   const repo = !!state.root && !String(state.root).startsWith('workspace:');
   const ready = aiReady();
@@ -113,7 +115,87 @@ async function wikiSection(): Promise<HTMLElement> {
     row('refresh', 'Update wiki', 'Refresh only the pages whose sources changed.', () => run('update'), !repo || !ready || !st.exists, 'wikiUpdate'),
     row('chat', 'Ask the wiki…', 'Answer a question from the wiki, checked against the code.', () => run('chat'), !repo || !ready, 'wikiAsk'),
     row('globe', 'Browse as a site', 'Open the wiki as a browsable site.', () => run('visualize'), !repo || !st.exists, 'wikiBrowse'));
+  if (repo) box.append(await briefCard(), await behaviourCard(ready), await aiContextCard());
   return box;
+}
+
+/** The wiki brief (OpenWiki's openwiki/INSTRUCTIONS.md): which one is used, Create / Edit / Reset to default. */
+async function briefCard(): Promise<HTMLElement> {
+  const root = state.root!;
+  let b = { exists: false, isDefault: false, text: '', defaultText: '' };
+  try { b = await window.atlas.wikiBrief(root); } catch { /* none */ }
+  /** Write the default brief (reset asks first). */
+  const create = async (mode: 'create' | 'reset') => {
+    if (mode === 'reset' && !window.confirm(`Replace ${BRIEF_FILE} with the Code Atlas behaviour brief? Your edits to it are lost (they stay in git history).`)) return;
+    try { await window.atlas.wikiBriefWrite(root, mode); toast(mode === 'reset' ? 'The wiki brief is reset to the default' : `Added ${BRIEF_FILE}`); void renderView(); } catch (e) { toast((e as Error).message, 'error'); }
+  };
+  return h('div.card#wikiBrief',
+    h('div.card-title', icon('edit'), t('Wiki brief'), h('span.muted.small', ` · ${BRIEF_FILE}`)),
+    h('div.small.muted', !b.exists ? 'No brief yet. The brief tells the wiki writer what to cover; the Code Atlas brief adds the behaviour docs (business logic, terms, C4, requirements, app flows).'
+      : b.isDefault ? 'Using the Code Atlas behaviour brief. The wiki reads it on every generate and update.' : 'A custom brief. The wiki reads it on every generate and update.'),
+    h('div.ai-actions',
+      !b.exists ? h('button.tiny.primary#briefCreate', { onclick: () => { void create('create'); } }, icon('plus'), t('Create brief')) : h('button.tiny#briefEdit', { onclick: () => { void openFile(BRIEF_FILE); } }, icon('edit'), t('Edit')),
+      b.exists && !b.isDefault ? h('button.tiny#briefReset', { onclick: () => { void create('reset'); } }, t('Reset to default')) : null));
+}
+
+/** The checklist labels of shared/behaviour.ts checkBehaviour, listed here so they are translated. */
+export const BEHAVIOUR_LABELS = (): string[] => [t('Business logic'), t('Terms'), t('C4 level 1 (context)'), t('C4 level 2 (containers)'), t('Requirements (EARS)'), t('App flows (use cases)'), t('Every domain covered')];
+
+/** The behaviour docs (openwiki/behaviour): the checklist, Write behaviour docs with AI and Fill gaps. */
+async function behaviourCard(ready: boolean): Promise<HTMLElement> {
+  let st: Awaited<ReturnType<typeof window.atlas.behaviourStatus>> = { exists: false, dir: BEHAVIOUR_DIR, files: 0, items: [] };
+  try { st = await window.atlas.behaviourStatus(state.root!); } catch { /* none */ }
+  const gaps = st.items.filter((i) => i.status !== 'ok');
+  const done = st.items.length - gaps.length;
+  return h('div.card#behaviourDocs',
+    h('div.card-title', icon('check2'), t('Behaviour docs'), h('span.muted.small', ` · ${t('{done}/{total} complete', { done, total: st.items.length })}`)),
+    h('div.small.muted', 'What the system does, for people and the assistant: business logic, terms (domains and cross-repo terms), C4 levels 1 and 2, requirements (EARS) and app flows (use cases) per domain, in the wiki\'s behaviour folder.'),
+    h('ul.plain-list.beh-list', ...st.items.map((i) => h('li.beh-item', { class: `beh-item ${i.status}`, 'data-item': i.id, title: i.detail },
+      h('span.beh-dot', { 'aria-label': i.status }),
+      i.file ? h('button.link', { onclick: () => { void openFile(`${BEHAVIOUR_DIR}/${i.file}`); } }, t(i.label)) : h('span', t(i.label)),
+      h('span.muted.small.grow', i.status === 'ok' ? ` ${i.detail}` : i.status === 'missing' ? ` ${t('missing')}` : ` ${t('incomplete')}`)))),
+    h('div.ai-actions',
+      h('button.tiny.primary#behaviourWrite', { disabled: !ready, title: 'The assistant reads the code and its docs and writes every part', onclick: () => { void ai.writeBehaviourDocs(); } }, icon('sparkle'), st.exists ? t('Rewrite with AI') : t('Write behaviour docs with AI')),
+      st.exists && gaps.length ? h('button.tiny#behaviourFill', { disabled: !ready, title: gaps.map((g) => `${g.label}: ${g.detail}`).join('\n'), onclick: () => { void ai.writeBehaviourDocs(gaps); } }, icon('wand'), t('Fill gaps ({n})', { n: gaps.length })) : null));
+}
+
+/** The AI instruction files (AGENTS.md, CLAUDE.md, GEMINI.md, Copilot): is the Code Atlas block in each, and Update. */
+async function aiContextCard(): Promise<HTMLElement> {
+  const root = state.root!;
+  let list: Awaited<ReturnType<typeof window.atlas.aiContextStatus>> = [];
+  try { list = await window.atlas.aiContextStatus(root); } catch { list = []; }
+  const word = { 'no-file': 'not in the repository', missing: 'no Code Atlas section', outdated: 'section out of date', current: 'up to date' } as const;
+  const todo = list.some((f) => (f.file === 'AGENTS.md' && f.state !== 'current') || f.state === 'missing' || f.state === 'outdated');
+  return h('div.card#aiContext',
+    h('div.card-title', icon('sparkle'), t('AI context files')),
+    h('div.small.muted', 'The instructions coding assistants read. The Code Atlas section tells them where the behaviour docs are, to read them before changing behaviour and to update them (and the inline docs and wiki) in the same change. Only that section is written; the rest of each file is kept.'),
+    h('ul.plain-list.beh-list', ...list.map((f) => h('li.beh-item', { class: `beh-item ${f.state === 'current' ? 'ok' : f.state === 'no-file' ? 'none' : 'incomplete'}`, 'data-file': f.file },
+      h('span.beh-dot'), f.state === 'no-file' ? h('span.mono', f.file) : h('button.link.mono', { onclick: () => { void openFile(f.file); } }, f.file), h('span.muted.small.grow', ` ${t(word[f.state])}`)))),
+    h('div.ai-actions', h('button.tiny#aiContextWrite', { class: todo ? 'tiny primary' : 'tiny', onclick: () => { void writeAiContext(); } }, icon('edit'), t('Update AI context files'))));
+}
+
+/** Write the Code Atlas section into AGENTS.md (and the other instruction files that exist), after confirmation. */
+export async function writeAiContext(): Promise<void> {
+  if (!state.root || String(state.root).startsWith('workspace:')) { toast('Open a repository first', 'error'); return; }
+  const list = await window.atlas.aiContextStatus(state.root);
+  const will = list.filter((f) => f.state !== 'current' && (f.state !== 'no-file' || f.file === 'AGENTS.md')).map((f) => f.state === 'no-file' ? `create ${f.file}` : `update the Code Atlas section of ${f.file}`);
+  if (!will.length) { toast('The AI context files are up to date'); return; }
+  if (!window.confirm(`Write the Code Atlas section (behaviour docs and keeping docs in sync) into the repository:\n\n- ${will.join('\n- ')}\n\nThe rest of each file is kept.`)) return;
+  try {
+    const r = await window.atlas.aiContextWrite(state.root);
+    toast(r.filter((x) => x.action !== 'unchanged').map((x) => `${x.action} ${x.file}`).join(', ') || 'Nothing to change');
+    void renderView();
+  } catch (e) { toast((e as Error).message, 'error'); }
+}
+
+/** Create the default wiki brief (Docs ▸ Wiki), unless there is one. */
+export async function createBrief(): Promise<void> {
+  if (!state.root || String(state.root).startsWith('workspace:')) { toast('Open a repository first', 'error'); return; }
+  const done = await window.atlas.wikiBriefWrite(state.root, 'create');
+  toast(done ? `Added ${BRIEF_FILE}` : `${BRIEF_FILE} already exists — opened it`);
+  if (!done) void openFile(BRIEF_FILE);
+  sub = 'wiki';
+  void renderView();
 }
 
 /** Workspaces: linked repositories opened as one graph. */

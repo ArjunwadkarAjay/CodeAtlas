@@ -895,8 +895,8 @@ async function pickAppearance(kind: 'theme' | 'accent' | 'density' | 'language')
   await appearance.update({ [kind]: v } as never);
 }
 
-/** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. Includes the coverage and SARIF report paths. Includes the default depth of open graph boxes, the link limit and the views' scope. */
-type SettingField = 'graphDepth' | 'graphLinkBudget' | 'viewScope' | 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'indexIgnore' | 'coverageFile' | 'sarifFiles' | 'docsSync' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
+/** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. Includes the coverage and SARIF report paths. Includes the default depth of open graph boxes, the link limit and the views' scope. Includes the wiki brief and the wiki / behaviour docs sync. */
+type SettingField = 'graphDepth' | 'graphLinkBudget' | 'viewScope' | 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'indexIgnore' | 'coverageFile' | 'sarifFiles' | 'docsSync' | 'wikiBrief' | 'wikiSync' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
 /** Open-source components, listed in Settings ▸ About (licenses). */
 const CREDITS: [string, string, string][] = [
@@ -914,7 +914,7 @@ const CREDITS: [string, string, string][] = [
 
 const SETTINGS_TABS = ['appearance', 'indexing', 'standards', 'docs', 'ai', 'editor', 'about'];
 
-/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. Loads and saves the coverage and SARIF report paths. Saving applies the default depth of open boxes, the link limit and the views' scope to the graph. Renders the Appearance tab (first). */
+/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. Loads and saves the coverage and SARIF report paths. Saving applies the default depth of open boxes, the link limit and the views' scope to the graph. Renders the Appearance tab (first). Loads and saves the wiki brief and wiki sync settings. */
 async function openSettings(tab?: string): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
@@ -938,7 +938,7 @@ async function openSettings(tab?: string): Promise<void> {
   prov.textContent = '';
   prov.appendChild(h('option', { value: '' }, 'Use the configuration already on this computer'));
   for (const p of st.providers) prov.appendChild(h('option', { value: p.id }, p.label));
-  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'docsAddMode', 'standardsAfterAi', 'proposalCheck', 'testCommand', 'editorCommand', 'impactDepth', 'graphDepth', 'graphLinkBudget', 'viewScope', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'indexIgnore', 'coverageFile', 'sarifFiles', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'wikiBrief', 'wikiSync', 'docsAddMode', 'standardsAfterAi', 'proposalCheck', 'testCommand', 'editorCommand', 'impactDepth', 'graphDepth', 'graphLinkBudget', 'viewScope', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'indexIgnore', 'coverageFile', 'sarifFiles', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
   for (const k of ['hideDotfiles', 'hideGitIgnored', 'hideOtherIgnored'] as const) (field(k) as HTMLInputElement).checked = !!s[k];
   (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
   const tokenInput = form.elements.namedItem('aiToken') as HTMLInputElement;
@@ -998,6 +998,8 @@ async function openSettings(tab?: string): Promise<void> {
         rulesDir: field('rulesDir').value.trim(),
         docsRules: field('docsRules').value as AppSettings['docsRules'],
         docsSync: field('docsSync').value as AppSettings['docsSync'],
+        wikiBrief: (field('wikiBrief').value || 'behaviour') as AppSettings['wikiBrief'],
+        wikiSync: (field('wikiSync').value || 'notify') as AppSettings['wikiSync'],
         docsAddMode: field('docsAddMode').value as AppSettings['docsAddMode'],
         standardsAfterAi: (field('standardsAfterAi').value || 'ask') as AppSettings['standardsAfterAi'],
         proposalCheck: (field('proposalCheck').value || 'verify') as AppSettings['proposalCheck'],
@@ -1075,7 +1077,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Includes the center views (View: Graph / Canvas / Wheel / Districts, Mod+Shift+1…4), lenses (Mod+Shift+K), the scope toggle and Show / Hide Name-Only Links. Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. Includes Show Files (Mod+Shift+E), the project menu and Toggle Editor Panel. Includes Go Back / Forward, Clear Impact, Show Tests and Describe Test Cases. Includes Set Up Repository and Write Tests with AI. Includes Run Tests with AI, Discover Tests, Suggest Test Scenarios and Describe a Test. Includes the Appearance commands (theme, accent, density, colour scheme) and Change Display Language. */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Includes the center views (View: Graph / Canvas / Wheel / Districts, Mod+Shift+1…4), lenses (Mod+Shift+K), the scope toggle and Show / Hide Name-Only Links. Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. Includes Show Files (Mod+Shift+E), the project menu and Toggle Editor Panel. Includes Go Back / Forward, Clear Impact, Show Tests and Describe Test Cases. Includes Set Up Repository and Write Tests with AI. Includes Run Tests with AI, Discover Tests, Suggest Test Scenarios and Describe a Test. Includes the Appearance commands (theme, accent, density, colour scheme) and Change Display Language. Includes the behaviour docs, wiki brief and AI context commands. */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -1125,6 +1127,10 @@ function registerCommands(): void {
     C('docs.add', 'Documentation', 'Document Selected Symbol', () => { if (state.selected) ai.addDocs(state.selected); else toast('Select a symbol, file or folder first'); }, 'Mod+Alt+D', { when: has, keywords: 'docs documentation docstring add write' }),
     C('docs.missing', 'Documentation', 'Document Missing Under Selection', () => { const id = state.selected || state.container || ''; const docs = ((state.base && state.base.findings) || []).filter((f) => f.category === 'docs' && (!id || (f.node || '').startsWith(id))); if (!docs.length) { toast('Nothing undocumented here'); return; } ai.documentMissing(id, docs); }, undefined, { when: has, keywords: 'docs documentation missing' }),
     C('docs.all', 'Documentation', 'Document Everything Missing…', () => { void ai.documentEverything(); }, undefined, { when: has, keywords: 'docs documentation all folders files symbols' }),
+    C('docs.behaviour', 'Documentation', 'Write Behaviour Docs with AI', () => { workbench.showView('wiki'); wiki.showSub('wiki'); void ai.writeBehaviourDocs(); }, undefined, { when: repo, keywords: 'business logic terms domains c4 diagram ears requirements app flows use cases cockburn wiki' }),
+    C('docs.behaviourShow', 'Documentation', 'Show Behaviour Docs', () => { workbench.showView('wiki'); wiki.showSub('wiki'); }, undefined, { when: repo, keywords: 'business terms c4 ears app flows checklist' }),
+    C('docs.brief', 'Documentation', 'Create Wiki Brief (INSTRUCTIONS.md)', () => { workbench.showView('wiki'); void wiki.createBrief(); }, undefined, { when: repo, keywords: 'wiki instructions brief scope' }),
+    C('docs.aiContext', 'Documentation', 'Update AI Context Files (AGENTS.md)', () => { void wiki.writeAiContext(); }, undefined, { when: repo, keywords: 'agents claude gemini copilot instructions ai setup context' }),
     C('docs.check', 'Documentation', 'Check Docs for Uncommitted Changes', () => { void ai.checkUncommitted(); }, undefined, { when: has, keywords: 'docs drift stale changes' }),
     C('standards.check', 'Findings', 'Check Uncommitted Changes Against Standards', () => { void ai.checkStandardsNow(); }, 'Mod+Alt+C', { when: has, keywords: 'standards rules lint design verify changes' }),
     C('hover.toggle', 'Graph', 'Toggle Hover Cards', () => { hover.setEnabled(!hover.enabled()); toast(`Hover cards ${hover.enabled() ? 'on' : 'off'}`); }),
@@ -1223,7 +1229,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. Wires the setup flow. Double-click in the views drills into a file or class. Applies the appearance and the display language before the views render. */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. Wires the setup flow. Double-click in the views drills into a file or class. Applies the appearance and the display language before the views render. The setup flow can write the behaviour docs and the AI context files. */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -1279,6 +1285,8 @@ async function boot(): Promise<void> {
   Object.assign(setup.hooks, {
     documentEverything: () => { void ai.documentEverything(); },
     wikiRun: (a: 'init' | 'update') => { workbench.showView('wiki'); void wiki.run(a); },
+    writeBehaviour: () => { workbench.showView('wiki'); wiki.showSub('wiki'); void ai.writeBehaviourDocs(); },
+    writeAiContext: () => { void wiki.writeAiContext(); },
     showRulesSuggested: () => { workbench.showView('findings'); findings.showSub('rules'); rulesView.showSuggested(); },
     askRules: (focus: string) => discover.askRules(focus, () => rulesView.render()),
     writeTests: (s: boolean) => ai.writeTests([], 'the project', { setup: s }),

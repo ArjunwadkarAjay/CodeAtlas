@@ -21,6 +21,7 @@ tested_by …). Node ids look like `web/lib/pricing.ts::quote` or
    see node kinds).
 
 ## Before changing code
+- Business context: when `openwiki/behaviour/` exists, read the domain's `business/`, `ears/` and `app-flows/` docs and `terms.md` first (`openwiki_read` or read). If your change alters behaviour, update them in the same change (atlas_guide "behaviour").
 - `atlas_impact` on every symbol you will change: callers by depth and the tests to run.
 - Keep public signatures stable unless the task requires otherwise; update every caller.
 

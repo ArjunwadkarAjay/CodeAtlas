@@ -12,6 +12,9 @@
  * cross-repo links" (workspaces) are prompts on the same pipeline.
  */
 import * as i18n from './i18n.js';
+import { BRIEF_FILE } from '../../shared/behaviour.js';
+/** The wiki folder (prefix of its files). */
+const WIKI_ROOT = BRIEF_FILE.split('/')[0] + '/';
 import { isTestPath } from '../../shared/model.js';
 import { $, h, plural, toast, diffHtml, md, askText } from './util.js';
 import { state, actions, aiReady, type LoadedProposal } from './context.js';
@@ -23,7 +26,7 @@ import * as applyview from './applyview.js';
 import * as verifyview from './verifyview.js';
 import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
-import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt, writeTestsPrompt, runTestsPrompt, replyLanguage } from '../../shared/prompts.js';
+import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt, writeTestsPrompt, runTestsPrompt, replyLanguage, behaviourDocsPrompt, wikiSyncPrompt, BEHAVIOUR_CONTEXT } from '../../shared/prompts.js';
 import * as falsepos from './falsepos.js';
 import * as testsView from './tests.js';
 import { designDelta, configOf } from '../../shared/verify.js';
@@ -163,7 +166,7 @@ function light(ids: string[]): void {
   actions.highlight(new Set(touched));
 }
 
-/** Handle one event streamed from the agent (text, tools, proposals with Review / Apply / Implement with AI, links, changes with a re-index, the docs and standards checks, settle). An answer naming false positives gets Mark buttons. After code changes, offers to add tests. */
+/** Handle one event streamed from the agent (text, tools, proposals with Review / Apply / Implement with AI, links, changes with a re-index, the docs and standards checks, settle). An answer naming false positives gets Mark buttons. After code changes, offers to add tests. Includes the wiki / behaviour docs sync notice. */
 function onEvent(e: AiEventIpc): void {
   switch (e.type) {
     case 'status':
@@ -241,6 +244,9 @@ function onEvent(e: AiEventIpc): void {
     case 'standards':
       void onStandards(chatId, e.result, e.autofix);
       break;
+    case 'wiki':
+      void onWikiSync(chatId, e);
+      break;
     default:
       break;
   }
@@ -300,19 +306,20 @@ function context(): string {
   return bits.length ? `\n\n[Code Atlas context]\n${bits.join('\n')}` : '';
 }
 
-/** Send a prompt to the shown chat with the current context, or (`opts.chat`) straight to a task chat that is not shown; Propose prompts ask for the code of every change so Apply needs no AI. Asks for replies in the display language when it is not English. */
+/** Send a prompt to the shown chat with the current context, or (`opts.chat`) straight to a task chat that is not shown; Propose prompts ask for the code of every change so Apply needs no AI. Asks for replies in the display language when it is not English. Adds the behaviour-docs line when the repository has behaviour docs. */
 export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boolean; chat?: string | null }): Promise<void> {
   if (!text.trim()) return;
   const instructions = m === 'plan'
     ? '\n\n(Propose mode: investigate with the atlas_* tools and read; do not modify files. Finish by calling atlas_propose with a codeatlas.proposal/v1 proposal. Give every change that changes code its exact code so it can be applied without you: prefer `code.diff`, a unified diff with `--- a/<path>` / `+++ b/<path>` headers and 3 lines of context taken from the current file; for a new symbol give `code.after`; for a replacement give `code.before` copied exactly from the file and `code.after`.)'
     : '\n\n(Agent mode: make the change with edit / write / atlas_rewrite, run the affected tests with atlas_run_tests, then summarize.)';
+  const extra = (await hasBehaviourDocs()) ? BEHAVIOUR_CONTEXT : '';
   // A task chat that is not shown (a fix queue, Document everything) keeps working in the background.
   const target = opts && opts.chat;
   if (target && target !== chatId) {
     const label = pendingLabel || text.slice(0, 200);
     pendingLabel = '';
     if (!sessions.has(target)) throw new Error('That chat\'s assistant has stopped');
-    await window.atlas.aiPrompt(text + instructions + replyLanguage(i18n.info().english), target, label);
+    await window.atlas.aiPrompt(text + instructions + extra + replyLanguage(i18n.info().english), target, label);
     busyChats.add(target);
     renderChatPicker();
     return;
@@ -321,7 +328,7 @@ export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boole
   if (!opts || !opts.quiet) addMsg('user', text);
   const label = !opts || !opts.quiet ? text : (pendingLabel || text.slice(0, 200));
   pendingLabel = '';
-  try { await window.atlas.aiPrompt(text + context() + instructions + replyLanguage(i18n.info().english), chatId || undefined, label); setBusy(true); if (chatId) busyChats.add(chatId); } catch (e) { addMsg('error', (e as Error).message); }
+  try { await window.atlas.aiPrompt(text + context() + instructions + extra + replyLanguage(i18n.info().english), chatId || undefined, label); setBusy(true); if (chatId) busyChats.add(chatId); } catch (e) { addMsg('error', (e as Error).message); }
 }
 
 /**
@@ -687,10 +694,72 @@ async function reviseProposal(p: LoadedProposal, findings: Finding[]): Promise<v
 
 // ------------------------------------------------------------ docs wiki (OpenWiki tools; no OpenWiki model)
 
-/** Generate or update the repository wiki with the selected engine through OpenWiki's page-job lifecycle, in a new task chat. */
-export function generateWiki(kind: 'init' | 'update'): void {
-  if (!needAi()) return;
-  void startTask(kind === 'init' ? 'Generate the docs wiki' : 'Update the docs wiki', 'auto').then(() => ask(wikiGeneratePrompt(kind), 'auto', { quiet: true }));
+let behaviourCache: { root: string; at: number; yes: boolean } | null = null;
+/** Does the open repository have behaviour docs (openwiki/behaviour)? Cached for a minute. */
+async function hasBehaviourDocs(): Promise<boolean> {
+  const root = state.root;
+  if (!root || String(root).startsWith('workspace:')) return false;
+  if (behaviourCache && behaviourCache.root === root && Date.now() - behaviourCache.at < 60_000) return behaviourCache.yes;
+  let yes = false;
+  try { yes = (await window.atlas.behaviourStatus(root)).exists; } catch { yes = false; }
+  behaviourCache = { root, at: Date.now(), yes };
+  return yes;
+}
+/** Forget the cached behaviour-docs state (after they are written). */
+export function behaviourChanged(): void { behaviourCache = null; }
+
+/** Write the behaviour docs (all, or only the parts not ok) in a new Agent task chat. */
+export async function writeBehaviourDocs(gaps: { label: string; detail: string }[] = []): Promise<void> {
+  if (!needAi() || !state.root) return;
+  let wiki = false;
+  try { wiki = (await window.atlas.wikiStatus(state.root)).exists; } catch { wiki = false; }
+  behaviourChanged();
+  await startTask(gaps.length ? 'Fill the gaps in the behaviour docs' : 'Write the behaviour docs', 'auto');
+  await ask(behaviourDocsPrompt(gaps, wiki), 'auto', { quiet: true });
+}
+
+const wikiSynced = new Map<string, string>();
+/** After an Agent run: the wiki pages and behaviour docs that cite the changed files — tell (Update them / Ignore) or update them in the same chat (once per set of changes). */
+async function onWikiSync(chat: string | null, e: { pages: { page: string; title: string }[]; behaviour: { doc: string; files: string[] }[]; files: string[]; autofix: boolean }): Promise<void> {
+  const sig = [...e.files].sort().join('|');
+  if (chat && wikiSynced.get(chat) === sig) return;
+  if (chat) wikiSynced.set(chat, sig);
+  /** Ask the chat to update the docs. */
+  const update = () => { pendingLabel = `Update ${plural(e.pages.length + e.behaviour.length, 'doc')} that describe the changes`; behaviourChanged(); return ask(wikiSyncPrompt(e.files, e.pages, e.behaviour), 'auto', { quiet: true, chat }); };
+  const shown = !chat || chat === chatId;
+  if (e.autofix) { try { await update(); } catch (err) { toast((err as Error).message, 'error'); } if (!shown) return; }
+  if (!shown) { if (chat) unseen.add(chat); toast('A chat changed code that docs describe — open it to update them', 'info', 8000); void refreshChats(); return; }
+  const docs = [...e.behaviour.map((b) => b.doc), ...e.pages.map((p) => p.page)];
+  const card = h('div.ai-std.bad.ai-wiki-sync',
+    h('div.ai-std-head', icon('book'), h('b', `${plural(docs.length, 'doc')} describe the code you changed`), h('span.muted.small', ' · behaviour docs and wiki pages')),
+    h('ul.plain-list.small', ...docs.slice(0, 8).map((d) => h('li', h('button.link.mono', { onclick: () => { void openFile(d); } }, d)))));
+  if (e.autofix) card.appendChild(h('div.small.muted.ai-std-note', icon('sparkle'), ' Updating them now — change this in Settings ▸ Documentation.'));
+  else {
+    const acts = h('div.ai-actions',
+      h('button.tiny.primary#wikiSyncUpdate', { title: 'Ask the assistant to update these docs so they say what the code now does', onclick: () => { acts.remove(); void update(); } }, icon('sparkle'), 'Update them'),
+      h('button.tiny', { onclick: () => { acts.replaceWith(h('div.small.muted', 'Ignored.')); } }, 'Ignore'));
+    card.appendChild(acts);
+  }
+  log().appendChild(card);
+  scroll();
+}
+
+/** Generate or update the repository wiki with the selected engine through OpenWiki's page-job lifecycle, in a new task chat. With the behaviour brief setting, adds openwiki/INSTRUCTIONS.md first (after confirmation) when the repository has none. */
+export async function generateWiki(kind: 'init' | 'update'): Promise<void> {
+  if (!needAi() || !state.root) return;
+  // The IDE default brief: the Code Atlas behaviour docs (added on Generate, never over an existing brief).
+  if (state.settings && state.settings.wikiBrief !== 'plain') {
+    try {
+      const b = await window.atlas.wikiBrief(state.root);
+      if (!b.exists) {
+        if (!window.confirm(`Generating adds ${BRIEF_FILE}, the wiki brief: besides the code pages, the wiki keeps the behaviour docs (business logic, terms, C4 levels 1 and 2, EARS requirements and app flows per domain). You can edit it any time.\n\nAdd the brief and generate?`)) return;
+        await window.atlas.wikiBriefWrite(state.root, 'create');
+      }
+    } catch (e) { toast((e as Error).message, 'error'); return; }
+  }
+  behaviourChanged();
+  await startTask(kind === 'init' ? 'Generate the docs wiki' : 'Update the docs wiki', 'auto');
+  await ask(wikiGeneratePrompt(kind), 'auto', { quiet: true });
 }
 /** Answer a question from the wiki (search, read sections, verify against source) in a new task chat. */
 export async function askWiki(question?: string): Promise<void> {
@@ -730,7 +799,7 @@ export function draftAdr(id: string | null): void {
   void startTask(`Draft an ADR for ${scopeText(id)}`, 'plan').then(() => ask(`Draft an Architecture Decision Record (Markdown: Title, Status: proposed, Context, Decision, Consequences, Alternatives considered) documenting the current design of ${scopeText(id)}, based on atlas_design${id ? ` (scope "${id}")` : ''}, atlas_read of its main types and the existing docs. Make the decision the one the code actually embodies, list measured consequences (coupling, cycles, hotspots) and one recommended follow-up. Reply with the ADR text only; do not change files.`, 'plan', { quiet: true }));
 }
 
-/** Command: check uncommitted changes against git HEAD. */
+/** Command: check uncommitted changes against git HEAD. Also lists the wiki pages and behaviour docs that cite the changed files. */
 export async function checkUncommitted(): Promise<void> {
   if (!state.root) { toast('Open a repository first', 'error'); return; }
   try {
@@ -738,6 +807,10 @@ export async function checkUncommitted(): Promise<void> {
     open();
     if (!r.items.length) { toast('No code changes to check'); return; }
     showDocsCheck(r, false);
+    // the wiki pages and behaviour docs that describe the changed files
+    const files = [...new Set(r.items.map((i) => i.file))].filter((f) => !f.startsWith(WIKI_ROOT));
+    const d = await window.atlas.docsForChanges(state.root, files);
+    if (d.pages.length || d.behaviour.length) void onWikiSync(null, { ...d, files, autofix: false });
   } catch (e) { toast((e as Error).message, 'error'); }
 }
 
@@ -1032,7 +1105,7 @@ async function loadModels(): Promise<void> {
 /** Settings changed (engine or default model): refresh the model picker. */
 export function onSettingsChanged(): void { void loadModels(); }
 
-/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. Hooks Improve the rule with AI. Hooks Describe test cases. Hooks Write tests. Hooks Run tests with AI. */
+/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. Hooks Improve the rule with AI. Hooks Describe test cases. Hooks Write tests. Hooks Run tests with AI. Routes the wiki sync events of other chats. */
 export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }): void {
   reopenWorkspace = hooks.reopenWorkspace;
   const pane = $('#aiPane');
@@ -1081,6 +1154,7 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
     if (chat && chat !== chatId) {
       if (event.type === 'changes') noteEdits(chat, event.changes);
       if (event.type === 'standards') void onStandards(chat, event.result, event.autofix);
+      if (event.type === 'wiki') void onWikiSync(chat, event);
       if (event.type === 'settled' || event.type === 'error') { busyChats.delete(chat); unseen.add(chat); void refreshChats(); }
       if (event.type === 'status' && event.state === 'exited') { sessions.delete(chat); busyChats.delete(chat); }
       return;

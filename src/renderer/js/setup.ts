@@ -12,6 +12,7 @@
  * It opens once per repository (Settings ▸ setupSeen / setupPrompt) and any time from the project menu or the
  * command "Set Up Repository…". Every step can be skipped; actions run in the views and chats they always use.
  */
+import { t } from './i18n.js';
 import { h, plural, toast } from './util.js';
 import { icon, type IconName } from './icons.js';
 import { info } from './glossary.js';
@@ -25,7 +26,7 @@ const STEPS: [Step, string, IconName][] = [['docs', 'Inline docs', 'edit'], ['wi
 
 /** What the flow calls in the other modules (set by the app, to keep this module free of import cycles). */
 export const hooks: {
-  documentEverything?: () => void; wikiRun?: (a: 'init' | 'update') => void; showRulesSuggested?: () => void;
+  documentEverything?: () => void; wikiRun?: (a: 'init' | 'update') => void; writeBehaviour?: () => void; writeAiContext?: () => void; showRulesSuggested?: () => void;
   askRules?: (focus: string) => Promise<void>; writeTests?: (setup: boolean) => void; tests?: () => Promise<{ cases: number; files: number; tested: number; sources: number; coverage: number | null } | null>;
 } = {};
 
@@ -98,7 +99,7 @@ const action = (ic: IconName, title: string, desc: string, btn: string, run: () 
 /** A note when the assistant is needed and not set up. */
 const aiNote = () => aiReady() ? null : h('div.setup-note', icon('sparkle'), h('span', 'These use the AI assistant. ', h('button.link', { onclick: () => { close(); void actions.openSettings('ai'); } }, 'Set up AI')), ' — or skip for now.');
 
-/** The content of one step. */
+/** The content of one step. The Docs wiki step also offers the behaviour docs and the AI context files. */
 async function stepBody(step: Step): Promise<HTMLElement> {
   const box = h('div.setup-step');
   if (step === 'docs') {
@@ -114,12 +115,14 @@ async function stepBody(step: Step): Promise<HTMLElement> {
     let st = { exists: false, pages: 0, sources: 0, stale: [] as unknown[] };
     try { st = await window.atlas.wikiStatus(state.root!); } catch { /* no wiki */ }
     box.append(
-      h('p.setup-why', 'The docs wiki explains the repository in pages — architecture, features, business rules — written from the code and its inline docs. The assistant uses it to answer questions and to write tests.'),
+      h('p.setup-why', 'The docs wiki explains the repository in pages — architecture, features, business rules — written from the code and its inline docs, following the wiki brief (INSTRUCTIONS.md in the wiki folder). With the Code Atlas brief it also keeps the behaviour docs. The assistant uses them to answer questions, change code and write tests.'),
       h('div.setup-stats', status(st.exists, st.exists ? plural(st.pages, 'page') : 'none', st.exists ? `citing ${plural(st.sources, 'source file')}` : 'no wiki yet'), status(st.exists ? st.stale.length === 0 : null, String(st.stale.length), 'pages out of date')),
       aiNote() || '',
       st.exists
         ? action('refresh', 'Update the wiki', 'Refresh only the pages whose source files changed.', 'Update', () => { close(); if (hooks.wikiRun) hooks.wikiRun('update'); }, st.stale.length > 0)
-        : action('sparkle', 'Generate the wiki', 'The assistant plans the pages and writes them from the code; you review them in the Docs view.', 'Generate', () => { close(); if (hooks.wikiRun) hooks.wikiRun('init'); }, true));
+        : action('sparkle', 'Generate the wiki', 'The assistant plans the pages and writes them from the code; you review them in the Docs view.', 'Generate', () => { close(); if (hooks.wikiRun) hooks.wikiRun('init'); }, true),
+      action('check2', t('Write the behaviour docs'), 'Business logic, terms (domains and cross-repo terms), C4 levels 1 and 2, requirements (EARS) and app flows per domain, in the wiki\'s behaviour folder — the business context the assistant reads before changing code.', t('Write'), () => { close(); if (hooks.writeBehaviour) hooks.writeBehaviour(); }, !st.exists),
+      action('sparkle', t('Set up the AI context files'), 'Adds a Code Atlas section to AGENTS.md (and CLAUDE.md, GEMINI.md, Copilot instructions when present): read the behaviour docs before changing behaviour and keep them, the wiki and the inline docs in sync.', t('Set up'), () => { if (hooks.writeAiContext) hooks.writeAiContext(); }));
   } else if (step === 'rules') {
     const ta = h('textarea.setup-rules#setupRules', { rows: 4, placeholder: 'One per line, in plain words — e.g.\nThe UI never imports the database layer.\nMoney is always handled in integer cents.\nEvery API handler checks the session first.', spellcheck: 'true' }) as HTMLTextAreaElement;
     box.append(

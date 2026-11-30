@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** The `codeatlas` command line: sync, search, read, impact, grep, rewrite, scan, docs-check, wiki, workspace and MCP. */
+/** The `codeatlas` command line: sync, search, read, impact, grep, rewrite, scan, docs-check, behaviour-check, ai-context, wiki, workspace and MCP. */
 /*
  * codeatlas — command-line companion of the Code Atlas app.
  *
@@ -60,6 +60,9 @@ Structural search & rules (ast-grep; scope: this repo)
                              exits 1 when error-severity findings exist
   findings [same filters]    Findings stored with the last sync
   docs-check [--base rev]    Did the docs of changed code change too? (uncommitted changes vs HEAD)
+  behaviour-check [repo]     Are the behaviour docs (openwiki/behaviour: business logic, terms, C4, EARS, app flows)
+                             complete? (--json; exit 1 when a part is missing or incomplete)
+  ai-context [repo] [--write]  Print (or write) the Code Atlas section of AGENTS.md / CLAUDE.md / GEMINI.md / Copilot
   design [folder]            Architecture health: cycles, layers, coupling, hotspots, patterns (exit 1 on layer violations)
   discover [folder]          Rules and limits that fit the repository: stack, calibrated limits, conventions, rules its docs
                              state, commit style, standards packs (--json; nothing is written)
@@ -100,7 +103,7 @@ const log = (m: string) => process.stderr.write(`· ${m}\n`);
 /** A flag value if it is a string, else undefined. */
 const str = (v: string | boolean | undefined) => (typeof v === 'string' ? v : undefined);
 
-/** Run the command given on the command line (sync, scan, rules, design, docs-check, wiki, mcp, …) and return its exit code. Includes `cache export|import` (a portable parse cache, e.g. from CI) and `index --out x.gz`. `design` also prints the code-health report. `discover` lists what fits the repository; `discover --check` checks commit messages for CI. */
+/** Run the command given on the command line (sync, scan, rules, design, docs-check, behaviour-check, ai-context, wiki, mcp, …) and return its exit code. Includes `cache export|import` (a portable parse cache, e.g. from CI) and `index --out x.gz`. `design` also prints the code-health report. `discover` lists what fits the repository; `discover --check` checks commit messages for CI. */
 async function main(): Promise<number> {
   const { _: pos, flags } = parse(process.argv.slice(2));
   const cmd = pos.shift() || 'help';
@@ -268,6 +271,22 @@ async function main(): Promise<number> {
       const r = await checkChanges(workspaces.findRepoRoot(cwd), { git: str(flags.base) || 'HEAD' });
       print(r, formatDocsCheck(r));
       return r.counts['docs-required'] ? 1 : 0;
+    }
+    case 'behaviour-check': case 'behavior-check': {
+      const { behaviourStatus } = await import('../main/openwiki.js');
+      const r = behaviourStatus(workspaces.findRepoRoot(dirArg()));
+      const mark = { ok: '✓', incomplete: '!', missing: '✗' } as const;
+      print(r, `Behaviour docs (${r.dir}, ${r.files} file(s))\n${r.items.map((i) => `  ${mark[i.status]} ${i.label.padEnd(26)} ${i.detail}`).join('\n')}\n`);
+      return r.items.some((i) => i.status !== 'ok') ? 1 : 0;
+    }
+    case 'ai-context': {
+      const ow = await import('../main/openwiki.js');
+      const root = workspaces.findRepoRoot(dirArg());
+      if (flags.write) { const r = ow.writeAiContext(root); print(r, r.map((x) => `${x.action.padEnd(9)} ${x.file}`).join('\n') + '\n'); return 0; }
+      const { agentsBlock } = await import('../shared/behaviour.js');
+      const st = ow.aiContextStatus(root);
+      print({ files: st, block: agentsBlock() }, `${st.map((f) => `${f.state.padEnd(9)} ${f.file}`).join('\n')}\n\n${agentsBlock()}\n`);
+      return st.some((f) => f.file === 'AGENTS.md' && f.state !== 'current') ? 1 : 0;
     }
     case 'init-rules': {
       const r = ast.initRules(dirArg());
