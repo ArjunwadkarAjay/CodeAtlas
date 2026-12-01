@@ -5,15 +5,20 @@
 Download the installer for your system from the
 [releases page](https://github.com/ArjunwadkarAjay/CodeAtlas/releases):
 
-| System | File |
-| --- | --- |
-| macOS (Apple silicon or Intel) | `Code Atlas-<version>-mac-arm64.dmg` / `-x64.dmg` |
-| Windows | `Code Atlas-<version>-win-x64.exe` |
-| Linux | `Code Atlas-<version>-linux-x86_64.AppImage` |
+| System | Installer | Archive |
+| --- | --- | --- |
+| macOS, Apple silicon | `CodeAtlas-<version>-mac-arm64.dmg` | `CodeAtlas-<version>-mac-arm64.zip` |
+| macOS, Intel | `CodeAtlas-<version>-mac-x64.dmg` | `CodeAtlas-<version>-mac-x64.zip` |
+| Windows | `CodeAtlas-<version>-win-x64.exe` | `CodeAtlas-<version>-win-x64.zip` |
+| Linux | `CodeAtlas-<version>-linux-x86_64.AppImage` | `CodeAtlas-<version>-linux-x64.tar.gz` |
+
+`SHA256SUMS.txt` on the same page lists the checksum of every file.
 
 ::: tip Unsigned builds
-Until signing is set up, macOS asks you to confirm the first launch (right-click the app ▸
-**Open**) and Windows SmartScreen shows **More info ▸ Run anyway**.
+Until signing is set up the apps are unsigned. On macOS, the first launch is blocked: open
+**System Settings ▸ Privacy & Security** and choose **Open Anyway** for Code Atlas (on older
+macOS, right-click the app ▸ **Open**). On Windows, SmartScreen shows **More info ▸ Run anyway**.
+On Linux, make the AppImage executable (`chmod +x CodeAtlas-*.AppImage`).
 :::
 
 ### From source

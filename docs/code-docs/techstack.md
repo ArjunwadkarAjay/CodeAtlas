@@ -16,7 +16,7 @@
 | @resvg/resvg-js | dev | Renders the app icon PNG from SVG | `scripts/copy-assets.mjs` |
 | node:test | Node built-in | Unit tests | `tests/unit` |
 | Playwright | `_electron` | End-to-end tests driving the real app | `tests/e2e` |
-| electron-builder | dev | dmg + zip (arm64, x64) / nsis + zip / AppImage + tar.gz packaging, GitHub Releases (draft, SHA256SUMS) | `package.json` `build`, `.github/workflows/release.yml` |
+| electron-builder | dev | dmg + zip (arm64, x64) / nsis + zip / AppImage + tar.gz packaging, GitHub Releases (published once every system's installers and SHA256SUMS are attached) | `package.json` `build`, `.github/workflows/release.yml` |
 | git | system binary | Source control view | `src/main/git.ts` |
 | VitePress | 1.6.3 (site only) | Documentation site on GitHub Pages (published from `main`; `dev` builds only) | `site/`, `.github/workflows/pages.yml` |
 | GitHub Actions | — | CI (Linux: typecheck, unit, rules:check, i18n, audit, e2e; macOS / Windows: typecheck, unit, rules:check, package smoke), release (the CI tests first, then installers on all three), Pages | `.github/workflows/` |

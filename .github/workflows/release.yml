@@ -1,7 +1,8 @@
 # Release builds for macOS, Windows and Linux, after the full test suite passes (the CI workflow).
 #
-#   Push a version tag (v1.2.3, matching package.json):  test → build the installers on each system → attach them,
-#     with SHA256SUMS.txt, to a draft GitHub Release (publish it by hand after a look).
+#   Push a version tag (v1.2.3, matching package.json):  test → build the installers on each system (uploaded to a
+#     draft GitHub Release) → attach SHA256SUMS.txt and publish the release, with notes from CHANGELOG.md
+#     ("## [1.2.3]"), once every system is built. A failed build leaves the draft unpublished.
 #   Run it by hand (Actions ▸ Release ▸ Run workflow):    test → build → installers as workflow artifacts (no release).
 #
 #   macOS    dmg + zip, arm64 and x64          Windows  NSIS installer + zip, x64          Linux  AppImage + tar.gz, x64
@@ -24,9 +25,24 @@ jobs:
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
+  draft:
+    name: Create the draft release
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      # one draft before the parallel builds, so they all upload into it (instead of each creating one)
+      - name: Create the draft release for the tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Code Atlas $GITHUB_REF_NAME" --notes "Building…" --repo "$GITHUB_REPOSITORY"
   build:
     name: Build ${{ matrix.name }}
-    needs: test
+    needs: [test, draft]
+    # also on a manual run, where there is no draft (artifacts only)
+    if: ${{ !cancelled() && needs.test.result == 'success' && (needs.draft.result == 'success' || needs.draft.result == 'skipped') }}
     strategy:
       fail-fast: false
       matrix:
@@ -91,19 +107,46 @@ jobs:
             dist/SHA256SUMS-*.txt
           if-no-files-found: error
           retention-days: 14
-  checksums:
-    name: Attach SHA256SUMS to the release
+  publish:
+    name: Publish the release
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           pattern: installers-*
           merge-multiple: true
-      - name: Upload SHA256SUMS.txt to the draft release
+          path: installers
+      - name: Release notes from CHANGELOG.md
+        shell: bash
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          # the section "## [<version>] …" up to the next "## [" heading
+          awk -v v="$v" 'index($0, "## [" v "]") == 1 { on = 1; next } on && /^## \[/ { exit } on { print }' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "Code Atlas ${GITHUB_REF_NAME}." > notes.md
+          {
+            echo
+            echo "## Downloads"
+            echo
+            echo "| System | Installer | Archive |"
+            echo "| --- | --- | --- |"
+            echo "| macOS, Apple silicon | \`CodeAtlas-$v-mac-arm64.dmg\` | \`CodeAtlas-$v-mac-arm64.zip\` |"
+            echo "| macOS, Intel | \`CodeAtlas-$v-mac-x64.dmg\` | \`CodeAtlas-$v-mac-x64.zip\` |"
+            echo "| Windows | \`CodeAtlas-$v-win-x64.exe\` | \`CodeAtlas-$v-win-x64.zip\` |"
+            echo "| Linux | \`CodeAtlas-$v-linux-x86_64.AppImage\` | \`CodeAtlas-$v-linux-x64.tar.gz\` |"
+            echo
+            echo "Checksums: \`SHA256SUMS.txt\`. The builds are unsigned for now: see [Getting started](https://arjunwadkarajay.github.io/CodeAtlas/guide/getting-started) for the first launch."
+          } >> notes.md
+      - name: Attach SHA256SUMS.txt and publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cat SHA256SUMS-*.txt > SHA256SUMS.txt
+          cat installers/SHA256SUMS-*.txt > SHA256SUMS.txt
           gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          # every system's installers are attached: make the draft public
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest --title "Code Atlas $GITHUB_REF_NAME" --notes-file notes.md --repo "$GITHUB_REPOSITORY"

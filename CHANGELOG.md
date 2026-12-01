@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-01
+
+The first public release.
+
 ### Added
 - **Chat list in the AI tab:** chats beside the conversation grouped as Needs you, Working and Recent;
   select one to open it; the AI tab and the top bar's AI button count the chats that need you.
@@ -144,7 +148,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Docs wiki generation with a local CLI engine wrote no pages (its tools were not reachable).
 - Side-by-side diffs fell back to inline in narrow panels.
 
-## [0.2.0] — 2026-11-25
+## [0.2.0-pre] — 2026-11-25 (not released; part of 0.2.0)
 
 ### Added
 - **Findings you can act on:** findings grouped by category, rule or file with checkboxes;
