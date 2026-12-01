@@ -12,7 +12,9 @@ Download the installer for your system from the
 | Windows | `CodeAtlas-<version>-win-x64.exe` | `CodeAtlas-<version>-win-x64.zip` |
 | Linux | `CodeAtlas-<version>-linux-x86_64.AppImage` | `CodeAtlas-<version>-linux-x64.tar.gz` |
 
-`SHA256SUMS.txt` on the same page lists the checksum of every file.
+`SHA256SUMS.txt` on the same page lists the checksum of every file. If a system's row in the release
+notes says *not built yet*, its installer follows shortly; until then you can run Code Atlas from source
+(below). The Linux files do not run on macOS or Windows (and the other way round).
 
 ::: tip Unsigned builds
 Until signing is set up the apps are unsigned. On macOS, the first launch is blocked: open

@@ -210,8 +210,8 @@ npm run dist                                    # electron-builder: dmg + zip / 
 end-to-end suite), macOS and Windows (typecheck, unit tests, rule self-tests and a packaging
 smoke build). Push a tag `vX.Y.Z` matching `package.json` and the Release workflow runs the same
 tests, then builds the installers — macOS dmg + zip (arm64, x64), Windows NSIS + zip, Linux
-AppImage + tar.gz — and publishes them as a GitHub Release with `SHA256SUMS.txt` once every system is
-built (until then it stays a draft; signed when the signing
+AppImage + tar.gz — and publishes a GitHub Release with the installers that were built and `SHA256SUMS.txt`
+(a system that could not build is marked *not built yet*; re-running its job adds it; signed when the signing
 secrets are set). Run it by hand (Actions ▸ Release) to get the installers as artifacts only. See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md) and
 [SECURITY.md](SECURITY.md).
 

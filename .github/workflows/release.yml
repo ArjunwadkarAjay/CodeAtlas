@@ -1,8 +1,9 @@
 # Release builds for macOS, Windows and Linux, after the full test suite passes (the CI workflow).
 #
-#   Push a version tag (v1.2.3, matching package.json):  test → build the installers on each system (uploaded to a
-#     draft GitHub Release) → attach SHA256SUMS.txt and publish the release, with notes from CHANGELOG.md
-#     ("## [1.2.3]"), once every system is built. A failed build leaves the draft unpublished.
+#   Push a version tag (v1.2.3, matching package.json):  test → build the installers on each system → publish the
+#     GitHub Release with notes from CHANGELOG.md ("## [1.2.3]"), the installers that were built and SHA256SUMS.txt.
+#     When one system could not build (e.g. no macOS runner free), the others are published and its row says
+#     "not built yet"; "Re-run failed jobs" on the run builds it and adds it to the same release.
 #   Run it by hand (Actions ▸ Release ▸ Run workflow):    test → build → installers as workflow artifacts (no release).
 #
 #   macOS    dmg + zip, arm64 and x64          Windows  NSIS installer + zip, x64          Linux  AppImage + tar.gz, x64
@@ -25,24 +26,9 @@ jobs:
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
-  draft:
-    name: Create the draft release
-    needs: test
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    steps:
-      # one draft before the parallel builds, so they all upload into it (instead of each creating one)
-      - name: Create the draft release for the tag
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Code Atlas $GITHUB_REF_NAME" --notes "Building…" --repo "$GITHUB_REPOSITORY"
   build:
     name: Build ${{ matrix.name }}
-    needs: [test, draft]
-    # also on a manual run, where there is no draft (artifacts only)
-    if: ${{ !cancelled() && needs.test.result == 'success' && (needs.draft.result == 'success' || needs.draft.result == 'skipped') }}
+    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -58,8 +44,6 @@ jobs:
             args: --linux
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-    env:
-      PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') && 'always' || 'never' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -72,9 +56,9 @@ jobs:
         shell: bash
         run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
       - run: npm run build
-      - name: Build the installers (and upload them to the draft release on a tag)
+      - name: Build the installers (the Publish job attaches them to the release)
         shell: bash
-        run: npx electron-builder ${{ matrix.args }} --publish "$PUBLISH"
+        run: npx electron-builder ${{ matrix.args }} --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_LINK: ${{ secrets.CSC_LINK }}
@@ -110,7 +94,9 @@ jobs:
   publish:
     name: Publish the release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    # also when one system's build failed or found no runner: publish what was built; "Re-run failed jobs"
+    # later builds the missing system and runs this again, which adds it to the same release
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && needs.build.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -118,35 +104,49 @@ jobs:
           sparse-checkout: CHANGELOG.md
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           pattern: installers-*
           merge-multiple: true
           path: installers
-      - name: Release notes from CHANGELOG.md
+      - name: Release notes from CHANGELOG.md and the installers that were built
         shell: bash
         run: |
+          shopt -s nullglob
           v="${GITHUB_REF_NAME#v}"
+          files=( installers/*.dmg installers/*.zip installers/*.exe installers/*.AppImage installers/*.tar.gz )
+          [ ${#files[@]} -gt 0 ] || { echo "::error::no installers were built"; exit 1; }
           # the section "## [<version>] …" up to the next "## [" heading
           awk -v v="$v" 'index($0, "## [" v "]") == 1 { on = 1; next } on && /^## \[/ { exit } on { print }' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "Code Atlas ${GITHUB_REF_NAME}." > notes.md
+          # one row per system: the files that exist, or "not built yet"
+          name() { local f=( $1 ); [ -e "${f[0]}" ] && echo "\`$(basename "${f[0]}")\`" || echo ""; }
+          row() { local i a; i=$(name "$2"); a=$(name "$3"); if [ -n "$i$a" ]; then echo "| $1 | ${i:-—} | ${a:-—} |"; else echo "| $1 | not built yet | — |"; fi; }
           {
             echo
             echo "## Downloads"
             echo
             echo "| System | Installer | Archive |"
             echo "| --- | --- | --- |"
-            echo "| macOS, Apple silicon | \`CodeAtlas-$v-mac-arm64.dmg\` | \`CodeAtlas-$v-mac-arm64.zip\` |"
-            echo "| macOS, Intel | \`CodeAtlas-$v-mac-x64.dmg\` | \`CodeAtlas-$v-mac-x64.zip\` |"
-            echo "| Windows | \`CodeAtlas-$v-win-x64.exe\` | \`CodeAtlas-$v-win-x64.zip\` |"
-            echo "| Linux | \`CodeAtlas-$v-linux-x86_64.AppImage\` | \`CodeAtlas-$v-linux-x64.tar.gz\` |"
+            row "macOS, Apple silicon" "installers/*mac-arm64.dmg" "installers/*mac-arm64.zip"
+            row "macOS, Intel" "installers/*mac-x64.dmg" "installers/*mac-x64.zip"
+            row "Windows" "installers/*.exe" "installers/*win*.zip"
+            row "Linux" "installers/*.AppImage" "installers/*.tar.gz"
             echo
             echo "Checksums: \`SHA256SUMS.txt\`. The builds are unsigned for now: see [Getting started](https://arjunwadkarajay.github.io/CodeAtlas/guide/getting-started) for the first launch."
           } >> notes.md
-      - name: Attach SHA256SUMS.txt and publish the release
+          cat notes.md | tail -12
+          cat installers/SHA256SUMS-*.txt > installers/SHA256SUMS.txt
+      - name: Create or update the release and attach the installers
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cat installers/SHA256SUMS-*.txt > SHA256SUMS.txt
-          gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
-          # every system's installers are attached: make the draft public
-          gh release edit "$GITHUB_REF_NAME" --draft=false --latest --title "Code Atlas $GITHUB_REF_NAME" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          shopt -s nullglob
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --draft=false --latest --title "Code Atlas $GITHUB_REF_NAME" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "Code Atlas $GITHUB_REF_NAME" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release upload "$GITHUB_REF_NAME" --clobber --repo "$GITHUB_REPOSITORY" \
+            installers/*.dmg installers/*.zip installers/*.exe installers/*.AppImage installers/*.tar.gz \
+            installers/*.blockmap installers/latest*.yml installers/SHA256SUMS.txt
