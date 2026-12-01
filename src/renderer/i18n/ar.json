@@ -822,5 +822,8 @@
  "Ready to commit — review the changes in Source control": "جاهز للإيداع — راجع التغييرات في التحكم بالمصدر",
  "Plan first (wait for my review)": "الخطة أولاً (انتظر مراجعتي)",
  "Plan, then implement": "خطّط ثم نفّذ",
- "Wait after the plan: review it, then apply or implement": "انتظر بعد الخطة: راجعها ثم طبّقها أو نفّذها"
+ "Wait after the plan: review it, then apply or implement": "انتظر بعد الخطة: راجعها ثم طبّقها أو نفّذها",
+ "Needs you": "تحتاج إليك",
+ "Working": "قيد العمل",
+ "Stopped with an error": "توقف بسبب خطأ"
 }

@@ -1,40 +1,40 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-12-01T02:08:33.060Z · linux · Electron (Playwright)
+Run: 2026-12-01T05:56:56.228Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
 | Launch, logo, theme | ✅ pass | 5 checks | 1.9s |
-| Activity bar, side views, command palette | ✅ pass | 5 checks | 1.0s |
+| Activity bar, side views, command palette | ✅ pass | 5 checks | 0.9s |
 | Settings dialog | ✅ pass | 2 checks | 0.3s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.2s |
-| Graph navigation and filters | ✅ pass | 8 checks | 21.6s |
-| Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | ✅ pass | 8 checks | 1.7s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 1.0s |
-| Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector | ✅ pass | 5 checks | 0.8s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.1s |
+| Graph navigation and filters | ✅ pass | 8 checks | 21.4s |
+| Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | ✅ pass | 8 checks | 1.6s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 0.9s |
+| Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector | ✅ pass | 5 checks | 0.7s |
 | Set up this repository: docs, wiki, rules, tests — step by step; Write tests with AI | ✅ pass | 2 checks | 2.0s |
-| Findings and docs rules | ✅ pass | 4 checks | 1.8s |
-| Findings list, selection and project rules | ✅ pass | 10 checks | 2.6s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 1.1s |
-| Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.5s |
+| Findings and docs rules | ✅ pass | 4 checks | 2.0s |
+| Findings list, selection and project rules | ✅ pass | 10 checks | 2.9s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 1.2s |
+| Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.6s |
 | Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.7s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 11.2s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 1.4s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.9s |
-| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.5s |
-| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.6s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 12.4s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 1.5s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 3.1s |
+| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.6s |
+| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.7s |
 | Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.5s |
-| Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.5s |
-| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 5.5s |
-| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 4.3s |
-| Terminal | ✅ pass | 2 checks | 0.7s |
+| Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.7s |
+| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 5.3s |
+| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 3.9s |
+| Terminal | ✅ pass | 2 checks | 0.5s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.1s |
-| OpenWiki and workspaces | ✅ pass | 5 checks | 2.2s |
-| Appearance: Graphite default, accent, density, system theme, colour schemes, languages | ✅ pass | 8 checks | 1.6s |
-| View bar, proposals end to end (Inspector review, compact views), Flow view | ✅ pass | 5 checks | 1.5s |
+| OpenWiki and workspaces | ✅ pass | 5 checks | 2.1s |
+| Appearance: Graphite default, accent, density, system theme, colour schemes, languages | ✅ pass | 8 checks | 1.7s |
+| View bar, proposals end to end (Inspector review, compact views), Flow view | ✅ pass | 5 checks | 1.4s |
 | Behaviour docs: wiki brief, checklist, AI context files | ✅ pass | 4 checks | 0.7s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 24 checks | 23.0s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 27 checks | 45.1s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -255,7 +255,10 @@ Run: 2026-12-01T02:08:33.060Z · linux · Electron (Playwright)
 - with "Check and fix automatically" the same chat fixes what its edits added against the standards, without asking
 - after Agent edits, the behaviour docs and wiki pages that cite the changed files show in the chat; "Update them" asks the same chat to bring them up to date
 - Several chats: a plan from a chat that is not shown waits for you — the strip says "1 other chat · 1 waiting for you", the picker marks it ◆, the Flow view lists the chats with their stages; the graph is left alone
-- opening the waiting chat (from the Flow view's chat list) loads its plan with Review / Apply / Implement with AI, and its strip shows Plan — your turn
+- the chat list beside the conversation shows the waiting chat under "Needs you" (Your turn), and the AI tab counts the chats that need you
+- selecting it in the chat list opens it: its plan loads with Review / Apply / Implement with AI, the strip shows Plan — your turn, and the badge clears
+- a chat that is not shown asking questions moves under "Needs you" — Ask — waiting for your answers
+- Plan, then implement in a chat that is not shown: after its plan the same chat implements it in the background (Agent mode), without loading it onto the graph
 - Plan, then implement (Settings ▸ Standards ▸ How changes are made): the plan shows, then the same chat implements it without waiting
 - sending a chat message shows the Flow view (Settings ▸ AI assistant ▸ Show the Flow view when a chat starts)
 - change first: the agent's edits become a proposal built from the changes; the Flow view's Plan stage shows it and Review steps through it in the Inspector

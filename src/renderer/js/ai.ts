@@ -60,6 +60,10 @@ let lastProposal: LoadedProposal | null = null;
 const pendingImplement = new Map<string, LoadedProposal | Proposal>();
 /** Plans of chats that were not shown when they arrived: loaded and shown when the chat is opened. */
 const parked = new Map<string, Proposal>();
+/** Chats that stopped with an error the user has not seen yet (cleared when the chat is opened). */
+const errored = new Map<string, string>();
+/** Text of the message a chat that is not shown is writing (to spot its questions). */
+const bgText = new Map<string, string>();
 /** Which chat wrote a proposal (so Implement with AI continues in that chat). */
 const proposalChat = new Map<string, string>();
 /** Chats whose current round changed files (their loop goes on to verify, document and commit). */
@@ -416,7 +420,7 @@ function settleStage(chat: string | null): void {
   else if (st.stage === 'plan' || st.stage === 'implement') flowstate.set(chat, 'ask', i18n.t('Answered — nothing changed'));
 }
 
-/** Move a chat's loop on its events (also for chats that are not shown): tests run, files changed, standards / docs checks, docs that cite the changes. */
+/** Move a chat's loop on its events (also for chats that are not shown): tests run, files changed, standards / docs checks, docs that cite the changes. Findings waiting for Fix / Ignore make it the user's turn. */
 function trackStage(chat: string | null, e: AiEventIpc): void {
   if (!flowstate.of(chat)) return;
   const idle = !chat || !busyChats.has(chat);
@@ -425,7 +429,7 @@ function trackStage(chat: string | null, e: AiEventIpc): void {
     case 'changes': if (chat) edited.add(chat); flowstate.set(chat, 'implement', `${plural(e.changes.length, 'file')} ${i18n.t('changed')}`); break;
     case 'standards': {
       const n = e.result.findings.length;
-      if (n) flowstate.set(chat, 'verify', `${plural(n, 'finding')} ${i18n.t('against your standards')}`);
+      if (n) flowstate.set(chat, 'verify', e.autofix ? `${plural(n, 'finding')} ${i18n.t('against your standards')} — ${i18n.t('fixing')}` : `${plural(n, 'finding')} — ${i18n.t('fix or ignore')}`, !e.autofix);
       else if (idle) flowstate.set(chat, 'commit', i18n.t('Meets your standards — ready to commit'));
       break;
     }
@@ -451,6 +455,64 @@ const implementText = (p: LoadedProposal, accepted: LoadedProposal['changes'], a
 
 /** The default mode of a new chat from Settings ▸ Standards ▸ How changes are made (change first → Agent, otherwise Propose). */
 const defaultMode = (): AiMode => (state.settings && state.settings.proposalFlow === 'change-first' ? 'auto' : 'plan');
+
+/** Whether a chat needs the user: it waits (plan to review, questions, findings to decide) or stopped with an error. */
+const needsYou = (id: string): boolean => !!(flowstate.of(id) && flowstate.of(id)!.waiting) || errored.has(id);
+
+/** Show or hide the chat list (on a narrow pane it opens as an overlay; on a wide one the choice is remembered). */
+function toggleChatList(force?: boolean): void {
+  const pane = $('#aiPane');
+  if (pane.getBoundingClientRect().width < 520) { pane.classList.toggle('chats-open', force); return; }
+  pane.classList.toggle('chats-off', force === undefined ? undefined : !force);
+  try { localStorage.setItem('codeatlas.aiChatsOff', pane.classList.contains('chats-off') ? '1' : '0'); } catch { /* storage blocked */ }
+}
+
+/**
+ * The chat list beside the conversation: "Needs you" (waiting for a review, answers or a decision, or stopped
+ * with an error), "Working" and "Recent" chats, each with its stage or last update; click to open. The number
+ * of other chats that need the user shows on the AI tab and the top bar's AI button.
+ */
+function renderChatList(): void {
+  const el = document.getElementById('aiChats');
+  if (!el) return;
+  const known = new Map(chatList.map((c) => [c.id, c]));
+  const ids = [...new Set([...flowstate.all().map(([k]) => k).filter(Boolean), ...busyChats, ...errored.keys(), ...chatList.slice(0, 12).map((c) => c.id)])];
+  /** One row: status dot, title, stage / note or last update. */
+  const row = (id: string | null) => {
+    const c = id ? known.get(id) : undefined;
+    const st = id ? flowstate.of(id) : flowstate.of(null);
+    const need = !!id && needsYou(id), busyNow = !!id && busyChats.has(id);
+    const stage = st ? STAGES.find((x) => x.id === st.stage) : undefined;
+    const sub = id && errored.has(id) ? i18n.t('Stopped with an error') : st && stage ? `${i18n.t(stage.title)}${st.note ? ' — ' + st.note : ''}` : c ? `${ago(c.updated)} · ${plural(c.messages, 'message')}` : i18n.t('Not started');
+    const cur = (id || null) === (chatId || null);
+    return h('button.ai-chat-row', { class: `ai-chat-row${cur ? ' current' : ''}${need ? ' need' : busyNow ? ' busy' : id && unseen.has(id) ? ' unseen' : ''}`, 'data-chat': id || '', 'aria-current': cur ? 'true' : null, title: `${c ? c.title : i18n.t('New chat')} — ${sub}`, onclick: () => { if (!cur) void openChat(id); if ($('#aiPane').classList.contains('chats-open')) toggleChatList(false); } },
+      h('span.ai-chat-dot'),
+      h('span.ai-chat-text', h('span.ai-chat-title', c ? c.title : i18n.t('New chat')), h('span.ai-chat-sub', sub)),
+      need ? h('span.ai-flow-turn', i18n.t('Your turn')) : null);
+  };
+  const needIds = ids.filter((id) => needsYou(id));
+  const workIds = ids.filter((id) => !needsYou(id) && busyChats.has(id));
+  const restIds = ids.filter((id) => !needsYou(id) && !busyChats.has(id)).sort((a, b) => String((known.get(b) || { updated: '' }).updated).localeCompare(String((known.get(a) || { updated: '' }).updated)));
+  /** A titled group (left out when empty). */
+  const group = (title: string, cls: string, rows: HTMLElement[]) => rows.length ? h('div.ai-chats-group', { class: `ai-chats-group ${cls}` }, h('div.ai-chats-label', title, h('span.count', String(rows.length))), ...rows) : null;
+  const others = needIds.filter((id) => id !== chatId).length;
+  el.textContent = '';
+  el.append(
+    h('div.ai-chats-head', h('b', i18n.t('Chats')), others ? h('span.ai-flow-turn', { title: i18n.t('Chats that need you') }, String(others)) : null, h('span.grow'),
+      iconButton('plus', 'New chat (the others keep running)', () => newChat())),
+    h('div.ai-chats-list',
+      !chatId ? group(i18n.t('This chat'), 'g-new', [row(null)]) : null,
+      group(i18n.t('Needs you'), 'g-need', needIds.map(row)),
+      group(i18n.t('Working'), 'g-busy', workIds.map(row)),
+      group(i18n.t('Recent'), 'g-recent', restIds.map(row))));
+  // the count of other chats that need the user, on the AI tab and the top bar's AI button
+  for (const sel of ['#aiTab', '#btnAI']) {
+    const b = document.querySelector<HTMLElement>(sel);
+    if (!b) continue;
+    if (others) b.dataset.attn = String(others); else delete b.dataset.attn;
+    b.setAttribute('aria-description', others ? `${others} ${i18n.t('chats need you')}` : '');
+  }
+}
 
 /** "2 other chats · 1 waiting for you": switches to the first other chat that waits for you (or else one that works); null when no other chat is busy or waiting. */
 function othersButton(): HTMLElement | null {
@@ -819,7 +881,7 @@ async function fixStandards(chat: string | null, items: Finding[]): Promise<void
   await ask(standardsFixPrompt(fixItems(items.slice(0, 40)), items.length), 'auto', { quiet: true });
 }
 
-/** The standards card in a chat: passed, or the new findings grouped by rule with Fix / Ignore (or the automatic round). */
+/** The standards card in a chat: passed, or the new findings grouped by rule with Fix / Ignore (or the automatic round). Ignore moves the chat's loop on to Commit. */
 function standardsCard(all: Finding[], r: StandardsIpc, o: { auto: number; exhausted: boolean; fix: () => void; label?: string }): HTMLElement {
   const scope = `${plural(r.files, 'changed file')} · ${plural(r.rules, 'rule')}${o.label ? '' : ' · design.yml'}`;
   if (!all.length) return h('div.ai-std.ok', icon('shield'), h('span', h('b', 'Meets your standards'), h('span.muted', ` — ${scope}`)));
@@ -832,7 +894,7 @@ function standardsCard(all: Finding[], r: StandardsIpc, o: { auto: number; exhau
     if (o.exhausted) card.appendChild(h('div.small.muted.ai-std-note', `Still there after ${MAX_STD_ROUNDS} automatic rounds — your call.`));
     const acts = h('div.ai-actions',
       h('button.tiny.primary#stdFix', { title: 'Ask the assistant to fix these so the code meets the rules and design.yml', onclick: () => { acts.remove(); o.fix(); } }, icon('wand'), 'Fix as per standards'),
-      h('button.tiny#stdIgnore', { title: 'Keep the code as it is', onclick: () => { acts.replaceWith(h('div.small.muted', 'Ignored.')); } }, 'Ignore'));
+      h('button.tiny#stdIgnore', { title: 'Keep the code as it is', onclick: () => { acts.replaceWith(h('div.small.muted', 'Ignored.')); const st = flowstate.of(chatId); if (st && st.stage === 'verify') flowstate.set(chatId, 'commit', i18n.t('Findings ignored — ready to commit')); } }, 'Ignore'));
     card.appendChild(acts);
   }
   return card;
@@ -1121,7 +1183,7 @@ async function refreshChats(): Promise<void> {
   if (w) w.replaceWith(welcome());
 }
 
-/** The chat picker in the header ("New chat" or this chat's title, every saved chat with its date, state and loop stage; ◆ marks a chat waiting for you) and the history button's dot for other chats still working or waiting. */
+/** The chat picker in the header ("New chat" or this chat's title, every saved chat with its date, state and loop stage; ◆ marks a chat waiting for you) and the history button's dot for other chats still working or waiting. Also redraws the chat list and the needs-you badge. */
 function renderChatPicker(): void {
   const sel = document.getElementById('aiChatSelect') as HTMLSelectElement | null;
   if (!sel) return;
@@ -1138,6 +1200,7 @@ function renderChatPicker(): void {
   const hb = document.getElementById('aiHistoryBtn');
   const others = [...busyChats].filter((c) => c !== chatId).length;
   const waiting = flowstate.all().filter(([k, st]) => k && k !== chatId && st.waiting).length;
+  renderChatList();
   if (hb) { hb.classList.toggle('has-running', others > 0 || waiting > 0); hb.title = others || waiting ? `All chats of this repository${others ? ` · ${plural(others, 'other chat')} working` : ''}${waiting ? ` · ${waiting} waiting for you` : ''}` : 'All chats of this repository'; }
 }
 
@@ -1232,12 +1295,12 @@ function renderEntries(entries: Awaited<ReturnType<typeof window.atlas.aiChatLoa
   scroll();
 }
 
-/** Open a saved chat (its agent keeps running if it was) and refresh the fix-queue strip. A new chat starts in the mode of Settings ▸ Standards ▸ How changes are made; the loop strip shows the chat's stage. A plan the chat wrote while it was not shown is loaded and offered for review; the Flow view refreshes for the opened chat. */
+/** Open a saved chat (its agent keeps running if it was) and refresh the fix-queue strip. A new chat starts in the mode of Settings ▸ Standards ▸ How changes are made; the loop strip shows the chat's stage. A plan the chat wrote while it was not shown is loaded and offered for review; the Flow view refreshes for the opened chat. Opening a chat clears its error mark. */
 export async function openChat(id: string | null): Promise<void> {
   chatId = id;
   current = null; currentText = ''; tools.clear();
   $('#aiReview').textContent = '';
-  if (id) unseen.delete(id);
+  if (id) { unseen.delete(id); errored.delete(id); }
   session = id ? sessions.get(id) || null : null;
   chatModel = '';
   if (id && state.root) {
@@ -1316,12 +1379,13 @@ async function loadModels(): Promise<void> {
 /** Settings changed (engine or default model): refresh the model picker. An empty new chat takes the mode the setting asks for. */
 export function onSettingsChanged(): void { void loadModels(); if (!chatId && !log().querySelector('.ai-msg')) setMode(defaultMode()); }
 
-/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. Hooks Improve the rule with AI. Hooks Describe test cases. Hooks Write tests. Hooks Run tests with AI. Routes the wiki sync events of other chats. Adds the chat's loop strip and moves every chat's loop on its events. Background chats' plans are parked or implemented in the background; stage changes refresh the picker and the strip. */
+/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. Hooks Improve the rule with AI. Hooks Describe test cases. Hooks Write tests. Hooks Run tests with AI. Routes the wiki sync events of other chats. Adds the chat's loop strip and moves every chat's loop on its events. Background chats' plans are parked or implemented in the background; stage changes refresh the picker and the strip. Adds the chat list beside the conversation (toggle in the header); errors, and questions from chats that are not shown, mark a chat as needing the user. */
 export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }): void {
   reopenWorkspace = hooks.reopenWorkspace;
   const pane = $('#aiPane');
   pane.append(
     h('div.ai-head',
+      iconButton('list', 'Show or hide the chat list (which chats work or need you)', () => toggleChatList(), { id: 'aiChatsToggle' }),
       h('select#aiChatSelect', { title: 'Switch chat (every chat is saved; several can run at once)', onchange: (e: Event) => { const v = (e.target as HTMLSelectElement).value; if (v !== (chatId || '')) void openChat(v || null); } }),
       h('span.grow'),
       iconButton('plus', 'New chat (the others keep running)', () => newChat(), { id: 'aiNewChat' }),
@@ -1329,6 +1393,9 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
       iconButton('link', 'Ask the assistant for cross-repo links the rule linker could not make', () => { void suggestLinks(); }, { id: 'aiLinks' }),
       iconButton('trash', 'Clear the conversation view and graph highlights (the saved chat is kept)', () => { log().textContent = ''; $('#aiReview').textContent = ''; touched.clear(); actions.highlight(null); log().appendChild(welcome()); }, { id: 'aiClear' }),
       iconButton('x', 'Stop this chat\'s assistant', () => { void window.atlas.aiStop(chatId || undefined); if (chatId) { sessions.delete(chatId); busyChats.delete(chatId); } session = null; setBusy(false, 'Stopped'); }, { id: 'aiStop' })),
+    h('div.ai-body',
+    h('aside#aiChats.ai-chats', { 'aria-label': 'Chats' }),
+    h('div.ai-main',
     h('div#aiFlow.ai-flow', { hidden: true }),
     h('div#aiHistory.ai-history', { hidden: true }),
     h('div.ai-log-wrap',
@@ -1349,7 +1416,9 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
         } }),
         h('span#aiStatus.ai-status'),
         h('span.grow'),
-        h('button#aiSend.ai-send', { title: 'Send (Ctrl/Cmd+Enter)', 'aria-label': 'Send', onclick: () => { void submit(); } }, icon('send')))));
+        h('button#aiSend.ai-send', { title: 'Send (Ctrl/Cmd+Enter)', 'aria-label': 'Send', onclick: () => { void submit(); } }, icon('send')))))));
+  try { if (localStorage.getItem('codeatlas.aiChatsOff') === '1') pane.classList.add('chats-off'); } catch { /* storage blocked */ }
+  renderChatList();
   ($('#aiLinks') as HTMLElement).hidden = true;
   log().appendChild(welcome());
   renderContext();
@@ -1366,7 +1435,11 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
       const w = chatWaiters.get(chat)!; chatWaiters.delete(chat); w();
     }
     // Events of other chats only update their badges; their history is on disk.
+    if (event.type === 'error' && chat) { errored.set(chat, event.message); if (flowstate.of(chat)) flowstate.set(chat, flowstate.of(chat)!.stage, i18n.t('Stopped with an error'), true); renderChatPicker(); }
     if (chat && chat !== chatId) {
+      // a chat that is not shown asking questions waits for the user too
+      if (event.type === 'text') bgText.set(chat, (bgText.get(chat) || '') + event.delta);
+      if (event.type === 'message_end') { const tx = event.text || bgText.get(chat) || ''; bgText.delete(chat); if (/^\s*Q\s*\d*[:.)]/im.test(tx)) flowstate.set(chat, 'ask', i18n.t('Waiting for your answers'), true); }
       if (event.type === 'changes') noteEdits(chat, event.changes);
       if (event.type === 'standards') void onStandards(chat, event.result, event.autofix);
       if (event.type === 'wiki') void onWikiSync(chat, event);

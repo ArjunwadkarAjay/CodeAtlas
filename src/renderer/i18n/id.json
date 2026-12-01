@@ -822,5 +822,8 @@
  "Ready to commit — review the changes in Source control": "Siap commit — tinjau perubahan di Kontrol sumber",
  "Plan first (wait for my review)": "Rencana dulu (tunggu tinjauan saya)",
  "Plan, then implement": "Rencanakan, lalu terapkan",
- "Wait after the plan: review it, then apply or implement": "Tunggu setelah rencana: tinjau, lalu terapkan"
+ "Wait after the plan: review it, then apply or implement": "Tunggu setelah rencana: tinjau, lalu terapkan",
+ "Needs you": "Butuh Anda",
+ "Working": "Sedang bekerja",
+ "Stopped with an error": "Berhenti karena galat"
 }

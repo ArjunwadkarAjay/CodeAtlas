@@ -822,5 +822,8 @@
  "Ready to commit — review the changes in Source control": "Commit için hazır — değişiklikleri Kaynak denetiminde inceleyin",
  "Plan first (wait for my review)": "Önce plan (incelememi bekle)",
  "Plan, then implement": "Planla, sonra uygula",
- "Wait after the plan: review it, then apply or implement": "Plandan sonra bekle: incele, sonra uygula"
+ "Wait after the plan: review it, then apply or implement": "Plandan sonra bekle: incele, sonra uygula",
+ "Needs you": "Sizi bekliyor",
+ "Working": "Çalışıyor",
+ "Stopped with an error": "Bir hatayla durdu"
 }

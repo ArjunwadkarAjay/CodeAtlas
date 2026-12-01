@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Chat list in the AI tab:** chats beside the conversation grouped as Needs you, Working and Recent;
+  select one to open it; the AI tab and the top bar's AI button count the chats that need you.
 - **Several chats in the flow:** each chat keeps its own stage, edits and checks; the strip, the chat
   picker (◆ waiting) and the Flow view's chat chips show which chats work or wait for you. A plan from a
   chat that is not shown waits until you open it instead of taking over the graph.
@@ -37,6 +39,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   Generate (never over an existing brief); the "Create brief" button is gone.
 
 ### Fixed
+- A chat that is not shown asking questions, stopping with an error, or with findings waiting for Fix /
+  Ignore is now marked as needing you; Ignore moves the chat on to Commit.
+- Plan, then implement in a chat that is not shown is now covered by an end-to-end test.
+- The e2e harness retries git while the app holds the index lock (a flaky failure).
 - AI-written proposals with object ids, array code or missing fields no longer break review.
 - No empty band under the top bar on the start screen; the view bar pickers match, collapse to
   icons and stay inside the canvas; the centre keeps a minimum width.

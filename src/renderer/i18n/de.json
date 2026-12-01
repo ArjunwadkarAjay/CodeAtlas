@@ -822,5 +822,8 @@
  "Ready to commit — review the changes in Source control": "Bereit zum Commit — Änderungen in der Quellcodeverwaltung prüfen",
  "Plan first (wait for my review)": "Erst planen (auf meine Prüfung warten)",
  "Plan, then implement": "Planen, dann umsetzen",
- "Wait after the plan: review it, then apply or implement": "Nach dem Plan warten: prüfen, dann anwenden oder umsetzen"
+ "Wait after the plan: review it, then apply or implement": "Nach dem Plan warten: prüfen, dann anwenden oder umsetzen",
+ "Needs you": "Braucht dich",
+ "Working": "In Arbeit",
+ "Stopped with an error": "Mit einem Fehler beendet"
 }

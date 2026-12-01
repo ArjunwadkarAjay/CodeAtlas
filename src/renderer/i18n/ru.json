@@ -822,5 +822,8 @@
  "Ready to commit — review the changes in Source control": "Готово к коммиту — проверьте изменения в системе контроля версий",
  "Plan first (wait for my review)": "Сначала план (ждать моей проверки)",
  "Plan, then implement": "Спланировать, затем реализовать",
- "Wait after the plan: review it, then apply or implement": "Ждать после плана: проверить, затем применить или реализовать"
+ "Wait after the plan: review it, then apply or implement": "Ждать после плана: проверить, затем применить или реализовать",
+ "Needs you": "Нужно ваше участие",
+ "Working": "В работе",
+ "Stopped with an error": "Остановлен с ошибкой"
 }

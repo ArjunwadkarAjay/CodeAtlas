@@ -822,5 +822,8 @@
  "Ready to commit — review the changes in Source control": "コミット可能 — ソース管理で変更を確認",
  "Plan first (wait for my review)": "計画を先に(レビューを待つ)",
  "Plan, then implement": "計画してから実装",
- "Wait after the plan: review it, then apply or implement": "計画の後に待つ: レビューしてから適用または実装"
+ "Wait after the plan: review it, then apply or implement": "計画の後に待つ: レビューしてから適用または実装",
+ "Needs you": "対応が必要",
+ "Working": "作業中",
+ "Stopped with an error": "エラーで停止"
 }

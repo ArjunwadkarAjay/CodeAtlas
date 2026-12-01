@@ -822,5 +822,8 @@
  "Ready to commit — review the changes in Source control": "कमिट के लिए तैयार — सोर्स कंट्रोल में बदलाव देखें",
  "Plan first (wait for my review)": "पहले योजना (मेरी समीक्षा का इंतज़ार)",
  "Plan, then implement": "योजना, फिर लागू करें",
- "Wait after the plan: review it, then apply or implement": "योजना के बाद रुकें: समीक्षा करें, फिर लागू करें"
+ "Wait after the plan: review it, then apply or implement": "योजना के बाद रुकें: समीक्षा करें, फिर लागू करें",
+ "Needs you": "आपकी ज़रूरत",
+ "Working": "काम जारी",
+ "Stopped with an error": "त्रुटि के साथ रुका"
 }

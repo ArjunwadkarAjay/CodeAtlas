@@ -819,6 +819,9 @@
   "Ready to commit — review the changes in Source control",
   "Plan first (wait for my review)",
   "Plan, then implement",
-  "Wait after the plan: review it, then apply or implement"
+  "Wait after the plan: review it, then apply or implement",
+  "Needs you",
+  "Working",
+  "Stopped with an error"
  ]
 }

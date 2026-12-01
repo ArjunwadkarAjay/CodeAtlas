@@ -29,6 +29,8 @@ Settings ▸ Standards ▸ *How changes are made* (or the picker in the Plan sta
 
 While a chat works on a request, a **loop strip** sits at the top of the AI tab: the eight stages (✓ passed, the current one highlighted, amber with **Your turn** when it waits for you), **↻** back to the start, and one line saying where it is — *Plan — waiting for your review*, *Implement — 2 files changed*, *Verify — 1 finding against your standards*, *Commit — ready to commit*. The Flow view's middle shows the same. Click a stage on the strip to open it in the Flow view. New chats start in Propose (Agent for change first).
 
+**Chat list.** Beside the conversation the AI tab lists your chats: **Needs you** (a plan to review, questions to answer, findings to fix or ignore, or an error), **Working** and **Recent**. Select one to open it. The AI tab and the top bar's AI button show how many other chats need you. Hide the list with the list button in the chat header (on a narrow panel it opens over the chat).
+
 **Several chats.** Each chat keeps its own stage, edits and checks. When another chat works or waits for you, the strip says so (*1 other chat · 1 waiting for you* — click to switch), the chat picker marks a waiting chat **◆** and shows each chat's stage, and the Flow view lists the chats as chips. A plan from a chat you are not looking at never takes over the graph: it waits until you open that chat (with *Plan, then implement*, that chat implements it in the background).
 
 ## Reviewing a change

@@ -10,6 +10,16 @@ import * as os from 'os';
 import { execFileSync } from 'child_process';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+/** Run git in the test repository, retrying a few times while the app's own git (status, checkpoints) holds .git/index.lock. */
+function gitRetry(repo: string, args: string[]): string {
+  for (let i = 0; ; i++) {
+    try { return execFileSync('git', args, { cwd: repo, stdio: 'pipe' }).toString(); } catch (e) {
+      if (i >= 20 || !/index\.lock/.test(String((e as { stderr?: Buffer }).stderr || (e as Error).message))) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 150); // wait 150 ms and try again
+    }
+  }
+}
+
 export type Any = any;
 declare const document: Any;
 
@@ -77,7 +87,7 @@ export function makeRepo(): string {
   return dir;
 }
 
-/** Run the specs phase by phase (empty, repo, relaunch) on one copy of the sample project and write the report. The setup flow's offer is turned off; specs open it themselves. Settings start with the AI context files and Flow-on-chat off. */
+/** Run the specs phase by phase (empty, repo, relaunch) on one copy of the sample project and write the report. The setup flow's offer is turned off; specs open it themselves. Settings start with the AI context files and Flow-on-chat off. `c.git` retries while the app's own git holds the index lock. */
 export async function runSuite(specs: Spec[]): Promise<boolean> {
   fs.mkdirSync(SHOTS, { recursive: true });
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'codeatlas-qa-'));
@@ -114,7 +124,7 @@ export async function runSuite(specs: Spec[]): Promise<boolean> {
       waitIndexed: async () => {
         await win.waitForFunction(() => window.CA && window.CA.app.state.model && document.querySelector('#progress').hidden, undefined, { timeout: 180000 });
       },
-      git: (...a) => execFileSync('git', a, { cwd: repo, stdio: 'pipe' }).toString(),
+      git: (...a) => gitRetry(repo, a),
     };
     if (phase !== 'empty') await ctx.waitIndexed();
     else await win.waitForFunction(() => !!window.CA, undefined, { timeout: 60000 });
