@@ -24,6 +24,8 @@ jobs:
   test:
     name: Tests
     uses: ./.github/workflows/ci.yml
+    with:
+      linux_only: true # macOS / Windows are tested in their build jobs, so a busy macOS runner does not hold the others back
     permissions:
       contents: read
   build:
@@ -55,6 +57,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - name: Unit tests on this system
+        run: npm test
       - run: npm run build
       - name: Build the installers (the Publish job attaches them to the release)
         shell: bash

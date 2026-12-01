@@ -8,6 +8,11 @@ on:
     branches: [main, dev]
   pull_request:
   workflow_call:
+    inputs:
+      linux_only:
+        description: Only the Linux job (the Release workflow tests each system in its own build job)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -60,6 +65,7 @@ jobs:
           retention-days: 14
   desktop:
     name: ${{ matrix.name }} (tests + packaging smoke)
+    if: ${{ !inputs.linux_only }}
     strategy:
       fail-fast: false
       matrix:

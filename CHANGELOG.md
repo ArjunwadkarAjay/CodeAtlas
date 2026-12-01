@@ -49,6 +49,8 @@ The first public release.
 - Tests pass on Windows runners (git line-ending conversion, short temp paths).
 - Releases are published with the systems that built (a system without a free runner is marked *not built
   yet* and added by re-running its job), instead of waiting for all three.
+  A release is gated by the Linux checks (all tests + e2e); macOS and Windows run their unit tests in their own
+  build jobs.
 - CI: the dependency audit retries when npm's audit service errors (and warns after 3 tries) instead of failing
   the build; real high / critical vulnerabilities still fail it.
 - CI: the end-to-end suite installs its own Playwright; a failed agent test can no longer hang the unit
