@@ -5,14 +5,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Changed
-- **Flow view as a loop:** the stages sit on a ring with arrows going round (Commit back to Understand),
-  progress and the AI's activity in the middle, the chosen stage's details beside it.
-- **Reviewing a change keeps the Inspector:** the change card sits above the node's usual sections.
-- **Wiki brief without asking:** `openwiki/INSTRUCTIONS.md` is written when a repository opens and on
-  Generate (never over an existing brief); the "Create brief" button is gone.
-
 ### Added
+- **The chat follows the flow:** a loop strip in the AI tab shows where a request is (Plan — waiting for
+  your review, Implement — 2 files changed, Commit — ready to commit; "Your turn" when it waits); the Flow
+  view shows the same stage and note.
+- **Plan, then implement:** a third way in Settings ▸ Standards ▸ How changes are made — the plan shows, then
+  the same chat implements it without waiting. Plan first now clearly waits after the plan, and Implement
+  with AI continues in the same chat.
+- **CI on macOS, Linux and Windows; tested releases:** the Release workflow runs the tests first, then
+  builds macOS dmg + zip, Windows NSIS + zip and Linux AppImage + tar.gz with SHA256SUMS (or artifacts only
+  when run by hand).
+
 - **Flow view (AI SDLC):** understand, ask, plan, implement, test, verify, document, commit — one
   view with each stage's state and next action; opens when an AI chat starts; the assistant asks
   clarifying questions first.
@@ -22,6 +25,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
   change shown as a compact code shape and the proposal as a tree diff (idea from HumanLayer's
   show-me skill); review happens in the Inspector with Accept / Reject / Previous / Next.
 - **AI context files kept up to date** when a repository opens (setting, on by default).
+
+### Changed
+- **Flow view as a loop:** the stages sit on a ring with arrows going round (Commit back to Understand),
+  progress and the AI's activity in the middle, the chosen stage's details beside it.
+- **Reviewing a change keeps the Inspector:** the change card sits above the node's usual sections.
+- **Wiki brief without asking:** `openwiki/INSTRUCTIONS.md` is written when a repository opens and on
+  Generate (never over an existing brief); the "Create brief" button is gone.
 
 ### Fixed
 - AI-written proposals with object ids, array code or missing fields no longer break review.

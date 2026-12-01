@@ -12,6 +12,8 @@
  * cross-repo links" (workspaces) are prompts on the same pipeline.
  */
 import * as i18n from './i18n.js';
+import * as flowstate from './flowstate.js';
+import { STAGES, type StageId } from './flowstate.js';
 import { BRIEF_FILE } from '../../shared/behaviour.js';
 import { proposalTree } from '../../shared/changeview.js';
 import { proposalFromChanges } from '../../shared/fromchanges.js';
@@ -54,6 +56,10 @@ let currentText = '';
 const tools = new Map<string, HTMLElement>();
 const touched = new Set<string>();
 let lastProposal: LoadedProposal | null = null;
+/** "Plan, then implement without waiting": the proposal the shown chat implements once it settles. */
+let pendingImplement: LoadedProposal | null = null;
+/** Chats whose current round changed files (their loop goes on to verify, document and commit). */
+const edited = new Set<string>();
 let pendingLinks: AiLink[] = [];
 let settleWaiter: (() => void) | null = null;
 /** Waiters for a specific chat's next settle (the fix queue keeps working while another chat is shown). */
@@ -64,7 +70,7 @@ let stopEverything = false;
 /** The AI log element. */
 const log = () => $('#aiLog');
 
-/** Show or clear the busy state of the AI tab: the status text, the send button as send / stop, and `.ai-busy` on the pane. */
+/** Show or clear the busy state of the AI tab: the status text, the send button as send / stop, `.ai-busy` on the pane and the loop strip's activity dot. */
 function setBusy(b: boolean, label?: string): void {
   busy = b;
   $('#aiStatus').textContent = label || (b ? 'Working…' : session ? 'Ready' : '');
@@ -74,6 +80,7 @@ function setBusy(b: boolean, label?: string): void {
   send.title = b ? 'Stop (the chat is kept)' : 'Send (Ctrl/Cmd+Enter)';
   send.setAttribute('aria-label', b ? 'Stop' : 'Send');
   send.classList.toggle('busy', b);
+  if (document.getElementById('aiFlow')) renderStrip();
   const pane = document.getElementById('aiPane');
   if (pane) pane.classList.toggle('ai-busy', b);
 }
@@ -168,7 +175,7 @@ function light(ids: string[]): void {
   actions.highlight(new Set(touched));
 }
 
-/** Handle one event streamed from the agent (text, tools, proposals with Review / Apply / Implement with AI, links, changes with a re-index, the docs and standards checks, settle). An answer naming false positives gets Mark buttons. After code changes, offers to add tests. Includes the wiki / behaviour docs sync notice. Proposals show as a compact tree. */
+/** Handle one event streamed from the agent (text, tools, proposals with Review / Apply / Implement with AI, links, changes with a re-index, the docs and standards checks, settle). An answer naming false positives gets Mark buttons. After code changes, offers to add tests. Includes the wiki / behaviour docs sync notice. Proposals show as a compact tree. Moves the chat's loop: a proposal waits for the review (plan first) or is implemented once the turn settles (plan, then implement); questions wait for answers. */
 function onEvent(e: AiEventIpc): void {
   switch (e.type) {
     case 'status':
@@ -185,6 +192,7 @@ function onEvent(e: AiEventIpc): void {
       break;
     case 'message_end':
       if (current) offerFalsePositives(current, currentText);
+      if (/^\s*Q\s*\d*[:.)]/im.test(currentText)) flowstate.set(chatId, 'ask', i18n.t('Waiting for your answers'), true);
       current = null;
       break;
     case 'tool_start': {
@@ -211,7 +219,8 @@ function onEvent(e: AiEventIpc): void {
     case 'settled':
       setBusy(false);
       if (settleWaiter) { const w = settleWaiter; settleWaiter = null; w(); }
-      if (e.aborted) addMsg('note', 'Stopped.');
+      if (e.aborted) { addMsg('note', 'Stopped.'); pendingImplement = null; }
+      if (pendingImplement) { const p = pendingImplement; pendingImplement = null; void implementHere(p); } else settleStage(chatId);
       break;
     case 'error':
       addMsg('error', e.message);
@@ -223,13 +232,18 @@ function onEvent(e: AiEventIpc): void {
       const p = actions.addProposal(e.data, 'assistant');
       if (p) {
         lastProposal = p;
-        addMsg('note', `Proposal "${p.title}" (${plural(p.changes.length, 'change')}) is on the graph. Review it, then apply the accepted changes.`);
+        // the loop: plan first waits for the review; "plan, then implement" goes on by itself once the chat settles
+        const goOn = !!state.settings && state.settings.proposalFlow === 'plan-continue' && mode === 'plan'; // only a Propose plan goes on (never loops from the implementing turn)
+        if (goOn) { pendingImplement = p; flowstate.set(chatId, 'implement', i18n.t('Plan ready — implementing without waiting')); }
+        else flowstate.set(chatId, 'plan', i18n.t('Plan ready — waiting for your review'), true);
+        addMsg('note', goOn ? `Proposal "${p.title}" (${plural(p.changes.length, 'change')}) is on the graph. Implementing it next without waiting (Settings ▸ Standards ▸ How changes are made).`
+          : `Proposal "${p.title}" (${plural(p.changes.length, 'change')}) is on the graph. Waiting for your review: step through it, then Apply (no AI) or Implement with AI.`);
         const tree = proposalTree(p, (x) => (state.model ? state.model.get(x) : undefined));
         if (tree.length) log().appendChild(h('pre.prop-tree', ...tree.map((l) => h('span', { class: /^\+/.test(l) ? 'add' : /^-/.test(l) ? 'del' : /^~/.test(l) ? 'mod' : '' }, l + '\n'))));
         log().appendChild(h('div.ai-actions',
           h('button.tiny', { onclick: () => actions.reviewTo(p, orderedChanges(p)[0]) }, icon('play'), 'Review changes'),
-          h('button.tiny.primary.ai-apply', { title: 'Apply the proposal\'s code to the files as written (no AI); you see every file first', onclick: () => { void actions.applyProposal(p); } }, icon('check2'), 'Apply'),
-          h('button.tiny', { title: 'Ask the AI (Agent mode) to implement the accepted changes instead', onclick: () => { void applyProposal(p); } }, icon('sparkle'), 'Implement with AI')));
+          h('button.tiny.primary.ai-apply', { title: 'Apply the proposal\'s code to the files as written (no AI); you see every file first', onclick: () => { flowstate.set(chatId, 'implement', i18n.t('Applying the proposal (no AI)')); void actions.applyProposal(p); } }, icon('check2'), 'Apply'),
+          h('button.tiny.ai-implement', { title: 'Ask the AI (Agent mode, in this chat) to implement the accepted changes', onclick: () => { void implementHere(p); } }, icon('sparkle'), 'Implement with AI')));
       }
       break;
     }
@@ -256,7 +270,7 @@ function onEvent(e: AiEventIpc): void {
   }
 }
 
-/** Start an agent session in a mode (Propose = plan, Agent = auto) if none is running for this chat. */
+/** Start an agent session in a mode (Propose = plan, Agent = auto) if none is running for this chat. A chat that gets its id keeps its loop stage. */
 async function ensureSession(m: AiMode): Promise<boolean> {
   if (!state.root) { toast('Open a repository first', 'error'); return false; }
   const cur = chatId ? sessions.get(chatId) : undefined;
@@ -264,6 +278,7 @@ async function ensureSession(m: AiMode): Promise<boolean> {
   try {
     setBusy(true, 'starting the assistant…');
     const info = await window.atlas.aiStart(state.root, m, chatId || undefined, chatModel || undefined);
+    if (info.chat && info.chat !== chatId) flowstate.rename(chatId, info.chat);
     chatId = info.chat || chatId;
     session = { id: info.id, mode: m, root: state.root };
     if (chatId) sessions.set(chatId, session);
@@ -310,7 +325,7 @@ function context(): string {
   return bits.length ? `\n\n[Code Atlas context]\n${bits.join('\n')}` : '';
 }
 
-/** Send a prompt to the shown chat with the current context, or (`opts.chat`) straight to a task chat that is not shown; Propose prompts ask for the code of every change so Apply needs no AI. Asks for replies in the display language when it is not English. Adds the behaviour-docs line when the repository has behaviour docs. Shows the Flow view at the chat's stage; Propose asks for compact proposals. */
+/** Send a prompt to the shown chat with the current context, or (`opts.chat`) straight to a task chat that is not shown; Propose prompts ask for the code of every change so Apply needs no AI. Asks for replies in the display language when it is not English. Adds the behaviour-docs line when the repository has behaviour docs. Shows the Flow view at the chat's stage; Propose asks for compact proposals. Starts a round of the chat's loop (Plan or Implement). */
 export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boolean; chat?: string | null }): Promise<void> {
   if (!text.trim()) return;
   const instructions = m === 'plan'
@@ -324,17 +339,96 @@ export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boole
     pendingLabel = '';
     if (!sessions.has(target)) throw new Error('That chat\'s assistant has stopped');
     await window.atlas.aiPrompt(text + instructions + extra + replyLanguage(i18n.info().english), target, label);
+    beginStage(target, m, !!extra);
     busyChats.add(target);
     renderChatPicker();
     return;
   }
   if (!(await ensureSession(m))) return;
+  beginStage(chatId, m, !!extra);
   // the Flow view follows the chat (Settings ▸ AI assistant ▸ Show the Flow view when a chat starts)
   window.dispatchEvent(new CustomEvent('atlas:flow-show', { detail: { stage: m === 'plan' ? 'plan' : 'implement' } }));
   if (!opts || !opts.quiet) addMsg('user', text);
   const label = !opts || !opts.quiet ? text : (pendingLabel || text.slice(0, 200));
   pendingLabel = '';
   try { await window.atlas.aiPrompt(text + context() + instructions + extra + replyLanguage(i18n.info().english), chatId || undefined, label); setBusy(true); if (chatId) busyChats.add(chatId); } catch (e) { addMsg('error', (e as Error).message); }
+}
+
+/** A request was sent to a chat: a new round of the loop (after an answer or a commit-ready round) at Plan (Propose) or Implement (Agent); Ask and Understand (behaviour docs present) count as passed. */
+function beginStage(chat: string | null, m: AiMode, understood: boolean): void {
+  const prev = flowstate.of(chat);
+  const answering = !!prev && prev.stage === 'ask' && prev.waiting;
+  if (!prev || (!prev.waiting && (prev.stage === 'commit' || prev.stage === 'ask'))) { flowstate.restart(chat); if (chat) edited.delete(chat); }
+  flowstate.set(chat, m === 'plan' ? 'plan' : 'implement', m === 'plan' ? i18n.t('The assistant is planning…') : i18n.t('The assistant is making the change…'));
+  flowstate.pass(chat, 'ask', ...(understood ? ['understand' as StageId] : []));
+  if (answering) flowstate.pass(chat, 'ask');
+}
+
+/** A chat settled: after edits it is ready to commit (the checks that follow may send it back to Verify / Document); without edits or a proposal it answered. */
+function settleStage(chat: string | null): void {
+  const st = flowstate.of(chat);
+  if (!st || st.waiting) return;
+  if (chat && edited.has(chat)) flowstate.set(chat, 'commit', i18n.t('Ready to commit — review the changes in Source control'));
+  else if (st.stage === 'plan' || st.stage === 'implement') flowstate.set(chat, 'ask', i18n.t('Answered — nothing changed'));
+}
+
+/** Move a chat's loop on its events (also for chats that are not shown): tests run, files changed, standards / docs checks, docs that cite the changes. */
+function trackStage(chat: string | null, e: AiEventIpc): void {
+  if (!flowstate.of(chat)) return;
+  const idle = !chat || !busyChats.has(chat);
+  switch (e.type) {
+    case 'tool_start': if (/run_tests/.test(e.name)) flowstate.set(chat, 'test', i18n.t('Running the affected tests')); break;
+    case 'changes': if (chat) edited.add(chat); flowstate.set(chat, 'implement', `${plural(e.changes.length, 'file')} ${i18n.t('changed')}`); break;
+    case 'standards': {
+      const n = e.result.findings.length;
+      if (n) flowstate.set(chat, 'verify', `${plural(n, 'finding')} ${i18n.t('against your standards')}`);
+      else if (idle) flowstate.set(chat, 'commit', i18n.t('Meets your standards — ready to commit'));
+      break;
+    }
+    case 'docs': { const n = e.result.counts['docs-required'] || 0; if (n) flowstate.set(chat, 'document', `${plural(n, 'symbol')} ${i18n.t('need their docs updated')}`); break; }
+    case 'wiki': { const n = e.pages.length + e.behaviour.length; if (n) flowstate.set(chat, 'document', `${plural(n, 'doc')} ${i18n.t('describe the changed code')}`); break; }
+    default: break;
+  }
+}
+
+/** Implement a reviewed proposal in the shown chat (Agent mode): the next step of its loop. */
+async function implementHere(p: LoadedProposal): Promise<void> {
+  if (!needAi()) return;
+  const accepted = p.changes.filter((c) => (state.review[`${p.id}/${c.id}`] || c.review) !== 'rejected');
+  if (!accepted.length) { toast('Every change is rejected', 'error'); return; }
+  setMode('auto');
+  addMsg('note', `Implementing ${plural(accepted.length, 'accepted change')} of "${p.title}".`);
+  await ask(implementText(p, accepted), 'auto', { quiet: true });
+}
+
+/** The prompt that implements accepted changes of a reviewed proposal. */
+const implementText = (p: LoadedProposal, accepted: LoadedProposal['changes'], applied?: string[]): string =>
+  `Implement these accepted changes of the reviewed proposal exactly (code snippets are guidance; keep the codebase compiling and tests passing):${applied && applied.length ? `\n\nThese changes of the same proposal are already applied in the files (do not redo them): ${applied.join(', ')}.` : ''}\n\n${JSON.stringify({ id: p.id, title: p.title, plan: p.plan, changes: accepted }, null, 2)}`;
+
+/** The default mode of a new chat from Settings ▸ Standards ▸ How changes are made (change first → Agent, otherwise Propose). */
+const defaultMode = (): AiMode => (state.settings && state.settings.proposalFlow === 'change-first' ? 'auto' : 'plan');
+
+/** The chat's loop strip: the eight stages (passed ✓, current highlighted), "↻" back to the start, and where the chat is ("Plan — waiting for your review"). Clicking opens the Flow view at that stage. */
+function renderStrip(): void {
+  const el = document.getElementById('aiFlow');
+  if (!el) return;
+  const st = flowstate.of(chatId);
+  el.hidden = !st;
+  el.textContent = '';
+  if (!st) return;
+  const i = STAGES.findIndex((s) => s.id === st.stage);
+  /** Open the Flow view at a stage. */
+  const show = (stage: string) => window.dispatchEvent(new CustomEvent('atlas:flow-show', { detail: { stage, force: true } }));
+  el.append(
+    h('div.ai-flow-track', { role: 'list', 'aria-label': i18n.t('Where this chat is in the flow') },
+      ...STAGES.map((s, k) => h('button.ai-flow-dot', { role: 'listitem', class: `ai-flow-dot${k === i ? ' now' : st.visited.has(s.id) ? ' done' : ''}${k === i && st.waiting ? ' wait' : ''}`, 'data-stage': s.id, title: `${k + 1}. ${i18n.t(s.title)}`, onclick: () => show(s.id) }, icon(s.ic))),
+      h('span.ai-flow-loop', { title: i18n.t('next change') }, '↻')),
+    h('div.ai-flow-label',
+      h('b', `${i + 1}. ${i18n.t(STAGES[i].title)}`),
+      st.note ? h('span.muted', ` — ${st.note}`) : null,
+      st.waiting ? h('span.ai-flow-turn', i18n.t('Your turn')) : busy ? h('span.ai-flow-busy', '●') : null,
+      h('span.grow'),
+      h('button.link.small#aiFlowOpen', { onclick: () => show(st.stage) }, icon('flow'), i18n.t('Flow'))));
 }
 
 /**
@@ -362,15 +456,13 @@ function findingsCard(items: Finding[]): HTMLElement {
         g.items.length > 30 ? h('li.muted', `… ${g.items.length - 30} more`) : null))));
 }
 
-/** Ask the agent (Agent mode, in a new task chat) to implement the accepted changes of a proposal — or only `ids`, when the rest was applied from the proposal's code. */
+/** Ask the agent (Agent mode, in a new task chat) to implement the accepted changes of a proposal — or only `ids`, when the rest was applied from the proposal's code. Uses the shared implement prompt. */
 async function applyProposal(p: LoadedProposal, ids?: string[], applied?: string[]): Promise<void> {
   if (!needAi()) return;
   const accepted = p.changes.filter((c) => (state.review[`${p.id}/${c.id}`] || c.review) !== 'rejected' && (!ids || ids.includes(c.id)));
   if (!accepted.length) { toast('Every change is rejected', 'error'); return; }
-  const payload = { id: p.id, title: p.title, plan: p.plan, changes: accepted };
   await startTask(ids ? `Implement the other ${plural(accepted.length, 'change')} of "${p.title}" with AI` : `Implement ${plural(accepted.length, 'accepted change')} of "${p.title}" with AI`, 'auto');
-  const done = applied && applied.length ? `\n\nThese changes of the same proposal are already applied in the files (do not redo them): ${applied.join(', ')}.` : '';
-  await ask(`Implement these accepted changes of the reviewed proposal exactly (code snippets are guidance; keep the codebase compiling and tests passing):${done}\n\n${JSON.stringify(payload, null, 2)}`, 'auto', { quiet: true });
+  await ask(implementText(p, accepted, applied), 'auto', { quiet: true });
 }
 
 /** "Document this" / "Document missing (N)" from the inspector (a new task chat). */
@@ -617,7 +709,7 @@ function noteEdits(chat: string | null, changes: AiFileChange[]): void {
   if (state.settings && state.settings.proposalFlow === 'change-first' && (!chat || chat === chatId)) void done.then(() => showChangesAsProposal(changes, true));
 }
 
-/** Show code changes that are already made as a proposal on the graph (change first): one change per symbol, reviewed in the Inspector. */
+/** Show code changes that are already made as a proposal on the graph (change first): one change per symbol, reviewed in the Inspector. Marks Plan as passed in the chat's loop. */
 export function showChangesAsProposal(changes: AiFileChange[], quiet = false): void {
   const model = state.model;
   if (!model || !changes.length) { if (!quiet) toast('No changes to show'); return; }
@@ -625,7 +717,7 @@ export function showChangesAsProposal(changes: AiFileChange[], quiet = false): v
   if (!p.changes.length) { if (!quiet) toast('The changes touch no symbols the graph knows'); return; }
   const loaded = actions.addProposal(p, 'changes');
   // automatic while the Flow view is shown: stay there (its Plan stage shows the proposal); otherwise step to the first change
-  if (loaded) { if (!(quiet && document.body.classList.contains('flow-on'))) actions.reviewTo(loaded, orderedChanges(loaded)[0]); emitFlow('plan'); }
+  if (loaded) { if (!(quiet && document.body.classList.contains('flow-on'))) actions.reviewTo(loaded, orderedChanges(loaded)[0]); flowstate.pass(chatId, 'plan'); emitFlow(); }
 }
 
 /**
@@ -711,26 +803,26 @@ async function reviseProposal(p: LoadedProposal, findings: Finding[]): Promise<v
   await ask(reviseProposalPrompt({ id: p.id, title: p.title, plan: p.plan, changes: p.changes }, fixItems(findings.slice(0, 40))), 'plan', { quiet: true });
 }
 
-/** Start a change from the Flow view: a new task chat (Propose for plan first, Agent for change first) that asks clarifying questions first. */
+/** Start a change from the Flow view: a new task chat (Propose for plan first, Agent for change first) that asks clarifying questions first. Plan, then implement starts in Propose like plan first. The chat's loop shows Ask. */
 export async function startFromFlow(request: string): Promise<void> {
   if (!needAi() || !request.trim()) return;
   const m: AiMode = state.settings && state.settings.proposalFlow === 'change-first' ? 'auto' : 'plan';
   await startTask(request.slice(0, 80), m);
-  emitFlow('ask');
   await ask(clarifyFirstPrompt(request, m), m, { quiet: false });
+  flowstate.set(chatId, 'ask', i18n.t('The assistant may ask questions first'));
 }
-/** Answer the assistant's questions in the shown chat (from the Flow view). */
-export async function answerFromFlow(text: string): Promise<void> { if (text.trim()) { emitFlow('plan'); await ask(text, mode); } }
-/** Update the wiki pages and behaviour docs that describe changed files, in a new task chat (from the Flow view). */
+/** Answer the assistant's questions in the shown chat (from the Flow view). The chat's loop moves on from Ask. */
+export async function answerFromFlow(text: string): Promise<void> { if (text.trim()) await ask(text, mode); }
+/** Update the wiki pages and behaviour docs that describe changed files, in a new task chat (from the Flow view). The chat's loop shows Document. */
 export async function updateDocsFor(files: string[], pages: { page: string; title: string }[], behaviour: { doc: string; files: string[] }[]): Promise<void> {
   if (!needAi()) return;
   behaviourChanged();
   await startTask('Update the docs that describe the changes', 'auto');
-  emitFlow('document');
   await ask(wikiSyncPrompt(files, pages, behaviour), 'auto', { quiet: true });
+  flowstate.set(chatId, 'document', i18n.t('Updating the docs that describe the changes'));
 }
-/** Ask the assistant to implement a proposal (Agent mode), from the Flow view. */
-export function implementProposal(p: LoadedProposal): Promise<void> { emitFlow('implement'); return applyProposal(p); }
+/** Ask the assistant to implement a proposal (Agent mode), from the Flow view: in its own chat when that chat wrote it, otherwise in a new task chat. */
+export function implementProposal(p: LoadedProposal): Promise<void> { return p === lastProposal && chatId ? implementHere(p) : applyProposal(p); }
 /** The shown chat: its id, the latest assistant message and the questions in it (lines starting with "Q:"). */
 export function chatState(): { chat: string | null; busy: boolean; last: string; questions: string[] } {
   const msgs = [...document.querySelectorAll<HTMLElement>('#aiLog .ai-msg.assistant')];
@@ -738,8 +830,8 @@ export function chatState(): { chat: string | null; busy: boolean; last: string;
   return { chat: chatId, busy: !!chatId && busyChats.has(chatId), last, questions: last.split('\n').map((l) => l.trim()).filter((l) => /^Q\s*\d*[:.)]/i.test(l)).map((l) => l.replace(/^Q\s*\d*[:.)]\s*/i, '')) };
 }
 
-/** Tell the Flow view that the AI state changed (stage, changes, checks). */
-export function emitFlow(stage?: string): void { window.dispatchEvent(new CustomEvent('atlas:flow', { detail: { stage } })); }
+/** Tell the Flow view that the AI state changed (stage, changes, checks). With a stage, moves the shown chat's loop there (with a note). */
+export function emitFlow(stage?: string, note = ''): void { if (stage) flowstate.set(chatId, stage as StageId, note); else window.dispatchEvent(new CustomEvent('atlas:flow', { detail: { chat: chatId || '' } })); }
 
 // ------------------------------------------------------------ docs wiki (OpenWiki tools; no OpenWiki model)
 
@@ -1077,7 +1169,7 @@ function renderEntries(entries: Awaited<ReturnType<typeof window.atlas.aiChatLoa
   scroll();
 }
 
-/** Open a saved chat (its agent keeps running if it was) and refresh the fix-queue strip. */
+/** Open a saved chat (its agent keeps running if it was) and refresh the fix-queue strip. A new chat starts in the mode of Settings ▸ Standards ▸ How changes are made; the loop strip shows the chat's stage. */
 export async function openChat(id: string | null): Promise<void> {
   chatId = id;
   current = null; currentText = ''; tools.clear();
@@ -1091,8 +1183,9 @@ export async function openChat(id: string | null): Promise<void> {
     if (meta && meta.mode) setMode(meta.mode === 'auto' ? 'auto' : 'plan');
     if (meta && meta.model) chatModel = meta.model;
     if (session) renderChanges(await window.atlas.aiChanges(id));
-  } else renderEntries([]);
+  } else { renderEntries([]); setMode(defaultMode()); pendingImplement = null; }
   setBusy(id ? busyChats.has(id) : false);
+  renderStrip();
   renderChatPicker();
   renderQueue();
   void loadModels();
@@ -1149,10 +1242,10 @@ async function loadModels(): Promise<void> {
   sel.value = chatModel || (current && current !== def ? current : '');
 }
 
-/** Settings changed (engine or default model): refresh the model picker. */
-export function onSettingsChanged(): void { void loadModels(); }
+/** Settings changed (engine or default model): refresh the model picker. An empty new chat takes the mode the setting asks for. */
+export function onSettingsChanged(): void { void loadModels(); if (!chatId && !log().querySelector('.ai-msg')) setMode(defaultMode()); }
 
-/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. Hooks Improve the rule with AI. Hooks Describe test cases. Hooks Write tests. Hooks Run tests with AI. Routes the wiki sync events of other chats. */
+/** Wire up the AI tab: icon header, welcome screen, composer (context chip, Propose / Agent, model, send), the fix-queue strip, per-chat settle waiters, standards checks of background chats and the hooks for fixing findings, implementing and revising proposals. Hooks Improve the rule with AI. Hooks Describe test cases. Hooks Write tests. Hooks Run tests with AI. Routes the wiki sync events of other chats. Adds the chat's loop strip and moves every chat's loop on its events. */
 export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }): void {
   reopenWorkspace = hooks.reopenWorkspace;
   const pane = $('#aiPane');
@@ -1165,6 +1258,7 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
       iconButton('link', 'Ask the assistant for cross-repo links the rule linker could not make', () => { void suggestLinks(); }, { id: 'aiLinks' }),
       iconButton('trash', 'Clear the conversation view and graph highlights (the saved chat is kept)', () => { log().textContent = ''; $('#aiReview').textContent = ''; touched.clear(); actions.highlight(null); log().appendChild(welcome()); }, { id: 'aiClear' }),
       iconButton('x', 'Stop this chat\'s assistant', () => { void window.atlas.aiStop(chatId || undefined); if (chatId) { sessions.delete(chatId); busyChats.delete(chatId); } session = null; setBusy(false, 'Stopped'); }, { id: 'aiStop' })),
+    h('div#aiFlow.ai-flow', { hidden: true }),
     h('div#aiHistory.ai-history', { hidden: true }),
     h('div.ai-log-wrap',
       h('div#aiLog.ai-log'),
@@ -1193,7 +1287,10 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
   ($('#aiInput') as HTMLTextAreaElement).addEventListener('input', grow);
   ($('#aiInput') as HTMLTextAreaElement).addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void submit(); } });
   log().addEventListener('scroll', syncJump);
+  window.addEventListener('atlas:flow', (e) => { const c = (e as CustomEvent<{ chat?: string }>).detail?.chat; if (c === undefined || c === (chatId || '')) renderStrip(); });
+  setMode(defaultMode());
   window.atlas.onAiEvent(({ session: id, chat, event }) => {
+    trackStage(chat || chatId, event);
     if (chat && (event.type === 'settled' || event.type === 'error' || (event.type === 'status' && event.state === 'exited')) && chatWaiters.has(chat)) {
       const w = chatWaiters.get(chat)!; chatWaiters.delete(chat); w();
     }
@@ -1202,7 +1299,8 @@ export function init(hooks: { reopenWorkspace: (name: string) => Promise<void> }
       if (event.type === 'changes') noteEdits(chat, event.changes);
       if (event.type === 'standards') void onStandards(chat, event.result, event.autofix);
       if (event.type === 'wiki') void onWikiSync(chat, event);
-      if (event.type === 'settled' || event.type === 'error') { busyChats.delete(chat); unseen.add(chat); void refreshChats(); }
+      if (event.type === 'proposal') flowstate.set(chat, 'plan', i18n.t('Plan ready — open the chat to review it'), true);
+      if (event.type === 'settled' || event.type === 'error') { busyChats.delete(chat); unseen.add(chat); void refreshChats(); if (event.type === 'settled') settleStage(chat); }
       if (event.type === 'status' && event.state === 'exited') { sessions.delete(chat); busyChats.delete(chat); }
       return;
     }

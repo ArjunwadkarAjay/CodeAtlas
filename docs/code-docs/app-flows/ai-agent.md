@@ -37,3 +37,27 @@ Requirements: [ears/ai-agent.md](../ears/ai-agent.md) · [terms](../terms.md)
 3. New findings and Settings ▸ Standards ▸ "Check and ask me": the chat shows them grouped by rule with Fix as per standards and Ignore.
 4. "Check and fix automatically": the same chat is asked to fix them (at most 2 rounds in a row; the user writing resets it), then the check runs again.
 5. A chat working in the background does the same; with "ask" it is marked with news and a toast says so.
+
+## Use case: Ask the chat for a change — it follows the flow
+- **Primary actor:** Developer · **Screen:** AI tab (chat) with its loop strip; Flow view in the centre
+- **Preconditions:** a repository is open; the AI engine is set up. Settings ▸ Standards ▸ *How changes are made* is Plan first, Plan then implement, or Change first.
+- **Trigger:** the developer sends a change request.
+
+**Main success scenario** (Plan first)
+1. The chat's loop strip appears at **Plan — the assistant is planning…** (Ask and, with behaviour docs, Understand are ticked).
+2. The proposal arrives: it is drawn on the graph and shown as a tree; the strip turns amber, **Plan — waiting for your review · Your turn**.
+3. The developer steps through it in the Inspector, then presses **Implement with AI**; the same chat continues in Agent mode at **Implement**.
+4. Files change (**Implement — 2 files changed**); tests run (**Test**); the standards and docs checks run (**Verify** / **Document** when something needs attention).
+5. The run settles with everything passing: **Commit — ready to commit**; the developer commits in Source control. The next request starts a new round of the loop.
+
+**Extensions**
+- 1a. The assistant asks questions ("Q:" lines): **Ask — waiting for your answers**; the developer answers and it goes on.
+- 2a. *Plan, then implement*: no waiting — the strip moves to **Implement** and the chat implements the plan once the planning turn ends.
+- 2b. *Change first*: the chat starts in Agent mode, edits directly, and the proposal built from the edits is marked as the plan.
+- 3a. **Apply** (no AI) instead: the proposal's own code is written after a per-file review.
+- 4a. Findings against the standards: **Verify — 2 findings**; Fix as per standards fixes them in the same chat.
+- 5a. Nothing changed (a question): **Ask — answered, nothing changed**.
+
+**Postconditions:** the strip and the Flow view show where the chat is; every edit is revertible.
+
+**App logic:** `flowstate.ts` keeps one stage per chat; `ai.ts` (`beginStage`, `trackStage`, `settleStage`, `implementHere`) moves it on the chat's events; the strip (`renderStrip`) and `flow.ts` read it.

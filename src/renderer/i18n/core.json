@@ -787,10 +787,8 @@
   "Nothing to commit.",
   "Open a repository",
   "Plan",
-  "Plan first",
   "Propose with AI",
   "Review the edits as a proposal built from them",
-  "Review the proposal, then apply or implement",
   "Run tests with AI",
   "Run the tests your changes affect.",
   "Show as proposal",
@@ -798,8 +796,6 @@
   "Standards: not checked",
   "Start (change first)",
   "Start (plan first)",
-  "Switch to change first",
-  "Switch to plan first",
   "Test",
   "Tests view",
   "Understand",
@@ -815,6 +811,14 @@
   "AI working…",
   "next change",
   "Previous stage",
-  "Next stage"
+  "Next stage",
+  "Your turn",
+  "Plan ready — waiting for your review",
+  "Plan ready — implementing without waiting",
+  "Waiting for your answers",
+  "Ready to commit — review the changes in Source control",
+  "Plan first (wait for my review)",
+  "Plan, then implement",
+  "Wait after the plan: review it, then apply or implement"
  ]
 }

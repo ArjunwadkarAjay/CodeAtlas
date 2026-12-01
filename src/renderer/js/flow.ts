@@ -22,6 +22,7 @@ import * as ai from './ai.js';
 import * as commands from './commands.js';
 import * as workbench from './workbench.js';
 import { t } from './i18n.js';
+import * as flowstate from './flowstate.js';
 import { proposalTree } from '../../shared/changeview.js';
 import { orderedChanges } from '../../shared/proposal.js';
 import type { AiFileChange, AiEventIpc, GitStatusIpc } from '../../shared/ipc.js';
@@ -41,20 +42,21 @@ let wired = false;
 /** Re-render after `ms` (default 150; coalesces bursts of events). */
 function soon(ms = 150): void { if (timer) clearTimeout(timer); timer = setTimeout(() => { timer = null; if (host && host.isConnected) void render(host); }, ms); }
 
-/** Listen to the AI events and app signals that change the stages (once). */
+/** Listen to the AI events and app signals that change the stages (once). The stage of a chat comes from flowstate; only events without a chat move the view's own stage. */
 function wire(): void {
   if (wired) return;
   wired = true;
   window.atlas.onAiEvent(({ event }: { event: AiEventIpc }) => {
-    if (event.type === 'changes') { live.changes = event.changes; live.stage = 'implement'; }
-    else if (event.type === 'standards') { live.standards = event.result.findings.length; live.stage = 'verify'; }
+    if (event.type === 'changes') live.changes = event.changes;
+    else if (event.type === 'standards') live.standards = event.result.findings.length;
     else if (event.type === 'docs') live.docs = event.result.counts['docs-required'] || 0;
-    else if (event.type === 'wiki') { live.wiki = { pages: event.pages.length, behaviour: event.behaviour.length }; live.stage = 'document'; }
-    else if (event.type === 'proposal') live.stage = 'plan';
+    else if (event.type === 'wiki') live.wiki = { pages: event.pages.length, behaviour: event.behaviour.length };
+    else if (event.type === 'proposal') { /* the chat's stage comes from flowstate */ }
     else if (event.type !== 'settled' && event.type !== 'message_end') return;
     soon();
   });
-  window.addEventListener('atlas:flow', (e) => { const st = (e as CustomEvent<{ stage?: string }>).detail?.stage; if (st) live.stage = st; soon(); });
+  // the stage of a chat comes from flowstate; an event without a chat moves the view's own stage (no chat yet)
+  window.addEventListener('atlas:flow', (e) => { const d = (e as CustomEvent<{ stage?: string; chat?: string }>).detail || {}; if (d.stage && d.chat === undefined) live.stage = d.stage; soon(); });
 }
 
 /** A stage of the loop: what it shows and what you can do next. */
@@ -90,7 +92,7 @@ function ringNode(d: StageDef, i: number, n: number, current: string, shown: str
 const act = (label: string, fn: () => unknown, o: { primary?: boolean; id?: string; ic?: IconName; title?: string } = {}) =>
   h(o.primary ? 'button.tiny.primary' : 'button.tiny', { id: o.id, title: o.title, onclick: () => { void fn(); } }, o.ic ? icon(o.ic) : null, label);
 
-/** Render the Flow view into its host: the loop of stages (ring, hub) and the chosen stage's details; the DOM is replaced only when the markup changed. */
+/** Render the Flow view into its host: the loop of stages (ring, hub) and the chosen stage's details; the DOM is replaced only when the markup changed. The current stage, its note and the stages passed come from the shown chat (flowstate), so the ring agrees with the chat's strip; the Plan stage picks how changes are made. */
 export async function render(el: HTMLElement): Promise<void> {
   host = el;
   wire();
@@ -106,7 +108,9 @@ export async function render(el: HTMLElement): Promise<void> {
   const p = props[0] || null;
   const changed = live.changes.length ? live.changes.map((c) => c.file) : (git && git.repo ? git.files.map((f) => f.path) : []);
   const docsFor = root && changed.length ? await window.atlas.docsForChanges(root, changed.slice(0, 200)).catch(() => null) : null;
-  const changeFirst = !!state.settings && state.settings.proposalFlow === 'change-first';
+  const how = (state.settings && state.settings.proposalFlow) || 'plan-first';
+  const changeFirst = how === 'change-first';
+  const fs = flowstate.of(chat.chat);
 
   // 1 Understand
   const behOk = beh ? beh.items.filter((i) => i.status === 'ok').length : 0;
@@ -141,13 +145,15 @@ export async function render(el: HTMLElement): Promise<void> {
       wiki && wiki.exists ? act(t('Update wiki'), () => ai.generateWiki('update'), { ic: 'refresh' }) : act(t('Docs view'), () => workbench.showView('wiki'))),
     mk('ask', 'chat', t('Ask'), s2,
       chat.questions.length ? [h('ol.flow-qs', ...chat.questions.map((q) => h('li', q))), answer] : [ask],
-      chat.questions.length ? act(t('Answer'), () => ai.answerFromFlow(answer.value), { primary: true, id: 'flowAnswerSend' }) : act(changeFirst ? t('Start (change first)') : t('Start (plan first)'), () => ai.startFromFlow(ask.value), { primary: true, id: 'flowStart', ic: 'sparkle' })),
+      chat.questions.length ? act(t('Answer'), () => ai.answerFromFlow(answer.value), { primary: true, id: 'flowAnswerSend' }) : act(changeFirst ? t('Start (change first)') : how === 'plan-continue' ? t('Start (plan, then implement)') : t('Start (plan first)'), () => ai.startFromFlow(ask.value), { primary: true, id: 'flowStart', ic: 'sparkle' })),
     mk('plan', 'list', t('Plan'), s3,
       p ? [h('div.small', `${p.title} · ${reviewed}/${p.changes.length} ${t('reviewed')}`), h('pre.prop-tree.flow-tree', ...tree.slice(0, 14).map((l) => h('span', { class: /^\+/.test(l) ? 'add' : /^-/.test(l) ? 'del' : /^~/.test(l) ? 'mod' : '' }, l + '\n'))), tree.length > 14 ? h('div.small.muted', `+ ${tree.length - 14} more`) : '']
         : [changeFirst ? t('Change first: the edits will show here as a proposal.') : t('No proposal yet.')],
       p ? act(t('Review'), () => actions.reviewTo(p, orderedChanges(p)[0]), { primary: true, id: 'flowReview', ic: 'play' }) : act(t('Propose with AI'), () => commands.run('ai.plan'), { ic: 'sparkle' }),
       act(t('Load proposal…'), () => commands.run('proposal.load')),
-      act(changeFirst ? t('Switch to plan first') : t('Switch to change first'), async () => { state.settings = await window.atlas.setSettings({ proposalFlow: changeFirst ? 'plan-first' : 'change-first' }); soon(); }, { id: 'flowMode' })),
+      p && fs && fs.waiting && fs.stage === 'plan' ? act(t('Implement with AI'), () => ai.implementProposal(p), { ic: 'sparkle', id: 'flowImplement' }) : null,
+      h('label.flow-how', { title: t('How changes are made (Settings ▸ Standards)') }, h('select#flowMode', { onchange: async (e: Event) => { state.settings = await window.atlas.setSettings({ proposalFlow: (e.target as HTMLSelectElement).value as typeof how }); soon(0); } },
+        ...([['plan-first', t('Plan first (wait for my review)')], ['plan-continue', t('Plan, then implement')], ['change-first', t('Change first')]] as const).map(([v, l]) => h('option', { value: v, selected: v === how ? true : null }, l))))),
     mk('implement', 'edit', t('Implement'), s4,
       changed.length ? [h('ul.plain-list.flow-files', ...changed.slice(0, 6).map((f) => h('li.mono', f))), changed.length > 6 ? h('div.small.muted', `+ ${changed.length - 6} more`) : ''] : [t('Nothing changed yet.')],
       p && p.status !== 'applied' ? act(t('Apply (no AI)'), () => actions.applyProposal(p), { ic: 'check2' }) : null,
@@ -166,7 +172,9 @@ export async function render(el: HTMLElement): Promise<void> {
       [git && git.repo ? (git.files.length ? `${plural(git.files.length, 'changed file')} on ${git.branch || 'HEAD'}` : t('Nothing to commit.')) : t('Not a git repository.')],
       act(t('Source control'), () => workbench.showView('scm'), { ic: 'branch' })),
   ];
-  const current = live.stage || 'ask';
+  const current = fs ? fs.stage : live.stage || 'ask';
+  // the shown chat's round decides what is passed and where it is, so the ring agrees with the chat's loop strip
+  if (fs) for (const x of defs) { if (fs.visited.has(x.id as flowstate.StageId)) x.status = 'done'; if (x.id === fs.stage) x.status = fs.waiting ? 'todo' : 'now'; }
   const shown = picked && defs.some((d) => d.id === picked) ? picked : current;
   const di = defs.findIndex((d) => d.id === shown), d = defs[di];
   const done = defs.filter((x) => x.status === 'done').length;
@@ -175,7 +183,9 @@ export async function render(el: HTMLElement): Promise<void> {
   loop.innerHTML = ringSvg(defs, current, chat.busy);
   loop.append(...defs.map((x, i) => ringNode(x, i, defs.length, current, shown)),
     h('div.flow-hub', icon('refresh'), h('b', `${done} / ${defs.length}`), h('span.small.muted', t('stages done')),
-      h('span.flow-hub-now', { class: chat.busy ? 'flow-hub-now busy' : 'flow-hub-now' }, chat.busy ? t('AI working…') : cur ? cur.title : '')),
+      h('span.flow-hub-now', { class: chat.busy ? 'flow-hub-now busy' : 'flow-hub-now' }, chat.busy ? t('AI working…') : cur ? cur.title : ''),
+      fs && fs.note ? h('span.flow-hub-note.small', fs.note) : null,
+      fs && fs.waiting ? h('span.ai-flow-turn', t('Your turn')) : null),
     h('span.flow-next', { style: `left:${at(-22.5, 47)[0]}%;top:${at(-22.5, 47)[1]}%` }, '↻ ', t('next change')));
   const detail = h('section.flow-detail', { class: `flow-detail ${d.status}`, 'data-stage': d.id },
     h('div.flow-head', h('span.flow-num', String(di + 1)), icon(d.ic), h('b', d.title), h('span.flow-word', STATE_WORD(d.status)), h('span.grow'),
@@ -195,5 +205,7 @@ export async function render(el: HTMLElement): Promise<void> {
 
 /** Point the Flow view at a stage (the AI's current one; clears the user's pick) and re-render. */
 export function focus(stageId: string): void { live.stage = stageId; picked = null; soon(); }
+/** Show a stage's details (the user picked it, e.g. on the chat's loop strip). */
+export function show(stageId: string): void { picked = stageId; soon(0); }
 /** Forget the changes of an earlier chat and the user's picked stage (a new chat starts). */
 export function resetChanges(): void { picked = null; live.changes = []; live.standards = null; live.docs = null; live.wiki = null; live.tests = null; soon(); }

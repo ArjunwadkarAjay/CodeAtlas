@@ -1680,7 +1680,7 @@ process.env.CODEATLAS_ACP_CLAUDE = path.join(__dirname, '..', 'fixtures', 'fake-
 process.env.FAKE_ACP_SCRIPT = ACP_SCRIPT;
 specs.push({
   name: 'AI engines: a local CLI (ACP) runs the assistant, edits and code search',
-  /** Run the checks of “AI engines: a local CLI (ACP) runs the assistant, edits and code search” (including the Flow loop's Plan stage after change-first edits). */
+  /** Run the checks of “AI engines: a local CLI (ACP) runs the assistant, edits and code search” (including the Flow loop's Plan stage after change-first edits). Also the chat's loop strip waiting after a plan, and plan then implement going on without waiting. */
   async run(c) {
     const script = (turns: unknown[][]) => fs.writeFileSync(ACP_SCRIPT, JSON.stringify(turns));
     await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiEngine: 'claude', aiProvider: '', aiModel: '', aiBaseUrl: '' }).then((st: Any) => { window.CA.app.state.settings = st; window.CA.patterns.refreshAsk(); }));
@@ -1701,6 +1701,11 @@ specs.push({
     assert.match(log, /\[permission edit\] no/, 'plan mode refuses edits');
     assert.match(log, /atlas_propose/);
     c.step('Plan mode on the CLI engine: Code Atlas tools over MCP, edits refused, the proposal is drawn on the graph');
+    await c.win.waitForSelector('#aiFlow:not([hidden]) .ai-flow-dot.now.wait[data-stage="plan"]', { timeout: 20000 });
+    assert.match(await c.win.textContent('#aiFlow') || '', /waiting for your review[\s\S]*Your turn/);
+    assert.equal(await c.win.evaluate(() => document.querySelectorAll('#aiFlow .ai-flow-dot').length), 8);
+    assert.doesNotMatch(await c.win.evaluate(() => document.querySelector('#aiLog').textContent as string), /Implementing \d/, 'plan first does not go on by itself');
+    c.step('Plan first: the chat\'s loop strip (8 stages) shows "Plan — waiting for your review · Your turn"; the assistant waits');
     // Model picker: the engine's models, switched for this chat
     await c.win.waitForFunction(() => [...(document.querySelector('#aiModel') as Any).options].some((o: Any) => o.value === 'fake-large'), undefined, { timeout: 20000 });
     await c.win.evaluate(() => { const s = document.querySelector('#aiModel') as Any; s.value = 'fake-large'; s.dispatchEvent(new Event('change')); });
@@ -1780,6 +1785,22 @@ specs.push({
       await c.win.evaluate(() => (window as Any).atlas.aiStop());
       c.git('checkout', '--', 'web/lib/money.ts');
       if (hadWiki) fs.rmSync(path.join(c.repo, 'openwiki', 'behaviour'), { recursive: true, force: true }); else fs.rmSync(path.join(c.repo, 'openwiki'), { recursive: true, force: true });
+    }
+    // Plan, then implement: the chat implements the plan without waiting
+    {
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ proposalFlow: 'plan-continue' }).then((st: Any) => { window.CA.app.state.settings = st; }));
+      const p2 = { ...proposal, id: 'acp-p2', title: 'ACP plan then implement' };
+      script([[{ mcp: { name: 'atlas_propose', arguments: { proposal: JSON.stringify(p2) } } }, { say: 'Planned.' }], [{ say: 'Implemented.' }]]);
+      await c.win.click('#aiNewChat');
+      await c.win.click('#aiModePlan');
+      await c.win.evaluate(() => { (document.querySelector('#aiInput') as Any).value = 'Plan and implement docs'; });
+      await c.win.click('#aiSend');
+      await c.win.waitForFunction(() => /Implementing 1 accepted change of "ACP plan then implement"/.test(document.querySelector('#aiLog').textContent), undefined, { timeout: 60000 });
+      assert.ok(await c.win.evaluate(() => document.querySelector('#aiModeAuto')!.classList.contains('on')), 'the chat moved on to Agent mode to implement');
+      assert.ok(await c.win.evaluate(() => !document.querySelector('#aiFlow .ai-flow-dot.wait')), 'nothing waits for the user');
+      c.step('Plan, then implement (Settings ▸ Standards ▸ How changes are made): the plan shows, then the same chat implements it without waiting');
+      await c.win.evaluate(() => (window as Any).atlas.aiStop());
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ proposalFlow: 'plan-first' }).then((st: Any) => { window.CA.app.state.settings = st; }));
     }
     // Flow view follows a chat; change first: the agent's edits show as a proposal on the graph
     {

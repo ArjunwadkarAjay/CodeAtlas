@@ -16,10 +16,10 @@
 | @resvg/resvg-js | dev | Renders the app icon PNG from SVG | `scripts/copy-assets.mjs` |
 | node:test | Node built-in | Unit tests | `tests/unit` |
 | Playwright | `_electron` | End-to-end tests driving the real app | `tests/e2e` |
-| electron-builder | dev | dmg (arm64, x64) / nsis / AppImage packaging, GitHub Releases | `package.json` `build`, `.github/workflows/release.yml` |
+| electron-builder | dev | dmg + zip (arm64, x64) / nsis + zip / AppImage + tar.gz packaging, GitHub Releases (draft, SHA256SUMS) | `package.json` `build`, `.github/workflows/release.yml` |
 | git | system binary | Source control view | `src/main/git.ts` |
 | VitePress | 1.6.3 (site only) | Documentation site on GitHub Pages | `site/`, `.github/workflows/pages.yml` |
-| GitHub Actions | — | CI (typecheck, unit, rules:check, audit, e2e; package smoke on macOS / Windows), release, Pages | `.github/workflows/` |
+| GitHub Actions | — | CI (Linux: typecheck, unit, rules:check, i18n, audit, e2e; macOS / Windows: typecheck, unit, rules:check, package smoke), release (the CI tests first, then installers on all three), Pages | `.github/workflows/` |
 
 Not used: a bundler, a UI framework, a database, a network service. The renderer is plain ES modules. (The documentation site uses Vue through VitePress; the app does not.)
 

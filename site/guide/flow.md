@@ -19,10 +19,15 @@
 
 ## Plan first or change first
 
-Settings ▸ Standards ▸ *How changes are made* (or the switch in the Plan card):
+Settings ▸ Standards ▸ *How changes are made* (or the picker in the Plan stage):
 
-- **Plan first** — the assistant proposes; you review the proposal on the graph and in the Inspector, then Apply (no AI) or Implement with AI.
+- **Plan first** (default) — the assistant proposes and **waits**; you review the proposal on the graph and in the Inspector, then Apply (no AI) or Implement with AI (the same chat goes on in Agent mode).
+- **Plan, then implement** — the assistant proposes and implements it **without waiting**; you review the plan and the edits.
 - **Change first** — the assistant edits; Code Atlas builds a proposal from the edits (one change per function, class or file: add, update, delete, new links) and you review it beside the diffs. **Show as proposal** in the AI tab does the same on demand.
+
+## The chat follows the loop
+
+While a chat works on a request, a **loop strip** sits at the top of the AI tab: the eight stages (✓ passed, the current one highlighted, amber with **Your turn** when it waits for you), **↻** back to the start, and one line saying where it is — *Plan — waiting for your review*, *Implement — 2 files changed*, *Verify — 1 finding against your standards*, *Commit — ready to commit*. The Flow view's middle shows the same. Click a stage on the strip to open it in the Flow view. New chats start in Propose (Agent for change first).
 
 ## Reviewing a change
 

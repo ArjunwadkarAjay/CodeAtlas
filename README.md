@@ -203,12 +203,15 @@ npm run typecheck
 npm test                                        # unit tests (pi tests need CODEATLAS_PI or pi on PATH)
 xvfb-run -a npm run test:e2e -- --shots out/    # end-to-end on the sample project (needs a display)
 npm run rules:check                             # every bundled rule flags its bad example and not its good one
-npm run dist                                    # electron-builder: dmg / nsis / AppImage
+npm run dist                                    # electron-builder: dmg + zip / nsis + zip / AppImage + tar.gz
 ```
 
-**Releases.** Push a tag `vX.Y.Z` matching `package.json` and the Release workflow builds the
-macOS, Windows and Linux installers into a draft GitHub Release (signed when the signing
-secrets are set). See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md) and
+**CI and releases.** Every push and pull request runs the tests on Linux (all checks and the
+end-to-end suite), macOS and Windows (typecheck, unit tests, rule self-tests and a packaging
+smoke build). Push a tag `vX.Y.Z` matching `package.json` and the Release workflow runs the same
+tests, then builds the installers — macOS dmg + zip (arm64, x64), Windows NSIS + zip, Linux
+AppImage + tar.gz — into a draft GitHub Release with `SHA256SUMS.txt` (signed when the signing
+secrets are set). Run it by hand (Actions ▸ Release) to get the installers as artifacts only. See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md) and
 [SECURITY.md](SECURITY.md).
 
 **Documentation site.** [`site/`](site/) (VitePress) is published to

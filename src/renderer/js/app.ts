@@ -1271,7 +1271,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. Wires the setup flow. Double-click in the views drills into a file or class. Applies the appearance and the display language before the views render. The setup flow can write the behaviour docs and the AI context files. The Flow view follows AI chats (unless left during one). */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. Wires the setup flow. Double-click in the views drills into a file or class. Applies the appearance and the display language before the views render. The setup flow can write the behaviour docs and the AI context files. The Flow view follows AI chats (unless left during one). The chat's loop strip can open the Flow view at a stage (even with the auto-open setting off). */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewStep: (d: number) => stepBy(d), reviewDecide: (v: ReviewDecision) => decide(v), reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -1413,9 +1413,12 @@ async function boot(): Promise<void> {
   // Flow view follows AI chats, unless turned off in Settings or the user left it during this chat
   let flowLeft = false, flowAuto = false;
   window.addEventListener('atlas:flow-show', (e) => {
-    const d = (e as CustomEvent<{ stage?: string; fresh?: boolean }>).detail || {};
+    const d = (e as CustomEvent<{ stage?: string; fresh?: boolean; force?: boolean }>).detail || {};
     if (d.fresh) { flowLeft = false; flow.resetChanges(); }
-    if (!state.model || (state.settings && state.settings.flowOnChat === false) || flowLeft) return;
+    if (!state.model) return;
+    // force: the user asked for it (the chat's loop strip); otherwise only when the setting is on and the user did not leave Flow
+    if (d.force) { views.setView('flow'); if (d.stage) flow.show(d.stage); return; }
+    if ((state.settings && state.settings.flowOnChat === false) || flowLeft) return;
     if (views.current() !== 'flow') { flowAuto = true; views.setView('flow'); }
     if (d.stage) flow.focus(d.stage);
   });
