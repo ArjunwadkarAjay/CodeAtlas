@@ -47,6 +47,8 @@ The first public release.
   repository path went through a symlink or a short name (macOS temp folders, Windows): paths are now
   compared as real paths. The docs and standards checks of changes had the same problem and are fixed too.
 - Tests pass on Windows runners (git line-ending conversion, short temp paths).
+- CI: the dependency audit retries when npm's audit service errors (and warns after 3 tries) instead of failing
+  the build; real high / critical vulnerabilities still fail it.
 - CI: the end-to-end suite installs its own Playwright; a failed agent test can no longer hang the unit
   tests (sessions stopped after each test, `--test-force-exit`).
 - Docs site: published from `main` only (dev pushes check that it builds); it needs Pages set to

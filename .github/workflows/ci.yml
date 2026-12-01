@@ -36,7 +36,18 @@ jobs:
       - run: npm run rules:check
       - run: npm run i18n:check
       - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
+        # Fails on high / critical vulnerabilities. npm's audit service itself is sometimes unavailable (it falls back
+        # to a retired endpoint that answers 400): then it retries, and after 3 tries warns instead of failing the build.
+        shell: bash
+        run: |
+          for i in 1 2 3; do
+            set +e; out=$(npm audit --omit=dev --audit-level=high 2>&1); code=$?; set -e
+            echo "$out"
+            [ "$code" -eq 0 ] && exit 0
+            if ! grep -q "audit endpoint returned an error" <<<"$out"; then exit "$code"; fi
+            echo "npm audit service error (try $i of 3); retrying…"; sleep 20
+          done
+          echo "::warning title=npm audit skipped::the npm audit service did not answer after 3 tries"
       - name: End-to-end suite
         run: xvfb-run -a npm run test:e2e
       - uses: actions/upload-artifact@v4
