@@ -1,7 +1,9 @@
 # Release builds for macOS, Windows and Linux, after the full test suite passes (the CI workflow).
 #
-#   Push a version tag (v1.2.3, matching package.json):  test → build the installers on each system → attach them,
-#     with SHA256SUMS.txt, to a draft GitHub Release (publish it by hand after a look).
+#   Push a version tag (v1.2.3, matching package.json):  test → build the installers on each system → publish the
+#     GitHub Release with notes from CHANGELOG.md ("## [1.2.3]"), the installers that were built and SHA256SUMS.txt.
+#     When one system could not build (e.g. no macOS runner free), the others are published and its row says
+#     "not built yet"; "Release: add missing builds" (release-missing.yml) builds it later and adds it.
 #   Run it by hand (Actions ▸ Release ▸ Run workflow):    test → build → installers as workflow artifacts (no release).
 #
 #   macOS    dmg + zip, arm64 and x64          Windows  NSIS installer + zip, x64          Linux  AppImage + tar.gz, x64
@@ -22,6 +24,8 @@ jobs:
   test:
     name: Tests
     uses: ./.github/workflows/ci.yml
+    with:
+      linux_only: true # macOS / Windows are tested in their build jobs, so a busy macOS runner does not hold the others back
     permissions:
       contents: read
   build:
@@ -42,8 +46,6 @@ jobs:
             args: --linux
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-    env:
-      PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') && 'always' || 'never' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,10 +57,12 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - name: Unit tests on this system
+        run: npm test
       - run: npm run build
-      - name: Build the installers (and upload them to the draft release on a tag)
+      - name: Build the installers (the Publish job attaches them to the release)
         shell: bash
-        run: npx electron-builder ${{ matrix.args }} --publish "$PUBLISH"
+        run: npx electron-builder ${{ matrix.args }} --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_LINK: ${{ secrets.CSC_LINK }}
@@ -91,19 +95,45 @@ jobs:
             dist/SHA256SUMS-*.txt
           if-no-files-found: error
           retention-days: 14
-  checksums:
-    name: Attach SHA256SUMS to the release
+  publish:
+    name: Publish the release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    # also when one system's build failed or found no runner: publish what was built; "Re-run failed jobs"
+    # later builds the missing system and runs this again, which adds it to the same release
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && needs.build.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            CHANGELOG.md
+            scripts/release-notes.sh
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           pattern: installers-*
           merge-multiple: true
-      - name: Upload SHA256SUMS.txt to the draft release
+          path: installers
+      - name: Release notes from CHANGELOG.md and the installers that were built
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=( installers/*.dmg installers/*.zip installers/*.exe installers/*.AppImage installers/*.tar.gz )
+          [ ${#files[@]} -gt 0 ] || { echo "::error::no installers were built"; exit 1; }
+          bash scripts/release-notes.sh "${GITHUB_REF_NAME#v}" "${files[@]##*/}" > notes.md
+          tail -12 notes.md
+          cat installers/SHA256SUMS-*.txt > installers/SHA256SUMS.txt
+      - name: Create or update the release and attach the installers
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cat SHA256SUMS-*.txt > SHA256SUMS.txt
-          gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          shopt -s nullglob
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --draft=false --latest --title "Code Atlas $GITHUB_REF_NAME" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "Code Atlas $GITHUB_REF_NAME" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release upload "$GITHUB_REF_NAME" --clobber --repo "$GITHUB_REPOSITORY" \
+            installers/*.dmg installers/*.zip installers/*.exe installers/*.AppImage installers/*.tar.gz \
+            installers/*.blockmap installers/latest*.yml installers/SHA256SUMS.txt

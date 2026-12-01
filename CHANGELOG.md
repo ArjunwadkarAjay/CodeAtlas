@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-01
+
+The first public release.
+
 ### Added
 - **Chat list in the AI tab:** chats beside the conversation grouped as Needs you, Working and Recent;
   select one to open it; the AI tab and the top bar's AI button count the chats that need you.
@@ -43,6 +47,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
   repository path went through a symlink or a short name (macOS temp folders, Windows): paths are now
   compared as real paths. The docs and standards checks of changes had the same problem and are fixed too.
 - Tests pass on Windows runners (git line-ending conversion, short temp paths).
+- Releases are published with the systems that built (a system without a free runner is marked *not built
+  yet* and built later by the *Release: add missing builds* workflow, every 3 hours, which attaches it to the
+  same release and refreshes the notes), instead of waiting for all three.
+  A release is gated by the Linux checks (all tests + e2e); macOS and Windows run their unit tests in their own
+  build jobs.
+- CI: the dependency audit retries when npm's audit service errors (and warns after 3 tries) instead of failing
+  the build; real high / critical vulnerabilities still fail it.
 - CI: the end-to-end suite installs its own Playwright; a failed agent test can no longer hang the unit
   tests (sessions stopped after each test, `--test-force-exit`).
 - Docs site: published from `main` only (dev pushes check that it builds); it needs Pages set to
@@ -144,7 +155,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Docs wiki generation with a local CLI engine wrote no pages (its tools were not reachable).
 - Side-by-side diffs fell back to inline in narrow panels.
 
-## [0.2.0] — 2026-11-25
+## [0.2.0-pre] — 2026-11-25 (not released; part of 0.2.0)
 
 ### Added
 - **Findings you can act on:** findings grouped by category, rule or file with checkboxes;

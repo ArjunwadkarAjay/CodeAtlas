@@ -134,7 +134,7 @@
       "category": "Development"
     },
     "copyright": "Copyright © 2026 ArjunwadkarAjay",
-    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "artifactName": "CodeAtlas-${version}-${os}-${arch}.${ext}",
     "publish": [
       {
         "provider": "github",
