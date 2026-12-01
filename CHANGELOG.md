@@ -48,7 +48,8 @@ The first public release.
   compared as real paths. The docs and standards checks of changes had the same problem and are fixed too.
 - Tests pass on Windows runners (git line-ending conversion, short temp paths).
 - Releases are published with the systems that built (a system without a free runner is marked *not built
-  yet* and added by re-running its job), instead of waiting for all three.
+  yet* and built later by the *Release: add missing builds* workflow, every 3 hours, which attaches it to the
+  same release and refreshes the notes), instead of waiting for all three.
   A release is gated by the Linux checks (all tests + e2e); macOS and Windows run their unit tests in their own
   build jobs.
 - CI: the dependency audit retries when npm's audit service errors (and warns after 3 tries) instead of failing

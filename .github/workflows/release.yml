@@ -3,7 +3,7 @@
 #   Push a version tag (v1.2.3, matching package.json):  test → build the installers on each system → publish the
 #     GitHub Release with notes from CHANGELOG.md ("## [1.2.3]"), the installers that were built and SHA256SUMS.txt.
 #     When one system could not build (e.g. no macOS runner free), the others are published and its row says
-#     "not built yet"; "Re-run failed jobs" on the run builds it and adds it to the same release.
+#     "not built yet"; "Release: add missing builds" (release-missing.yml) builds it later and adds it.
 #   Run it by hand (Actions ▸ Release ▸ Run workflow):    test → build → installers as workflow artifacts (no release).
 #
 #   macOS    dmg + zip, arm64 and x64          Windows  NSIS installer + zip, x64          Linux  AppImage + tar.gz, x64
@@ -105,7 +105,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: CHANGELOG.md
+          sparse-checkout: |
+            CHANGELOG.md
+            scripts/release-notes.sh
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         continue-on-error: true
@@ -117,29 +119,10 @@ jobs:
         shell: bash
         run: |
           shopt -s nullglob
-          v="${GITHUB_REF_NAME#v}"
           files=( installers/*.dmg installers/*.zip installers/*.exe installers/*.AppImage installers/*.tar.gz )
           [ ${#files[@]} -gt 0 ] || { echo "::error::no installers were built"; exit 1; }
-          # the section "## [<version>] …" up to the next "## [" heading
-          awk -v v="$v" 'index($0, "## [" v "]") == 1 { on = 1; next } on && /^## \[/ { exit } on { print }' CHANGELOG.md > notes.md
-          [ -s notes.md ] || echo "Code Atlas ${GITHUB_REF_NAME}." > notes.md
-          # one row per system: the files that exist, or "not built yet"
-          name() { local f=( $1 ); [ -e "${f[0]}" ] && echo "\`$(basename "${f[0]}")\`" || echo ""; }
-          row() { local i a; i=$(name "$2"); a=$(name "$3"); if [ -n "$i$a" ]; then echo "| $1 | ${i:-—} | ${a:-—} |"; else echo "| $1 | not built yet | — |"; fi; }
-          {
-            echo
-            echo "## Downloads"
-            echo
-            echo "| System | Installer | Archive |"
-            echo "| --- | --- | --- |"
-            row "macOS, Apple silicon" "installers/*mac-arm64.dmg" "installers/*mac-arm64.zip"
-            row "macOS, Intel" "installers/*mac-x64.dmg" "installers/*mac-x64.zip"
-            row "Windows" "installers/*.exe" "installers/*win*.zip"
-            row "Linux" "installers/*.AppImage" "installers/*.tar.gz"
-            echo
-            echo "Checksums: \`SHA256SUMS.txt\`. The builds are unsigned for now: see [Getting started](https://arjunwadkarajay.github.io/CodeAtlas/guide/getting-started) for the first launch."
-          } >> notes.md
-          cat notes.md | tail -12
+          bash scripts/release-notes.sh "${GITHUB_REF_NAME#v}" "${files[@]##*/}" > notes.md
+          tail -12 notes.md
           cat installers/SHA256SUMS-*.txt > installers/SHA256SUMS.txt
       - name: Create or update the release and attach the installers
         env:

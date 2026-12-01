@@ -1,0 +1,123 @@
+# Release: add missing builds. A system whose release build could not run (most often: no macOS runner free —
+# GitHub cancels a job it cannot place, it does not wait) is built later and attached to the same release.
+#
+#   Every 3 hours, after each Release run, or by hand: look at the latest release; if a system's installers are
+#   missing, build just those systems at the release tag (unit tests first) and attach them, then refresh the
+#   download table in the notes. Nothing missing → nothing runs. A system still without a runner is tried again
+#   on the next schedule.
+name: 'Release: add missing builds'
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: release-missing
+  cancel-in-progress: false
+jobs:
+  check:
+    name: Find missing systems
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+      matrix: ${{ steps.find.outputs.matrix }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
+          if [ -z "$tag" ]; then echo "No published release yet."; echo 'matrix=[]' >> "$GITHUB_OUTPUT"; exit 0; fi
+          # a Release run still going will attach its own builds
+          busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?per_page=20" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [ "$busy" != "0" ]; then echo "A Release run is in progress; trying later."; echo 'matrix=[]' >> "$GITHUB_OUTPUT"; exit 0; fi
+          names=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[].name')
+          has() { grep -qE "$1" <<<"$names"; }
+          m=()
+          { has 'mac-arm64\.dmg$' && has 'mac-x64\.dmg$'; } || m+=('{"os":"macos-latest","name":"macOS","args":"--mac --arm64 --x64"}')
+          has '\.exe$' || m+=('{"os":"windows-latest","name":"Windows","args":"--win"}')
+          has '\.AppImage$' || m+=('{"os":"ubuntu-latest","name":"Linux","args":"--linux"}')
+          matrix="[$(IFS=,; echo "${m[*]}")]"
+          echo "Release $tag; missing: $matrix"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+  build:
+    name: Build ${{ matrix.name }} for ${{ needs.check.outputs.tag }}
+    needs: check
+    if: ${{ needs.check.outputs.matrix != '[]' && needs.check.outputs.matrix != '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.check.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check.outputs.tag }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Unit tests on this system
+        run: npm test
+      - run: npm run build
+      - name: Build the installers
+        shell: bash
+        run: npx electron-builder ${{ matrix.args }} --publish never
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.CSC_LINK != '' }}
+      - name: Attach to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          shopt -s nullglob
+          cd dist
+          files=( *.dmg *.zip *.exe *.AppImage *.tar.gz )
+          [ ${#files[@]} -gt 0 ] || { echo "::error::no installers were built"; exit 1; }
+          if command -v sha256sum >/dev/null; then sha256sum "${files[@]}" > "SHA256SUMS-${{ matrix.name }}.txt"; else shasum -a 256 "${files[@]}" > "SHA256SUMS-${{ matrix.name }}.txt"; fi
+          gh release upload "$TAG" --clobber --repo "$GITHUB_REPOSITORY" "${files[@]}" *.blockmap latest*.yml "SHA256SUMS-${{ matrix.name }}.txt"
+  notes:
+    name: Refresh checksums and notes
+    needs: [check, build]
+    if: ${{ always() && needs.check.outputs.matrix != '[]' && needs.check.outputs.matrix != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check.outputs.tag }}
+          sparse-checkout: |
+            CHANGELOG.md
+            scripts/release-notes.sh
+          sparse-checkout-cone-mode: false
+      - name: SHA256SUMS.txt and the download table from the release's assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          mkdir -p sums && cd sums
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'SHA256SUMS*.txt' --clobber || true
+          cat SHA256SUMS*.txt 2>/dev/null | sort -u -k2 > ../SHA256SUMS.txt || true
+          cd ..
+          [ -s SHA256SUMS.txt ] && gh release upload "$TAG" --clobber --repo "$GITHUB_REPOSITORY" SHA256SUMS.txt
+          mapfile -t names < <(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[].name')
+          bash scripts/release-notes.sh "${TAG#v}" "${names[@]}" > notes.md
+          gh release edit "$TAG" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          sed -n '/## Downloads/,$p' notes.md
