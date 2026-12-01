@@ -60,7 +60,7 @@ test('OpenWiki tools reach every agent through the Code Atlas tool layer, by mod
   assert.deepEqual(plan.required, ['query'], 'root is filled in by Code Atlas');
   const echoed = JSON.parse(plan.text);
   assert.equal(echoed.tool, 'openwiki_search');
-  assert.equal(fs.realpathSync(echoed.args.root), fs.realpathSync(repo));
+  assert.equal(fs.realpathSync.native(echoed.args.root), fs.realpathSync.native(repo)); // .native expands Windows short names (RUNNER~1)
   const auto = JSON.parse(run('auto').trim().split('\n').pop()!);
   assert.deepEqual(auto.names.sort(), ['openwiki_begin', 'openwiki_search']);
 });

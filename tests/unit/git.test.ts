@@ -9,12 +9,13 @@ import * as g from '../../src/main/git.js';
 
 const hasGit = (() => { try { execFileSync('git', ['--version']); return true; } catch { return false; } })();
 
-/** A temp repository with one commit. */
+/** A temp repository with one commit (LF line endings kept, also on Windows). */
 function repo(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-git-'));
   /** Run git in the temp repository. */
   const run = (...a: string[]) => execFileSync('git', a, { cwd: dir });
   run('init', '-q', '-b', 'main');
+  run('config', 'core.autocrlf', 'false'); // the files keep LF on Windows too (runners set autocrlf=true globally)
   run('config', 'user.email', 'qa@example.invalid');
   run('config', 'user.name', 'QA');
   fs.mkdirSync(path.join(dir, 'src'));

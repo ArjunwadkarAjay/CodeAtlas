@@ -1,6 +1,6 @@
 /*
  * Git checkpoints around an agent turn: a file the agent writes directly (not through the app) is found and
- * snapshotted however the repository path is spelled — here through a symlink, the way macOS temp folders
+ * snapshotted (and the docs check pairs it with its HEAD text) however the repository path is spelled — here through a symlink, the way macOS temp folders
  * (/var → /private/var) and Windows short paths (RUNNER~1) differ from what git reports.
  */
 import { test } from 'node:test';
@@ -10,6 +10,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import { beginTurn, endTurn } from '../../src/main/checkpoint.js';
+import { pairs } from '../../src/main/docscheck.js';
 
 const hasGit = (() => { try { execFileSync('git', ['--version']); return true; } catch { return false; } })();
 
@@ -44,4 +45,13 @@ test('the same works on the real path', { skip: !hasGit && 'git not installed' }
   const turn = await beginTurn(real);
   fs.writeFileSync(path.join(real, 'lib', 'new.ts'), 'export const x = 1;\n');
   assert.deepEqual(await endTurn(real, out, turn!), ['lib/new.ts']);
+});
+
+test('the docs check pairs changed files with their HEAD text through a symlinked repository path', { skip: !hasGit && 'git not installed' }, async (t) => {
+  const { link } = repoWithLink();
+  if (!link) { t.skip('symlinks not allowed here'); return; }
+  fs.writeFileSync(path.join(link, 'lib', 'a.ts'), 'export const a = 2;\n');
+  fs.writeFileSync(path.join(link, 'lib', 'new.ts'), 'export const x = 1;\n');
+  const got = (await pairs(link, { git: 'HEAD' })).sort((x, y) => x.file.localeCompare(y.file));
+  assert.deepEqual(got, [{ file: 'lib/a.ts', before: 'export const a = 1;\n' }, { file: 'lib/new.ts', before: null }]);
 });

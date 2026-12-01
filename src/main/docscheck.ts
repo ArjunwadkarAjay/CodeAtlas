@@ -169,7 +169,7 @@ function git(cwd: string, args: string[]): Promise<string | null> {
 /** What to compare against: a git revision or the AI-edit snapshots of a session. */
 export type Base = { git: string } | { snapshots: string };
 
-/** Pair every changed file with its text at the base (null when it did not exist); also used by the standards check. */
+/** Pair every changed file with its text at the base (null when it did not exist); also used by the standards check. Paths are compared as real paths, so a symlinked or short repository path still finds them. */
 export async function pairs(root: string, base: Base, only?: string[]): Promise<{ file: string; before: string | null }[]> {
   if ('snapshots' in base) {
     const dir = path.join(base.snapshots, 'snapshots');
@@ -182,14 +182,18 @@ export async function pairs(root: string, base: Base, only?: string[]): Promise<
   }
   const rev = base.git;
   const changed = ((await git(root, ['diff', '--name-only', rev, '--'])) || '').split('\n').filter(Boolean);
-  const fresh = ((await git(root, ['ls-files', '--others', '--exclude-standard'])) || '').split('\n').filter(Boolean);
-  const top = ((await git(root, ['rev-parse', '--show-toplevel'])) || root).trim();
-  const rel = (p: string) => path.relative(root, path.join(top, p)).split(path.sep).join('/');
+  const fresh = ((await git(root, ['ls-files', '--others', '--exclude-standard', '--full-name'])) || '').split('\n').filter(Boolean);
+  // git reports the real path of the top (macOS /private/var, Windows long names): compare real paths on both sides
+  const realOf = (p: string) => { try { return fs.realpathSync.native(p); } catch { return p; } };
+  const top = realOf(((await git(root, ['rev-parse', '--show-toplevel'])) || root).trim());
+  const base0 = realOf(root);
+  /** A path git reported (relative to the top) as a path relative to the opened folder. */
+  const rel = (p: string) => path.relative(base0, path.join(top, p)).split(path.sep).join('/');
   const files = [...new Set([...changed, ...fresh])].map(rel).filter((p) => !p.startsWith('..') && (!only || only.includes(p)));
   const out: { file: string; before: string | null }[] = [];
   for (const f of files) {
     const isNew = fresh.map(rel).includes(f);
-    out.push({ file: f, before: isNew ? null : await git(root, ['show', `${rev}:${path.relative(top, path.join(root, f)).split(path.sep).join('/')}`]) });
+    out.push({ file: f, before: isNew ? null : await git(root, ['show', `${rev}:${path.relative(top, path.join(base0, f)).split(path.sep).join('/')}`]) });
   }
   return out;
 }

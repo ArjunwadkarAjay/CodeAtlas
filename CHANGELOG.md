@@ -41,7 +41,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Fixed
 - Files the agent changes outside the app (shell, formatter) were not snapshotted or revertible when the
   repository path went through a symlink or a short name (macOS temp folders, Windows): paths are now
-  compared as real paths.
+  compared as real paths. The docs and standards checks of changes had the same problem and are fixed too.
+- Tests pass on Windows runners (git line-ending conversion, short temp paths).
 - CI: the end-to-end suite installs its own Playwright; a failed agent test can no longer hang the unit
   tests (sessions stopped after each test, `--test-force-exit`).
 - Docs site: published from `main` only (dev pushes check that it builds); it needs Pages set to

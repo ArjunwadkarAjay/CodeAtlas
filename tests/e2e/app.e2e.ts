@@ -1680,7 +1680,7 @@ process.env.CODEATLAS_ACP_CLAUDE = path.join(__dirname, '..', 'fixtures', 'fake-
 process.env.FAKE_ACP_SCRIPT = ACP_SCRIPT;
 specs.push({
   name: 'AI engines: a local CLI (ACP) runs the assistant, edits and code search',
-  /** Run the checks of “AI engines: a local CLI (ACP) runs the assistant, edits and code search” (including the Flow loop's Plan stage after change-first edits). Also the chat's loop strip waiting after a plan, and plan then implement going on without waiting. And several chats: a plan from a chat that is not shown waits, is announced and loads when the chat is opened. Also the chat list (Needs you, badge), questions from a chat that is not shown, and plan then implement in the background. */
+  /** Run the checks of “AI engines: a local CLI (ACP) runs the assistant, edits and code search” (including the Flow loop's Plan stage after change-first edits). Also the chat's loop strip waiting after a plan, and plan then implement going on without waiting. And several chats: a plan from a chat that is not shown waits, is announced and loads when the chat is opened. Also the chat list (Needs you, badge), questions from a chat that is not shown, and plan then implement in the background. The several-chats checks look for their own chat, not exact counts (other checks may leave chats open). */
   async run(c) {
     const script = (turns: unknown[][]) => fs.writeFileSync(ACP_SCRIPT, JSON.stringify(turns));
     await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiEngine: 'claude', aiProvider: '', aiModel: '', aiBaseUrl: '' }).then((st: Any) => { window.CA.app.state.settings = st; window.CA.patterns.refreshAsk(); }));
@@ -1797,24 +1797,27 @@ specs.push({
       await c.win.waitForFunction(() => (document.querySelector('#aiFlow') as Any)?.textContent?.includes('planning'), undefined, { timeout: 30000 });
       await c.win.click('#aiNewChat'); // switch away while it plans
       await c.win.waitForSelector('#aiFlowOthers', { timeout: 60000 });
-      await c.win.waitForFunction(() => /1 other chat · 1 waiting for you/.test(document.querySelector('#aiFlowOthers')!.textContent || ''), undefined, { timeout: 60000 });
+      // other chats of earlier checks may still be open: look for this one, not for exact counts
+      await c.win.waitForFunction(() => /\d+ other chats? · \d+ waiting for you/.test(document.querySelector('#aiFlowOthers')!.textContent || ''), undefined, { timeout: 60000 });
+      await c.win.waitForFunction(() => [...document.querySelectorAll('#aiChats .g-need .ai-chat-row.need')].some((r) => /Plan this while I do something else|ACP background plan/.test(r.textContent || '')), undefined, { timeout: 60000 });
       assert.ok(await c.win.evaluate(() => !window.CA.app.state.proposals.some((p: Any) => p.id === 'acp-p3')), 'the other chat\'s plan does not take over the graph while another chat is shown');
       assert.ok(await c.win.evaluate(() => [...(document.querySelector('#aiChatSelect') as Any).options].some((o: Any) => /^◆ /.test(o.textContent))), 'the chat picker marks the waiting chat');
       await c.win.evaluate(() => window.CA.views.setView('flow'));
       await c.win.waitForSelector('#flowView .flow-chats .flow-chat.wait', { timeout: 15000 });
-      c.step('Several chats: a plan from a chat that is not shown waits for you — the strip says "1 other chat · 1 waiting for you", the picker marks it ◆, the Flow view lists the chats with their stages; the graph is left alone');
+      c.step('Several chats: a plan from a chat that is not shown waits for you — the strip says "N other chats · M waiting for you", the picker marks it ◆, the Flow view lists the chats with their stages; the graph is left alone');
       // the chat list beside the conversation: the waiting chat under "Needs you"; the AI tab counts it
       await c.win.evaluate(() => window.CA.dock.select('ai'));
       await c.win.waitForSelector('#aiChats .ai-chats-group.g-need .ai-chat-row.need', { timeout: 15000 });
       assert.match(await c.win.textContent('#aiChats .g-need') || '', /ACP background plan|Plan this while I do something else/);
-      assert.equal(await c.win.evaluate(() => document.querySelector('#aiTab')!.getAttribute('data-attn')), '1', 'the AI tab shows 1 chat that needs you');
+      const attn = Number(await c.win.evaluate(() => document.querySelector('#aiTab')!.getAttribute('data-attn')) || 0);
+      assert.ok(attn >= 1, 'the AI tab counts the chats that need you');
       c.step('the chat list beside the conversation shows the waiting chat under "Needs you" (Your turn), and the AI tab counts the chats that need you');
-      await c.win.click('#aiChats .g-need .ai-chat-row.need');
+      await c.win.evaluate(() => ([...document.querySelectorAll('#aiChats .g-need .ai-chat-row.need')].find((r) => /Plan this while I do something else|ACP background plan/.test(r.textContent || '')) as HTMLElement).click());
       await c.win.waitForFunction(() => window.CA.app.state.proposals.some((p: Any) => p.id === 'acp-p3'), undefined, { timeout: 20000 });
       await c.win.waitForSelector('#aiLog .ai-implement', { timeout: 15000 });
       await c.win.waitForSelector('#aiFlow .ai-flow-dot.now.wait[data-stage="plan"]', { timeout: 15000 });
       await c.win.waitForSelector('#aiChats .ai-chat-row.current.need', { timeout: 10000 });
-      assert.equal(await c.win.evaluate(() => document.querySelector('#aiTab')!.getAttribute('data-attn')), null, 'the badge counts only other chats');
+      assert.equal(Number(await c.win.evaluate(() => document.querySelector('#aiTab')!.getAttribute('data-attn')) || 0), attn - 1, 'the badge counts only other chats (the opened one no longer)');
       c.step('selecting it in the chat list opens it: its plan loads with Review / Apply / Implement with AI, the strip shows Plan — your turn, and the badge clears');
       await c.win.evaluate(() => { (window as Any).atlas.aiStop(); window.CA.views.setView('graph'); });
     }
