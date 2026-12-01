@@ -116,3 +116,8 @@ export function wikiSyncPrompt(files: string[], pages: { page: string; title: st
 
 /** The line added to Agent and Propose prompts when the repository has behaviour docs. */
 export const BEHAVIOUR_CONTEXT = '\n\n(Behaviour docs: openwiki/behaviour/ holds the business rules, terms, requirements (EARS) and app flows. Before changing behaviour, read the ones for the domain you touch (openwiki_read or read). If your change alters behaviour, update those docs in the same turn as atlas_guide "behaviour" describes.)';
+
+/** A change described in the Flow view: ask clarifying questions first when the request is ambiguous, then plan or make it. */
+export function clarifyFirstPrompt(request: string, mode: 'plan' | 'auto'): string {
+  return `${request}\n\n(Before you start: if anything that changes the result is unclear — scope, behaviour in edge cases, where it belongs — ask at most 3 short questions, each with the default you would pick, as lines starting with "Q:" and stop. If it is clear, say "No questions." and ${mode === 'plan' ? 'write the proposal' : 'make the change'}. Read the behaviour docs of the domain first when the repository has them.)`;
+}

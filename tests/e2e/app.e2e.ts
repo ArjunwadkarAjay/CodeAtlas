@@ -20,11 +20,16 @@ const specs: Spec[] = [
   // ------------------------------------------------------------ empty app
   {
     name: 'Launch, logo, theme', phase: 'empty',
+    /** Run the checks of “Launch, logo, theme”. */
     async run(c) {
       await c.win.waitForSelector('#empty:not([hidden])');
       const logo = await c.win.evaluate(() => { const r = document.querySelector('.brand-logo').getBoundingClientRect(); const e = document.querySelector('.empty-logo').getBoundingClientRect(); return { w: r.width, h: r.height, ew: e.width }; });
       assert.ok(logo.w >= 18 && logo.h >= 18 && logo.ew >= 64, `logo rendered ${JSON.stringify(logo)}`);
       c.step(`header logo ${logo.w}px and empty-state logo ${logo.ew}px are rendered`);
+      const gap = await c.win.evaluate(() => ({ crumbs: getComputedStyle(document.querySelector('#crumbs')!).display, top: document.querySelector('.topbar')!.getBoundingClientRect().bottom, main: document.querySelector('main.layout')!.getBoundingClientRect().top }));
+      assert.equal(gap.crumbs, 'none', 'no empty breadcrumb band on the start screen');
+      assert.ok(Math.abs(gap.main - gap.top) <= 1, `the work area starts right under the top bar (${gap.top} → ${gap.main})`);
+      c.step('start screen: no empty band between the top bar and the work area');
       // with the bottom panel open, the start screen ends above it and scrolls to its last line
       await c.win.evaluate(() => window.CA.commands.run('toggleBottom'));
       const start = await c.win.evaluate(() => { const e = document.querySelector('#empty') as Any, d = document.querySelector('#dock') as Any; e.scrollTop = 1e6; return { open: !d.hidden, emptyBottom: e.getBoundingClientRect().bottom, dockTop: d.getBoundingClientRect().top, cardBottom: document.querySelector('.empty-card').getBoundingClientRect().bottom }; });
@@ -563,6 +568,7 @@ const specs: Spec[] = [
   },
   {
     name: 'Proposals: overlay, review, plan, unload',
+    /** Run the checks of “Proposals: overlay, review, plan, unload”. */
     async run(c) {
       const proposal = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'proposal.json'), 'utf8'));
       const bad = await c.win.evaluate(() => window.CA.app.addProposal({ format: 'codeatlas.proposal/v1', id: 'x' }, 'bad'));
@@ -577,7 +583,7 @@ const specs: Spec[] = [
       await c.win.evaluate(() => document.querySelector('#changeList .change button[title^="Reject"]').click());
       assert.ok(await c.win.evaluate(() => Object.values(window.CA.app.state.review).includes('rejected')));
       c.step('a change can be rejected in review');
-      const meta = await c.win.evaluate(() => ({ bar: !!document.querySelector('#proposalMeta .prop-bar'), text: document.querySelector('#proposalMeta').textContent, ops: document.querySelectorAll('#changeList .change .op-chip').length, head: document.querySelector('#sideActions') ? document.querySelectorAll('#sideActions button').length : 0 }));
+      const meta = await c.win.evaluate(() => ({ bar: !!document.querySelector('#proposalMeta .prop-bar'), text: document.querySelector('#proposalMeta').textContent, ops: document.querySelectorAll('#changeList .change .chg-label').length, head: document.querySelector('#sideActions') ? document.querySelectorAll('#sideActions button').length : 0 }));
       assert.ok(meta.bar && /1 rejected/.test(meta.text) && /with code/.test(meta.text), `proposal summary: ${meta.text}`);
       assert.equal(meta.ops, proposal.changes.length);
       assert.ok(meta.head >= 3, 'the Proposals view has title-bar actions (load, plan, apply)');
@@ -602,6 +608,7 @@ const specs: Spec[] = [
   },
   {
     name: 'Proposal review stepper (seq) and hover cards',
+    /** Run the checks of “Proposal review stepper (seq) and hover cards”. */
     async run(c) {
       const proposal = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'proposal.json'), 'utf8'));
       // The author decides the review order: deliberately shuffled against file order.
@@ -633,8 +640,8 @@ const specs: Spec[] = [
       s = await cur();
       const frame = await c.win.evaluate(() => { const cy = window.CA.graph.cy; return { nodes: cy.nodes().length, inView: cy.nodes().filter((n: Any) => { const b = n.renderedBoundingBox(); const w = cy.width(), h = cy.height(); return b.x1 >= -2 && b.y1 >= -2 && b.x2 <= w + 2 && b.y2 <= h + 2; }).length }; });
       assert.ok(frame.inView >= 2, `both ends of the edge change are framed: ${JSON.stringify(frame)}`);
-      assert.match(await c.win.textContent('#inspector') || '', /#2 · add_edge/);
-      c.step('an edge change frames both ends and the Inspector shows "#2 · add_edge"');
+      assert.match(await c.win.textContent('#inspector') || '', /2 \/ 7[\s\S]*\+ add calls quote → qualifiesForFreeShipping/);
+      c.step('an edge change frames both ends and the Inspector shows "+ add calls quote → qualifiesForFreeShipping"');
       await c.win.keyboard.press('x');
       s = await cur();
       assert.equal(s.idx, 2, 'reject advances');
@@ -1537,6 +1544,67 @@ if (process.env.CODEATLAS_PI) {
 }
 
 specs.push({
+  name: 'View bar, proposals end to end (Inspector review, compact views), Flow view',
+  /** Check the view bar at a narrow centre, walk a proposal (and a malformed one) in the Inspector, the compact tree and the Flow view. */
+  async run(c) {
+    const errorsBefore = c.errors.length;
+    // view bar: a narrow centre → pickers become icons and everything stays inside the canvas
+    const widths = await c.win.evaluate(() => { const l = document.querySelector('.layout') as Any; return { side: l.style.getPropertyValue('--side-w'), right: l.style.getPropertyValue('--right-w') }; });
+    await c.win.evaluate(() => { window.CA.views.setView('graph'); (document.querySelector('.layout') as Any).style.setProperty('--side-w', `${window.innerWidth}px`); window.dispatchEvent(new Event('resize')); });
+    await c.win.waitForTimeout(500);
+    const bar = await c.win.evaluate(() => { const b = document.querySelector('#viewBar')!.getBoundingClientRect(), cw = document.querySelector('.canvas-wrap')!.getBoundingClientRect(), lens = document.querySelector('#viewBar .lens-pick')!.getBoundingClientRect(); return { inside: b.right <= cw.right + 1 && b.left >= cw.left - 1, lensIn: lens.width > 0 && lens.right <= b.right + 1, cw: cw.width }; });
+    assert.ok(bar.cw >= 379, `the centre keeps its minimum width when the side bar grows (${bar.cw})`);
+    assert.ok(bar.inside && bar.lensIn, `the view bar and its lens picker stay inside the canvas: ${JSON.stringify(bar)}`);
+    await c.win.evaluate((w: Any) => { const l = document.querySelector('.layout') as Any; l.style.setProperty('--side-w', w.side || '380px'); l.style.setProperty('--right-w', w.right || '360px'); window.dispatchEvent(new Event('resize')); }, widths);
+    c.step('view bar: tabs and pickers collapse to icons and stay inside the canvas; the centre keeps its minimum width');
+    // proposal walk: every change shows in the Inspector card; the graph selects it
+    const sample = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', 'examples', 'proposal.json'), 'utf8'));
+    await c.win.evaluate((p: Any) => window.CA.app.addProposal(p, 'e2e'), sample);
+    await c.win.evaluate(() => window.CA.commands.run('review.first'));
+    const seen: string[] = [];
+    for (let i = 0; i < sample.changes.length; i++) {
+      if (i) await c.win.evaluate(() => window.CA.commands.run('review.next'));
+      await c.win.waitForSelector('#inspector .chg-card', { timeout: 10000 });
+      const st = await c.win.evaluate(() => ({ label: document.querySelector('#inspector .chg-label')!.textContent, shape: (document.querySelector('#inspector .chg-shape') || { textContent: '' }).textContent, sel: window.CA.app.state.selected, tab: !!document.querySelector('.dtab.active[data-tab="inspector"], [data-tab="inspector"].on, [data-tab="inspector"].active') }));
+      seen.push(String(st.label));
+      assert.ok(st.shape && st.shape.length > 0, `change ${i + 1} has a code shape`);
+      assert.ok(st.tab, 'the Inspector tab is shown');
+      const c0 = sample.changes.find((x: Any) => x.seq === i + 1);
+      const want = c0.target || (c0.node && c0.node.id) || (c0.edge && c0.edge.from);
+      if (await c.win.evaluate((id: string) => !!window.CA.app.state.model.get(id), want)) assert.equal(st.sel, want, `change ${i + 1} is selected on the graph`);
+    }
+    assert.deepEqual(seen.slice(0, 3), ['+ add function qualifiesForFreeShipping', '~ update function quote', '+ add calls quote → qualifiesForFreeShipping']);
+    await c.win.click('#inspector .rv-ok');
+    await c.win.waitForFunction(() => Object.values(window.CA.app.state.review).includes('accepted'));
+    c.step('review: every change of the proposal shows in the Inspector (label, code shape, why, Accept / Reject) and is selected on the graph');
+    await c.win.evaluate(() => window.CA.workbench.showView('proposals'));
+    await c.win.waitForSelector('#proposalMeta .prop-tree');
+    assert.match(await c.win.textContent('#proposalMeta .prop-tree') || '', /web\/lib\/pricing\.ts[\s\S]*\+\s+qualifiesForFreeShipping/);
+    c.step('Proposals view: the whole proposal as a compact file-tree diff (+ new, - removed, ~ changed, → links)');
+    const bad = { title: 'AI shaped', changes: [
+      { op: 'update_function', target: { id: 'web/lib/pricing.ts::quote' }, code: { after: ['a', 'b'], before: null }, rationale: ['x'] },
+      { op: 'add_calls', edge: { from: { id: 'web/lib/pricing.ts::quote' }, to: 'web/lib/money.ts::formatMoney' } },
+      { op: 'move_node', target: 'web/lib/cart.ts::Cart.remove' },
+      { op: 'remove_node' },
+    ] };
+    const loaded = await c.win.evaluate((p: Any) => !!window.CA.app.addProposal(p, 'e2e'), bad);
+    assert.ok(loaded, 'an AI-shaped proposal with objects, arrays and missing fields loads');
+    for (let i = 0; i < 6; i++) await c.win.evaluate(() => window.CA.commands.run('review.next'));
+    assert.equal(c.errors.length, errorsBefore, `no page errors while stepping: ${c.errors.slice(errorsBefore).join(' | ')}`);
+    c.step('a malformed AI-written proposal (object ids, array code, missing new_parent / target) loads with warnings and steps without errors');
+    // Flow view
+    await c.win.evaluate(() => window.CA.views.setView('flow'));
+    await c.win.waitForSelector('#flowView .flow-stage[data-stage="commit"]', { timeout: 15000 });
+    assert.equal(await c.win.evaluate(() => document.querySelectorAll('#flowView .flow-stage').length), 8);
+    assert.match(await c.win.textContent('#flowView .flow-stage[data-stage="plan"]') || '', /qualifiesForFreeShipping|Cart\.remove|quote/);
+    await c.win.click('#flowView #flowReview');
+    await c.win.waitForFunction(() => window.CA.views.current() === 'graph');
+    c.step('Flow view: eight stages (understand → commit) from the current state; Plan shows the proposal tree and Review goes back to the graph');
+    await c.win.evaluate(() => window.CA.commands.run('review.exit'));
+  },
+});
+
+specs.push({
   name: 'Behaviour docs: wiki brief, checklist, AI context files',
   /** Check the wiki brief card (create, never overwrite), the behaviour docs checklist and the AI context files (written once, kept, idempotent). */
   async run(c) {
@@ -1583,7 +1651,15 @@ specs.push({
       const again = await c.win.evaluate((r: string) => (window as Any).atlas.aiContextWrite(r), c.repo);
       assert.ok(again.every((x: Any) => x.action === 'unchanged'), 'writing again changes nothing');
       c.step('"Update AI context files" adds the Code Atlas section to AGENTS.md (read the behaviour docs, keep them and the wiki in sync), keeps the rest, and is idempotent');
+      // with "Keep AI context files up to date" on (the default), opening the repository writes the section by itself
+      if (agentsBefore === null) fs.rmSync(agents, { force: true }); else fs.writeFileSync(agents, agentsBefore);
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiContextAuto: true }).then((st: Any) => { window.CA.app.state.settings = st; }));
+      await c.win.evaluate((r: string) => window.CA.app.openRepo(r), c.repo);
+      for (let i = 0; i < 100 && !(fs.existsSync(agents) && fs.readFileSync(agents, 'utf8').includes('<!-- CODEATLAS:START -->')); i++) await c.win.waitForTimeout(100);
+      assert.match(fs.readFileSync(agents, 'utf8'), /<!-- CODEATLAS:START -->/, 'opening the repository keeps AGENTS.md up to date');
+      c.step('with "Keep AI context files up to date" on (the default), opening a repository writes the Code Atlas section without asking');
     } finally {
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiContextAuto: false }).then((st: Any) => { window.CA.app.state.settings = st; }));
       if (agentsBefore === null) fs.rmSync(agents, { force: true }); else fs.writeFileSync(agents, agentsBefore);
       if (hadWiki) { fs.rmSync(path.join(c.repo, 'openwiki', 'behaviour'), { recursive: true, force: true }); fs.rmSync(brief, { force: true }); } else fs.rmSync(path.join(c.repo, 'openwiki'), { recursive: true, force: true });
     }
@@ -1696,6 +1772,30 @@ specs.push({
       await c.win.evaluate(() => (window as Any).atlas.aiStop());
       c.git('checkout', '--', 'web/lib/money.ts');
       if (hadWiki) fs.rmSync(path.join(c.repo, 'openwiki', 'behaviour'), { recursive: true, force: true }); else fs.rmSync(path.join(c.repo, 'openwiki'), { recursive: true, force: true });
+    }
+    // Flow view follows a chat; change first: the agent's edits show as a proposal on the graph
+    {
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ flowOnChat: true, proposalFlow: 'change-first' }).then((st: Any) => { window.CA.app.state.settings = st; }));
+      await c.win.evaluate(() => window.CA.views.setView('graph'));
+      const fresh = 'web/lib/flowcheck.ts';
+      script([[{ write: { path: fresh, content: '/** Is the cart big enough for free shipping? */\nexport function bigCart(total: number): boolean {\n  return total >= 5000;\n}\n' } }, { say: 'Added bigCart.' }]]);
+      await c.win.click('#aiNewChat');
+      await c.win.click('#aiModeAuto');
+      await c.win.evaluate(() => { (document.querySelector('#aiInput') as Any).value = 'Add bigCart'; });
+      await c.win.click('#aiSend');
+      await c.win.waitForFunction(() => window.CA.views.current() === 'flow', undefined, { timeout: 20000 });
+      c.step('sending a chat message shows the Flow view (Settings ▸ AI assistant ▸ Show the Flow view when a chat starts)');
+      await c.win.waitForFunction(() => window.CA.app.state.proposals.some((p: Any) => p.status === 'applied' && p.changes.some((x: Any) => x.op === 'add_node' && x.node && /bigCart$/.test(x.node.id))), undefined, { timeout: 90000 });
+      await c.win.waitForSelector('#flowView .flow-stage[data-stage="plan"] .flow-tree', { timeout: 20000 });
+      assert.match(await c.win.textContent('#flowView .flow-stage[data-stage="plan"]') || '', /flowcheck\.ts/);
+      await c.win.click('#flowView #flowReview');
+      await c.win.waitForSelector('#inspector .chg-card', { timeout: 20000 });
+      assert.match(await c.win.textContent('#inspector .chg-card') || '', /add (file|function)/);
+      c.step('change first: the agent\'s edits become a proposal built from the changes; the Flow view\'s Plan stage shows it and Review steps through it in the Inspector');
+      await c.win.evaluate(() => (window as Any).atlas.aiStop());
+      await c.win.evaluate(() => (window as Any).atlas.setSettings({ flowOnChat: false, proposalFlow: 'plan-first' }).then((st: Any) => { window.CA.app.state.settings = st; }));
+      await c.win.evaluate(() => { window.CA.commands.run('review.exit'); window.CA.views.setView('graph'); });
+      fs.rmSync(path.join(c.repo, fresh), { force: true });
     }
     // Code search in English through the same engine (no API key set)
     script([[{ mcp: { name: 'atlas_submit_query', arguments: { kind: 'pattern', lang: 'TypeScript', pattern: 'formatMoney($$$ARGS)', explanation: 'Calls to formatMoney.' } } }]]);

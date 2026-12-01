@@ -35,5 +35,12 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | WRK-APP5 | Event-driven | When the developer picks a display language (System, English, 简体中文, Español, हिन्दी, العربية, Français, Português, Русский, 日本語, Deutsch, 한국어, Bahasa Indonesia, Türkçe), the system shall translate menus, views, commands and settings without a restart, fall back to English for untranslated text, keep commands searchable in both languages, and lay out Arabic right to left while code, paths, the editor, the terminal and the graph stay left to right. | unit: appearance; e2e: Appearance |
 | WRK-APP6 | Ubiquitous | When the display language is not English, the assistant shall be asked to reply in it, while code, docstrings, commit messages and repository files keep the repository's own language. | unit: appearance |
 
+| WRK-UI1 | Ubiquitous | With no repository open, the start screen shall begin right under the top bar (no empty breadcrumb band). | e2e: Launch, logo, theme |
+| WRK-UI2 | State-driven | While the centre area narrows, the view bar shall hide tab labels, then picker labels (icons stay, with tooltips), stay inside the canvas, and the side and right panels shall not make the centre narrower than the all-icons bar (MIN_CENTER). | e2e: View bar, proposals end to end |
+| WRK-FLOW1 | Ubiquitous | The Flow view shall show the AI SDLC of the current work as eight stages — understand, ask, plan, implement, test, verify, document, commit — each with its state from the open repository, proposal, chat and working tree, and its next action. | e2e: View bar, proposals end to end |
+| WRK-FLOW2 | Event-driven | When an AI chat starts or a message is sent (and "Show the Flow view when a chat starts" is on), the centre shall switch to the Flow view at the chat's stage, unless the user left it during this chat. | e2e: AI engines |
+| WRK-FLOW3 | Event-driven | When a change is started from Flow ▸ Ask, the assistant shall first ask at most three clarifying questions with defaults when the request is ambiguous; answers continue the same chat. | — |
+| WRK-APP7 | Ubiquitous | With "Keep AI context files up to date" on (the default), opening a repository shall write the Code Atlas section of AGENTS.md (created when missing) and of the instruction files that exist, without asking. | e2e: Behaviour docs |
+
 
 Back to [terms](../terms.md) · flow: [app-flows/workbench-settings.md](../app-flows/workbench-settings.md)

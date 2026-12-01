@@ -6,6 +6,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Flow view (AI SDLC):** understand, ask, plan, implement, test, verify, document, commit — one
+  view with each stage's state and next action; opens when an AI chat starts; the assistant asks
+  clarifying questions first.
+- **Plan first or change first:** review the proposal before applying, or let the assistant edit
+  and review the proposal built from its edits (Show as proposal).
+- **Simpler changes:** ops as `add_function`, `update_method`, `delete_class`, `add_calls`; every
+  change shown as a compact code shape and the proposal as a tree diff (idea from HumanLayer's
+  show-me skill); review happens in the Inspector with Accept / Reject / Previous / Next.
+- **AI context files kept up to date** when a repository opens (setting, on by default).
+
+### Fixed
+- AI-written proposals with object ids, array code or missing fields no longer break review.
+- No empty band under the top bar on the start screen; the view bar pickers match, collapse to
+  icons and stay inside the canvas; the centre keeps a minimum width.
 - **Behaviour docs in the docs wiki:** a default OpenWiki brief (`openwiki/INSTRUCTIONS.md`) that
   keeps business logic, terms (domains and cross-repo terms), C4 level 1 and 2 diagrams (Mermaid),
   EARS requirements and Cockburn app flows per domain in `openwiki/behaviour/`; a checklist with

@@ -16,6 +16,7 @@ import { REL_PRIORITY, describeEdge, filterFindings, findingsUnder, findingCateg
 import { unifiedDiff } from '../../shared/diff.js';
 import { compute as computeImpact, type ImpactResult } from '../../shared/impact.js';
 import { describe as describeChange, orderedChanges } from '../../shared/proposal.js';
+import { changeLabel, changeShape, changeTarget, fileOf, proposalTree, shortName } from '../../shared/changeview.js';
 import type { CodeSnippet, Confidence, DocInfo, Finding, IndexNode, ProposalChange } from '../../shared/types.js';
 import type { TestEvent } from '../../shared/ipc.js';
 
@@ -557,10 +558,8 @@ async function runTests(files: { path: string; tests: string[] }[], out: HTMLEle
 
 // ------------------------------------------------------------ proposed changes list
 
-/** Plain labels for change operations. */
-const OP_LABEL: Record<string, string> = { add_node: 'Add', remove_node: 'Remove', modify_node: 'Change', move_node: 'Move', add_edge: 'Link', remove_edge: 'Unlink' };
 
-/** The active proposal's summary: title, review progress, how much carries code, and its standards verification card. */
+/** The active proposal's summary: title, review progress, how much carries code, and its standards verification card. Shows the proposal as a compact file-tree diff. */
 function renderProposalMeta(active: LoadedProposal[]): void {
   const meta = document.getElementById('proposalMeta');
   if (!meta) return;
@@ -579,6 +578,12 @@ function renderProposalMeta(active: LoadedProposal[]): void {
   const n = all.length || 1;
   const p0 = active[0];
   if (active.length === 1 && p0.plan && p0.plan.summary) meta.appendChild(h('div.prop-sum', { title: p0.plan.summary }, p0.plan.summary.replace(/\*\*|__|`/g, '')));
+  // the whole change set as a file-tree diff (code shapes, no prose)
+  const get = (x: string) => (state.model ? state.model.get(x) : undefined);
+  for (const p of active) {
+    const tree = proposalTree(p, get);
+    if (tree.length) meta.appendChild(h('pre.prop-tree', { title: 'What the proposal changes: + new, - removed, ~ changed, → links' }, ...tree.map((l) => h('span', { class: /^\+/.test(l) ? 'add' : /^-/.test(l) ? 'del' : /^~/.test(l) ? 'mod' : '' }, l + '\n'))));
+  }
   meta.append(
     h('div.prop-bar', { title: `${acc} accepted · ${rej} rejected · ${all.length - acc - rej} to review` },
       h('span.ok', { style: `width:${(acc / n) * 100}%` }), h('span.bad', { style: `width:${(rej / n) * 100}%` })),
@@ -588,7 +593,7 @@ function renderProposalMeta(active: LoadedProposal[]): void {
   for (const p of active) meta.appendChild(verifyview.card(p));
 }
 
-/** List the active proposals' changes in review order (op chip, has-code mark, standards badge, icon Accept / Reject) and fill the proposal summary card. */
+/** List the active proposals' changes in review order (op chip, has-code mark, standards badge, icon Accept / Reject) and fill the proposal summary card. Rows show the simple change label and a short why. */
 export function renderChanges(): void {
   const list = $('#changeList');
   list.textContent = '';
@@ -612,9 +617,9 @@ export function renderChanges(): void {
       const rv = state.review[key];
       const hasCode = !!(c.code && (c.code.diff || c.code.after || c.code.before));
       const el = h('div.change.op-' + c.op, { onclick: () => actions.reviewTo(p, c), title: 'Show this change on the graph and in the Inspector' },
-        h('div.op', h('span.seq', `#${c.seq ?? ''}`), h('span.op-chip', OP_LABEL[c.op] || c.op), hasCode ? h('span.code-chip', { title: 'The proposal has the code for this change' }, icon('diff')) : null, verifyview.badge(p, c)),
-        h('div.target', describeChange(c)),
-        c.rationale ? h('div.why', c.rationale) : null,
+        h('div.op', h('span.seq', `#${c.seq ?? ''}`), h('span.chg-label.mono', changeLabel(c, (x) => (state.model ? state.model.get(x) : undefined))), hasCode ? h('span.code-chip', { title: 'The proposal has the code for this change' }, icon('diff')) : null, verifyview.badge(p, c)),
+        h('div.target.small.muted', { title: describeChange(c) }, fileOf(changeTarget(c))),
+        c.rationale ? h('div.why', { title: String(c.rationale) }, String(c.rationale).length > 120 ? String(c.rationale).slice(0, 117) + '…' : String(c.rationale)) : null,
         h('div.rv',
           h(rv === 'accepted' ? 'button.ibtn.on' : 'button.ibtn', { title: 'Accept', 'aria-label': 'Accept', onclick: (e: Event) => { e.stopPropagation(); actions.setReview(key, rv === 'accepted' ? null : 'accepted'); } }, icon('check')),
           h(rv === 'rejected' ? 'button.ibtn.on' : 'button.ibtn', { title: 'Reject (hides it from the merged view)', 'aria-label': 'Reject', onclick: (e: Event) => { e.stopPropagation(); actions.setReview(key, rv === 'rejected' ? null : 'rejected'); } }, icon('x'))));
@@ -670,16 +675,37 @@ function metricsInfo(n: IndexNode): HTMLElement | null {
   return null;
 }
 
-/** Show a proposed change in the Inspector. */
+/** Show a proposed change in the Inspector as a compact card: label, code shape (show-me style), why, verdict, the changed lines, and Accept / Reject / Previous / Next. */
 export function showChange(p: LoadedProposal, c: ProposalChange): void {
   const box = $('#inspector');
   box.textContent = '';
-  box.appendChild(h('div', h('span.kind-tag', 'proposed change')));
-  box.appendChild(h('h2', `${c.seq ? '#' + c.seq + ' · ' : ''}${c.op} · ${c.id}`));
-  box.appendChild(h('div.id', describeChange(c)));
-  const d = changeDetail(`${p.id}/${c.id}`);
-  if (d) box.appendChild(d);
-  for (const w of (state.overlay ? state.overlay.warnings : []).filter((x) => x.proposal === p.id && x.change === c.id)) box.appendChild(h('div.warn', w.message));
-  const ids = [c.target, c.node && c.node.id, c.edge && c.edge.from, c.edge && c.edge.to, c.new_parent].filter((x): x is string => !!x);
-  box.appendChild(h('div.actions', ...[...new Set(ids)].map((id) => h('button', { onclick: () => actions.reveal(id) }, 'Show ' + nodeLabel(state.model, id)))));
+  /** A node of the graph, by id. */
+  const get = (x: string) => (state.model ? state.model.get(x) : undefined);
+  const key = `${p.id}/${c.id}`;
+  const rv = state.review[key];
+  const list = orderedChanges(p);
+  const pos = list.findIndex((x) => x.id === c.id);
+  const verdict = verifyview.results.get(p.id)?.verdicts.get(c.id);
+  const why = String(c.rationale || '');
+  const step = (p.plan.steps || []).find((s) => s.id === c.step || (s.changes || []).includes(c.id));
+  const ids = [...new Set([changeTarget(c), c.edge && c.edge.to, c.new_parent].filter((x): x is string => !!x))];
+  box.appendChild(h('div.chg-card', { class: `chg-card op-${c.op}${rv ? ' ' + rv : ''}`, 'data-change': c.id },
+    h('div.chg-head',
+      h('span.chg-pos', `${pos + 1} / ${list.length}`),
+      h('span.chg-label.mono', changeLabel(c, get)),
+      rv ? statusTag(rv === 'accepted' ? 'added' : 'removed') : null),
+    h('div.chg-sub.small.muted', fileOf(changeTarget(c)) || '', step ? ` · ${step.title || step.id}` : '', ` · ${p.title}`),
+    h('pre.chg-shape', ...changeShape(c, get).map((l) => h('span', { class: /^[+]/.test(l) ? 'add' : /^-/.test(l) ? 'del' : /^[~↪]/.test(l) ? 'mod' : '' }, l + '\n'))),
+    why ? h('div.chg-why', why.length > 160 ? [why.slice(0, 157) + '… ', h('button.link', { onclick: (e: Event) => { (e.target as HTMLElement).parentElement!.textContent = why; } }, 'more')] : why) : null,
+    verdict ? h('div.chg-verdict', { class: `chg-verdict ${verdict.status}` }, icon(verdict.status === 'fail' ? 'sev-warning' : verdict.status === 'pass' ? 'check' : 'info'),
+      verdict.status === 'fail' ? ` ${plural(verdict.findings.length, 'finding')} against your standards` : verdict.status === 'pass' ? ' Meets your standards' : ' Not verified against your standards yet') : null,
+    ...(state.overlay ? state.overlay.warnings : []).filter((x) => x.proposal === p.id && x.change === c.id).map((w) => h('div.warn', w.message)),
+    c.code ? h('details.chg-code', h('summary', 'Full code of the change'), codeBlock(c.code)) : null,
+    h('div.chg-acts',
+      iconButton('arrow-left', 'Previous change (Alt+←, [)', () => actions.reviewStep(-1), { disabled: pos <= 0 }),
+      h('button.tiny.rv-ok' + (rv === 'accepted' ? '.on' : ''), { title: 'Accept and go to the next (A)', onclick: () => actions.reviewDecide('accepted') }, icon('check'), 'Accept'),
+      h('button.tiny.rv-no' + (rv === 'rejected' ? '.on' : ''), { title: 'Reject and go to the next (X)', onclick: () => actions.reviewDecide('rejected') }, icon('x'), 'Reject'),
+      iconButton('arrow-right', 'Next change (Alt+→, ])', () => actions.reviewStep(1), { disabled: pos >= list.length - 1 }),
+      h('span.grow'),
+      ...ids.filter((id) => get(id)).map((id) => h('button.link.small', { onclick: () => actions.reveal(id) }, `Show ${shortName(id)}`)))));
 }

@@ -30,7 +30,7 @@ export interface LayoutState {
   settingsTab?: string;
 }
 
-/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. `coverageFile` and `sarifFiles` point at reports to read (blank: the usual places). `graphDepth` is how deep graph boxes open by default, within `graphLinkBudget` links; `viewScope` is level by level or full for every view. `setupSeen` / `setupPrompt` drive the setup flow. `appearance` holds theme, accent, density, colour scheme and display language. `wikiBrief` and `wikiSync` steer the wiki brief and the docs sync after AI edits. */
+/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. `coverageFile` and `sarifFiles` point at reports to read (blank: the usual places). `graphDepth` is how deep graph boxes open by default, within `graphLinkBudget` links; `viewScope` is level by level or full for every view. `setupSeen` / `setupPrompt` drive the setup flow. `appearance` holds theme, accent, density, colour scheme and display language. `wikiBrief` and `wikiSync` steer the wiki brief and the docs sync after AI edits. `aiContextAuto`, `proposalFlow` and `flowOnChat` steer AI context files, plan / change first and the Flow view. */
 export interface AppSettings {
   /** extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules) */
   rulesDir: string;
@@ -57,6 +57,12 @@ export interface AppSettings {
   wikiBrief: 'behaviour' | 'plain';
   /** after AI edits: wiki pages and behaviour docs that cite the changed files — tell, update them in the same chat, or do nothing */
   wikiSync: 'off' | 'notify' | 'autofix';
+  /** keep the AI context files (the Code Atlas section of AGENTS.md and the instruction files that exist) up to date when a repository opens */
+  aiContextAuto: boolean;
+  /** proposals: plan first (the AI proposes, you review, then apply) or change first (the AI edits; the edits show as a proposal to review) */
+  proposalFlow: 'plan-first' | 'change-first';
+  /** show the Flow view (AI SDLC) in the centre when an AI chat starts */
+  flowOnChat: boolean;
   /** what the Add documentation button does */
   docsAddMode: 'auto' | 'plan';
   /** after AI edits: check the changes against the project's standards (rules, design.yml) and ask before fixing, fix right away, or do nothing */

@@ -159,7 +159,7 @@ async function behaviourCard(ready: boolean): Promise<HTMLElement> {
       st.exists && gaps.length ? h('button.tiny#behaviourFill', { disabled: !ready, title: gaps.map((g) => `${g.label}: ${g.detail}`).join('\n'), onclick: () => { void ai.writeBehaviourDocs(gaps); } }, icon('wand'), t('Fill gaps ({n})', { n: gaps.length })) : null));
 }
 
-/** The AI instruction files (AGENTS.md, CLAUDE.md, GEMINI.md, Copilot): is the Code Atlas block in each, and Update. */
+/** The AI instruction files (AGENTS.md, CLAUDE.md, GEMINI.md, Copilot): is the Code Atlas block in each, and Update. With the setting on, it says the files are kept up to date automatically. */
 async function aiContextCard(): Promise<HTMLElement> {
   const root = state.root!;
   let list: Awaited<ReturnType<typeof window.atlas.aiContextStatus>> = [];
@@ -171,7 +171,9 @@ async function aiContextCard(): Promise<HTMLElement> {
     h('div.small.muted', 'The instructions coding assistants read. The Code Atlas section tells them where the behaviour docs are, to read them before changing behaviour and to update them (and the inline docs and wiki) in the same change. Only that section is written; the rest of each file is kept.'),
     h('ul.plain-list.beh-list', ...list.map((f) => h('li.beh-item', { class: `beh-item ${f.state === 'current' ? 'ok' : f.state === 'no-file' ? 'none' : 'incomplete'}`, 'data-file': f.file },
       h('span.beh-dot'), f.state === 'no-file' ? h('span.mono', f.file) : h('button.link.mono', { onclick: () => { void openFile(f.file); } }, f.file), h('span.muted.small.grow', ` ${t(word[f.state])}`)))),
-    h('div.ai-actions', h('button.tiny#aiContextWrite', { class: todo ? 'tiny primary' : 'tiny', onclick: () => { void writeAiContext(); } }, icon('edit'), t('Update AI context files'))));
+    state.settings && state.settings.aiContextAuto !== false
+      ? h('div.small.muted#aiContextAuto', icon('check'), ` ${t('Kept up to date automatically when the repository opens.')} `, h('button.link', { onclick: () => { void actions.openSettings('docs'); } }, t('Change')), ' · ', h('button.link#aiContextWrite', { onclick: () => { void writeAiContext(); } }, t('Update now')))
+      : h('div.ai-actions', h('button.tiny#aiContextWrite', { class: todo ? 'tiny primary' : 'tiny', onclick: () => { void writeAiContext(); } }, icon('edit'), t('Update AI context files'))));
 }
 
 /** Write the Code Atlas section into AGENTS.md (and the other instruction files that exist), after confirmation. */

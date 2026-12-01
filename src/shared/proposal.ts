@@ -5,6 +5,7 @@
  * list of graph changes: add/modify/remove/move nodes and add/remove edges.
  * See schema/proposal.schema.json and docs/PROPOSAL_FORMAT.md.
  */
+import { KIND_INFO, RELATION_INFO } from './model.js';
 import type {
   ChangeAnchor, ChangeOp, ChangeStatus, CodeAtlasIndex, DocInfo, IndexEdge, IndexNode, OverlayWarning,
   Proposal, ProposalChange, ReviewDecision,
@@ -17,10 +18,96 @@ export const OP_KIND: Record<ChangeOp, ChangeStatus> = {
   add_node: 'added', remove_node: 'removed', modify_node: 'modified', move_node: 'modified', add_edge: 'added', remove_edge: 'removed',
 };
 
+/** A value as an id string: strings as they are, numbers, objects with an `id` (or `path` / `name`); anything else undefined. */
+export function idStr(v: unknown): string | undefined {
+  if (typeof v === 'string') return v.trim() || undefined;
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  if (v && typeof v === 'object') { const o = v as Record<string, unknown>; return idStr(o.id ?? o.path ?? o.name); }
+  return undefined;
+}
+/** A value as text: strings, arrays of lines joined, numbers; anything else undefined. */
+const textOf = (v: unknown): string | undefined => (typeof v === 'string' ? v : Array.isArray(v) ? v.map((x) => String(x ?? '')).join('\n') : typeof v === 'number' ? String(v) : undefined);
+
+/** Verb aliases of the simple op form `<verb>_<category>`. */
+const VERBS: Record<string, 'add' | 'modify' | 'remove' | 'move'> = { add: 'add', create: 'add', new: 'add', insert: 'add', update: 'modify', modify: 'modify', change: 'modify', edit: 'modify', delete: 'remove', remove: 'remove', drop: 'remove', move: 'move', relocate: 'move' };
+/** Category aliases that mean a node or an edge of any kind. */
+const NODE_WORDS = new Set(['node', 'symbol']), EDGE_WORDS = new Set(['edge', 'link', 'relation', 'dependency']);
+const KIND_ALIAS: Record<string, string> = { folder: 'dir', directory: 'dir', fn: 'function', func: 'function', def: 'function', interface_: 'interface' };
+
+/**
+ * The canonical op of a change written in the simple form `<verb>_<category>` — add / update / delete / move, then
+ * `node`, `edge`, a node kind (`function`, `class`, `file`, `folder`…) or a relation (`calls`, `imports`, `renders`…):
+ * `add_function` → add_node (kind function), `delete_method` → remove_node, `add_calls` → add_edge (relation calls).
+ * The stored ops (add_node, modify_node, remove_node, move_node, add_edge, remove_edge) pass through.
+ */
+export function canonicalOp(op: unknown, hasEdge = false): { op: ChangeOp | null; kind?: string; relation?: string; verb?: string; category?: string } {
+  const raw = String(op ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if ((OPS as string[]).includes(raw)) return { op: raw as ChangeOp };
+  const m = /^([a-z]+)(?:_(.+))?$/.exec(raw);
+  if (!m) return { op: null };
+  const verb = VERBS[m[1]];
+  if (!verb) return { op: null };
+  const word = m[2] || (hasEdge ? 'edge' : 'node');
+  /** Has an object this own key? */
+  const has = (o: object, w: string) => Object.prototype.hasOwnProperty.call(o, w);
+  // plurals of kinds (add_functions) count as the kind; relation names keep their s (calls, imports)
+  const c0 = has(RELATION_INFO, word) || has(KIND_INFO, word) || !has(KIND_INFO, word.replace(/s$/, '')) ? word : word.replace(/s$/, '');
+  const isRel = has(RELATION_INFO, c0);
+  if (EDGE_WORDS.has(c0) || isRel) {
+    const op: ChangeOp | null = verb === 'remove' ? 'remove_edge' : verb === 'move' ? null : 'add_edge';
+    return { op, relation: isRel ? c0 : undefined, verb, category: c0 };
+  }
+  const kind = KIND_ALIAS[c0] || (has(KIND_INFO, c0) ? c0 : undefined);
+  if (!NODE_WORDS.has(c0) && !kind) return { op: null };
+  return { op: `${verb}_node` as ChangeOp, kind, verb, category: c0 };
+}
+
+/**
+ * One change made safe to use: the simple op form mapped to the stored op, and every id, relation, doc and code
+ * field coerced to the type the rest of the app expects (AI-written proposals send objects, arrays and nulls).
+ */
+export function canonicalChange(raw: unknown, i = 0): ProposalChange {
+  const c = (raw && typeof raw === 'object' ? { ...(raw as Record<string, unknown>) } : {}) as Record<string, unknown>;
+  const edgeIn = c.edge && typeof c.edge === 'object' ? c.edge as Record<string, unknown> : null;
+  const k = canonicalOp(c.op, !!edgeIn);
+  const out: ProposalChange = { ...(c as unknown as ProposalChange), id: idStr(c.id) || `c${i + 1}`, op: (k.op || String(c.op ?? '')) as ChangeOp };
+  if (k.op && k.op !== c.op) (out as ProposalChange & { opAs?: string }).opAs = String(c.op);
+  for (const f of ['target', 'new_parent', 'step'] as const) { const v = idStr(c[f]); if (v) out[f] = v; else delete out[f]; }
+  if (out.rationale !== undefined) out.rationale = textOf(c.rationale) ?? (c.rationale == null ? undefined : JSON.stringify(c.rationale));
+  if (c.node && typeof c.node === 'object') {
+    const n = { ...(c.node as Record<string, unknown>) };
+    const id = idStr(n.id); if (id) n.id = id; else delete n.id;
+    const par = idStr(n.parent); if (par) n.parent = par; else delete n.parent;
+    if (n.name != null && typeof n.name !== 'string') n.name = String(n.name);
+    if (n.doc != null && typeof n.doc !== 'string' && typeof n.doc !== 'object') n.doc = String(n.doc);
+    if (!n.kind && k.kind) n.kind = k.kind;
+    out.node = n as unknown as ProposalChange['node'];
+  } else if (k.op === 'add_node' && out.target) {
+    out.node = { id: out.target, kind: k.kind } as ProposalChange['node'];
+  } else delete out.node;
+  if (edgeIn) {
+    const e = { ...edgeIn };
+    for (const f of ['from', 'to'] as const) { const v = idStr(e[f]); if (v) e[f] = v; else delete e[f]; }
+    const rel = idStr(e.relation) || k.relation; if (rel) e.relation = rel; else delete e.relation;
+    out.edge = e as unknown as ProposalChange['edge'];
+  } else delete out.edge;
+  if (c.patch && typeof c.patch === 'object') {
+    const pt = { ...(c.patch as Record<string, unknown>) };
+    if (pt.doc != null && typeof pt.doc !== 'string' && typeof pt.doc !== 'object') pt.doc = String(pt.doc);
+    out.patch = pt as ProposalChange['patch'];
+  }
+  if (c.code && typeof c.code === 'object') {
+    const cd = { ...(c.code as Record<string, unknown>) };
+    for (const f of ['before', 'after', 'diff', 'file', 'lang'] as const) { const v = textOf(cd[f]); if (v !== undefined) cd[f] = v; else delete cd[f]; }
+    out.code = cd as ProposalChange['code'];
+  } else delete out.code;
+  return out;
+}
+
 /** Validation outcome: errors and warnings. */
 export interface Validation { errors: string[]; warnings: string[] }
 
-/** Validate a proposal object (untrusted JSON); warns when code changes carry no code (Apply cannot write them). */
+/** Validate a proposal object (untrusted JSON); warns when code changes carry no code (Apply cannot write them). Changes are canonicalised first (simple op form, coerced fields). */
 export function validate(input: unknown): Validation {
   const errors: string[] = [], warnings: string[] = [];
   if (!input || typeof input !== 'object') return { errors: ['Proposal is not a JSON object'], warnings };
@@ -34,12 +121,14 @@ export function validate(input: unknown): Validation {
   if (p.status && !STATUSES.includes(p.status)) warnings.push(`Unknown status "${p.status}"`);
   if (!p.plan || typeof p.plan !== 'object') warnings.push('Missing "plan" document');
   else if (!p.plan.summary) warnings.push('Plan has no "summary"');
+  else if (String(p.plan.summary).length > 400) warnings.push(`Plan summary is long (${String(p.plan.summary).length} chars) — 1–2 sentences read best`);
   if (!Array.isArray(p.changes)) { errors.push('"changes" must be an array'); return { errors, warnings }; }
   const ids = new Set<string>();
   const seqs = new Set<number>();
-  p.changes.forEach((c: ProposalChange, i: number) => {
-    const where = `changes[${i}]${c && c.id ? ` (${c.id})` : ''}`;
-    if (!c || typeof c !== 'object') { errors.push(`${where}: not an object`); return; }
+  p.changes.forEach((c0: ProposalChange, i: number) => {
+    const where = `changes[${i}]${c0 && idStr(c0.id) ? ` (${idStr(c0.id)})` : ''}`;
+    if (!c0 || typeof c0 !== 'object') { errors.push(`${where}: not an object`); return; }
+    const c = canonicalChange(c0, i);
     if (!OPS.includes(c.op)) { errors.push(`${where}: unknown op "${String(c.op)}"`); return; }
     if (c.id) { if (ids.has(c.id)) errors.push(`${where}: duplicate id`); ids.add(c.id); }
     if (c.op === 'add_node' && !(c.node && c.node.id)) errors.push(`${where}: add_node needs node.id`);
@@ -47,6 +136,7 @@ export function validate(input: unknown): Validation {
     if (c.op === 'move_node' && !c.new_parent) errors.push(`${where}: move_node needs "new_parent"`);
     if ((c.op === 'add_edge' || c.op === 'remove_edge') && !(c.edge && c.edge.from && c.edge.to)) errors.push(`${where}: ${c.op} needs edge.from and edge.to`);
     if (c.op === 'add_edge' && c.edge && !c.edge.relation) warnings.push(`${where}: edge.relation missing, "calls" assumed`);
+    if (typeof c.rationale === 'string' && c.rationale.length > 240) warnings.push(`${where}: rationale is long (${c.rationale.length} chars) — one sentence reads best`);
     if (!c.rationale) warnings.push(`${where}: no rationale`);
     if (c.seq !== undefined) {
       if (!Number.isInteger(c.seq) || c.seq < 1) warnings.push(`${where}: "seq" should be a positive integer (got ${JSON.stringify(c.seq)}); it is ignored`);
@@ -62,14 +152,15 @@ export function validate(input: unknown): Validation {
   return { errors, warnings };
 }
 
-/** Normalize: give every change an id, default fields. Does not mutate the input. */
+/** Normalize: give every change an id, default fields. Does not mutate the input. Every change goes through canonicalChange. */
 export function normalize(input: unknown): Proposal {
   const q = JSON.parse(JSON.stringify(input)) as Proposal;
   q.format = q.format || FORMAT;
   q.id = q.id || String(q.title || 'proposal').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   q.status = q.status || 'draft';
   q.plan = q.plan || {};
-  q.changes = (q.changes || []).map((c, i) => Object.assign({ id: c.id || `c${i + 1}` }, c));
+  q.changes = (Array.isArray(q.changes) ? q.changes : []).map((c, i) => canonicalChange(c, i));
+  q.title = typeof q.title === 'string' ? q.title : String(q.title ?? 'Proposal');
   // Every change gets a stable review number: after the highest given one, in file order.
   let next = Math.max(0, ...q.changes.map((c) => (Number.isInteger(c.seq) && (c.seq as number) >= 1 ? (c.seq as number) : 0))) + 1;
   for (const c of q.changes) if (!(Number.isInteger(c.seq) && (c.seq as number) >= 1)) c.seq = next++;
@@ -136,8 +227,7 @@ export interface Overlay {
 
 /**
  * Overlay proposals on an index. Returns a new index plus diagnostics.
- * Rejected changes (review[`${proposalId}/${changeId}`] === 'rejected') are skipped.
- */
+ * Rejected changes (review[`${proposalId}/${changeId}`] === 'rejected') are skipped. Each change is applied on its own (an error is a warning); "applied" proposals mark existing nodes added and draw deleted ones as ghosts. */
 export function apply(index: CodeAtlasIndex, proposals: Proposal[], opts?: { review?: Record<string, ReviewDecision> }): Overlay {
   const review = (opts && opts.review) || {};
   const nodes = new Map<string, IndexNode>();
@@ -168,17 +258,25 @@ export function apply(index: CodeAtlasIndex, proposals: Proposal[], opts?: { rev
     if (rev && cur && !String(cur).startsWith(String(rev)) && !String(rev).startsWith(String(cur))) {
       warnings.push({ proposal: p.id, change: null, message: `Proposal was written against ${rev}, index is at ${cur}` });
     }
-    for (const c of p.changes || []) {
+    for (const c of (p.changes || []).map((x, i) => canonicalChange(x, i))) {
       const key = `${p.id}/${c.id}`;
       if (review[key] === 'rejected') continue;
       const warn = (m: string) => warnings.push({ proposal: p.id, change: c.id, message: m });
       const anchor = (id: string, kind: ChangeStatus, edge?: boolean) => anchors.push({ id, kind, proposal: p.id, change: c.id, edge });
-      switch (c.op) {
+      try { switch (c.op) {
         case 'add_node': {
           const nd = c.node;
           if (!nd || !nd.id) { warn('add_node without node.id'); break; }
           const id = nd.id;
           const existing = nodes.get(id);
+          if (existing && p.status === 'applied') {
+            // a proposal built from changes already made: the node is in the index — mark it added
+            existing.status = 'added';
+            (existing.changes = existing.changes || []).push(key);
+            anchor(id, 'added');
+            touch(id, p, c);
+            break;
+          }
           if (existing) {
             warn(`add_node: "${id}" already exists — shown as a modification`);
             existing.before = existing.before || snapshot(existing);
@@ -217,6 +315,15 @@ export function apply(index: CodeAtlasIndex, proposals: Proposal[], opts?: { rev
         }
         case 'remove_node': {
           const id = relaxedFind(nodes, c.target);
+          if (!id && p.status === 'applied' && c.target) {
+            // already deleted from the code: draw it as a removed ghost in its parent, so it can be reviewed
+            const t = c.target, parent = parentFromId(t);
+            if (parent && !nodes.has(parent)) ensureParents(t, key);
+            nodes.set(t, { id: t, kind: (c.node && c.node.kind) || guessKind(t), name: nameFromId(t), parent: parent || null, path: t.split('::')[0], status: 'removed', proposed: true, changes: [key] });
+            anchor(t, 'removed');
+            touch(t, p, c);
+            break;
+          }
           if (!id) { warn(`remove_node: target "${c.target}" not found in index`); break; }
           const doomed = new Set([id]);
           let grew = true;
@@ -276,7 +383,7 @@ export function apply(index: CodeAtlasIndex, proposals: Proposal[], opts?: { rev
         }
         default:
           warn(`unknown op "${String((c as ProposalChange).op)}"`);
-      }
+      } } catch (err) { warn(`could not apply this change: ${(err as Error).message}`); }
     }
   }
 

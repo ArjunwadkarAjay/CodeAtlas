@@ -47,6 +47,31 @@ The app renders it in the **Proposal ▸** panel; each step links to its changes
 | `add_edge` | `edge.from`, `edge.to`, `edge.relation` | green edge |
 | `remove_edge` | `edge.from`, `edge.to` (+ `relation`) | red dashed edge |
 
+**The simple form.** `op` can also be written as `<verb>_<category>`: the verb is `add`, `update`,
+`delete` or `move`, and the category is `node`, `edge`, a node kind (`file`, `folder`, `class`,
+`function`, `method`, `component`, `type`, `test`, …) or a relation (`calls`, `imports`, `renders`,
+`extends`, …). Code Atlas maps it to the ops above and fills `node.kind` / `edge.relation`:
+
+| simple op | same as |
+|---|---|
+| `add_function` with `target: "a.ts::f"` | `add_node` with `node: { id: "a.ts::f", kind: "function" }` |
+| `update_method` | `modify_node` |
+| `delete_class` | `remove_node` |
+| `move_file` | `move_node` |
+| `add_calls` / `add_renders` | `add_edge` with that `relation` |
+| `delete_imports` | `remove_edge` |
+
+Changes are shown that way too: `+ add function qualifiesForFreeShipping`, `~ update function quote`,
+`- delete method Cart.remove`, `+ add calls quote → qualifiesForFreeShipping`.
+
+**Keep it compact.** A 1–2 sentence plan summary, step titles under 8 words, one-sentence
+rationales and minimal diffs — reviewers read the change shapes, not prose. Longer summaries
+(> 400 characters) and rationales (> 240) get a warning.
+
+**Change first.** A proposal with `"status": "applied"` describes edits already made (Code Atlas
+builds one from the assistant's changes when Settings ▸ Standards ▸ How changes are made is
+*Change first*): added nodes that exist are drawn as added, deleted ones as removed ghosts.
+
 Every change should carry a `seq`, a `rationale`, the `step` it belongs to, and — for every
 change that changes code — its `code`, so **Apply** can write it without the AI:
 
@@ -84,6 +109,7 @@ the index with the proposal applied.
 ## Checklist for agents
 
 - Write against a fresh index (`codeatlas sync`) and put its revision in `base.index_rev`.
-- Use existing ids for `target` / `edge.from` / `edge.to`; new ids for `add_node`.
+- Use existing ids for `target` / `edge.from` / `edge.to`; new ids for `add_node` (or `add_<kind>`).
+- Prefer the simple op form (`add_function`, `update_method`, `delete_class`, `add_calls`) and keep the text short.
 - Add `add_edge` changes for every new call / render / import, so the impact analysis is right.
 - Include tests as `add_node` with `"kind": "test", "test": true`.

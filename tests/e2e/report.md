@@ -1,39 +1,40 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-11-30T15:11:28.714Z · linux · Electron (Playwright)
+Run: 2026-12-01T01:19:48.631Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
-| Launch, logo, theme | ✅ pass | 4 checks | 1.9s |
-| Activity bar, side views, command palette | ✅ pass | 5 checks | 1.0s |
-| Settings dialog | ✅ pass | 2 checks | 0.3s |
+| Launch, logo, theme | ✅ pass | 5 checks | 1.9s |
+| Activity bar, side views, command palette | ✅ pass | 5 checks | 1.1s |
+| Settings dialog | ✅ pass | 2 checks | 0.4s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.4s |
-| Graph navigation and filters | ✅ pass | 8 checks | 21.2s |
-| Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | ✅ pass | 8 checks | 1.7s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 1.1s |
-| Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector | ✅ pass | 5 checks | 0.8s |
-| Set up this repository: docs, wiki, rules, tests — step by step; Write tests with AI | ✅ pass | 2 checks | 2.0s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.5s |
+| Graph navigation and filters | ✅ pass | 8 checks | 22.5s |
+| Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | ✅ pass | 8 checks | 1.9s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 1.2s |
+| Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector | ✅ pass | 5 checks | 0.9s |
+| Set up this repository: docs, wiki, rules, tests — step by step; Write tests with AI | ✅ pass | 2 checks | 2.1s |
 | Findings and docs rules | ✅ pass | 4 checks | 2.0s |
 | Findings list, selection and project rules | ✅ pass | 10 checks | 2.7s |
 | Patterns (ast-grep) | ✅ pass | 4 checks | 1.1s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.6s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.8s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 12.2s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.6s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 12.5s |
 | Settings tabs and native wording | ✅ pass | 4 checks | 1.6s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 3.1s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.9s |
 | Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.5s |
-| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.4s |
+| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.3s |
 | Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.4s |
 | Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.4s |
-| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.6s |
-| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 4.0s |
+| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.7s |
+| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 3.4s |
 | Terminal | ✅ pass | 2 checks | 0.6s |
-| Movable panels and layout persistence | ✅ pass | 3 checks | 1.1s |
+| Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
 | OpenWiki and workspaces | ✅ pass | 5 checks | 2.0s |
-| Appearance: Graphite default, accent, density, system theme, colour schemes, languages | ✅ pass | 8 checks | 1.6s |
-| Behaviour docs: wiki brief, checklist, AI context files | ✅ pass | 3 checks | 0.3s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 18 checks | 19.1s |
+| Appearance: Graphite default, accent, density, system theme, colour schemes, languages | ✅ pass | 8 checks | 1.3s |
+| View bar, proposals end to end (Inspector review, compact views), Flow view | ✅ pass | 5 checks | 1.3s |
+| Behaviour docs: wiki brief, checklist, AI context files | ✅ pass | 4 checks | 0.7s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 20 checks | 19.2s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -42,6 +43,7 @@ Run: 2026-11-30T15:11:28.714Z · linux · Electron (Playwright)
 
 ### Launch, logo, theme
 - header logo 22px and empty-state logo 96px are rendered
+- start screen: no empty band between the top bar and the work area
 - the start screen sits above the bottom panel and scrolls, so nothing on it is hidden
 - theme toggles light ↔ dark and the logo follows the theme
 - launching without a repository stays on the start screen
@@ -50,7 +52,7 @@ Run: 2026-11-30T15:11:28.714Z · linux · Electron (Playwright)
 - each activity item opens its side-bar view; Files is first
 - the project is in the top bar: its menu opens, offers Open / Re-index / Load index / recent, and closes with Escape
 - side bar hides via the active item and toggles with Mod+B
-- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 173 commands
+- palette finds commands (Mod+Shift+P) and opens Keyboard Shortcuts with 175 commands
 - a rebound shortcut is saved to settings and works; reset restores defaults
 
 ### Settings dialog
@@ -138,7 +140,7 @@ Run: 2026-11-30T15:11:28.714Z · linux · Electron (Playwright)
 - loading a proposal starts the review at the change with the lowest seq (c2, not file-order c1)
 - Alt+→ walks all 7 changes in seq order and stops at the end
 - Alt+← and [ go back; Alt+Shift+←/→ jump to first / last
-- an edge change frames both ends and the Inspector shows "#2 · add_edge"
+- an edge change frames both ends and the Inspector shows "+ add calls quote → qualifiesForFreeShipping"
 - X rejects and A accepts the current change, each moving on to the next
 - Proposed changes are listed in seq order with #n badges and the current one marked
 - hovering a node shows signature, docstring, relations and the proposal change; it disappears on leave
@@ -229,10 +231,18 @@ Run: 2026-11-30T15:11:28.714Z · linux · Electron (Playwright)
 - Language العربية: the window is right-to-left; the graph and code stay left-to-right
 - back to English and Graphite: the original texts come back
 
+### View bar, proposals end to end (Inspector review, compact views), Flow view
+- view bar: tabs and pickers collapse to icons and stay inside the canvas; the centre keeps its minimum width
+- review: every change of the proposal shows in the Inspector (label, code shape, why, Accept / Reject) and is selected on the graph
+- Proposals view: the whole proposal as a compact file-tree diff (+ new, - removed, ~ changed, → links)
+- a malformed AI-written proposal (object ids, array code, missing new_parent / target) loads with warnings and steps without errors
+- Flow view: eight stages (understand → commit) from the current state; Plan shows the proposal tree and Review goes back to the graph
+
 ### Behaviour docs: wiki brief, checklist, AI context files
 - Docs ▸ Wiki: "Create brief" writes openwiki/INSTRUCTIONS.md with the behaviour-docs brief (business logic, terms, C4, EARS, app flows); an edited brief is never overwritten
 - the Behaviour docs card lists business logic, terms, C4 levels 1 and 2, EARS, app flows and domain coverage, and turns complete when the docs are there
 - "Update AI context files" adds the Code Atlas section to AGENTS.md (read the behaviour docs, keep them and the wiki in sync), keeps the rest, and is idempotent
+- with "Keep AI context files up to date" on (the default), opening a repository writes the Code Atlas section without asking
 
 ### AI engines: a local CLI (ACP) runs the assistant, edits and code search
 - Settings ▸ AI assistant: engine "Claude Code" is detected; provider, base URL and token rows are hidden (its own login is used)
@@ -243,6 +253,8 @@ Run: 2026-11-30T15:11:28.714Z · linux · Electron (Playwright)
 - after Agent edits the code is checked against the standards: new findings show in the chat (grouped by rule); "Fix as per standards" fixes them in that chat and the check then passes
 - with "Check and fix automatically" the same chat fixes what its edits added against the standards, without asking
 - after Agent edits, the behaviour docs and wiki pages that cite the changed files show in the chat; "Update them" asks the same chat to bring them up to date
+- sending a chat message shows the Flow view (Settings ▸ AI assistant ▸ Show the Flow view when a chat starts)
+- change first: the agent's edits become a proposal built from the changes; the Flow view's Plan stage shows it and Review steps through it in the Inspector
 - code search in English runs on the CLI engine without any API key
 - "Ask the wiki" runs on the engine and calls OpenWiki's own search tool (no wiki program, no key)
 - "Generate wiki" runs the engine in Auto mode through OpenWiki's whole page-job lifecycle (begin, plan, next page, write, submit, finish): the pages are written

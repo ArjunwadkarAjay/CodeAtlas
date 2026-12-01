@@ -77,12 +77,12 @@ export function makeRepo(): string {
   return dir;
 }
 
-/** Run the specs phase by phase (empty, repo, relaunch) on one copy of the sample project and write the report. The setup flow's offer is turned off; specs open it themselves. */
+/** Run the specs phase by phase (empty, repo, relaunch) on one copy of the sample project and write the report. The setup flow's offer is turned off; specs open it themselves. Settings start with the AI context files and Flow-on-chat off. */
 export async function runSuite(specs: Spec[]): Promise<boolean> {
   fs.mkdirSync(SHOTS, { recursive: true });
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'codeatlas-qa-'));
   // the setup flow opens once per new repository; the specs open it themselves
-  fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify({ setupPrompt: false }));
+  fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify({ setupPrompt: false, aiContextAuto: false, flowOnChat: false }));
   const repo = makeRepo();
   const results: Result[] = [];
   const executablePath = require(path.join(ROOT, 'node_modules', 'electron')) as string;

@@ -64,3 +64,26 @@ Cockburn style, user-goal level. Short on purpose.
 5. Revise with AI starts a Propose chat for a revised proposal without the findings. Nothing is written until Apply.
 
 Requirements: [ears/proposals.md](../ears/proposals.md) · [terms](../terms.md)
+
+## Use case: Review a change in the Inspector, plan first or change first
+
+- **Primary actor:** developer · **Scope:** Code Atlas (graph, Inspector, Proposals view, Flow view) · **Level:** user goal
+- **Stakeholders and interests:** developer — see each change where it lands, decide fast; reviewers — compact, not wordy.
+- **Screen / entry point:** review bar (arrows), Proposals view rows, Flow ▸ Plan ▸ Review, AI chat "Review changes" / "Show as proposal".
+- **Preconditions:** a proposal is loaded (from a file, the assistant, or built from changes).
+- **Trigger:** the developer presses Next (Alt+→) or picks a change.
+
+**Main success scenario**
+1. The system selects the change's node on the graph (both ends for a link), highlights it and fits the view.
+2. The Inspector shows the change card: `+ add function qualifiesForFreeShipping`, its code shape, one line of why, the verification verdict and the changed lines.
+3. The developer accepts (A) or rejects (X); the system moves to the next change.
+4. After the last change the developer applies the accepted changes (no AI) or asks the assistant to implement them.
+
+**Extensions**
+- 1a. The change's node is not in the graph (e.g. a delete with no target): the card still shows, with the warning.
+- 2a. Change first: the assistant already edited the code; the proposal is built from the edits (status applied) and Reject reverts that file's hunk.
+- 2b. A malformed AI proposal: fields are coerced; what cannot be read is a warning, the walk continues.
+
+**Postconditions:** each change is accepted or rejected; the decision is kept with the proposal.
+
+**App logic:** `shared/proposal.ts` (`canonicalOp`, `canonicalChange`, per-change try/catch in `apply`), `shared/changeview.ts` (`changeLabel`, `changeShape`, `proposalTree`), `shared/fromchanges.ts` (`proposalFromChanges`), `renderer/js/sidebar.ts showChange`, `renderer/js/app.ts stepTo / focusChange` · requirements PRP-019…023

@@ -71,7 +71,7 @@
       "required": ["op"],
       "properties": {
         "id": { "type": "string" },
-        "op": { "enum": ["add_node", "modify_node", "remove_node", "move_node", "add_edge", "remove_edge"] },
+        "op": { "anyOf": [ { "enum": ["add_node", "modify_node", "remove_node", "move_node", "add_edge", "remove_edge"] }, { "type": "string", "pattern": "^(add|create|new|insert|update|modify|change|edit|delete|remove|drop|move|relocate)_[a-z_]+$", "description": "simple form <verb>_<category>: add_function, update_method, delete_class, add_calls" } ] },
         "step": { "type": "string", "description": "Plan step id." },
         "seq": { "type": "integer", "minimum": 1, "description": "Review order (1 = first). Reviewers step through the changes in this order with the arrow keys; unnumbered changes follow in file order. Put foundations first, then callers, then tests." },
         "rationale": { "type": "string" },

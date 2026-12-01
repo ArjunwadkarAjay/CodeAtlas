@@ -25,6 +25,7 @@ export default defineConfig({
         { text: 'Set up a repository', link: '/guide/setup' },
         { text: 'The code graph', link: '/guide/graph' },
         { text: 'Views and lenses', link: '/guide/views' },
+        { text: 'Flow (AI SDLC)', link: '/guide/flow' },
         { text: 'Findings and rules', link: '/guide/findings-and-rules' },
         { text: 'Discover rules and limits', link: '/guide/discover' },
         { text: 'Tests', link: '/guide/tests' },

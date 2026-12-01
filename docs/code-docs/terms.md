@@ -33,6 +33,10 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Fingerprint (finding) | sha1 of rule, file, symbol name and the normalized line text: stays when lines move. | `Finding.fp`, `fingerprint()` |
 | Noise rate | Share of a rule's acted-on findings dismissed as "Not useful" (vs fixed); above 10 % a rule is noisy. | `main/feedback.ts` |
 | Stack profile | Languages (files, lines), frameworks, test runners, linters and docstring style of a repository. | `discover/stack.ts detectStack` |
+| Simple op (`<verb>_<category>`) | A change written as add / update / delete / move plus a node kind or relation (`add_function`, `delete_method`, `add_calls`); mapped to add_node … remove_edge. | `canonicalOp()`, `canonicalChange()` (shared/proposal.ts) |
+| Change shape, proposal tree | The compact views of changes: a ≤ 8-line code shape per change and a file-tree diff of the proposal (+ / - / ~ / →). | `shared/changeview.ts` |
+| Plan first / change first | Whether the assistant proposes before editing (review, then apply) or edits first and the edits become a proposal (`status: applied`). | `settings.proposalFlow`, `shared/fromchanges.ts` |
+| Flow view | The centre view of the AI SDLC: understand, ask, plan, implement, test, verify, document, commit. | `renderer/js/flow.ts` |
 | Behaviour docs | The project's behaviour in the docs wiki (`openwiki/behaviour/`): business logic, terms (Domains and Terms (cross-repo) tables), C4 L1/L2 diagrams, EARS requirements and Cockburn app flows per domain. | `shared/behaviour.ts`, `skills/codeatlas-behaviour/` |
 | Wiki brief | OpenWiki's user-owned `openwiki/INSTRUCTIONS.md`, read on every wiki run; the Code Atlas default asks for the behaviour docs. | `defaultBrief()`, `settings.wikiBrief` |
 | AI context files | AGENTS.md, CLAUDE.md, GEMINI.md, `.github/copilot-instructions.md`; Code Atlas keeps one managed section in them. | `agentsBlock()`, `writeAiContext()` |

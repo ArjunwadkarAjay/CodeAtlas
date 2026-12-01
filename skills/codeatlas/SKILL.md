@@ -26,6 +26,7 @@ tested_by …). Node ids look like `web/lib/pricing.ts::quote` or
 - Keep public signatures stable unless the task requires otherwise; update every caller.
 
 ## Plan mode (read-only)
+- Keep proposals compact, like code shapes: plan summary 1–2 sentences, step titles under 8 words, one-sentence rationales, minimal diffs, no prose that restates the code. Name each change `<verb>_<category>`: `add_function`, `update_method`, `delete_class`, `move_file`, `add_calls`, `delete_imports`.
 Do not edit files. Investigate, then call `atlas_propose` once with a
 `codeatlas.proposal/v1` JSON: a plan (summary, motivation, approach, steps, risks,
 testing) and graph changes (`add_node`, `modify_node`, `remove_node`, `move_node`,

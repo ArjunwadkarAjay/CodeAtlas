@@ -13,6 +13,8 @@
  */
 import * as i18n from './i18n.js';
 import { BRIEF_FILE } from '../../shared/behaviour.js';
+import { proposalTree } from '../../shared/changeview.js';
+import { proposalFromChanges } from '../../shared/fromchanges.js';
 /** The wiki folder (prefix of its files). */
 const WIKI_ROOT = BRIEF_FILE.split('/')[0] + '/';
 import { isTestPath } from '../../shared/model.js';
@@ -26,7 +28,7 @@ import * as applyview from './applyview.js';
 import * as verifyview from './verifyview.js';
 import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
-import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt, writeTestsPrompt, runTestsPrompt, replyLanguage, behaviourDocsPrompt, wikiSyncPrompt, BEHAVIOUR_CONTEXT } from '../../shared/prompts.js';
+import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt, writeTestsPrompt, runTestsPrompt, replyLanguage, behaviourDocsPrompt, wikiSyncPrompt, BEHAVIOUR_CONTEXT, clarifyFirstPrompt } from '../../shared/prompts.js';
 import * as falsepos from './falsepos.js';
 import * as testsView from './tests.js';
 import { designDelta, configOf } from '../../shared/verify.js';
@@ -166,7 +168,7 @@ function light(ids: string[]): void {
   actions.highlight(new Set(touched));
 }
 
-/** Handle one event streamed from the agent (text, tools, proposals with Review / Apply / Implement with AI, links, changes with a re-index, the docs and standards checks, settle). An answer naming false positives gets Mark buttons. After code changes, offers to add tests. Includes the wiki / behaviour docs sync notice. */
+/** Handle one event streamed from the agent (text, tools, proposals with Review / Apply / Implement with AI, links, changes with a re-index, the docs and standards checks, settle). An answer naming false positives gets Mark buttons. After code changes, offers to add tests. Includes the wiki / behaviour docs sync notice. Proposals show as a compact tree. */
 function onEvent(e: AiEventIpc): void {
   switch (e.type) {
     case 'status':
@@ -222,6 +224,8 @@ function onEvent(e: AiEventIpc): void {
       if (p) {
         lastProposal = p;
         addMsg('note', `Proposal "${p.title}" (${plural(p.changes.length, 'change')}) is on the graph. Review it, then apply the accepted changes.`);
+        const tree = proposalTree(p, (x) => (state.model ? state.model.get(x) : undefined));
+        if (tree.length) log().appendChild(h('pre.prop-tree', ...tree.map((l) => h('span', { class: /^\+/.test(l) ? 'add' : /^-/.test(l) ? 'del' : /^~/.test(l) ? 'mod' : '' }, l + '\n'))));
         log().appendChild(h('div.ai-actions',
           h('button.tiny', { onclick: () => actions.reviewTo(p, orderedChanges(p)[0]) }, icon('play'), 'Review changes'),
           h('button.tiny.primary.ai-apply', { title: 'Apply the proposal\'s code to the files as written (no AI); you see every file first', onclick: () => { void actions.applyProposal(p); } }, icon('check2'), 'Apply'),
@@ -306,11 +310,11 @@ function context(): string {
   return bits.length ? `\n\n[Code Atlas context]\n${bits.join('\n')}` : '';
 }
 
-/** Send a prompt to the shown chat with the current context, or (`opts.chat`) straight to a task chat that is not shown; Propose prompts ask for the code of every change so Apply needs no AI. Asks for replies in the display language when it is not English. Adds the behaviour-docs line when the repository has behaviour docs. */
+/** Send a prompt to the shown chat with the current context, or (`opts.chat`) straight to a task chat that is not shown; Propose prompts ask for the code of every change so Apply needs no AI. Asks for replies in the display language when it is not English. Adds the behaviour-docs line when the repository has behaviour docs. Shows the Flow view at the chat's stage; Propose asks for compact proposals. */
 export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boolean; chat?: string | null }): Promise<void> {
   if (!text.trim()) return;
   const instructions = m === 'plan'
-    ? '\n\n(Propose mode: investigate with the atlas_* tools and read; do not modify files. Finish by calling atlas_propose with a codeatlas.proposal/v1 proposal. Give every change that changes code its exact code so it can be applied without you: prefer `code.diff`, a unified diff with `--- a/<path>` / `+++ b/<path>` headers and 3 lines of context taken from the current file; for a new symbol give `code.after`; for a replacement give `code.before` copied exactly from the file and `code.after`.)'
+    ? '\n\n(Propose mode: investigate with the atlas_* tools and read; do not modify files. Finish by calling atlas_propose with a codeatlas.proposal/v1 proposal. Give every change that changes code its exact code so it can be applied without you: prefer `code.diff`, a unified diff with `--- a/<path>` / `+++ b/<path>` headers and 3 lines of context taken from the current file; for a new symbol give `code.after`; for a replacement give `code.before` copied exactly from the file and `code.after`. Keep it compact: a 1–2 sentence summary, short step titles, one-sentence rationales, ops written as add_function / update_method / delete_class / add_calls.)'
     : '\n\n(Agent mode: make the change with edit / write / atlas_rewrite, run the affected tests with atlas_run_tests, then summarize.)';
   const extra = (await hasBehaviourDocs()) ? BEHAVIOUR_CONTEXT : '';
   // A task chat that is not shown (a fix queue, Document everything) keeps working in the background.
@@ -325,6 +329,8 @@ export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boole
     return;
   }
   if (!(await ensureSession(m))) return;
+  // the Flow view follows the chat (Settings ▸ AI assistant ▸ Show the Flow view when a chat starts)
+  window.dispatchEvent(new CustomEvent('atlas:flow-show', { detail: { stage: m === 'plan' ? 'plan' : 'implement' } }));
   if (!opts || !opts.quiet) addMsg('user', text);
   const label = !opts || !opts.quiet ? text : (pendingLabel || text.slice(0, 200));
   pendingLabel = '';
@@ -334,10 +340,10 @@ export async function ask(text: string, m: AiMode = mode, opts?: { quiet?: boole
 /**
  * Start a task (fix findings, add docs, implement a proposal, a design review…) in a new chat
  * titled by the task, so every piece of work has its own history, diffs and revert. Chats that
- * are already running keep running in parallel; an empty new chat is reused.
- */
+ * are already running keep running in parallel; an empty new chat is reused. Tells the Flow view a new chat started. */
 async function startTask(title: string, m: AiMode, card?: HTMLElement | null): Promise<void> {
   open();
+  window.dispatchEvent(new CustomEvent('atlas:flow-show', { detail: { stage: 'ask', fresh: true } }));
   if (chatId || log().querySelector('.ai-msg')) await openChat(null);
   setMode(m);
   pendingLabel = title;
@@ -391,10 +397,10 @@ export async function addDocs(nodeId: string, update = false): Promise<void> {
   void ask(`${update ? 'The documentation is out of date for' : 'Write the missing documentation for'} ${target}. Read it with atlas_read first. ${DOC_RULES} Finish by running atlas_doc_check.`, m, { quiet: true });
 }
 
-/** Docs check card: what needs docs, what was updated, what needs none. */
+/** Docs check card: what needs docs, what was updated, what needs none. Refreshes the Inspector's docs state for the selection (not while the Flow view is shown). */
 export function showDocsCheck(r: DocsCheckIpc, autofix = false): void {
   state.docsStale = r.items.filter((i) => i.verdict === 'docs-required').map((i) => ({ file: i.file, symbol: i.symbol, line: i.line, reason: i.reason }));
-  if (state.selected) actions.reveal(state.selected);
+  if (state.selected && !document.body.classList.contains('flow-on')) actions.reveal(state.selected); // refresh the Inspector (not while the Flow view is shown: reveal would leave it)
   const need = r.items.filter((i) => i.verdict === 'docs-required');
   const none = r.items.filter((i) => i.verdict === 'no-logic-change');
   const done = r.items.filter((i) => i.verdict === 'docs-updated');
@@ -601,12 +607,25 @@ const stdRounds = new Map<string, number>();
 /** At most this many automatic fix rounds in a row, then the user decides. */
 const MAX_STD_ROUNDS = 2;
 
-/** After a chat's edits: re-index, remembering the index before them for the design check. */
+/** After a chat's edits: re-index, remembering the index before them for the design check. In change-first mode the edits become a proposal once re-indexed. */
 function noteEdits(chat: string | null, changes: AiFileChange[]): void {
   if (!changes.length) return;
   const before = state.base;
   const done = actions.reindex().catch(() => undefined);
   if (chat && before) beforeEdits.set(chat, { before, done, files: new Set(changes.map((c) => c.file)) });
+  // change first: once re-indexed, the edits show as a proposal on the graph (review, accept, reject)
+  if (state.settings && state.settings.proposalFlow === 'change-first' && (!chat || chat === chatId)) void done.then(() => showChangesAsProposal(changes, true));
+}
+
+/** Show code changes that are already made as a proposal on the graph (change first): one change per symbol, reviewed in the Inspector. */
+export function showChangesAsProposal(changes: AiFileChange[], quiet = false): void {
+  const model = state.model;
+  if (!model || !changes.length) { if (!quiet) toast('No changes to show'); return; }
+  const p = proposalFromChanges(changes, [...model.nodes.values()], model.edges, { title: 'Changes by the assistant', source: 'assistant' });
+  if (!p.changes.length) { if (!quiet) toast('The changes touch no symbols the graph knows'); return; }
+  const loaded = actions.addProposal(p, 'changes');
+  // automatic while the Flow view is shown: stay there (its Plan stage shows the proposal); otherwise step to the first change
+  if (loaded) { if (!(quiet && document.body.classList.contains('flow-on'))) actions.reviewTo(loaded, orderedChanges(loaded)[0]); emitFlow('plan'); }
 }
 
 /**
@@ -691,6 +710,36 @@ async function reviseProposal(p: LoadedProposal, findings: Finding[]): Promise<v
   await startTask(`Revise "${p.title}" to meet the standards`, 'plan', findingsCard(findings));
   await ask(reviseProposalPrompt({ id: p.id, title: p.title, plan: p.plan, changes: p.changes }, fixItems(findings.slice(0, 40))), 'plan', { quiet: true });
 }
+
+/** Start a change from the Flow view: a new task chat (Propose for plan first, Agent for change first) that asks clarifying questions first. */
+export async function startFromFlow(request: string): Promise<void> {
+  if (!needAi() || !request.trim()) return;
+  const m: AiMode = state.settings && state.settings.proposalFlow === 'change-first' ? 'auto' : 'plan';
+  await startTask(request.slice(0, 80), m);
+  emitFlow('ask');
+  await ask(clarifyFirstPrompt(request, m), m, { quiet: false });
+}
+/** Answer the assistant's questions in the shown chat (from the Flow view). */
+export async function answerFromFlow(text: string): Promise<void> { if (text.trim()) { emitFlow('plan'); await ask(text, mode); } }
+/** Update the wiki pages and behaviour docs that describe changed files, in a new task chat (from the Flow view). */
+export async function updateDocsFor(files: string[], pages: { page: string; title: string }[], behaviour: { doc: string; files: string[] }[]): Promise<void> {
+  if (!needAi()) return;
+  behaviourChanged();
+  await startTask('Update the docs that describe the changes', 'auto');
+  emitFlow('document');
+  await ask(wikiSyncPrompt(files, pages, behaviour), 'auto', { quiet: true });
+}
+/** Ask the assistant to implement a proposal (Agent mode), from the Flow view. */
+export function implementProposal(p: LoadedProposal): Promise<void> { emitFlow('implement'); return applyProposal(p); }
+/** The shown chat: its id, the latest assistant message and the questions in it (lines starting with "Q:"). */
+export function chatState(): { chat: string | null; busy: boolean; last: string; questions: string[] } {
+  const msgs = [...document.querySelectorAll<HTMLElement>('#aiLog .ai-msg.assistant')];
+  const last = msgs.length ? (msgs[msgs.length - 1].textContent || '').trim() : '';
+  return { chat: chatId, busy: !!chatId && busyChats.has(chatId), last, questions: last.split('\n').map((l) => l.trim()).filter((l) => /^Q\s*\d*[:.)]/i.test(l)).map((l) => l.replace(/^Q\s*\d*[:.)]\s*/i, '')) };
+}
+
+/** Tell the Flow view that the AI state changed (stage, changes, checks). */
+export function emitFlow(stage?: string): void { window.dispatchEvent(new CustomEvent('atlas:flow', { detail: { stage } })); }
 
 // ------------------------------------------------------------ docs wiki (OpenWiki tools; no OpenWiki model)
 
@@ -863,12 +912,13 @@ let reopenWorkspace: (name: string) => Promise<void> = async () => undefined;
 /** The repository whose chats are listed. */
 let shownRoot: string | null = null;
 
-/** Render the files the agent changed with diffs. */
+/** Render the files the agent changed with diffs. Offers Show as proposal. */
 function renderChanges(changes: AiFileChange[]): void {
   const box = $('#aiReview');
   box.textContent = '';
   if (!changes.length) return;
   const sec = h('div.sec', h('h4', `Changed by the agent · ${plural(changes.length, 'file')}`,
+    h('button.tiny#aiAsProposal', { title: 'Show these edits as a proposal on the graph: one change per symbol, reviewed in the Inspector', onclick: () => showChangesAsProposal(changes) }, icon('graph'), 'Show as proposal'),
     h('button.tiny', { title: 'Restore every file to its state before the agent edited it', onclick: () => { void revert(); } }, 'Revert all')));
   for (const c of changes) {
     sec.appendChild(h('details', { open: changes.length <= 3 ? true : null },

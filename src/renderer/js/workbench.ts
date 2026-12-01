@@ -93,6 +93,29 @@ export function showRight(show: boolean): void {
 /** Is the right panel open? */
 export const rightOpen = () => !document.body.classList.contains('no-right');
 
+/** The narrowest the centre area may get: the view bar with every tab and picker as an icon, plus its gutters. */
+export const MIN_CENTER = 380;
+/** The centre area's width now. */
+const centerWidth = (): number => { const el = document.querySelector('.canvas-wrap'); return el ? el.getBoundingClientRect().width : Infinity; };
+/** The widest a side panel may grow from `start` so the centre keeps MIN_CENTER (start = its width when the drag began, centre0 = the centre's then). */
+const maxGrow = (start: number, centre0: number): number => start + Math.max(0, centre0 - MIN_CENTER);
+/** After the window shrank (or a stored layout is too wide): give the centre back its minimum by narrowing the right panel, then the side bar (not below their own minimums). The centre is computed from the visible width (window), so an overflowing grid still counts. */
+function fitCenter(): void {
+  const lay = document.querySelector<HTMLElement>('.layout');
+  if (!lay) return;
+  /** A panel's drawn width (0 when hidden). */
+  const panel = (sel: string) => { const el = document.querySelector<HTMLElement>(sel); return el && !el.hidden && getComputedStyle(el).display !== 'none' ? el.getBoundingClientRect().width : 0; };
+  const act = panel('#activity');
+  let side = panel('#side'), right = panel('#right');
+  const avail = Math.min(lay.clientWidth, (lay.parentElement || document.documentElement).clientWidth, window.innerWidth);
+  let lack = MIN_CENTER - (avail - act - side - right);
+  if (!(lack > 0)) return;
+  const takeRight = Math.min(lack, Math.max(0, right - 240));
+  if (takeRight > 0) { right -= takeRight; lack -= takeRight; setWidth('--right-w', right); }
+  const takeSide = Math.min(lack, Math.max(0, side - 180));
+  if (takeSide > 0) { side -= takeSide; setWidth('--side-w', side); }
+}
+
 /** Set a panel width CSS variable. */
 function setWidth(name: '--side-w' | '--right-w', px: number): void {
   $('.layout').style.setProperty(name, `${Math.round(px)}px`);
@@ -173,7 +196,7 @@ export function reset(): void {
   layout.save({ side: 'graph', rightOpen: true, dockOpen: false, sideW: 380, rightW: 360, order: DEFAULT_ORDER, collapsed: [] });
 }
 
-/** Wire the shell and apply the saved layout (default side bar 320px). The side bar starts at 380 px (a stored 320, the old default, counts as unset). */
+/** Wire the shell and apply the saved layout (default side bar 320px). The side bar starts at 380 px (a stored 320, the old default, counts as unset). The side and right panels keep the centre at MIN_CENTER or wider. */
 export function init(): void {
   const l = layout.get();
   dock.hooks.showRight = showRight;
@@ -198,11 +221,14 @@ export function init(): void {
   setWidth('--side-w', l.sideW && l.sideW !== 320 ? l.sideW : 380); // 320 was the old default, not a choice
   setWidth('--right-w', l.rightW || 360);
   const width = (sel: string) => $(sel).getBoundingClientRect().width;
-  let s0 = 0, r0 = 0, sideW = 0, rightW = 0;
-  $('#sideResize').addEventListener('mousedown', () => { s0 = width('#side'); }, true);
-  $('#rightResize').addEventListener('mousedown', () => { r0 = width('#right'); }, true);
-  dragResize($('#sideResize'), (dx) => { sideW = Math.max(180, Math.min(560, s0 + dx)); setWidth('--side-w', sideW); }, () => { if (sideW) layout.save({ sideW }); });
-  dragResize($('#rightResize'), (dx) => { rightW = Math.max(240, Math.min(760, r0 - dx)); setWidth('--right-w', rightW); }, () => { if (rightW) layout.save({ rightW }); });
+  let s0 = 0, r0 = 0, c0 = 0, sideW = 0, rightW = 0;
+  $('#sideResize').addEventListener('mousedown', () => { s0 = width('#side'); c0 = centerWidth(); }, true);
+  $('#rightResize').addEventListener('mousedown', () => { r0 = width('#right'); c0 = centerWidth(); }, true);
+  // the centre never gets narrower than MIN_CENTER (the view bar fully collapsed to icons)
+  dragResize($('#sideResize'), (dx) => { sideW = Math.max(180, Math.min(560, maxGrow(s0, c0), s0 + dx)); setWidth('--side-w', sideW); }, () => { if (sideW) layout.save({ sideW }); });
+  dragResize($('#rightResize'), (dx) => { rightW = Math.max(240, Math.min(760, maxGrow(r0, c0), r0 - dx)); setWidth('--right-w', rightW); }, () => { if (rightW) layout.save({ rightW }); });
+  window.addEventListener('resize', () => fitCenter());
+  requestAnimationFrame(() => fitCenter());
   // Visibility
   const side = l.side === undefined ? 'graph' : l.side;
   if (side) lastView = side as SideView;

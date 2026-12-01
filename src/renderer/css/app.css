@@ -2164,3 +2164,66 @@ dialog::backdrop { background: rgba(9, 9, 11, .4); backdrop-filter: blur(1.5px);
 .beh-item.missing .beh-dot { background: var(--removed); }
 .beh-item.none .beh-dot { background: transparent; border: 1px solid var(--line-strong); }
 .ai-wiki-sync ul { margin: 6px 0 2px; }
+
+/* ---------- view bar v2: one picker style, contained, collapsing in steps ---------- */
+.crumbs:empty, body:has(#empty:not([hidden])) .crumbs { display: none; }
+.view-bar { max-width: calc(100% - 64px); overflow: hidden; gap: 4px; }
+.view-bar > * { flex: none; }
+.view-pick { display: inline-flex; align-items: center; gap: 6px; height: 100%; min-width: 0; padding: 0 8px; border-radius: 7px; color: var(--muted); cursor: pointer; transition: background var(--ease), color var(--ease); }
+.view-pick:hover { background: var(--panel-2); color: var(--text); }
+.view-pick > .ico { width: 15px; height: 15px; flex: none; }
+.view-bar .view-layout.view-pick .sel { display: inline-flex; width: auto; }
+.view-bar .view-layout.view-pick .sel-btn { min-height: 0; height: 100%; width: auto; padding: 0 2px 0 0; gap: 4px; border: 0; background: transparent; box-shadow: none; color: inherit; font: inherit; font-weight: 500; }
+.view-bar .view-layout.view-pick .sel-btn .ico { width: 12px; height: 12px; opacity: .7; }
+.view-bar .view-layout.view-pick .sel.open .sel-btn { box-shadow: none; }
+.view-bar .view-layout select, .view-bar #layout { min-width: 0; }
+/* step 1 (≤ 560px): tab labels hide; step 2 (≤ 460px): picker labels hide; step 3 (≤ 360px): info hides */
+@container (max-width: 460px) {
+  .view-pick select, .view-pick .sel-label, .view-pick .sel-btn > span:not(.ico) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .view-pick { padding: 0 6px; gap: 2px; }
+  .lens-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; clip: auto; }
+}
+
+/* compact change views (Inspector change card, proposal tree) */
+.chg-card { display: grid; gap: 8px; }
+.chg-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.chg-pos { flex: none; font-size: 11px; color: var(--muted); padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; }
+.chg-label { font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.chg-shape, .prop-tree { margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--code-bg); font: 11.5px/1.55 var(--mono); white-space: pre; overflow: auto; max-height: 260px; }
+.chg-shape .add, .prop-tree .add { color: var(--added); }
+.chg-shape .del, .prop-tree .del { color: var(--removed); }
+.chg-shape .mod, .prop-tree .mod { color: var(--modified); }
+.chg-why { font-size: 12px; line-height: 1.45; }
+.chg-verdict { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.chg-verdict.fail { color: var(--sev-warning); } .chg-verdict.pass { color: var(--added); } .chg-verdict.unchecked { color: var(--muted); }
+.chg-code summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+.chg-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.chg-acts .grow { flex: 1; }
+.chg-card.accepted .chg-label { color: var(--added); } .chg-card.rejected .chg-label { color: var(--removed); text-decoration: line-through; }
+.prop-tree { margin: 8px 0; }
+.change .chg-label { font-size: 12px; font-weight: 600; min-width: 0; }
+
+/* Flow view (AI SDLC) */
+body.flow-on .alt-view { overflow: auto; cursor: default; user-select: text; }
+.flow-view { padding: 60px 20px 24px; display: grid; gap: 14px; }
+.flow-title { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.flow-title .ico { width: 18px; height: 18px; }
+.flow-title .grow { flex: 1; }
+.flow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; counter-reset: flow; }
+.flow-stage { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); transition: border-color var(--ease), box-shadow var(--ease); }
+.flow-stage.current { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
+.flow-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.flow-head .ico { width: 16px; height: 16px; color: var(--muted); }
+.flow-num { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--line); font-size: 11px; font-weight: 600; color: var(--muted); }
+.flow-state { margin-inline-start: auto; display: inline-flex; }
+.flow-stage.done .flow-state { color: var(--added); } .flow-stage.todo .flow-state { color: var(--modified); } .flow-stage.now .flow-state { color: var(--focus); }
+.flow-stage.done .flow-num { background: var(--added-bg); color: var(--added); border-color: transparent; }
+.flow-ev { font-size: 12px; color: var(--muted); line-height: 1.5; min-width: 0; overflow-wrap: anywhere; flex: 1; }
+.flow-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.flow-ask { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: 12px; }
+.flow-qs { margin: 0 0 6px; padding-inline-start: 18px; color: var(--text); }
+.flow-tree { max-height: 180px; margin: 4px 0 0; font-size: 11px; }
+.flow-files { margin: 0; font-size: 11.5px; } .flow-files li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 520px) { .flow-grid { grid-template-columns: 1fr; } .flow-view { padding-top: 56px; } }
+body.flow-on #reviewBar, body.flow-on #canvasControls, body.flow-on .canvas-wrap > .hint, body.flow-on #legendWrap { display: none !important; }
+.view-bar { max-width: calc(100% - 56px); }

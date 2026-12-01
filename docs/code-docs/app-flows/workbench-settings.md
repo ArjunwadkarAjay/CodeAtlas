@@ -50,3 +50,29 @@ Requirements: [ears/workbench-settings.md](../ears/workbench-settings.md) · [te
 **Postconditions:** `settings.appearance` holds theme, accent, density, scheme and language; schemes live in `<userData>/themes`.
 
 **App logic:** `appearance.ts` sets `data-theme`, `data-accent` (or inline variables for a custom colour), `data-density` and the scheme's variables, calls `palette.setScheme`, then restyles the graph and the editor; `i18n.ts` loads the catalog and translates the DOM (exact strings and `{n}` templates), skipping code, paths and chat messages; `shared/theme.ts` validates schemes and computes contrast; `main/themes.ts` stores them.
+
+## Use case: Follow a change through the Flow view (AI SDLC)
+
+- **Primary actor:** developer · **Scope:** Code Atlas · **Level:** user goal
+- **Screen / entry point:** View bar ▸ Flow (Ctrl/Cmd+Shift+5); opens by itself when an AI chat starts.
+- **Preconditions:** a repository is open.
+- **Trigger:** the developer describes a change in Flow ▸ Ask, or starts a chat.
+
+**Main success scenario**
+1. Understand shows the behaviour docs checklist and the wiki state; the developer writes or updates them if needed.
+2. Ask: the developer describes the change; the assistant asks up to three questions with defaults; the developer answers.
+3. Plan: the proposal appears as a tree (plan first), or the edits become a proposal (change first); Review steps through it in the Inspector.
+4. Implement: Apply (no AI) or Implement with AI; the changed files are listed.
+5. Test: Run tests with AI runs what the changes affect.
+6. Verify: standards and docs checks of the changes.
+7. Document: docs that cite the changed files are updated; AI context files are current.
+8. Commit: Source control shows the changes to commit.
+
+**Extensions**
+- 2a. No questions: the assistant says so and plans or edits right away.
+- 3a. The developer switches between plan first and change first in the Plan card.
+- *a. No chat or proposal: the stages run on the uncommitted changes.
+
+**Postconditions:** the change is planned, made, tested, verified, documented and ready to commit, with each stage's evidence visible.
+
+**App logic:** `renderer/js/flow.ts` (stages from `behaviourStatus`, `wikiStatus`, `aiContextStatus`, git status, `docsForChanges`, AI events), `renderer/js/ai.ts` (`startFromFlow`, `answerFromFlow`, `chatState`, `showChangesAsProposal`, `updateDocsFor`), `shared/prompts.ts clarifyFirstPrompt`, `renderer/js/views.ts` (the `flow` view) · requirements WRK-FLOW1…3

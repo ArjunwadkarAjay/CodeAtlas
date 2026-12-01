@@ -92,7 +92,7 @@ export const state: AppStateRenderer = {
   settings: {},
 };
 
-/** Actions the modules call on the app (filled in at startup), including applying a reviewed proposal's code. */
+/** Actions the modules call on the app (filled in at startup), including applying a reviewed proposal's code. reviewStep / reviewDecide drive the review from the Inspector card. */
 export interface Actions {
   activeProposals(): LoadedProposal[];
   reveal(id: string): void;
@@ -100,6 +100,10 @@ export interface Actions {
   focusChange(p: LoadedProposal, c: ProposalChange): void;
   /** make this change the current review step (focus + frame) */
   reviewTo(p: LoadedProposal, c: ProposalChange): void;
+  /** Step the review by an offset (−1 previous, +1 next). */
+  reviewStep(d: number): void;
+  /** Accept or reject the current change and go to the next. */
+  reviewDecide(v: ReviewDecision): void;
   setReview(key: string, value: ReviewDecision | null): void;
   showImpact(result: ImpactResult | null): void;
   saveReviewedProposal(p: LoadedProposal): Promise<void>;
@@ -119,7 +123,7 @@ export interface Actions {
 const notReady = () => { throw new Error('app not initialised'); };
 export const actions: Actions = {
   activeProposals: () => [],
-  reveal: notReady, openContainer: notReady, focusChange: notReady, reviewTo: notReady, setReview: notReady,
+  reveal: notReady, openContainer: notReady, focusChange: notReady, reviewStep: notReady, reviewDecide: notReady, reviewTo: notReady, setReview: notReady,
   showImpact: notReady, saveReviewedProposal: async () => notReady(), renderLevel: notReady,
   highlight: notReady, reindex: async () => notReady(), openSettings: async () => notReady(), addProposal: () => notReady(), applyProposal: async () => notReady(),
 };

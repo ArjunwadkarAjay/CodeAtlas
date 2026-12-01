@@ -32,7 +32,7 @@ All of typecheck, unit tests and e2e must pass before a commit. `examples/sample
 - New user-facing feature → a command in `commands.ts` (palette + keybinding), an EARS row, an e2e check.
 - Never put the AI token in argv, logs, the renderer or a repository; it goes only into child process env.
 - Test commands come from detection or settings, never from proposal/AI content; spawn without a shell.
-- Write nothing into the user's repository except on an explicit user action.
+- Write nothing into the user's repository except on an explicit user action — or a setting the user keeps on: "Keep AI context files up to date" (default on) writes the Code Atlas section of AGENTS.md when a repository opens.
 - Renderer is sandboxed: add a channel to `src/shared/ipc.ts`, `src/preload/preload.ts` and `src/main/ipc.ts` together.
 - Commit to `dev`; no PR unless asked.
 - On macOS, `npm start` patches the dev Electron bundle (name, icon) via `scripts/brand-electron.mjs`; the app name is also set with `app.setName`.

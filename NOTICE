@@ -34,3 +34,8 @@ This product includes or is derived from third-party work:
    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
+
+3. show-me (HumanLayer) — the compact change views (src/shared/changeview.ts: code shapes,
+   "+" / "-" / "~" tree diffs, minimal diffs instead of prose) follow the idea of the show-me skill,
+   re-implemented for Code Atlas; no code was copied.
+   https://github.com/humanlayer/skills (MIT License)

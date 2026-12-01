@@ -1,9 +1,11 @@
 /* Code Atlas renderer — application state and wiring (entry module). */
 import { $, h, short, plural, toast, errText } from './util.js';
 import * as views from './views.js';
+import * as flow from './flow.js';
 import * as appearance from './appearance.js';
 import * as i18n from './i18n.js';
 import { ACCENTS } from '../../shared/theme.js';
+import { changeLabel } from '../../shared/changeview.js';
 import * as lens from './lens.js';
 import { initTips } from './glossary.js';
 import * as falsepos from './falsepos.js';
@@ -50,7 +52,7 @@ function activeProposals(): LoadedProposal[] {
   return state.proposals.filter((p) => p.id === state.activeId);
 }
 
-/** Recompute the model from the base graph and proposals, then redraw. */
+/** Recompute the model from the base graph and proposals, then redraw. While a change is being reviewed the Inspector keeps showing its change card. */
 function recompute(keepViewport?: boolean): void {
   if (!state.base) return;
   const active = activeProposals();
@@ -63,7 +65,9 @@ function recompute(keepViewport?: boolean): void {
   if (state.selected && !state.model.get(state.selected)) state.selected = null;
   renderLevel(keepViewport);
   sidebar.renderChanges();
-  if (state.selected) sidebar.showNode(state.selected);
+  // while a change is being reviewed the Inspector keeps its change card (a late verify / Accept re-renders it)
+  const cur = currentReview();
+  if (cur) sidebar.showChange(cur.p, cur.c); else if (state.selected) sidebar.showNode(state.selected);
   if (plan.isOpen()) plan.render();
   renderIndexLine();
   clampReview();
@@ -288,7 +292,7 @@ function syncNavButtons(): void {
   if (f) f.disabled = nav.at >= nav.list.length - 1;
 }
 
-/** Open the container of a node and select it (back in the Graph view when it is a symbol). Remembered for Back / Forward. */
+/** Open the container of a node and select it (back in the Graph view when it is a symbol). Remembered for Back / Forward. Leaves the Flow view (it has no graph). */
 function reveal(id: string): void {
   const model = state.model;
   if (!model) return;
@@ -297,7 +301,7 @@ function reveal(id: string): void {
   state.filters.hiddenKinds.delete(n.kind);
   if (n.test && !state.filters.showTests) { state.filters.showTests = true; ($('#showTests') as HTMLInputElement).checked = true; }
   const parent = n.parent && model.get(n.parent) ? n.parent : '';
-  if (views.current() !== 'graph' && n.kind !== 'file') views.setView('graph'); // symbols are shown in the Graph
+  if (views.current() === 'flow' || (views.current() !== 'graph' && n.kind !== 'file')) views.setView('graph'); // symbols are shown in the Graph; Flow has no graph
   const changed = parent !== state.container;
   state.container = parent;
   state.selected = id;
@@ -329,7 +333,7 @@ function clampReview(): void {
   } else state.reviewIndex = -1;
 }
 
-/** Show the change: select its node, open the level holding both ends of an edge, frame them. Ends map to their innermost drawn box. */
+/** Show the change: select its node, open the level holding both ends of an edge, frame them. Ends map to their innermost drawn box. Highlights the change (both ends of a link). */
 function stepTo(i: number): void {
   const list = reviewList();
   const model = state.model;
@@ -348,9 +352,22 @@ function stepTo(i: number): void {
     if (lca !== state.container) { state.container = lca; renderLevel(false); }
   }
   const visible = [...new Set(ends.map((id) => graph.boxOf(model, id)).filter((x): x is string => !!x))];
+  // the change's node (or both ends of a link) stay highlighted while it is the current step
+  state.highlight = ends.length ? new Set(ends) : null;
+  applyHeat();
   graph.fitTo(visible);
   sidebar.renderChanges();
   renderReviewBar();
+}
+
+/** The change being reviewed (from state.reviewKey), when its proposal is still loaded. */
+function currentReview(): { p: LoadedProposal; c: ProposalChange } | null {
+  const k = state.reviewKey;
+  if (!k) return null;
+  const i = k.lastIndexOf('/');
+  const p = state.proposals.find((x) => x.id === k.slice(0, i));
+  const c = p && p.changes.find((x) => x.id === k.slice(i + 1));
+  return p && c ? { p, c } : null;
 }
 
 /** Step the review by an offset, wrapping at the ends. */
@@ -382,15 +399,17 @@ function resetView(): void {
   renderReviewBar();
 }
 
-/** Leave review mode. */
+/** Leave review mode. Clears the highlight. */
 function exitReview(): void {
   state.reviewIndex = -1;
   state.reviewKey = null;
+  state.highlight = null;
+  applyHeat();
   sidebar.renderChanges();
   renderReviewBar();
 }
 
-/** Render the review bar. */
+/** Render the review bar. The title is the short change label; details are in the Inspector. */
 function renderReviewBar(): void {
   const bar = $('#reviewBar');
   const list = reviewList();
@@ -406,17 +425,18 @@ function renderReviewBar(): void {
   bar.appendChild(h('button.rv-nav', { title: 'Next change (Alt+→, ])', disabled: i >= list.length - 1 ? true : null, onclick: () => stepBy(1) }, icon('arrow-right')));
   bar.appendChild(h('button.rv-nav', { title: 'Last change (Alt+Shift+→)', disabled: i >= list.length - 1 ? true : null, onclick: () => stepTo(list.length - 1) }, icon('skip-end')));
   bar.appendChild(h('span.rv-title', cur
-    ? [h('b', `#${cur.c.seq ?? i + 1} ${cur.c.op}`), ' ', describeChange(cur.c), cur.c.rationale ? h('span.rv-why', ' — ' + cur.c.rationale) : null]
+    ? [h('b', `#${cur.c.seq ?? i + 1}`), ' ', h('span.mono', changeLabel(cur.c, (x) => state.model?.get(x))), h('span.muted.small', ' · details in the Inspector')]
     : 'Step through the changes in review order with the arrows or Alt+← / Alt+→'));
   bar.appendChild(h('button.rv-ok' + (rv === 'accepted' ? '.on' : ''), { title: 'Accept and go to the next (A)', disabled: cur ? null : true, onclick: () => decide('accepted') }, icon('check')));
   bar.appendChild(h('button.rv-no' + (rv === 'rejected' ? '.on' : ''), { title: 'Reject and go to the next (X)', disabled: cur ? null : true, onclick: () => decide('rejected') }, icon('x')));
   bar.appendChild(h('button.tiny', { title: 'Leave review mode', onclick: exitReview }, 'Exit'));
 }
 
-/** Reveal and select the node or edge of a change. */
+/** Reveal and select the node or edge of a change. Always shows the Inspector tab. */
 function focusChange(p: LoadedProposal, c: ProposalChange): void {
   const id = c.target || (c.node && c.node.id) || (c.edge && c.edge.from);
   if (id && state.model && state.model.get(id)) reveal(id);
+  dock.reveal('inspector'); // the change card always shows in the Inspector, even when its node is not in the graph
   sidebar.showChange(p, c);
 }
 
@@ -675,7 +695,7 @@ async function loadStored(repo: string, keepView: boolean): Promise<boolean> {
 /**
  * Open a repository and bring its index up to date without making the user wait: the stored index shows at once
  * (graph first, findings after); a first open shows the folders and files, then the graph, while indexing finishes.
- A first open offers the setup flow. */
+ A first open offers the setup flow. Keeps the AI context files up to date when the setting is on. */
 async function openRepo(repo: string, opts?: { incremental?: boolean; sync?: boolean }): Promise<void> {
   if (!repo) return;
   const keepView = state.repo === repo;
@@ -711,7 +731,19 @@ async function openRepo(repo: string, opts?: { incremental?: boolean; sync?: boo
     ($('#btnReindex') as HTMLButtonElement).disabled = !state.repo;
   }
   // a repository opened for the first time: offer the optional setup flow (docs, wiki, rules, tests)
-  if (state.repo === repo && state.base && !(opts && (opts.incremental || opts.sync))) setup.maybeOffer();
+  if (state.repo === repo && state.base && !(opts && (opts.incremental || opts.sync))) { setup.maybeOffer(); void keepAiContext(); }
+}
+
+/** Keep the AI context files (the Code Atlas section of AGENTS.md and the instruction files that exist) up to date, when the setting is on. */
+async function keepAiContext(): Promise<void> {
+  const root = state.root;
+  if (!root || String(root).startsWith('workspace:') || !state.settings || state.settings.aiContextAuto === false) return;
+  try {
+    const st = await window.atlas.aiContextStatus(root);
+    if (!st.some((f) => f.state === 'missing' || f.state === 'outdated' || (f.file === 'AGENTS.md' && f.state === 'no-file'))) return;
+    const r = (await window.atlas.aiContextWrite(root)).filter((x) => x.action !== 'unchanged');
+    if (r.length) toast(i18n.t('Updated {files} (Code Atlas section)', { files: r.map((x) => x.file).join(', ') }));
+  } catch { /* not writable */ }
 }
 
 /** Open a workspace graph. */
@@ -793,13 +825,14 @@ function unloadProposal(id: string): void {
   recompute(true);
 }
 
-/** Make a proposal the active one. */
+/** Make a proposal the active one and start its review at change 1 (while the Flow view is shown, only load it: the Plan stage's Review starts the walk). */
 function activate(p: LoadedProposal): void {
   state.activeId = p.id;
   state.reviewKey = null;
   refreshProposalSelect();
   recompute(true);
-  stepTo(0); // loading starts the review at change 1
+  // loading starts the review at change 1 — except while the Flow view is shown: its Plan stage shows the proposal and Review starts the walk
+  if (document.body.classList.contains('flow-on')) { sidebar.renderChanges(); renderReviewBar(); } else stepTo(0);
 }
 
 /** Load proposal files chosen by the user. */
@@ -895,14 +928,15 @@ async function pickAppearance(kind: 'theme' | 'accent' | 'density' | 'language')
   await appearance.update({ [kind]: v } as never);
 }
 
-/** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. Includes the coverage and SARIF report paths. Includes the default depth of open graph boxes, the link limit and the views' scope. Includes the wiki brief and the wiki / behaviour docs sync. */
-type SettingField = 'graphDepth' | 'graphLinkBudget' | 'viewScope' | 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'indexIgnore' | 'coverageFile' | 'sarifFiles' | 'docsSync' | 'wikiBrief' | 'wikiSync' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
+/** Names of the settings form fields (including the Standards tab). Includes the index-ignore patterns. Includes the coverage and SARIF report paths. Includes the default depth of open graph boxes, the link limit and the views' scope. Includes the wiki brief and the wiki / behaviour docs sync. Includes AI context auto, how changes are made and Flow on chat. */
+type SettingField = 'graphDepth' | 'graphLinkBudget' | 'viewScope' | 'rulesDir' | 'docsRules' | 'hideDotfiles' | 'hideGitIgnored' | 'hideOtherIgnored' | 'otherIgnoreFiles' | 'indexIgnore' | 'coverageFile' | 'sarifFiles' | 'docsSync' | 'wikiBrief' | 'wikiSync' | 'aiContextAuto' | 'proposalFlow' | 'flowOnChat' | 'docsAddMode' | 'standardsAfterAi' | 'proposalCheck' | 'testCommand' | 'editorCommand' | 'impactDepth' | 'workspaceMode' | 'autoSync' | 'terminalShell' | 'aiEngine' | 'aiProvider' | 'aiModel' | 'aiBaseUrl';
 
 /** Open-source components, listed in Settings ▸ About (licenses). */
 const CREDITS: [string, string, string][] = [
   ['ast-grep', 'MIT', 'structural code parsing and search'],
   ['Essentials rule set (CodeRabbit)', 'Apache-2.0', 'the security rule pack (CWE / OWASP Top 10:2025 tagged)'],
   ['Flare (AlgoNoRhythm)', 'MIT', 'the ideas of the Canvas, Wheel and Districts views and their lenses'],
+  ['show-me (HumanLayer)', 'MIT', 'the idea of the compact change views: code shapes and tree diffs instead of prose'],
   ['OpenWiki', 'MIT', 'documentation wiki and workspaces'],
   ['pi coding agent', 'MIT', 'AI assistant runtime'],
   ['Cytoscape.js + dagre', 'MIT', 'graph drawing and layout'],
@@ -914,7 +948,7 @@ const CREDITS: [string, string, string][] = [
 
 const SETTINGS_TABS = ['appearance', 'indexing', 'standards', 'docs', 'ai', 'editor', 'about'];
 
-/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. Loads and saves the coverage and SARIF report paths. Saving applies the default depth of open boxes, the link limit and the views' scope to the graph. Renders the Appearance tab (first). Loads and saves the wiki brief and wiki sync settings. */
+/** Open the settings dialog, on a tab (indexing, standards, docs, AI, editor, about). Includes Shown but not indexed and Auto documentation rules. Loads and saves the coverage and SARIF report paths. Saving applies the default depth of open boxes, the link limit and the views' scope to the graph. Renders the Appearance tab (first). Loads and saves the wiki brief and wiki sync settings. Loads and saves AI context auto, how changes are made and Flow on chat. */
 async function openSettings(tab?: string): Promise<void> {
   const dlg = $('#settingsDialog') as HTMLDialogElement;
   const form = dlg.querySelector('form')!;
@@ -938,8 +972,10 @@ async function openSettings(tab?: string): Promise<void> {
   prov.textContent = '';
   prov.appendChild(h('option', { value: '' }, 'Use the configuration already on this computer'));
   for (const p of st.providers) prov.appendChild(h('option', { value: p.id }, p.label));
-  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'wikiBrief', 'wikiSync', 'docsAddMode', 'standardsAfterAi', 'proposalCheck', 'testCommand', 'editorCommand', 'impactDepth', 'graphDepth', 'graphLinkBudget', 'viewScope', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'indexIgnore', 'coverageFile', 'sarifFiles', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
+  for (const k of ['rulesDir', 'docsRules', 'docsSync', 'wikiBrief', 'wikiSync', 'proposalFlow', 'docsAddMode', 'standardsAfterAi', 'proposalCheck', 'testCommand', 'editorCommand', 'impactDepth', 'graphDepth', 'graphLinkBudget', 'viewScope', 'workspaceMode', 'terminalShell', 'otherIgnoreFiles', 'indexIgnore', 'coverageFile', 'sarifFiles', 'aiEngine', 'aiProvider', 'aiModel', 'aiBaseUrl'] as SettingField[]) field(k).value = s[k] == null ? '' : String(s[k]);
   for (const k of ['hideDotfiles', 'hideGitIgnored', 'hideOtherIgnored'] as const) (field(k) as HTMLInputElement).checked = !!s[k];
+  (field('aiContextAuto') as HTMLInputElement).checked = s.aiContextAuto !== false;
+  (field('flowOnChat') as HTMLInputElement).checked = s.flowOnChat !== false;
   (field('autoSync') as HTMLInputElement).checked = !!s.autoSync;
   const tokenInput = form.elements.namedItem('aiToken') as HTMLInputElement;
   tokenInput.value = '';
@@ -1004,6 +1040,9 @@ async function openSettings(tab?: string): Promise<void> {
         standardsAfterAi: (field('standardsAfterAi').value || 'ask') as AppSettings['standardsAfterAi'],
         proposalCheck: (field('proposalCheck').value || 'verify') as AppSettings['proposalCheck'],
         hideDotfiles: (field('hideDotfiles') as HTMLInputElement).checked,
+        aiContextAuto: (field('aiContextAuto') as HTMLInputElement).checked,
+        flowOnChat: (field('flowOnChat') as HTMLInputElement).checked,
+        proposalFlow: (field('proposalFlow').value || 'plan-first') as AppSettings['proposalFlow'],
         hideGitIgnored: (field('hideGitIgnored') as HTMLInputElement).checked,
         hideOtherIgnored: (field('hideOtherIgnored') as HTMLInputElement).checked,
         otherIgnoreFiles: field('otherIgnoreFiles').value.trim(),
@@ -1077,7 +1116,7 @@ async function setSetting(patch: Partial<AppSettings>, note: string): Promise<vo
   toast(note);
 }
 
-/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Includes the center views (View: Graph / Canvas / Wheel / Districts, Mod+Shift+1…4), lenses (Mod+Shift+K), the scope toggle and Show / Hide Name-Only Links. Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. Includes Show Files (Mod+Shift+E), the project menu and Toggle Editor Panel. Includes Go Back / Forward, Clear Impact, Show Tests and Describe Test Cases. Includes Set Up Repository and Write Tests with AI. Includes Run Tests with AI, Discover Tests, Suggest Test Scenarios and Describe a Test. Includes the Appearance commands (theme, accent, density, colour scheme) and Change Display Language. Includes the behaviour docs, wiki brief and AI context commands. */
+/** Register every command of the palette (graph, findings and rules, design, docs, file and git commands, Propose / Agent, Apply and Verify Proposal, standards check, views, settings). Includes the center views (View: Graph / Canvas / Wheel / Districts, Mod+Shift+1…4), lenses (Mod+Shift+K), the scope toggle and Show / Hide Name-Only Links. Docs Rules: Auto as well. Includes Expand / Collapse Selected Box (Mod+Alt+E), Collapse All Boxes and Reset Boxes to the Default Depth. Includes Discover Rules and Limits (Mod+Alt+R). Includes Baseline Current Findings and Toggle Show Baselined. Includes Show Files (Mod+Shift+E), the project menu and Toggle Editor Panel. Includes Go Back / Forward, Clear Impact, Show Tests and Describe Test Cases. Includes Set Up Repository and Write Tests with AI. Includes Run Tests with AI, Discover Tests, Suggest Test Scenarios and Describe a Test. Includes the Appearance commands (theme, accent, density, colour scheme) and Change Display Language. Includes the behaviour docs, wiki brief and AI context commands. Includes Load Proposal and View: Flow. */
 function registerCommands(): void {
   const has = () => !!state.model;
   const repo = () => !!state.repo;
@@ -1210,6 +1249,7 @@ function registerCommands(): void {
     C('linkWorkspace', 'Wiki', 'Link Repositories…', linkWorkspace),
     C('ai.plan', 'AI', 'AI: Propose Mode (reviewable proposal with code)', () => { dock.select('ai'); ($('#aiModePlan') as HTMLElement).click(); }, undefined, { keywords: 'plan read-only proposal' }),
     C('ai.auto', 'AI', 'AI: Agent Mode (edits files)', () => { dock.select('ai'); ($('#aiModeAuto') as HTMLElement).click(); }, undefined, { keywords: 'auto edit write' }),
+    C('proposal.load', 'Proposals', 'Load Proposal…', () => { void loadProposals(); }, undefined, { keywords: 'open import proposal json' }),
     C('proposal.verify', 'Proposals', 'Verify Proposal Against Standards (rules, design.yml)', () => { const p = actions.activeProposals()[0]; if (!p) { toast('Load or create a proposal first'); return; } void verifyview.verifyProposal(p).then((r) => { if (r && !r.running && !r.errors.length) toast(r.findings.length ? `${plural(r.findings.length, 'finding')} against your standards` : 'The proposal meets your standards'); }); }, 'Mod+Alt+V', { keywords: 'check verify standards rules design lint approve' }),
     C('proposal.apply', 'Proposals', 'Apply Proposal (its code, no AI)…', () => { const p = actions.activeProposals()[0]; if (!p) { toast('Load or create a proposal first'); return; } void applyview.applyProposal(p); }, 'Mod+Alt+Enter', { keywords: 'apply diff patch proposal code' }),
     C('ai.stop', 'AI', 'Agent: Stop', () => window.atlas.aiStop()),
@@ -1229,10 +1269,10 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. Wires the setup flow. Double-click in the views drills into a file or class. Applies the appearance and the display language before the views render. The setup flow can write the behaviour docs and the AI context files. */
+/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. Wires the setup flow. Double-click in the views drills into a file or class. Applies the appearance and the display language before the views render. The setup flow can write the behaviour docs and the AI context files. The Flow view follows AI chats (unless left during one). */
 async function boot(): Promise<void> {
   Object.assign(actions, {
-    activeProposals, reveal, openContainer, focusChange, reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
+    activeProposals, reveal, openContainer, focusChange, reviewStep: (d: number) => stepBy(d), reviewDecide: (v: ReviewDecision) => decide(v), reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
     addProposal: (data: unknown, src: string) => { const p = addProposal(data, src); if (p) activate(p); return p; },
     applyProposal: (p: LoadedProposal) => applyview.applyProposal(p),
   });
@@ -1368,6 +1408,16 @@ async function boot(): Promise<void> {
   state.impactDepth = s.settings.impactDepth || 3;
   state.innerDepth = s.settings.graphDepth ?? 1;
   appearance.setOnChange(afterAppearance);
+  // Flow view follows AI chats, unless turned off in Settings or the user left it during this chat
+  let flowLeft = false, flowAuto = false;
+  window.addEventListener('atlas:flow-show', (e) => {
+    const d = (e as CustomEvent<{ stage?: string; fresh?: boolean }>).detail || {};
+    if (d.fresh) { flowLeft = false; flow.resetChanges(); }
+    if (!state.model || (state.settings && state.settings.flowOnChat === false) || flowLeft) return;
+    if (views.current() !== 'flow') { flowAuto = true; views.setView('flow'); }
+    if (d.stage) flow.focus(d.stage);
+  });
+  window.addEventListener('atlas:view', (e) => { const v = (e as CustomEvent<{ view: string; prev: string }>).detail; if (flowAuto && v.prev === 'flow' && v.view !== 'flow') { flowLeft = true; flowAuto = false; } });
   await appearance.init(s.settings.appearance, s.settings.theme);
   i18n.watch();
   $('#binaryInfo').textContent = s.engine;

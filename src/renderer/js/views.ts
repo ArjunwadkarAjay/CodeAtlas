@@ -11,23 +11,25 @@
  * the full repository, and is coloured by the lens (lens.ts). Clicking a file selects it (Inspector), double-click
  * opens it in the editor. The layout math is in src/shared/views.ts.
  */
+import * as flow from './flow.js';
 import { $, h } from './util.js';
 import { icon, type IconName } from './icons.js';
 import { state } from './context.js';
 import * as lens from './lens.js';
 import { canvasLayout, fileGraph, symbolGraph, folderTree, polar, shortestPath, treemap, wheelLayout, type FileGraph, type Tile } from '../../shared/views.js';
 
-/** A view of the center area. */
-export type View = 'graph' | 'canvas' | 'wheel' | 'districts';
+/** A view of the center area. Flow is the AI SDLC view. */
+export type View = 'graph' | 'canvas' | 'wheel' | 'districts' | 'flow';
 export const VIEWS: [View, string, string][] = [
   ['graph', 'Graph', 'The drill-down graph of folders, files and symbols'],
   ['canvas', 'Canvas', 'Files in columns by dependency depth: hover a file to see what it imports and what imports it'],
   ['wheel', 'Wheel', 'Files on a ring grouped by folder, dependencies as chords across it'],
   ['districts', 'Districts', 'A treemap of folders and files: area is lines of code'],
+  ['flow', 'Flow', 'The AI SDLC of a change: understand, ask, plan, implement, test, verify, document, commit'],
 ];
 
 /** The icon of each view in the view bar. */
-const VIEW_ICON: Record<View, IconName> = { graph: 'graph', canvas: 'columns', wheel: 'wheel', districts: 'treemap' };
+const VIEW_ICON: Record<View, IconName> = { graph: 'graph', canvas: 'columns', wheel: 'wheel', districts: 'treemap', flow: 'flow' };
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** Create an SVG element with attributes. */
@@ -58,7 +60,7 @@ let pathFrom: string | null = null;
 /** The current view. */
 export const current = (): View => view;
 
-/** Hook the app's actions and wire the view bar (icon tabs per view, the lens picker chip and its key) and pan / zoom. Moves the graph layout picker into the bar, next to the Graph tab. The layout picker goes where the lens picker is. */
+/** Hook the app's actions and wire the view bar (icon tabs per view, the lens picker chip and its key) and pan / zoom. Moves the graph layout picker into the bar, next to the Graph tab. The layout picker goes where the lens picker is. The Flow view handles its own clicks (no pan, zoom or selection). */
 export function init(h0: NonNullable<typeof handlers>): void {
   handlers = h0;
   const bar = $('#viewBar');
@@ -66,7 +68,7 @@ export function init(h0: NonNullable<typeof handlers>): void {
   bar.append(
     h('div.view-seg', { role: 'tablist', 'aria-label': 'View' }, ...VIEWS.map(([v, t, tip], i) => h('button.view-tab', { 'data-view': v, title: `${tip} (Ctrl/Cmd+Shift+${i + 1})`, role: 'tab', onclick: () => setView(v) }, icon(VIEW_ICON[v]), h('span', t)))),
     h('span.view-sep'),
-    h('label.lens-pick', { title: 'Lens: colour the view by a measure (Ctrl/Cmd+Shift+K)' }, icon('lens'),
+    h('label.lens-pick.view-pick', { title: 'Lens: colour the view by a measure (Ctrl/Cmd+Shift+K)' }, icon('lens'),
       h('select#lensSelect', { 'aria-label': 'Lens', onchange: (e: Event) => setLens((e.target as HTMLSelectElement).value as lens.Lens) },
         ...lens.LENSES.map(([v, t, , , tip]) => h('option', { value: v, title: tip }, v === 'none' ? 'No lens' : t))),
       icon('chevron-down', 'lens-caret')),
@@ -76,13 +78,12 @@ export function init(h0: NonNullable<typeof handlers>): void {
   const lay = document.getElementById('layout');
   if (lay) {
     const wrap = (lay.closest('.sel') as HTMLElement | null) || lay;
-    wrap.classList.add('view-layout');
-    wrap.title = 'Graph layout';
-    bar.querySelector('.view-sep')?.after(wrap);
+    const pick = h('div.view-pick.view-layout', { title: 'Graph layout' }, icon('layout'), wrap);
+    bar.querySelector('.view-sep')?.after(pick);
   }
   const host = $('#altView');
   let drag: { x: number; y: number } | null = null;
-  host.addEventListener('mousedown', (e) => { if (e.button === 0 && !(e.target as Element).closest('[data-id]')) drag = { x: e.clientX, y: e.clientY }; });
+  host.addEventListener('mousedown', (e) => { if (view === 'flow') return; if (e.button === 0 && !(e.target as Element).closest('[data-id]')) drag = { x: e.clientX, y: e.clientY }; });
   window.addEventListener('mousemove', (e) => {
     const t = xf[view];
     if (!drag || !t) return;
@@ -100,6 +101,8 @@ export function init(h0: NonNullable<typeof handlers>): void {
     applyXf();
   }, { passive: false });
   host.addEventListener('click', (e) => {
+    // the Flow view's cards handle their own clicks (a card's button may already have switched the view to the graph)
+    if (view === 'flow' || (e.target as Element).closest('#flowView') || !(e.target as Element).isConnected) return;
     const el = (e.target as Element).closest('[data-id]') as SVGElement | null;
     if (!el) { pinned = null; pathFrom = null; mark(null); handlers!.select(null); return; }
     const id = el.dataset.id!;
@@ -111,21 +114,25 @@ export function init(h0: NonNullable<typeof handlers>): void {
     mark(id);
   });
   host.addEventListener('dblclick', (e) => {
+    if (view === 'flow') return;
     const el = (e.target as Element).closest('[data-id]') as SVGElement | null;
     if (!el) { fit(); return; }
     if (el.dataset.dir) handlers!.openFolder(el.dataset.id!);
     else handlers!.open(el.dataset.id!);
   });
   host.addEventListener('mouseover', (e) => {
+    if (view === 'flow') return;
     const el = (e.target as Element).closest('[data-id]') as SVGElement | null;
     if (!pinned) mark(el && !el.dataset.dir ? el.dataset.id! : state.selected);
   });
   syncBar();
 }
 
-/** Switch the view. */
+/** Switch the view. Reports the change (atlas:view) so the Flow view knows when the user left it. */
 export function setView(v: View): void {
+  const prev = view;
   view = VIEWS.some((x) => x[0] === v) ? v : 'graph';
+  if (prev !== view) window.dispatchEvent(new CustomEvent('atlas:view', { detail: { view, prev } }));
   syncBar();
   handlers && handlers.changed();
 }
@@ -139,7 +146,7 @@ export function setLens(l: lens.Lens): void {
   handlers && handlers.changed();
 }
 
-/** Reflect the view and lens in the bar (selected tab, lens picker tinted when a lens is set, the key); show the graph or the other view. The layout picker shows only in the Graph view. One picker: layout in the Graph, lens in the other views. The lens picker in every view, the layout picker in the Graph. */
+/** Reflect the view and lens in the bar (selected tab, lens picker tinted when a lens is set, the key); show the graph or the other view. The layout picker shows only in the Graph view. One picker: layout in the Graph, lens in the other views. The lens picker in every view, the layout picker in the Graph. The lens picker hides in the Flow view. */
 function syncBar(): void {
   for (const b of document.querySelectorAll<HTMLElement>('#viewBar [data-view]')) { b.classList.toggle('on', b.dataset.view === view); b.setAttribute('aria-selected', String(b.dataset.view === view)); }
   const sel = document.getElementById('lensSelect') as HTMLSelectElement | null;
@@ -149,6 +156,9 @@ function syncBar(): void {
   document.body.classList.toggle('alt-on', view !== 'graph');
   const lay = document.querySelector<HTMLElement>('#viewBar .view-layout');
   if (lay) lay.hidden = view !== 'graph';
+  const lp = document.querySelector<HTMLElement>('#viewBar .lens-pick');
+  if (lp) lp.hidden = view === 'flow';
+  document.body.classList.toggle('flow-on', view === 'flow');
   // both in the Graph (layout and lens); the lens alone in the other views
   $('#altView').hidden = view === 'graph';
 }
@@ -168,9 +178,10 @@ export function data(): FileGraph {
   return fileGraph(model, c, { showTests: state.filters.showTests, loc: (id) => model.get(id)?.fileMetrics?.loc || 0 });
 }
 
-/** Redraw the current view (after the level, filters, selection, lens or scope changed). Graph draws itself. */
+/** Redraw the current view (after the level, filters, selection, lens or scope changed). Graph draws itself. The Flow view renders its stages. */
 export function render(): void {
   syncBar();
+  if (view === 'flow') { void flow.render($('#altView')); return; }
   if (view === 'graph' || !state.model) return;
   const g = data();
   const key = view + '|' + scopeContainer() + '|' + g.files.length + '|' + g.links.length;

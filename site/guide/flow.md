@@ -1,0 +1,44 @@
+# Flow (AI SDLC)
+
+**Flow** is the fifth view in the centre view bar (Graph · Canvas · Wheel · Districts · Flow, `Ctrl/Cmd+Shift+5`). It connects the features into one lifecycle for the change you are working on — with or without the assistant, with or without a proposal:
+
+| Stage | Shows | Next action |
+| --- | --- | --- |
+| 1 Understand | the behaviour docs checklist and the docs wiki | Write behaviour docs · Update wiki |
+| 2 Ask | describe the change; the assistant's questions | Start · Answer |
+| 3 Plan | the proposal as a compact tree (+ new, - removed, ~ changed, → links) | Review · Propose with AI · Load proposal · plan / change first |
+| 4 Implement | the files the chat (or you) changed | Apply (no AI) · Implement with AI · Show as proposal |
+| 5 Test | what the changes affect | Run tests with AI |
+| 6 Verify | standards and docs checks of the changes | Check standards · Check docs |
+| 7 Document | behaviour docs and wiki pages citing the changed files; the AI context files | Update them |
+| 8 Commit | working-tree changes | Source control |
+
+**Ask first.** In Ask, describe the change. If something that changes the result is unclear, the assistant asks up to three short questions, each with the default it would pick; answer them (or say "use the defaults") and it goes on.
+
+**Opens with chats.** When you start an AI chat the centre switches to Flow at the chat's stage (turn it off in Settings ▸ AI assistant ▸ *Show the Flow view when a chat starts*). If you switch away during a chat it stays away until the next one.
+
+## Plan first or change first
+
+Settings ▸ Standards ▸ *How changes are made* (or the switch in the Plan card):
+
+- **Plan first** — the assistant proposes; you review the proposal on the graph and in the Inspector, then Apply (no AI) or Implement with AI.
+- **Change first** — the assistant edits; Code Atlas builds a proposal from the edits (one change per function, class or file: add, update, delete, new links) and you review it beside the diffs. **Show as proposal** in the AI tab does the same on demand.
+
+## Reviewing a change
+
+Step with the review bar arrows (`Alt+←` / `Alt+→`), **Review** in the Plan card, or a row of the Proposals view. Each step selects and highlights the change on the graph (both ends of a link) and shows it in the **Inspector**:
+
+```
+2 / 7   ~ update function quote
+web/lib/pricing.ts · Pricing rule
+
+~ export function quote(cart: Cart, discount?: Discount, shippingCents = 0)
+-export function quote(cart: Cart, discount?: Discount) {
++export function quote(cart: Cart, discount?: Discount, shippingCents = 0) {
+
+quote() now owns the shipping line so the UI gets one consistent breakdown
+✓ Meets your standards
+[◀]  [✓ Accept]  [✕ Reject]  [▶]
+```
+
+The compact views follow the idea of HumanLayer's *show-me* skill: code shapes and tree diffs instead of prose.
