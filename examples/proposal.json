@@ -1,0 +1,81 @@
+{
+  "format": "codeatlas.proposal/v1",
+  "id": "free-shipping-threshold",
+  "title": "Free shipping over $50 with a checkout badge",
+  "author": "coding-agent",
+  "created": "2026-11-21T10:00:00Z",
+  "base": { "index_rev": "6763b91", "branch": "dev" },
+  "status": "ready",
+  "plan": {
+    "summary": "Waive shipping when the discounted cart total reaches **$50**, and show the customer how close they are with a badge in the checkout summary.",
+    "motivation": "Support tickets show customers abandoning carts at the shipping step. A visible free-shipping threshold is the cheapest lever marketing asked for.\n\nThe threshold must be computed from the *discounted* amount so discount codes cannot be stacked with free shipping below $50.",
+    "approach": "1. Add a pure helper `qualifiesForFreeShipping(total)` next to the other pricing rules so it is trivially unit tested.\n2. Make `quote()` return a `shipping` field (0 when the helper says so, otherwise the quote from the shipping service).\n3. Render a `ShippingBadge` in `CartSummary` showing either *Free shipping* or *$X away from free shipping*.\n4. `Cart.remove` has no callers and duplicates `add(sku, price, -qty)`; drop it to keep the surface small.",
+    "steps": [
+      { "id": "s1", "title": "Pricing rule", "detail": "Pure helper + wire it into `quote()`.", "changes": ["c1", "c2", "c3"] },
+      { "id": "s2", "title": "UI badge", "detail": "New component rendered by the summary.", "changes": ["c4", "c5"] },
+      { "id": "s3", "title": "Clean-up and tests", "detail": "Remove dead code, add tests for the threshold edge cases.", "changes": ["c6", "c7"] }
+    ],
+    "risks": [
+      "`quote()` gains a field: every caller destructuring it keeps working, but snapshot tests of the summary will change.",
+      "Threshold is hard-coded; a later change should move it to configuration."
+    ],
+    "testing": [
+      "Unit: totals of 4999, 5000 and 5001 cents around the threshold.",
+      "Unit: discount applied before the threshold check.",
+      "Run the affected tests from Code Atlas → Impact analysis on `quote`."
+    ],
+    "rollout": "Ship behind the existing `checkout_v2` flag; enable for 10% of traffic, watch conversion for a week.",
+    "open_questions": ["Should the threshold differ per currency?"],
+    "out_of_scope": ["Changing carrier pricing in the shipping service."]
+  },
+  "changes": [
+    {
+      "id": "c1", "seq": 1, "op": "add_node", "step": "s1",
+      "node": {
+        "id": "web/lib/pricing.ts::qualifiesForFreeShipping", "kind": "function",
+        "signature": "export function qualifiesForFreeShipping(discountedTotal: number): boolean",
+        "doc": "True when the discounted cart total reaches the free-shipping threshold (FREE_SHIPPING_CENTS)."
+      },
+      "rationale": "pure helper with no imports, so it is unit tested in isolation",
+      "code": { "language": "ts", "after": "/** True when the discounted cart total reaches the free-shipping threshold. */\nexport function qualifiesForFreeShipping(discountedTotal: number): boolean {\n  return discountedTotal >= FREE_SHIPPING_CENTS;\n}" }
+    },
+    {
+      "id": "c2", "seq": 2, "op": "modify_node", "step": "s1", "target": "web/lib/pricing.ts::quote",
+      "patch": { "signature": "export function quote(cart: Cart, discount?: Discount, shippingCents = 0)" },
+      "rationale": "quote() now owns the shipping line so the UI gets one consistent breakdown",
+      "code": {
+        "language": "ts",
+        "diff": "@@ export function quote @@\n-export function quote(cart: Cart, discount?: Discount) {\n+export function quote(cart: Cart, discount?: Discount, shippingCents = 0) {\n   const subtotal = cart.subtotal();\n   const discounted = applyDiscount(subtotal, discount);\n   const tax = computeTax(discounted);\n-  return { subtotal, discounted, tax, total: discounted + tax };\n+  const shipping = qualifiesForFreeShipping(discounted) ? 0 : shippingCents;\n+  return { subtotal, discounted, tax, shipping, total: discounted + tax + shipping };\n }"
+      }
+    },
+    {
+      "id": "c3", "seq": 3, "op": "add_edge", "step": "s1",
+      "edge": { "from": "web/lib/pricing.ts::quote", "to": "web/lib/pricing.ts::qualifiesForFreeShipping", "relation": "calls" },
+      "rationale": "quote() decides whether shipping is charged"
+    },
+    {
+      "id": "c4", "seq": 4, "op": "add_node", "step": "s2",
+      "node": {
+        "id": "web/components/ShippingBadge.tsx::ShippingBadge", "kind": "component",
+        "signature": "export function ShippingBadge({ discounted }: { discounted: number })",
+        "doc": "Shows \"Free shipping\" or how far the cart is from the threshold."
+      },
+      "rationale": "new component; the file is created too",
+      "code": { "language": "tsx", "after": "export function ShippingBadge({ discounted }: { discounted: number }) {\n  return qualifiesForFreeShipping(discounted)\n    ? <span className=\"badge\">Free shipping</span>\n    : <span className=\"badge\">{formatMoney(FREE_SHIPPING_CENTS - discounted)} away from free shipping</span>;\n}" }
+    },
+    {
+      "id": "c5", "seq": 5, "op": "add_edge", "step": "s2",
+      "edge": { "from": "web/components/CartSummary.tsx::CartSummary", "to": "web/components/ShippingBadge.tsx::ShippingBadge", "relation": "renders" },
+      "rationale": "renders the badge under the total"
+    },
+    {
+      "id": "c6", "seq": 6, "op": "remove_node", "step": "s3", "target": "web/lib/cart.ts::Cart.remove",
+      "rationale": "no callers in the index (see Incoming: none); add(sku, price, -qty) covers it"
+    },
+    {
+      "id": "c7", "seq": 7, "op": "add_node", "step": "s3",
+      "node": { "id": "web/lib/pricing.test.ts::freeShippingThreshold", "kind": "test", "test": true, "doc": "4999 / 5000 / 5001 cents around the threshold." },
+      "rationale": "covers the boundary"
+    }
+  ]
+}

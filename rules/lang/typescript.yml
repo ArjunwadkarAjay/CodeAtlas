@@ -1,0 +1,237 @@
+# Code Atlas language pack: TypeScript / TSX / JavaScript.
+# Ordinary ast-grep rules; `emit` says what a match contributes to the code graph.
+# Rules whose node kinds do not exist in a grammar (e.g. type nodes in JavaScript)
+# are skipped for that grammar automatically. Earlier reference rules win.
+languages: [TypeScript, Tsx, JavaScript]
+rules:
+  # ---------------------------------------------------------------- symbols
+  - id: ts-class
+    emit: symbol
+    kind: class
+    rule:
+      any: [{ kind: class_declaration }, { kind: abstract_class_declaration }, { kind: class }]
+      has: { field: name, pattern: $NAME }
+  - id: ts-interface
+    emit: symbol
+    kind: interface
+    rule: { kind: interface_declaration, has: { field: name, pattern: $NAME } }
+  - id: ts-enum
+    emit: symbol
+    kind: enum
+    rule: { kind: enum_declaration, has: { field: name, pattern: $NAME } }
+  - id: ts-type-alias
+    emit: symbol
+    kind: type
+    rule: { kind: type_alias_declaration, has: { field: name, pattern: $NAME } }
+  - id: ts-function
+    emit: symbol
+    kind: function
+    rule:
+      any: [{ kind: function_declaration }, { kind: generator_function_declaration }]
+      has: { field: name, pattern: $NAME }
+  - id: ts-method
+    emit: symbol
+    kind: method
+    rule:
+      any: [{ kind: method_definition }, { kind: method_signature }, { kind: abstract_method_signature }]
+      has: { field: name, pattern: $NAME }
+  - id: ts-field
+    emit: symbol
+    kind: field
+    rule:
+      any: [{ kind: public_field_definition }, { kind: field_definition }]
+      has: { field: name, pattern: $NAME }
+  - id: ts-interface-property
+    emit: symbol
+    kind: field
+    rule:
+      kind: property_signature
+      has: { field: name, pattern: $NAME }
+      inside: { any: [{ kind: interface_body }, { kind: object_type, inside: { kind: type_alias_declaration } }] }
+  - id: ts-arrow-function
+    emit: symbol
+    kind: function
+    rule:
+      kind: variable_declarator
+      all:
+        - has: { field: name, kind: identifier, pattern: $NAME }
+        - has: { field: value, any: [{ kind: arrow_function }, { kind: function_expression }, { kind: function }] }
+  - id: ts-module-variable
+    emit: symbol
+    kind: variable
+    rule:
+      kind: variable_declarator
+      has: { field: name, kind: identifier, pattern: $NAME }
+      not: { has: { field: value, any: [{ kind: arrow_function }, { kind: function_expression }, { kind: function }] } }
+      inside:
+        any: [{ kind: lexical_declaration }, { kind: variable_declaration }]
+        inside: { any: [{ kind: program }, { kind: export_statement }] }
+
+  # ---------------------------------------------------------------- base types
+  - id: ts-extends
+    emit: base
+    relation: extends
+    rule:
+      any: [{ kind: identifier }, { kind: type_identifier }]
+      pattern: $NAME
+      inside: { any: [{ kind: extends_clause }, { kind: extends_type_clause }, { kind: class_heritage }] }
+      not: { inside: { kind: implements_clause } }
+  - id: ts-implements
+    emit: base
+    relation: implements
+    rule:
+      kind: type_identifier
+      pattern: $NAME
+      inside: { kind: implements_clause }
+
+  # ---------------------------------------------------------------- imports
+  - id: ts-import-named-alias
+    emit: import
+    rule:
+      kind: import_specifier
+      all: [{ has: { field: name, pattern: $NAME } }, { has: { field: alias, pattern: $ALIAS } }]
+      inside: { kind: import_statement, stopBy: end, has: { field: source, pattern: $SRC } }
+  - id: ts-import-named
+    emit: import
+    rule:
+      kind: import_specifier
+      has: { field: name, pattern: $NAME }
+      not: { has: { field: alias, kind: identifier } }
+      inside: { kind: import_statement, stopBy: end, has: { field: source, pattern: $SRC } }
+  - id: ts-import-default
+    emit: import
+    rule:
+      kind: identifier
+      pattern: $ALIAS
+      inside: { kind: import_clause, inside: { kind: import_statement, has: { field: source, pattern: $SRC } } }
+  - id: ts-import-namespace
+    emit: import
+    rule:
+      kind: identifier
+      pattern: $ALIAS
+      inside: { kind: namespace_import, stopBy: end, inside: { kind: import_statement, stopBy: end, has: { field: source, pattern: $SRC } } }
+  - id: ts-import-side-effect
+    emit: import
+    rule:
+      kind: import_statement
+      has: { field: source, pattern: $SRC }
+      not: { has: { kind: import_clause } }
+  - id: ts-reexport
+    emit: import
+    rule: { kind: export_statement, has: { field: source, pattern: $SRC } }
+  - id: ts-require
+    emit: import
+    rule:
+      kind: variable_declarator
+      has: { field: name, kind: identifier, pattern: $ALIAS }
+      all:
+        - has:
+            field: value
+            kind: call_expression
+            all:
+              - has: { field: function, regex: ^require$ }
+              - has: { field: arguments, has: { kind: string, pattern: $SRC } }
+
+  # ---------------------------------------------------------------- type hints (receiver typing)
+  - id: ts-hint-new
+    emit: typehint
+    rule:
+      kind: variable_declarator
+      all:
+        - has: { field: name, kind: identifier, pattern: $VAR }
+        - has: { field: value, kind: new_expression, has: { field: constructor, pattern: $TYPE } }
+  - id: ts-hint-annotation
+    emit: typehint
+    rule:
+      kind: variable_declarator
+      all:
+        - has: { field: name, kind: identifier, pattern: $VAR }
+        - has: { field: type, has: { kind: type_identifier, pattern: $TYPE } }
+  - id: ts-hint-parameter
+    emit: typehint
+    rule:
+      any: [{ kind: required_parameter }, { kind: optional_parameter }]
+      all:
+        - has: { field: pattern, kind: identifier, pattern: $VAR }
+        - has: { field: type, has: { kind: type_identifier, pattern: $TYPE } }
+
+  # ---------------------------------------------------------------- references
+  - id: ts-jsx-render
+    emit: reference
+    relation: renders
+    rule:
+      any: [{ kind: jsx_opening_element }, { kind: jsx_self_closing_element }]
+      has: { field: name, kind: identifier, pattern: $NAME }
+  - id: ts-throw
+    emit: reference
+    relation: throws
+    rule:
+      kind: new_expression
+      has: { field: constructor, kind: identifier, pattern: $NAME }
+      inside: { kind: throw_statement }
+  - id: ts-new
+    emit: reference
+    relation: instantiates
+    rule: { kind: new_expression, has: { field: constructor, kind: identifier, pattern: $NAME } }
+  - id: ts-call
+    emit: reference
+    relation: calls
+    rule: { kind: call_expression, has: { field: function, kind: identifier, pattern: $NAME } }
+  - id: ts-member-call
+    emit: reference
+    relation: calls
+    rule:
+      kind: call_expression
+      has:
+        field: function
+        kind: member_expression
+        all: [{ has: { field: object, pattern: $RECV } }, { has: { field: property, pattern: $NAME } }]
+  - id: ts-decorator
+    emit: reference
+    relation: decorated_by
+    rule:
+      kind: identifier
+      pattern: $NAME
+      inside: { kind: decorator, stopBy: end }
+  - id: ts-member-write
+    emit: reference
+    relation: writes
+    rule:
+      kind: member_expression
+      all: [{ has: { field: object, pattern: $RECV } }, { has: { field: property, pattern: $NAME } }]
+      inside: { any: [{ kind: assignment_expression }, { kind: augmented_assignment_expression }], field: left }
+  - id: ts-write
+    emit: reference
+    relation: writes
+    rule:
+      kind: identifier
+      pattern: $NAME
+      inside: { any: [{ kind: assignment_expression }, { kind: augmented_assignment_expression }], field: left }
+  - id: ts-type-ref
+    emit: reference
+    relation: uses_type
+    rule:
+      kind: type_identifier
+      pattern: $NAME
+      not:
+        any:
+          - inside: { any: [{ kind: class_declaration }, { kind: abstract_class_declaration }, { kind: interface_declaration }, { kind: type_alias_declaration }], field: name }
+          - inside: { any: [{ kind: class_heritage }, { kind: extends_type_clause }], stopBy: end }
+  - id: ts-member-read
+    emit: reference
+    relation: reads
+    rule:
+      kind: member_expression
+      all: [{ has: { field: object, pattern: $RECV } }, { has: { field: property, pattern: $NAME } }]
+      not: { inside: { kind: call_expression, field: function } }
+  - id: ts-read
+    emit: reference
+    relation: reads
+    rule:
+      kind: identifier
+      pattern: $NAME
+      not:
+        any:
+          - inside: { any: [{ kind: variable_declarator }, { kind: required_parameter }, { kind: optional_parameter }, { kind: function_declaration }, { kind: class_declaration }, { kind: import_specifier }, { kind: import_clause }, { kind: namespace_import }, { kind: method_definition }, { kind: enum_declaration }], field: name }
+          - inside: { any: [{ kind: required_parameter }, { kind: optional_parameter }], field: pattern }
+          - inside: { kind: import_statement, stopBy: end }

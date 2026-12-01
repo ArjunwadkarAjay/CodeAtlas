@@ -1,0 +1,32 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { appendChat, loadChat, listChats, deleteChat, newChatId, chatContext, chatDir } from '../../src/main/chats.js';
+
+test('chats are saved per repository as JSON lines, listed newest first, reopened and deleted', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ca-chats-'));
+  const a = newChatId(), b = newChatId();
+  assert.notEqual(a, b);
+  appendChat(base, '/repo/one', a, [{ t: 'meta', mode: 'plan', engine: 'Claude Code', model: 'sonnet' }, { t: 'user', text: 'Why does checkout call inventory?' }, { t: 'assistant', text: 'Because it reserves stock.' }]);
+  appendChat(base, '/repo/one', b, [{ t: 'user', text: 'Add free shipping' }]);
+  appendChat(base, '/repo/two', newChatId(), [{ t: 'user', text: 'other repo' }]);
+  fs.appendFileSync(path.join(chatDir(base, '/repo/one'), `${a}.jsonl`), 'not json\n');
+  const list = listChats(base, '/repo/one');
+  assert.equal(list.length, 2, 'only this repository');
+  const one = list.find((c) => c.id === a)!;
+  assert.equal(one.title, 'Why does checkout call inventory?');
+  assert.equal(one.messages, 2);
+  assert.equal(one.engine, 'Claude Code');
+  assert.equal(loadChat(base, '/repo/one', a).length, 3, 'a bad line is skipped');
+  appendChat(base, '/repo/one', a, [{ t: 'meta', title: 'Checkout ↔ inventory' }]);
+  assert.equal(listChats(base, '/repo/one').find((c) => c.id === a)!.title, 'Checkout ↔ inventory', 'renamed');
+  const ctx = chatContext(loadChat(base, '/repo/one', a));
+  assert.match(ctx, /User: Why does checkout/);
+  assert.match(ctx, /Assistant: Because it reserves stock/);
+  assert.equal(chatContext([]), '');
+  deleteChat(base, '/repo/one', b);
+  assert.deepEqual(listChats(base, '/repo/one').map((c) => c.id), [a]);
+  assert.throws(() => loadChat(base, '/repo/one', '../evil'), /Bad chat id/);
+});

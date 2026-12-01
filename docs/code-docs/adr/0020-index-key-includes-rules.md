@@ -1,0 +1,5 @@
+# ADR 0020 — The index cache key includes the rules, the configs and the indexing code
+**Status:** accepted
+**Context:** A repository indexed with an earlier build kept its cached index (and its findings) because sync only compared the working-tree fingerprint and the app version, which stayed 0.1.0 across many builds. New rule packs and design analysis never reached it: Findings showed 3 docs findings instead of hundreds.
+**Decision:** `store.sync` stores and compares two more keys: `engine` (a hash of `INDEX_SCHEMA`, the version and the compiled indexer, rules, design and shared modules) and `rules` (a hash of every YAML under the bundled `rules/`, the project's `codeatlas/`, extra rule folders and `sgconfig.yml`). A changed engine rebuilds fully; changed rules or files re-index incrementally (the per-file parse cache is keyed by the language packs). `SyncResult.why` says why.
+**Consequences:** A new app build re-indexes every repository once. Editing a rule, `rules.yml` or `design.yml` re-runs rules even when the repository's git state is unchanged. Hashing the rule files costs a few milliseconds per sync.

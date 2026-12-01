@@ -1,0 +1,32 @@
+# GitHub Actions: keep the Code Atlas wiki (codeatlas/) in sync and open a PR
+# with the changes. Copy to .github/workflows/codeatlas-sync.yml.
+name: codeatlas-sync
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Code Atlas CLI (build from source until it is published on npm)
+      - run: |
+          git clone --depth 1 https://github.com/ArjunwadkarAjay/CodeAtlas.git /tmp/codeatlas
+          cd /tmp/codeatlas && CODEATLAS_SKIP_PTY_REBUILD=1 ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci && npm run build
+      - run: node /tmp/codeatlas/dist/node/cli/codeatlas.js sync --agents auto
+      - uses: peter-evans/create-pull-request@v6
+        with:
+          branch: codeatlas/wiki
+          title: "docs: update Code Atlas wiki"
+          commit-message: "docs: update Code Atlas wiki"
+          add-paths: |
+            codeatlas/**
+            AGENTS.md
+            CLAUDE.md

@@ -1,0 +1,5 @@
+This folder contains rules from ast-grep-essentials
+https://github.com/coderabbitai/ast-grep-essentials (commit 73120109bf45c284d0cd8a37bdd7082e80e92e87),
+Copyright CodeRabbit and contributors, licensed under the Apache License 2.0 (see LICENSE).
+Changes: language names, metadata (category, CWE and OWASP Top 10:2025 tags), examples taken
+from the upstream tests, and rules that do not pass their own examples removed.

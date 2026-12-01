@@ -1,0 +1,84 @@
+# Code Atlas link rules — message topics / queues (producers and consumers).
+id: topic-publish
+languages: [TypeScript, Tsx, JavaScript]
+severity: hint
+message: "publishes $TOPIC"
+rule:
+  kind: call_expression
+  all:
+    - has: { field: function, any: [{ regex: '^(publish|produce|emit|sendMessage|sendToQueue)$' }, { kind: member_expression, has: { field: property, regex: '^(publish|produce|emit|sendMessage|sendToQueue)$' } }] }
+    - has: { field: arguments, has: { nthChild: 1, kind: string, pattern: $TOPIC } }
+metadata:
+  codeatlas: { kind: link, role: producer, topic: $TOPIC }
+---
+id: topic-subscribe
+languages: [TypeScript, Tsx, JavaScript]
+severity: hint
+message: "consumes $TOPIC"
+rule:
+  kind: call_expression
+  all:
+    - has: { field: function, any: [{ regex: '^(subscribe|consume|listen)$' }, { kind: member_expression, has: { field: property, regex: '^(subscribe|consume|listen|on|addListener)$' } }] }
+    - has: { field: arguments, all: [{ has: { nthChild: 1, kind: string, pattern: $TOPIC } }, { has: { nthChild: { position: 1, reverse: true }, pattern: $HANDLER } }] }
+metadata:
+  codeatlas: { kind: link, role: consumer, topic: $TOPIC, handler: $HANDLER }
+---
+id: py-topic-publish
+language: Python
+severity: hint
+message: "publishes $TOPIC"
+rule:
+  kind: call
+  all:
+    - has: { field: function, any: [{ regex: '^(publish|produce|send_message|basic_publish|emit)$' }, { kind: attribute, has: { field: attribute, regex: '^(publish|produce|send_message|basic_publish|emit)$' } }] }
+    - has: { field: arguments, has: { nthChild: 1, kind: string, pattern: $TOPIC } }
+metadata:
+  codeatlas: { kind: link, role: producer, topic: $TOPIC }
+---
+id: py-topic-subscribe
+language: Python
+severity: hint
+message: "consumes $TOPIC"
+rule:
+  kind: call
+  all:
+    - has: { field: function, any: [{ regex: '^(subscribe|consume|basic_consume)$' }, { kind: attribute, has: { field: attribute, regex: '^(subscribe|consume|basic_consume)$' } }] }
+    - has: { field: arguments, all: [{ has: { nthChild: 1, kind: string, pattern: $TOPIC } }, { has: { nthChild: { position: 1, reverse: true }, pattern: $HANDLER } }] }
+metadata:
+  codeatlas: { kind: link, role: consumer, topic: $TOPIC, handler: $HANDLER }
+---
+id: go-topic-publish
+language: Go
+severity: hint
+message: "publishes $TOPIC"
+rule:
+  kind: call_expression
+  all:
+    - has: { field: function, any: [{ regex: '^(Publish|Produce|Emit|Send)$' }, { kind: selector_expression, has: { field: field, regex: '^(Publish|Produce|Emit)$' } }] }
+    - has: { field: arguments, has: { nthChild: 1, kind: interpreted_string_literal, pattern: $TOPIC } }
+metadata:
+  codeatlas: { kind: link, role: producer, topic: $TOPIC }
+---
+id: go-topic-subscribe
+language: Go
+severity: hint
+message: "consumes $TOPIC"
+rule:
+  kind: call_expression
+  all:
+    - has: { field: function, any: [{ regex: '^(Subscribe|Consume|Listen)$' }, { kind: selector_expression, has: { field: field, regex: '^(Subscribe|Consume|Listen|QueueSubscribe)$' } }] }
+    - has: { field: arguments, all: [{ has: { nthChild: 1, kind: interpreted_string_literal, pattern: $TOPIC } }, { has: { nthChild: { position: 1, reverse: true }, pattern: $HANDLER } }] }
+metadata:
+  codeatlas: { kind: link, role: consumer, topic: $TOPIC, handler: $HANDLER }
+---
+id: java-kafka-listener
+language: Java
+severity: hint
+message: "consumes $TOPIC"
+rule:
+  kind: annotation
+  all:
+    - has: { field: name, regex: '^(KafkaListener|RabbitListener|SqsListener|JmsListener)$' }
+    - has: { field: arguments, has: { stopBy: end, kind: string_literal, pattern: $TOPIC } }
+metadata:
+  codeatlas: { kind: link, role: consumer, topic: $TOPIC, handler: next-definition }

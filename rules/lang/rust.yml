@@ -1,0 +1,27 @@
+# Code Atlas language pack: Rust
+languages: [rust]
+rules:
+  - { id: rs-struct, emit: symbol, kind: struct, rule: { kind: struct_item, has: { field: name, pattern: $NAME } } }
+  - { id: rs-enum, emit: symbol, kind: enum, rule: { kind: enum_item, has: { field: name, pattern: $NAME } } }
+  - { id: rs-trait, emit: symbol, kind: trait, rule: { kind: trait_item, has: { field: name, pattern: $NAME } } }
+  - { id: rs-type, emit: symbol, kind: type, rule: { kind: type_item, has: { field: name, pattern: $NAME } } }
+  - { id: rs-impl, emit: symbol, kind: impl, rule: { kind: impl_item, has: { field: type, pattern: $NAME } } }
+  - { id: rs-function, emit: symbol, kind: function, rule: { kind: function_item, has: { field: name, pattern: $NAME } } }
+  - { id: rs-trait-fn, emit: symbol, kind: method, rule: { kind: function_signature_item, has: { field: name, pattern: $NAME } } }
+  - { id: rs-const, emit: symbol, kind: constant, rule: { any: [{ kind: const_item }, { kind: static_item }], has: { field: name, pattern: $NAME } } }
+  - { id: rs-field, emit: symbol, kind: field, rule: { kind: field_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: rs-macro, emit: symbol, kind: macro, rule: { kind: macro_definition, has: { field: name, pattern: $NAME } } }
+  - { id: rs-impl-trait, emit: base, relation: implements, rule: { kind: type_identifier, pattern: $NAME, inside: { kind: impl_item, field: trait } } }
+  - { id: rs-use, emit: import, rule: { kind: use_declaration, has: { field: argument, pattern: $SRC } } }
+  - { id: rs-struct-literal, emit: reference, relation: instantiates, rule: { kind: struct_expression, has: { field: name, kind: type_identifier, pattern: $NAME } } }
+  - id: rs-method-call
+    emit: reference
+    relation: calls
+    rule: { kind: call_expression, has: { field: function, kind: field_expression, all: [{ has: { field: value, pattern: $RECV } }, { has: { field: field, pattern: $NAME } }] } }
+  - id: rs-path-call
+    emit: reference
+    relation: calls
+    rule: { kind: call_expression, has: { field: function, kind: scoped_identifier, all: [{ has: { field: path, pattern: $RECV } }, { has: { field: name, pattern: $NAME } }] } }
+  - { id: rs-call, emit: reference, relation: calls, rule: { kind: call_expression, has: { field: function, kind: identifier, pattern: $NAME } } }
+  - { id: rs-macro-call, emit: reference, relation: calls, rule: { kind: macro_invocation, has: { field: macro, kind: identifier, pattern: $NAME } } }
+  - { id: rs-type-ref, emit: reference, relation: uses_type, rule: { kind: type_identifier, pattern: $NAME, not: { inside: { any: [{ kind: struct_item }, { kind: enum_item }, { kind: trait_item }, { kind: type_item }], field: name } } } }

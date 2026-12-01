@@ -1,0 +1,18 @@
+# Code Atlas language pack: Swift
+languages: [swift]
+rules:
+  - { id: swift-class, emit: symbol, kind: class, rule: { kind: class_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: swift-protocol, emit: symbol, kind: protocol, rule: { kind: protocol_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: swift-function, emit: symbol, kind: function, rule: { kind: function_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: swift-protocol-fn, emit: symbol, kind: method, rule: { kind: protocol_function_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: swift-property, emit: symbol, kind: variable, rule: { kind: property_declaration, has: { field: name, has: { kind: simple_identifier, pattern: $NAME } } } }
+  - { id: swift-inherits, emit: base, relation: extends, rule: { kind: type_identifier, pattern: $NAME, inside: { kind: inheritance_specifier, stopBy: end } } }
+  - { id: swift-import, emit: import, rule: { kind: import_declaration, has: { kind: identifier, pattern: $SRC } } }
+  - id: swift-member-call
+    emit: reference
+    relation: calls
+    rule:
+      kind: call_expression
+      has: { kind: navigation_expression, all: [{ has: { field: target, pattern: $RECV } }, { has: { field: suffix, has: { kind: simple_identifier, pattern: $NAME } } }] }
+  - { id: swift-call, emit: reference, relation: calls, rule: { kind: call_expression, has: { kind: simple_identifier, pattern: $NAME } } }
+  - { id: swift-type-ref, emit: reference, relation: uses_type, rule: { kind: type_identifier, pattern: $NAME, inside: { kind: user_type } } }

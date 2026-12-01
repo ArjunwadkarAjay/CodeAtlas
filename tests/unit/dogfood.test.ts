@@ -1,0 +1,11 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as fs from 'fs';
+import * as path from 'path';
+
+const ROOT = path.join(__dirname, '..', '..', '..', '..');
+
+test('every source folder of Code Atlas has a README', () => {
+  const dirs = ['scripts', 'src/cli', 'src/main', 'src/main/indexer', 'src/pi', 'src/preload', 'src/renderer/js', 'src/shared', 'rules', 'skills', 'schema', 'tests', 'tests/e2e'];
+  for (const d of dirs) assert.ok(fs.existsSync(path.join(ROOT, d, 'README.md')), `${d}/README.md is missing`);
+});

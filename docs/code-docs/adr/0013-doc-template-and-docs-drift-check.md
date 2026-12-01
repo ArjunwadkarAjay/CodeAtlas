@@ -1,0 +1,5 @@
+# ADR 0013 — House doc template and docs-drift check
+**Status:** accepted
+**Context:** Documentation gets out of date when code changes, and "document this" prompts produced uneven results across languages. Formatting-only refactors should not force doc edits.
+**Decision:** One doc template (summary, purpose, how, inputs, output, errors, side effects, example; folders have their own) adapted to each language's native format, kept in a skill with a reference per language. A drift engine compares each changed symbol's signature, logic fingerprint and doc against a base (AI snapshots or git HEAD) and returns docs-required, docs-updated, no-logic-change or removed. It runs after Auto runs, from a command, from the agent tool, the CLI and MCP. Folders are documented by README or the language's package doc.
+**Consequences:** Refactors are recognised and left alone; real changes are flagged; the fingerprint is heuristic (reordering counts as a change; languages without a grammar are skipped); the skill files must stay in sync with the supported languages (a unit test checks coverage).

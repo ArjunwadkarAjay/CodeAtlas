@@ -1,0 +1,123 @@
+# Code Atlas language pack: Go
+languages: [go]
+rules:
+  - id: go-function
+    emit: symbol
+    kind: function
+    rule: { kind: function_declaration, has: { field: name, pattern: $NAME } }
+  - id: go-method
+    emit: symbol
+    kind: method
+    rule:
+      kind: method_declaration
+      all:
+        - has: { field: name, pattern: $NAME }
+        - has: { field: receiver, has: { stopBy: end, kind: type_identifier, pattern: $RECV } }
+  - id: go-struct
+    emit: symbol
+    kind: struct
+    rule: { kind: type_spec, all: [{ has: { field: name, pattern: $NAME } }, { has: { field: type, kind: struct_type } }] }
+  - id: go-interface
+    emit: symbol
+    kind: interface
+    rule: { kind: type_spec, all: [{ has: { field: name, pattern: $NAME } }, { has: { field: type, kind: interface_type } }] }
+  - id: go-type
+    emit: symbol
+    kind: type
+    rule:
+      kind: type_spec
+      has: { field: name, pattern: $NAME }
+      not: { has: { field: type, any: [{ kind: struct_type }, { kind: interface_type }] } }
+  - id: go-interface-method
+    emit: symbol
+    kind: method
+    rule: { kind: method_elem, has: { field: name, pattern: $NAME } }
+  - id: go-field
+    emit: symbol
+    kind: field
+    rule: { kind: field_declaration, has: { field: name, pattern: $NAME } }
+  - id: go-const
+    emit: symbol
+    kind: constant
+    rule: { kind: const_spec, has: { field: name, pattern: $NAME }, inside: { kind: const_declaration, inside: { kind: source_file } } }
+  - id: go-var
+    emit: symbol
+    kind: variable
+    rule: { kind: var_spec, has: { field: name, pattern: $NAME }, inside: { kind: var_declaration, inside: { kind: source_file } } }
+
+  - id: go-embedded-interface
+    emit: base
+    relation: extends
+    rule:
+      kind: type_identifier
+      pattern: $NAME
+      inside: { kind: type_elem, inside: { kind: interface_type } }
+
+  - id: go-import-alias
+    emit: import
+    rule: { kind: import_spec, all: [{ has: { field: name, pattern: $ALIAS } }, { has: { field: path, pattern: $SRC } }] }
+  - id: go-import
+    emit: import
+    rule: { kind: import_spec, has: { field: path, pattern: $SRC }, not: { has: { field: name, kind: package_identifier } } }
+
+  - id: go-hint-receiver
+    emit: typehint
+    rule:
+      kind: parameter_declaration
+      all:
+        - has: { field: name, pattern: $VAR }
+        - has: { field: type, any: [{ kind: type_identifier, pattern: $TYPE }, { kind: pointer_type, has: { kind: type_identifier, pattern: $TYPE } }] }
+  - id: go-hint-composite
+    emit: typehint
+    rule:
+      kind: short_var_declaration
+      all:
+        - has: { field: left, has: { kind: identifier, pattern: $VAR } }
+        - has: { field: right, has: { any: [{ kind: composite_literal, has: { field: type, pattern: $TYPE } }, { kind: unary_expression, has: { kind: composite_literal, has: { field: type, pattern: $TYPE } } }] } }
+  - id: go-hint-var
+    emit: typehint
+    rule:
+      kind: var_spec
+      all: [{ has: { field: name, pattern: $VAR } }, { has: { field: type, kind: type_identifier, pattern: $TYPE } }]
+
+  - id: go-instantiate
+    emit: reference
+    relation: instantiates
+    rule: { kind: composite_literal, has: { field: type, kind: type_identifier, pattern: $NAME } }
+  - id: go-call
+    emit: reference
+    relation: calls
+    rule: { kind: call_expression, has: { field: function, kind: identifier, pattern: $NAME } }
+  - id: go-selector-call
+    emit: reference
+    relation: calls
+    rule:
+      kind: call_expression
+      has:
+        field: function
+        kind: selector_expression
+        all: [{ has: { field: operand, pattern: $RECV } }, { has: { field: field, pattern: $NAME } }]
+  - id: go-type-ref
+    emit: reference
+    relation: uses_type
+    rule:
+      kind: type_identifier
+      pattern: $NAME
+      not: { inside: { kind: type_spec, field: name } }
+  - id: go-selector-read
+    emit: reference
+    relation: reads
+    rule:
+      kind: selector_expression
+      all: [{ has: { field: operand, pattern: $RECV } }, { has: { field: field, pattern: $NAME } }]
+      not: { inside: { kind: call_expression, field: function } }
+  - id: go-read
+    emit: reference
+    relation: reads
+    rule:
+      kind: identifier
+      pattern: $NAME
+      not:
+        any:
+          - inside: { any: [{ kind: function_declaration }, { kind: parameter_declaration }, { kind: const_spec }, { kind: var_spec }], field: name }
+          - inside: { kind: short_var_declaration, field: left, stopBy: end }

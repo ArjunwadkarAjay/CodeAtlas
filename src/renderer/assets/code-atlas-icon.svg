@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 30 320 320" role="img" aria-label="Code Atlas">
+  <title>Code Atlas</title>
+  <g fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="320" cy="190" r="112"/>
+    <path d="M320 42v35 M320 303v35 M172 190h35 M433 190h35"/>
+    <path d="M320 42l-13 22h26z M320 338l-13-22h26z M172 190l22-13v26z M468 190l-22-13v26z" fill="currentColor" stroke="none"/>
+    <path d="M310 112 C292 91 263 101 260 124 C238 125 228 148 238 165 C218 181 225 207 244 215 C237 238 254 257 276 252 C284 273 306 276 320 261
+             M330 112 C348 91 377 101 380 124 C402 125 412 148 402 165 C422 181 415 207 396 215 C403 238 386 257 364 252 C356 273 334 276 320 261"/>
+    <path d="M320 112v42 M320 232v29"/>
+    <path d="M260 145l25 18 M250 215l32-8 M380 145l-25 18 M390 215l-32-8"/>
+    <circle cx="260" cy="145" r="7" fill="currentColor" stroke="none"/>
+    <circle cx="250" cy="215" r="7" fill="currentColor" stroke="none"/>
+    <circle cx="380" cy="145" r="7" fill="currentColor" stroke="none"/>
+    <circle cx="390" cy="215" r="7" fill="currentColor" stroke="none"/>
+    <path d="M300 173l-18 17 18 17 M340 173l18 17-18 17 M329 166l-18 49"/>
+  </g>
+</svg>

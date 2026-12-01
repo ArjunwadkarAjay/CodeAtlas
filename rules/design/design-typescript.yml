@@ -1,0 +1,141 @@
+# Design smells for TypeScript / JavaScript (category "design"). Each note says why it matters.
+id: design-empty-catch
+languages: [TypeScript, Tsx, JavaScript]
+severity: warning
+message: "Error swallowed by an empty catch"
+note: "Errors disappear silently. Handle it, log it with context, or rethrow; leave a comment if ignoring is intended."
+rule:
+  kind: catch_clause
+  has: { field: body, regex: '^\{\s*\}$' }
+metadata:
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-390], iso5055: [reliability] } }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    try { run(); } catch (e) {}
+  good: |
+    try { run(); } catch (e) { console.error(e); }
+---
+id: design-any-type
+languages: [TypeScript, Tsx]
+severity: info
+message: "`any` turns off type checking here"
+note: "Use a precise type, a generic, or `unknown` with a type guard."
+rule:
+  kind: predefined_type
+  regex: '^any$'
+metadata:
+  codeatlas: { kind: finding, category: design }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    let value: any = 1;
+  good: |
+    let value: number = 1;
+---
+id: design-deep-nesting
+languages: [TypeScript, Tsx, JavaScript]
+severity: info
+message: "Deeply nested control flow (4+ levels)"
+note: "Use early returns, extract a function, or a lookup table to flatten it."
+rule:
+  any: [{ kind: if_statement }, { kind: for_statement }, { kind: for_in_statement }, { kind: while_statement }]
+  inside:
+    stopBy: end
+    any: [{ kind: if_statement }, { kind: for_statement }, { kind: for_in_statement }, { kind: while_statement }]
+    inside:
+      stopBy: end
+      any: [{ kind: if_statement }, { kind: for_statement }, { kind: for_in_statement }, { kind: while_statement }]
+      inside:
+        stopBy: end
+        any: [{ kind: if_statement }, { kind: for_statement }, { kind: for_in_statement }, { kind: while_statement }]
+  # report the outermost too-deep statement only
+  not:
+    inside:
+      stopBy: end
+      any: [{ kind: if_statement }, { kind: for_statement }, { kind: for_in_statement }, { kind: while_statement }]
+      inside:
+        stopBy: end
+        any: [{ kind: if_statement }, { kind: for_statement }, { kind: for_in_statement }, { kind: while_statement }]
+        inside:
+          stopBy: end
+          any: [{ kind: if_statement }, { kind: for_statement }, { kind: for_in_statement }, { kind: while_statement }]
+          inside:
+            stopBy: end
+            any: [{ kind: if_statement }, { kind: for_statement }, { kind: for_in_statement }, { kind: while_statement }]
+metadata:
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-1124], iso5055: [maintainability] } }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    function f(a: boolean) {
+      if (a) {
+        for (;;) {
+          while (a) {
+            if (a) { return; }
+          }
+        }
+      }
+    }
+  good: |
+    function f(a: boolean) {
+      if (!a) return;
+      run();
+    }
+---
+id: design-mutable-export
+languages: [TypeScript, Tsx, JavaScript]
+severity: warning
+message: "Exported mutable state: $X"
+note: "Shared mutable module state couples every importer; export functions that own the state instead."
+rule:
+  pattern: export let $X = $V
+metadata:
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-1108], iso5055: [maintainability] } }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    export let count = 0;
+  good: |
+    export const count = 0;
+---
+id: design-nested-ternary
+languages: [TypeScript, Tsx, JavaScript]
+severity: hint
+message: "Nested conditional expression"
+note: "Hard to read; use if / else or a small helper."
+rule:
+  kind: ternary_expression
+  has: { field: alternative, kind: ternary_expression }
+metadata:
+  codeatlas: { kind: finding, category: design }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    const s = a ? 1 : b ? 2 : 3;
+  good: |
+    const s = a ? 1 : 2;
+---
+id: design-loose-equality
+languages: [TypeScript, Tsx, JavaScript]
+severity: warning
+message: "Loose equality (==) converts types before comparing: $A == $B"
+note: "== and != coerce their operands (\"0\" == 0, [] == false). Use === / !==; `x == null` (null or undefined) is the one accepted idiom. CWE-1025 (comparison using wrong factors)."
+rule:
+  kind: binary_expression
+  has:
+    field: operator
+    regex: '^(==|!=)$'
+  not:
+    has:
+      any:
+        - kind: "null"
+        - kind: undefined
+  all:
+    - has: { field: left, pattern: $A }
+    - has: { field: right, pattern: $B }
+metadata:
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-1025], iso5055: [reliability] } }
+examples:
+  bad: "if (count == '0') { reset(); }\n"
+  good: "if (count === 0 || value == null) { reset(); }\n"

@@ -1,0 +1,26 @@
+# Code Atlas language pack: Elixir (modules and def/defp)
+languages: [elixir]
+rules:
+  - id: ex-module
+    emit: symbol
+    kind: module
+    rule: { kind: call, all: [{ has: { field: target, regex: ^defmodule$ } }, { has: { kind: arguments, has: { kind: alias, pattern: $NAME } } }] }
+  - id: ex-def
+    emit: symbol
+    kind: function
+    rule:
+      kind: call
+      all:
+        - has: { field: target, regex: ^(def|defp|defmacro)$ }
+        - has: { kind: arguments, has: { any: [{ kind: call, has: { field: target, kind: identifier, pattern: $NAME } }, { kind: identifier, pattern: $NAME }] } }
+  - id: ex-alias
+    emit: import
+    rule: { kind: call, all: [{ has: { field: target, regex: ^(alias|import|use|require)$ } }, { has: { kind: arguments, has: { kind: alias, pattern: $SRC } } }] }
+  - id: ex-remote-call
+    emit: reference
+    relation: calls
+    rule: { kind: call, has: { field: target, kind: dot, all: [{ has: { field: left, pattern: $RECV } }, { has: { field: right, pattern: $NAME } }] } }
+  - id: ex-call
+    emit: reference
+    relation: calls
+    rule: { kind: call, has: { field: target, kind: identifier, pattern: $NAME, not: { regex: ^(def|defp|defmodule|defmacro|alias|import|use|require|if|unless|case|cond|with|for)$ } } }

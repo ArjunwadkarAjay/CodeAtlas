@@ -1,0 +1,43 @@
+id: docs-go-declaration
+language: Go
+severity: info
+message: "Missing doc comment: $NAME"
+note: Go doc comments start with the name, e.g. "// Cheapest returns …".
+rule:
+  any:
+    - { kind: function_declaration, has: { field: name, pattern: $NAME } }
+    - { kind: method_declaration, has: { field: name, pattern: $NAME } }
+    - { kind: type_declaration, has: { kind: type_spec, has: { field: name, pattern: $NAME } } }
+  not: { follows: { kind: comment } }
+metadata:
+  codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    package p
+
+    func Cheapest() int { return 1 }
+  good: |
+    // Package p prices things.
+    package p
+
+    // Cheapest returns the lowest price.
+    func Cheapest() int { return 1 }
+---
+id: docs-go-package
+language: Go
+severity: hint
+message: "Missing package doc comment"
+rule:
+  kind: source_file
+  not: { has: { nthChild: 1, kind: comment } }
+  has: { stopBy: neighbor, kind: package_clause }
+metadata:
+  codeatlas: { kind: finding, category: docs, scope: file }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    package p
+  good: |
+    // Package p prices things.
+    package p

@@ -1,0 +1,21 @@
+# Project rule (relation): an explicit `subscribes` edge from the registering
+# function to the handler, so the graph shows event wiring.
+id: go-subscribes
+language: Go
+severity: hint
+message: "subscribes $HANDLER to $TOPIC"
+rule:
+  kind: call_expression
+  all:
+    - has: { field: function, regex: '^Subscribe$' }
+    - has: { field: arguments, all: [{ has: { nthChild: 1, pattern: $TOPIC } }, { has: { nthChild: 2, pattern: $HANDLER } }] }
+metadata:
+  codeatlas: { kind: relation, relation: subscribes, target: $HANDLER }
+---
+id: py-print-debugging
+language: Python
+severity: info
+message: "print() left in service code"
+rule:
+  pattern: print($$$ARGS)
+fix: logger.info($$$ARGS)

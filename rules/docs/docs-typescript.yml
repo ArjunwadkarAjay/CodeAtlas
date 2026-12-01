@@ -1,0 +1,83 @@
+# Missing-documentation rules (category: docs). Findings feed "Document missing"
+# in the AI panel. Turn off or limit to public symbols in Settings.
+id: docs-ts-declaration
+languages: [TypeScript, Tsx, JavaScript]
+severity: info
+message: "Missing doc comment: $NAME"
+note: Add a /** … */ comment describing what it does, its parameters and return value.
+rule:
+  any:
+    - kind: function_declaration
+    - kind: generator_function_declaration
+    - kind: class_declaration
+    - kind: abstract_class_declaration
+    - kind: interface_declaration
+    - kind: type_alias_declaration
+    - kind: enum_declaration
+    - kind: method_definition
+  has: { field: name, pattern: $NAME }
+  not:
+    any:
+      - follows: { kind: comment }
+      - inside: { kind: export_statement, follows: { kind: comment } }
+      - has: { field: name, regex: '^constructor$' }
+metadata:
+  codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    export function total(xs: number[]) { return xs.length; }
+  good: |
+    /** Count the items. */
+    export function total(xs: number[]) { return xs.length; }
+---
+id: docs-ts-arrow-function
+languages: [TypeScript, Tsx, JavaScript]
+severity: info
+message: "Missing doc comment: $NAME"
+rule:
+  kind: lexical_declaration
+  has:
+    kind: variable_declarator
+    all:
+      - has: { field: name, pattern: $NAME }
+      - has: { field: value, any: [{ kind: arrow_function }, { kind: function_expression }] }
+  inside: { any: [{ kind: program }, { kind: export_statement }] }
+  not:
+    any:
+      - follows: { kind: comment }
+      - inside: { kind: export_statement, follows: { kind: comment } }
+metadata:
+  codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    export const total = (xs: number[]) => xs.length;
+  good: |
+    /** Count the items. */
+    export const total = (xs: number[]) => xs.length;
+---
+id: docs-ts-file
+languages: [TypeScript, Tsx, JavaScript]
+severity: hint
+message: "Missing file header comment"
+rule:
+  kind: program
+  has: { stopBy: neighbor, kind: import_statement }
+  not:
+    any:
+      - has: { nthChild: 1, kind: comment }
+      - all:
+          - has: { nthChild: 1, kind: hash_bang_line }
+          - has: { nthChild: 2, kind: comment }
+metadata:
+  codeatlas: { kind: finding, category: docs, scope: file }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    import x from 'x';
+    export default x;
+  good: |
+    /* Re-exports x as the default. */
+    import x from 'x';
+    export default x;

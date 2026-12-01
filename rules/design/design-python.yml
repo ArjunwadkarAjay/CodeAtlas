@@ -1,0 +1,86 @@
+# Design smells for Python (category "design").
+id: design-py-bare-except
+language: Python
+severity: warning
+message: "Bare `except:` catches everything (also KeyboardInterrupt and SystemExit)"
+note: "Catch the specific exceptions you can handle."
+rule:
+  kind: except_clause
+  regex: '^except\s*:'
+metadata:
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-396], iso5055: [reliability] } }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    try:
+        run()
+    except:
+        raise
+  good: |
+    try:
+        run()
+    except ValueError:
+        raise
+---
+id: design-py-swallowed-error
+language: Python
+severity: warning
+message: "Exception swallowed with `pass`"
+note: "Handle it, log it with context, or re-raise."
+rule:
+  kind: except_clause
+  has: { kind: block, regex: '^pass$' }
+metadata:
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-390], iso5055: [reliability] } }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    try:
+        run()
+    except ValueError:
+        pass
+  good: |
+    try:
+        run()
+    except ValueError:
+        log()
+---
+id: design-py-mutable-default
+language: Python
+severity: warning
+message: "Mutable default argument: $P"
+note: "The default is shared between calls. Use None and create the value inside."
+rule:
+  any: [{ kind: default_parameter }, { kind: typed_default_parameter }]
+  all:
+    - has: { field: name, pattern: $P }
+    - has: { field: value, any: [{ kind: list }, { kind: dictionary }, { kind: set }] }
+metadata:
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-1188], iso5055: [reliability] } }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    def add(x, seen=[]):
+        return seen
+  good: |
+    def add(x, seen=None):
+        return seen
+---
+id: design-py-global
+language: Python
+severity: info
+message: "`global` statement: hidden shared state"
+note: "Pass the value in or keep it on an object."
+rule:
+  kind: global_statement
+metadata:
+  codeatlas: { kind: finding, category: design, standards: { cwe: [CWE-1108], iso5055: [maintainability] } }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    def bump():
+        global n
+        n = 1
+  good: |
+    def bump(n):
+        return n + 1

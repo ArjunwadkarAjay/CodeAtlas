@@ -1,0 +1,44 @@
+id: docs-py-definition
+language: Python
+severity: info
+message: "Missing docstring: $NAME"
+note: Add a triple-quoted docstring as the first statement (summary line, then Args / Returns / Raises).
+rule:
+  any: [{ kind: function_definition }, { kind: class_definition }]
+  has: { field: name, pattern: $NAME }
+  not:
+    any:
+      - has: { field: body, has: { nthChild: 1, kind: expression_statement, has: { kind: string } } }
+      - has: { field: name, regex: '^__\w+__$' }
+metadata:
+  codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    def total(items):
+        return sum(items)
+  good: |
+    def total(items):
+        """Return the sum of items."""
+        return sum(items)
+---
+id: docs-py-module
+language: Python
+severity: hint
+message: "Missing module docstring"
+rule:
+  kind: module
+  has: { stopBy: neighbor, any: [{ kind: function_definition }, { kind: class_definition }, { kind: decorated_definition }] }
+  not: { has: { nthChild: 1, kind: expression_statement, has: { kind: string } } }
+metadata:
+  codeatlas: { kind: finding, category: docs, scope: file }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    def total(items):
+        return sum(items)
+  good: |
+    """Price helpers."""
+
+    def total(items):
+        return sum(items)

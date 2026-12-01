@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light" data-accent="graphite" data-density="comfortable">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code Atlas</title>
+  <link rel="icon" type="image/svg+xml" href="assets/code-atlas-icon.svg">
+  <link rel="stylesheet" href="vendor/xterm.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M8 4.5v15a1 1 0 0 0 1.55.83l11-7.5a1 1 0 0 0 0-1.66l-11-7.5A1 1 0 0 0 8 4.5z" fill="currentColor"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M16 4.5v15a1 1 0 0 1-1.55.83l-11-7.5a1 1 0 0 1 0-1.66l11-7.5A1 1 0 0 1 16 4.5z" fill="currentColor"/></symbol>
+    <symbol id="i-skip-start" viewBox="0 0 24 24"><path d="M6 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19 5.4v13.2a.9.9 0 0 1-1.4.75l-8.6-6.6a.9.9 0 0 1 0-1.5l8.6-6.6A.9.9 0 0 1 19 5.4z" fill="currentColor"/></symbol>
+    <symbol id="i-skip-end" viewBox="0 0 24 24"><path d="M18 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M5 5.4v13.2a.9.9 0 0 0 1.4.75l8.6-6.6a.9.9 0 0 0 0-1.5L6.4 4.65A.9.9 0 0 0 5 5.4z" fill="currentColor"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-legend" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-zoom-in" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-zoom-out" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z" fill="currentColor"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  </defs></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ca-mark" viewBox="160 30 320 320"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="320" cy="190" r="112"/>
+    <path d="M320 42v35 M320 303v35 M172 190h35 M433 190h35"/>
+    <path d="M320 42l-13 22h26z M320 338l-13-22h26z M172 190l22-13v26z M468 190l-22-13v26z" fill="currentColor" stroke="none"/>
+    <path d="M310 112 C292 91 263 101 260 124 C238 125 228 148 238 165 C218 181 225 207 244 215 C237 238 254 257 276 252 C284 273 306 276 320 261
+             M330 112 C348 91 377 101 380 124 C402 125 412 148 402 165 C422 181 415 207 396 215 C403 238 386 257 364 252 C356 273 334 276 320 261"/>
+    <path d="M320 112v42 M320 232v29"/>
+    <path d="M260 145l25 18 M250 215l32-8 M380 145l-25 18 M390 215l-32-8"/>
+    <circle cx="260" cy="145" r="7" fill="currentColor" stroke="none"/>
+    <circle cx="250" cy="215" r="7" fill="currentColor" stroke="none"/>
+    <circle cx="380" cy="145" r="7" fill="currentColor" stroke="none"/>
+    <circle cx="390" cy="215" r="7" fill="currentColor" stroke="none"/>
+    <path d="M300 173l-18 17 18 17 M340 173l18 17-18 17 M329 166l-18 49"/>
+  </g></symbol></svg>
+  <header class="topbar">
+    <div class="brand"><svg class="brand-logo" role="img" aria-label="Code Atlas logo"><use href="#ca-mark"/></svg><b>Code Atlas</b></div>
+    <div class="proj-switch" id="projSwitch">
+      <button id="projBtn" class="proj-btn" title="Project — open, re-index, recent and workspaces" aria-haspopup="true" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="projName" class="proj-name">Open a project</span><span id="projBranch" class="proj-branch" hidden></span><svg class="ico proj-caret" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      <div id="projMenu" class="proj-menu" role="dialog" aria-label="Project" hidden>
+        <div class="proj-head">
+          <div id="projTitle" class="proj-title">No project open</div>
+          <div id="projectInfo" class="small muted proj-path"></div>
+          <div id="projStats" class="proj-stats"></div>
+        </div>
+        <div class="proj-actions">
+          <button id="btnOpenRepo" class="primary" title="Open a repository — or a folder of services — and build its code graph (Ctrl/Cmd+O)">Open repository…</button>
+          <button id="btnReindex" title="Re-index the current repository (Ctrl/Cmd+R)" disabled>Re-index</button>
+          <button id="btnLoadIndex" title="Load a saved Code Atlas index JSON">Load index…</button>
+          <button id="btnSetup" class="proj-setup" title="Docs, docs wiki, rules and tests — step by step, all optional">Set up this repository…</button>
+        </div>
+        <div class="proj-sec">Recent &amp; workspaces</div>
+        <div id="sideRecent" class="recent proj-recent"></div>
+      </div>
+    </div>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search symbols, files, docstrings, routes  ( / or Ctrl/Cmd+K )" autocomplete="off" spellcheck="false" aria-label="Search symbols">
+      <div id="searchResults" class="search-results" hidden></div>
+    </div>
+    <select id="layout" title="Graph layout" aria-label="Layout">
+      <option value="auto">Auto</option>
+      <option value="layered">Layered ↓</option>
+      <option value="grid">Grid</option>
+      <option value="concentric">Concentric</option>
+      <option value="circle">Circle</option>
+    </select>
+    <div class="spacer"></div>
+    <div class="layout-toggles">
+      <button id="toggleSide" class="icon" title="Toggle side bar (Ctrl/Cmd+B)"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+      <button id="toggleBottom" class="icon" title="Toggle bottom panel (Ctrl/Cmd+J)"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/></svg></button>
+      <button id="toggleRight" class="icon" title="Toggle right panel (Ctrl/Cmd+Alt+B)"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    </div>
+  </header>
+  <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+
+  <main class="layout">
+    <nav class="activity" id="activity" aria-label="Activity bar">
+      <div class="act-group" id="actTop">
+      <button id="actExplorer" class="act" data-act="explorer" data-kind="view" title="Files — browse the repository; a file opens in the editor (Ctrl/Cmd+Shift+E)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></button>
+      <button id="actGraph" class="act" data-act="graph" data-kind="view" title="Graph filters — kinds, relations, confidence, legend" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.3 7.2l7.3.4M7.2 8.2l3.7 7.6M16.9 9.3l-3.8 6.5"/></svg></button>
+      <button id="actFindings" class="act" data-act="findings" data-kind="view" title="Findings — rules and missing docs" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg></button>
+      <button id="actTests" class="act" data-act="tests" data-kind="view" title="Tests — coverage, quality, tests per layer and module, and what each test checks" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.5L4.8 18.6A1.6 1.6 0 0 0 6.2 21h11.6a1.6 1.6 0 0 0 1.4-2.4L14 9.5V3"/><path d="M7.5 15h9"/></svg></button>
+      <button id="actScm" class="act" data-act="scm" data-kind="view" title="Source control — changes, stage, commit, branches, pull and push" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 7.2v9.6M18 11.2c0 4-6 3-11.2 6.3"/></svg></button>
+      <button id="actProposals" class="act" data-act="proposals" data-kind="view" title="Proposals — load, review, plan, export" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-4m0 0 2-2m-2 2 2 2"/></svg></button>
+      <button id="actDesign" class="act" data-act="design" data-kind="view" title="Design — architecture health: cycles, layers, coupling, hotspots, patterns" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg></button>
+      <button id="btnWiki" class="act" data-act="wiki" data-kind="view" title="Docs wiki — generate documentation, link repositories" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></button>
+        <div class="act-sep"></div>
+      <button id="btnFiles" class="act" data-act="files" data-kind="panel" title="Editor — the open file (opens when you click a file in Files)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+      <button id="btnTerminal" class="act" data-act="terminal" data-kind="panel" title="Terminal (Ctrl/Cmd+`)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg></button>
+      <button id="btnPatterns" class="act" data-act="patterns" data-kind="panel" title="Code search — find and rewrite code by structure (Ctrl/Cmd+Shift+F)" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M9 8l-2 2.5L9 13M12 8l2 2.5-2 2.5"/></svg></button>
+      <button id="btnAI" class="act" data-act="ai" data-kind="panel" title="AI assistant" draggable="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg></button>
+      </div>
+      <div class="act-group act-bottom">
+        <button id="btnTheme" class="act" title="Toggle light / dark (Ctrl/Cmd+Shift+L)" aria-label="Toggle theme"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+        <button id="btnSettings" class="act" title="Settings (Ctrl/Cmd+,)" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </nav>
+    <aside class="side" id="side">
+      <div class="side-head"><span id="sideTitle">Graph</span><span id="sideBadge" class="side-badge" hidden></span><div class="spacer"></div><div id="sideActions" class="side-actions"></div><button id="sideClose" class="ibtn" title="Hide side bar (Ctrl/Cmd+B)" aria-label="Hide side bar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+      <div class="side-body">
+      <div class="view" data-view="explorer" hidden>
+        <div id="explorerHost" class="explorer-host">
+            <div class="explorer-wrap">
+              <div class="explorer-head"><span id="explorerRoot">Explorer</span><button id="explorerRefresh" class="ibtn" title="Refresh" aria-label="Refresh"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-reset"/></svg></button></div>
+              <div id="explorer" class="explorer"></div>
+            </div>
+        </div>
+      </div>
+      <div class="view" data-view="graph">
+        <section class="side-sec" data-sec="kinds">
+          <h3 class="sec-head">Kinds</h3>
+          <div class="sec-body">
+        <div class="chips" id="kindChips"></div>
+
+          </div>
+        </section>
+        <section class="side-sec" data-sec="relations">
+          <h3 class="sec-head">Relations</h3>
+          <div class="sec-body">
+        <div class="chips" id="relationChips"></div>
+
+          </div>
+        </section>
+        <section class="side-sec" data-sec="confidence">
+          <h3 class="sec-head">Confidence</h3>
+          <div class="sec-body">
+        <div class="chips" id="confidenceChips"></div>
+
+          </div>
+        </section>
+        <section class="side-sec" data-sec="links-per-level">
+          <h3 class="sec-head">Links per level</h3>
+          <div class="sec-body">
+        <div class="row">
+          <select id="linksMode" aria-label="Links per level">
+            <option value="strongest">Strongest only</option>
+            <option value="all">All relations</option>
+          </select>
+          <label class="check"><input type="checkbox" id="showTests"> Show tests</label>
+        </div>
+
+          </div>
+        </section>
+      </div>
+      <div class="view" data-view="findings" hidden>
+        <div class="view-pad">
+          <p class="view-intro small"><b>Findings</b> are problems that rules found in the code: missing docs, code design and your own checks. Each group is one kind of problem; click a row to see it in the code, ✨ to fix it with AI, or check several and fix them together. <b>Rules</b> lists what runs and lets you turn a rule off or change it for this project.</p>
+          <span id="findingCount" hidden>0</span>
+          <div class="subtabs" id="findingsTabs" role="tablist"><button data-sub="list" class="on" role="tab">Findings</button><button data-sub="rules" role="tab" id="rulesTab">Rules</button></div>
+          <div data-subpane="list">
+            <div id="findingSummary"></div>
+            <div class="find-tools">
+              <input type="search" id="findingSearch" placeholder="Filter findings…" aria-label="Filter findings" spellcheck="false">
+              <select id="findingGroup" aria-label="Group findings" title="Group findings"><option value="rule">By problem</option><option value="file">By file</option><option value="category">By category</option></select>
+            </div>
+            <details class="find-filters"><summary class="small">More filters</summary><div class="chips" id="findingChips"></div><button class="tiny ghost" id="findingSelectAll">Select all</button></details>
+            <div class="find-selbar" id="findingSelBar" hidden></div>
+            <div id="findingList" class="find-list"></div>
+            <div class="find-footer"><button class="tiny" id="fixShown" title="Ask the assistant to fix every finding the filters show (missing docs: use Document missing)">Fix all shown with AI…</button></div>
+          </div>
+          <div data-subpane="rules" hidden><div id="rulesView"></div></div>
+        </div>
+      </div>
+      <div class="view" data-view="proposals" hidden>
+        <div class="view-pad prop-view">
+          <p class="view-intro small muted">A proposal is a reviewable plan of code changes (JSON), written by the AI in Propose mode or by hand. Review each change on the graph, accept or reject it, then Apply its code — no AI needed.</p>
+          <div class="card prop-card">
+            <div class="prop-pick"><select id="proposalSelect" title="Active proposal" aria-label="Active proposal"><option value="">No proposal</option></select>
+            <button id="btnUnloadProposal" class="ibtn" title="Unload this proposal (removes it and its colours from the graph)" aria-label="Unload proposal" hidden></button></div>
+            <div id="proposalMeta" class="prop-meta"></div>
+            <div class="prop-acts">
+              <button id="btnApplyProposal" class="primary" title="Apply the accepted changes' code to the files (no AI); you review every file first (Ctrl/Cmd+Alt+Enter)" disabled>Apply changes…</button>
+              <button id="btnPlan" title="Show the plan document of the active proposal">Show plan</button>
+            </div>
+            <div class="prop-more">
+              <button id="btnLoadProposal" class="tiny ghost" title="Load one or more proposal JSON files (Ctrl/Cmd+P)">Load proposal…</button>
+              <button id="btnExport" class="tiny ghost" title="Save the merged graph (code + proposals) as JSON" disabled>Export merged view</button>
+            </div>
+          </div>
+          <section class="changes" id="changesSection" data-sec="changes">
+            <div class="sec-label prop-changes-head">Changes <span class="count" id="changeCount">0</span></div>
+            <div id="changeList" class="change-list"><p class="muted small">Load a proposal to review its changes.</p></div>
+          </section>
+        </div>
+      </div>
+      <div class="view" data-view="tests" hidden><div id="testsView" class="tests-view"></div></div>
+      <div class="view" data-view="scm" hidden><div id="scmView" class="scm-view"></div></div>
+      <div class="view" data-view="design" hidden><div id="designView" class="design-view"></div></div>
+      <div class="view" data-view="wiki" hidden><div id="wikiView" class="wiki-view"></div></div>
+      </div>
+      <div class="side-resize" id="sideResize" title="Drag to resize"></div>
+    </aside>
+
+    <section class="canvas-wrap">
+      <div id="centerTabs" class="area-tabs center-tabs" data-area="center" hidden><div id="graphTab" class="dtab active" data-tab="graph"><span>Graph</span></div><div class="spacer"></div></div>
+      <div id="centerBody" class="area-body center-body" hidden></div>
+      <div id="cy" aria-label="Code graph"></div>
+      <div id="altView" class="alt-view" aria-label="Files view" hidden></div>
+      <div id="viewBar" class="view-bar" role="toolbar" aria-label="Views and lens"></div>
+      <div class="hint">Folders → files → classes → methods: double-click a box to open it; click a node to see only its relations · click a breadcrumb to jump back up</div>
+      <div id="empty" class="empty">
+        <div class="empty-card">
+          <svg class="empty-logo" role="img" aria-label="Code Atlas logo"><use href="#ca-mark"/></svg>
+          <h2 class="empty-title">Code Atlas</h2>
+          <p>Open a repository — or a folder of services — to build its code graph and explore it, or load a saved index.</p>
+          <div class="row center">
+            <button id="emptyOpen" class="primary">Open repository…</button>
+            <button id="emptyLoad">Load index…</button>
+            <button id="emptySample" hidden>Open sample project</button>
+          </div>
+          <div id="recentList" class="recent"></div>
+          <p class="muted small" id="binaryInfo"></p>
+        </div>
+      </div>
+      <div class="legend-wrap" id="legendWrap">
+        <button id="cvLegend" class="cc legend-btn" title="Legend (hover to peek, click to pin)" aria-expanded="false" aria-controls="legendPop"><svg class="ico"><use href="#i-legend"/></svg></button>
+        <div id="legendPop" class="legend-pop" hidden role="note">
+          <h4>Boxes</h4>
+          <ul class="legend">
+            <li><span class="sw sw-existing"></span>existing</li>
+            <li><span class="sw sw-added"></span>proposed add</li>
+            <li><span class="sw sw-removed"></span>proposed remove</li>
+            <li><span class="sw sw-modified"></span>proposed modify</li>
+            <li><span class="sw sw-test"></span>test code (dashed border)</li>
+            <li><span class="sw sw-impact"></span>impact heat (darker = closer)</li>
+          </ul>
+          <h4>Links</h4>
+          <ul class="legend">
+            <li><span class="ln ln-solid"></span>resolved link (typed or unique)</li>
+            <li><span class="ln ln-dashed"></span>ambiguous: several candidates</li>
+            <li><span class="ln ln-dotted"></span>across projects</li>
+            <li><span class="ln ln-thick"></span>proposed addition (thick)</li>
+          </ul>
+        </div>
+      </div>
+      <div class="canvas-controls" id="canvasControls" role="toolbar" aria-label="Graph view">
+        <button id="cvZoomIn" class="cc" title="Zoom in"><svg class="ico"><use href="#i-zoom-in"/></svg></button>
+        <button id="cvZoomOut" class="cc" title="Zoom out"><svg class="ico"><use href="#i-zoom-out"/></svg></button>
+        <button id="cvFit" class="cc" title="Fit to window (Mod+0)"><svg class="ico"><use href="#i-fit"/></svg></button>
+        <button id="cvReset" class="cc" title="Reset view: fit, re-layout, clear selection and highlights (Mod+Alt+0)"><svg class="ico"><use href="#i-reset"/></svg></button>
+      </div>
+      <div id="reviewBar" class="review-bar" hidden></div>
+      <div id="progress" class="progress" hidden><span class="spinner"></span><span id="progressText">Indexing…</span></div>
+      <aside id="planPanel" class="plan-panel" hidden></aside>
+      <div id="toast" class="toast" hidden></div>
+      <section id="dock" class="dock" hidden>
+        <div id="dockResize" class="dock-resize" title="Drag to resize"></div>
+        <div id="dockTabs" class="dock-tabs area-tabs" data-area="bottom">
+          <div id="filesTab" draggable="true" class="dtab active" data-tab="files"><span>Editor</span></div>
+          <div id="patternsTab" draggable="true" class="dtab" data-tab="patterns"><span>Code search</span></div>
+          <div id="aiTab" draggable="true" class="dtab" data-tab="ai"><span>AI</span></div>
+          <button id="newTerm" class="tiny" title="New terminal">+ Terminal</button>
+          <div class="spacer"></div>
+          <button id="dockMax" class="tiny" title="Maximize / restore">▭</button>
+          <button id="dockClose" class="tiny" title="Close panel">×</button>
+        </div>
+        <div id="dockBody" class="dock-body area-body">
+          <div id="patternsPane" class="patterns-pane" hidden>
+            <div class="pat-editor">
+              <div class="pat-intro">
+                <div><b>Code search</b> finds code by its <b>structure</b>, not its text — and can change every match at once.</div>
+                <div class="small muted">For example: every call to <code>fetch</code> without error handling, every <code>== null</code>, every <code>console.log</code>. Matches are listed below and lit up on the graph; a search can be saved as a project rule so it is checked from then on.</div>
+              </div>
+              <div class="pat-step"><span class="pat-num">1</span><b>Say what to find</b><span class="small muted"> — in words (the assistant writes and tests the query), or write the query yourself.</span></div>
+              <div class="pat-ask">
+                <div class="row">
+                  <input id="patAsk" placeholder="In words… e.g. calls to fetch without error handling" spellcheck="true" title="Plain English; the assistant writes and tests the query">
+                  <button id="patGenerate" class="primary" title="Write the query from this description (Enter)">Write the query</button>
+                </div>
+                <div id="patAskNote" class="muted small"></div>
+                <div id="patExplain" class="pat-explain" hidden></div>
+                <div id="patAskActions" class="row" hidden>
+                  <button id="patRefine" class="tiny" title="Change the current query using the description above">Refine</button>
+                  <button id="patExplainBtn" class="tiny" title="Describe the current query in plain English">Explain</button>
+                  <button id="patSaveRule" class="tiny" title="Save as a project rule in codeatlas/rules/ — it is then checked on every index">Save as project rule…</button>
+                </div>
+              </div>
+              <div class="pat-or"><span>or write the query yourself</span></div>
+              <div class="row">
+                <div class="seg"><button id="patModePattern" class="on" title="A piece of code with placeholders">Pattern</button><button id="patModeRule" title="A full YAML rule, for what a pattern cannot say">Rule (YAML)</button></div>
+                <select id="patLang" title="Language"></select>
+                <input id="patScope" placeholder="Only in (optional): web/lib services" title="Limit to these paths or folders">
+              </div>
+              <div id="patModeHelp" class="pat-help small muted"></div>
+              <div id="patExamples" class="pat-examples"></div>
+              <textarea id="patInput" rows="2" spellcheck="false" placeholder="fetch($URL, $$$ARGS)"></textarea>
+              <div class="row pat-run-row">
+                <button id="patRun" class="primary" title="Ctrl/Cmd+Enter">Search</button>
+                <button id="patClear" class="tiny ghost">Clear</button>
+              </div>
+              <details class="pat-replace">
+                <summary><span class="pat-num">2</span><b>Replace every match</b><span class="small muted"> — optional</span></summary>
+                <div class="small muted">A template with the same placeholders: e.g. pattern <code>console.log($X)</code> → <code>logger.debug($X)</code>. Preview shows each file's diff; nothing is written until you apply it.</div>
+                <div class="row">
+                  <input id="patRewrite" placeholder="Replace with… e.g. logger.debug($X)" spellcheck="false">
+                  <button id="patPreview" title="Preview the replacement as diffs, file by file">Preview changes</button>
+                </div>
+              </details>
+              <details class="pat-lab">
+                <summary><b>Try a pattern on a snippet</b><span class="small muted"> — check it before searching</span></summary>
+                <div class="small muted">Paste a few lines of code: <b>Does it match?</b> shows whether the query above finds them. <b>Syntax tree</b> shows the code's node kinds (e.g. <code>call_expression</code>), the names rules use in <code>kind:</code>, <code>has:</code> and <code>inside:</code>.</div>
+                <textarea id="patSnippet" rows="5" spellcheck="false" placeholder="paste a code snippet"></textarea>
+                <div class="row"><button id="patTest" class="tiny">Does it match?</button><button id="patTree" class="tiny">Syntax tree</button></div>
+                <pre id="patTestOut" class="test-output"></pre>
+              </details>
+            </div>
+            <div id="patResults" class="pat-results"></div>
+          </div>
+          <div id="aiPane" class="ai-pane" hidden></div>
+          <div id="filesPane" class="files-pane">
+            <div class="viewer">
+              <div id="viewerHead" class="viewer-head"><span class="muted">Select a file to view and edit it — or use “View file” in the inspector.</span></div>
+              <div id="viewerBody" class="viewer-body"><div id="viewerEditor" class="ed-host" hidden></div><div id="viewerDiff" class="ed-host" hidden></div><div id="viewerMsg" class="ed-msg muted">Select a file to view it.</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <aside class="right" id="right">
+      <div class="right-resize" id="rightResize" title="Drag to resize"></div>
+      <div id="rightTabs" class="area-tabs" data-area="right">
+        <div id="inspectorTab" class="dtab active" data-tab="inspector" draggable="true"><span>Inspector</span></div>
+        <div class="spacer"></div>
+        <button id="rightClose" class="tiny" title="Hide right panel (Ctrl/Cmd+Alt+B)">×</button>
+      </div>
+      <div id="rightBody" class="area-body">
+        <div id="inspectorPane" class="inspector-pane"><div id="inspector" class="inspector"><p class="muted">Click a node to inspect it.</p></div></div>
+      </div>
+    </aside>
+  </main>
+  <footer class="statusbar"><span id="statsLine">No index loaded</span><span class="spacer"></span><span id="indexLine"></span></footer>
+
+  <dialog id="settingsDialog" class="settings-dlg">
+    <form method="dialog" class="settings">
+      <div class="set-body">
+        <nav class="set-tabs" role="tablist" aria-label="Settings sections"><div class="set-nav-title">Settings</div><button type="button" role="tab" data-tab="appearance">Appearance</button><button type="button" role="tab" data-tab="indexing" class="on">Indexing &amp; rules</button><button type="button" role="tab" data-tab="standards">Standards</button><button type="button" role="tab" data-tab="docs">Documentation</button><button type="button" role="tab" data-tab="ai">AI assistant</button><button type="button" role="tab" data-tab="editor">Editor &amp; terminal</button><button type="button" role="tab" data-tab="about">About</button></nav>
+        <div class="set-panes">
+        <section class="set-pane" data-pane="appearance" hidden>
+          <h3 class="set-title">Appearance</h3>
+          <p class="small muted set-intro">Changes apply right away.</p>
+          <div id="appearancePane"></div>
+        </section>
+        <section class="set-pane" data-pane="indexing">
+          <h3 class="set-title">Indexing &amp; rules</h3>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Folders with several projects</div><div class="setting-desc">Microservices and polyrepo checkouts.</div></div><div class="setting-control"><select name="workspaceMode"><option value="auto" data-desc="Index each project separately and link them">Auto-detect</option><option value="multi" data-desc="Index every sub-project on its own">Always separate</option><option value="single" data-desc="Index the folder as a single project">One project</option></select></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Documentation rules</div><div class="setting-desc">Findings for missing docstrings, doc comments and folder docs (shown under the Docs chip).</div></div><div class="setting-control"><select name="docsRules"><option value="auto" data-desc="Everything; public API only above 5,000 files">Auto</option><option value="on" data-desc="Every file, class, function, method and folder">Everything</option><option value="public" data-desc="Go exported, Python non-underscore, Rust pub, no private/protected">Public API only</option><option value="off" data-desc="No documentation findings">Off</option></select></div></div>
+          <label class="setting-row sw-row"><span class="setting-text"><span class="setting-title">Hide files ignored by git</span><span class="setting-desc">Files matched by <code>.gitignore</code>. When shown they are listed (dimmed) but not parsed, and ignored folders such as <code>node_modules</code> are not expanded in the graph.</span></span><input type="checkbox" name="hideGitIgnored"></label>
+          <label class="setting-row sw-row"><span class="setting-text"><span class="setting-title">Hide files in other ignore files</span><span class="setting-desc">Files listed in the ignore files of other tools, named below.</span></span><input type="checkbox" name="hideOtherIgnored"></label>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Other ignore files</div><div class="setting-desc">Comma-separated names, read in every folder.</div></div><div class="setting-control"><input name="otherIgnoreFiles" placeholder=".ignore, .dockerignore" spellcheck="false"></div></div>
+          <div class="setting-row two"><div class="setting-text"><div class="setting-title">Shown but not indexed</div><div class="setting-desc">Vendored, generated and minified code: listed in the graph, not parsed or checked by rules (folders are not expanded). Gitignore patterns, comma separated; design.yml <code>ignore</code> is added. Clear it to index everything.</div></div><div class="setting-control"><textarea name="indexIgnore" rows="3" spellcheck="false"></textarea></div></div>
+          <div class="setting-row two"><div class="setting-text"><div class="setting-title">Coverage report</div><div class="setting-desc">For coverage per function and the CRAP score. Empty: the newest of coverage/lcov.info, coverage-final.json, coverage.xml, coverage.json, jacoco.xml, coverage.out… Run your tests with coverage to create one.</div></div><div class="setting-control"><input name="coverageFile" placeholder="auto (e.g. coverage/lcov.info)" spellcheck="false"></div></div>
+          <div class="setting-row two"><div class="setting-text"><div class="setting-title">Other analyzers (SARIF)</div><div class="setting-desc">Results of ESLint, Ruff, Semgrep / Opengrep, CodeQL, golangci-lint, PMD… from the SARIF reports they write. Empty: every <code>*.sarif</code> in the repository root, codeatlas/reports, reports, build/reports. Code Atlas reads reports; it does not run the tools.</div></div><div class="setting-control"><input name="sarifFiles" placeholder="auto (e.g. reports/eslint.sarif)" spellcheck="false"></div></div>
+          <label class="setting-row sw-row"><span class="setting-text"><span class="setting-title">Hide dotfiles</span><span class="setting-desc">Files and folders starting with a dot, such as <code>.github/</code> or <code>.env.example</code>. <code>.git</code> itself is never shown.</span></span><input type="checkbox" name="hideDotfiles"></label>
+          <label class="setting-row sw-row"><span class="setting-text"><span class="setting-title">Keep the index in sync</span><span class="setting-desc">Watch the open repository and update the index when files change.</span></span><input type="checkbox" name="autoSync"></label>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Extra rules folder</div><div class="setting-desc">Added to the built-in rules and <code>codeatlas/rules/</code>. Language packs go in <code>languages/</code>.</div></div><div class="setting-control"><input name="rulesDir" placeholder="~/my-rules" spellcheck="false" ></div></div>
+        </section>
+        <section class="set-pane" data-pane="standards" hidden>
+          <h3 class="set-title">Standards</h3>
+          <p class="small muted set-intro">Your standards are the project's rules: the code rules (bundled, <code>codeatlas/rules/</code>, <code>codeatlas/rules.yml</code>) and <code>codeatlas/design.yml</code> (layers, allowed dependencies, limits). A check compares before and after, so only what a change adds counts.</p>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">After the assistant edits code</div><div class="setting-desc">At the end of each Agent run, check the changed files against the standards. New findings show in that chat.</div></div><div class="setting-control"><select name="standardsAfterAi"><option value="ask" data-desc="Show the new findings with Fix / Ignore">Check and ask me</option><option value="autofix" data-desc="Ask the assistant to fix them in the same chat (up to 2 rounds)">Check and fix automatically</option><option value="off">Off</option></select></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">How changes are made</div><div class="setting-desc">Plan first: the assistant proposes and waits; you review the proposal on the graph, then apply or implement it. Plan, then implement: the assistant proposes and goes on to implement it without waiting (you review both). Change first: the assistant edits, and its edits show as a proposal to review beside the diffs. New chats start in Propose, or in Agent for change first.</div></div><div class="setting-control"><select name="proposalFlow"><option value="plan-first" data-desc="Wait after the plan: review it, then apply or implement">Plan first (wait for my review)</option><option value="plan-continue" data-desc="Show the plan, then implement it without waiting">Plan, then implement</option><option value="change-first" data-desc="Review the edits as a proposal built from them">Change first</option></select></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Proposals</div><div class="setting-desc">Verify every change of a loaded proposal: its code against the rules, its structure against design.yml.</div></div><div class="setting-control"><select name="proposalCheck"><option value="verify" data-desc="Mark each change passes / fails; you accept">Verify</option><option value="verify-approve" data-desc="Changes that pass are accepted for you; the rest wait for review">Verify and auto-approve what passes</option><option value="off">Off</option></select></div></div>
+        </section>
+        <section class="set-pane" data-pane="docs" hidden>
+          <h3 class="set-title">Documentation</h3>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">After the assistant edits code</div><div class="setting-desc">Check that the docs of every changed symbol were updated, and tell you when a change needs none.</div></div><div class="setting-control"><select name="docsSync"><option value="notify" data-desc="Show a Docs check after each run">Check and tell me</option><option value="autofix" data-desc="Ask the assistant to update docs that are out of date">Check and fix</option><option value="off">Off</option></select></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Wiki brief</div><div class="setting-desc">The brief (INSTRUCTIONS.md in the wiki folder) that Generate wiki adds when a repository has none. The wiki reads it on every run; an existing brief is never replaced.</div></div><div class="setting-control"><select name="wikiBrief"><option value="behaviour" data-desc="Code pages plus business logic, terms, C4, EARS and app flows">Code Atlas behaviour docs</option><option value="plain" data-desc="Add no brief; the wiki's default scope">Wiki default</option></select></div></div>
+          <label class="setting-row sw-row"><span class="setting-text"><span class="setting-title">Keep AI context files up to date</span><span class="setting-desc">When a repository opens, write the Code Atlas section of AGENTS.md (created if missing) and of CLAUDE.md, GEMINI.md and the Copilot instructions when they exist, and the wiki brief (INSTRUCTIONS.md) when it is missing. Only that section changes; an existing brief is kept.</span></span><input type="checkbox" name="aiContextAuto"></label>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">After the assistant edits code: wiki and behaviour docs</div><div class="setting-desc">Wiki pages and behaviour docs that cite the changed files.</div></div><div class="setting-control"><select name="wikiSync"><option value="notify" data-desc="Show them in the chat with Update them / Ignore">Tell me</option><option value="autofix" data-desc="The same chat updates them right away">Update them</option><option value="off">Off</option></select></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">AI buttons: Add documentation, Fix with AI</div><div class="setting-desc">Whether these buttons edit right away (reviewable, revertible) or draw a proposal first.</div></div><div class="setting-control"><select name="docsAddMode"><option value="auto" data-desc="Edit the files; you can review the diff and revert">Write it now</option><option value="plan" data-desc="Draw a change proposal to review before applying">Propose it first</option></select></div></div>
+        </section>
+        <section class="set-pane" data-pane="ai" hidden>
+          <h3 class="set-title">AI assistant</h3>
+          <label class="setting-row sw-row"><span class="setting-text"><span class="setting-title">Show the Flow view when a chat starts</span><span class="setting-desc">The centre switches to Flow: understand, ask, plan, implement, test, verify, document and commit, with where the chat is.</span></span><input type="checkbox" name="flowOnChat"></label>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Engine</div><div class="setting-desc">Runs every AI feature: the assistant, docs, design review and code search. A local CLI uses your own login and plan — no key needed here.</div></div><div class="setting-control"><select name="aiEngine"><option value="pi" data-desc="Bundled agent with the provider and token below">Built-in assistant (API key)</option><option value="pi-cli" data-desc="pi with its own login and models (no key here)">pi CLI</option><option value="claude" data-desc="Your Claude Code login (Claude plan or API key)">Claude Code</option><option value="gemini" data-desc="Your Gemini CLI login (Google account or API key)">Gemini CLI</option><option value="opencode" data-desc="The providers you signed in to in OpenCode">OpenCode</option></select><div class="muted small" id="aiEngineState"></div></div></div>
+          <div class="setting-row api-only"><div class="setting-text"><div class="setting-title">Provider</div><div class="setting-desc">The model service the built-in assistant calls.</div></div><div class="setting-control"><select name="aiProvider"></select></div></div>
+          <div class="setting-row two"><div class="setting-text"><div class="setting-title">Model</div><div class="setting-desc">The default for new chats (each chat can pick another). Empty = the engine's default. Suggestions are the models the engine listed last.</div></div><div class="setting-control"><input name="aiModel" list="aiModelList" placeholder="e.g. sonnet, gemini-2.5-pro, openai/gpt-5" spellcheck="false" ><datalist id="aiModelList"></datalist></div></div>
+          <div class="setting-row api-only"><div class="setting-text"><div class="setting-title">Base URL</div><div class="setting-desc">Optional; required for OpenAI-compatible gateways.</div></div><div class="setting-control"><input name="aiBaseUrl" placeholder="https://…/v1" spellcheck="false" ></div></div>
+          <div class="setting-row api-only"><div class="setting-text"><div class="setting-title">API token</div><div class="setting-desc">Stored encrypted with the OS keychain and never written to repositories.</div></div><div class="setting-control"><input name="aiToken" type="password" autocomplete="off" spellcheck="false" placeholder="paste to set or replace"><div class="token-state"><span class="muted small grow" id="aiTokenState"></span><button id="aiTokenClear" type="button" class="tiny" hidden>Remove saved token</button></div></div></div>
+        </section>
+        <section class="set-pane" data-pane="editor" hidden>
+          <h3 class="set-title">Editor &amp; terminal</h3>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Editor command</div><div class="setting-desc">Called as <code>editor -g file:line</code>.</div></div><div class="setting-control"><input name="editorCommand" placeholder="code" spellcheck="false" ></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Terminal shell</div><div class="setting-desc">Empty = <code>$SHELL</code>, or PowerShell on Windows.</div></div><div class="setting-control"><input name="terminalShell" placeholder="/bin/zsh" spellcheck="false" ></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Test command</div><div class="setting-desc">Empty = detect the test runner. <code>{files}</code> and <code>{tests}</code> are replaced.</div></div><div class="setting-control"><input name="testCommand" placeholder="npx vitest run {files}" spellcheck="false" ></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Graph: open boxes</div><div class="setting-desc">How many levels of each box's contents the graph draws inside it, with the links between them, at every level. Boxes with more than 40 parts stay closed. Open or close any box with the ⊞ / ⊟ button in its corner.</div></div><div class="setting-control"><select name="graphDepth"><option value="0">Closed</option><option value="1">1 level</option><option value="2">2 levels</option><option value="3">3 levels</option></select></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Graph: max links when opening boxes</div><div class="setting-desc">Boxes open by default, smallest first, only while the view keeps at most this many links; the rest stay closed so the graph does not turn into a hairball. Boxes you open with ⊞ always open. 0 = no limit.</div></div><div class="setting-control"><input name="graphLinkBudget" type="number" min="0" max="5000" step="10" style="width:90px"></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Views: scope</div><div class="setting-desc">What every view (Graph, Canvas, Wheel, Districts) shows. <b>Level by level</b> follows the breadcrumb: the current folder's contents, drilling in on double-click. <b>Full repository</b> shows every file at once (the graph opens boxes within the link limit).</div></div><div class="setting-control"><select name="viewScope"><option value="level">Level by level</option><option value="full">Full repository</option></select></div></div>
+          <div class="setting-row"><div class="setting-text"><div class="setting-title">Default impact depth</div><div class="setting-desc">How many hops impact analysis follows.</div></div><div class="setting-control"><input name="impactDepth" type="number" min="1" max="8"></div></div>
+        </section>
+        <section class="set-pane" data-pane="about" hidden>
+          <h3 class="set-title">About</h3>
+          <div class="about" id="aboutBox"></div>
+        </section>
+        </div>
+      </div>
+      <div class="set-foot"><span class="muted small grow" id="settingsHint">Changes apply when you save.</span><button value="cancel">Cancel</button><button value="save" class="primary">Save</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="shortcutsDialog" class="shortcuts">
+    <form method="dialog">
+      <div class="row"><h2 class="grow">Keyboard shortcuts</h2><button value="close" class="tiny">Close</button></div>
+      <div class="row"><input id="shortcutsFilter" class="grow" placeholder="Search commands or keys (e.g. terminal, ⌘J, Ctrl+B)"><button id="shortcutsResetAll" type="button" class="tiny" title="Remove all custom keybindings">Reset all</button></div>
+      <p class="muted small">Mod = ⌘ on macOS, Ctrl elsewhere. Click <b>Change</b> and press the new combination. Ctrl/Cmd+Shift+P opens the command palette.</p>
+      <div class="shortcuts-scroll"><table><tbody id="shortcutsTable"></tbody></table></div>
+    </form>
+  </dialog>
+
+  <dialog id="helpDialog">
+    <div class="help">
+      <h2>Proposal format</h2>
+      <p>A proposal is a JSON plan document plus graph changes. Minimal example:</p>
+      <pre id="helpExample"></pre>
+      <p class="muted small">Ops: <code>add_node</code>, <code>modify_node</code>, <code>remove_node</code>, <code>move_node</code>, <code>add_edge</code>, <code>remove_edge</code>. Full reference: <code>docs/PROPOSAL_FORMAT.md</code> and <code>schema/proposal.schema.json</code>.</p>
+      <form method="dialog" class="row end"><button class="primary">Close</button></form>
+    </div>
+  </dialog>
+
+  <!-- Graph libraries (copied from node_modules at build time) -->
+  <script src="vendor/cytoscape.min.js"></script>
+  <script src="vendor/dagre.min.js"></script>
+  <script src="vendor/cytoscape-dagre.js"></script>
+  <script src="vendor/xterm.js"></script>
+  <script src="vendor/addon-fit.js"></script>
+  <!-- Application (compiled from TypeScript to ES modules) -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

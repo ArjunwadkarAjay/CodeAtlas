@@ -1,0 +1,16 @@
+# Code Atlas language pack: PHP
+languages: [php]
+rules:
+  - { id: php-class, emit: symbol, kind: class, rule: { kind: class_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: php-interface, emit: symbol, kind: interface, rule: { kind: interface_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: php-trait, emit: symbol, kind: trait, rule: { kind: trait_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: php-enum, emit: symbol, kind: enum, rule: { kind: enum_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: php-function, emit: symbol, kind: function, rule: { kind: function_definition, has: { field: name, pattern: $NAME } } }
+  - { id: php-method, emit: symbol, kind: method, rule: { kind: method_declaration, has: { field: name, pattern: $NAME } } }
+  - { id: php-extends, emit: base, relation: extends, rule: { kind: name, pattern: $NAME, inside: { kind: base_clause, stopBy: end } } }
+  - { id: php-implements, emit: base, relation: implements, rule: { kind: name, pattern: $NAME, inside: { kind: class_interface_clause, stopBy: end } } }
+  - { id: php-use, emit: import, rule: { kind: namespace_use_clause, has: { kind: qualified_name, pattern: $SRC } } }
+  - { id: php-new, emit: reference, relation: instantiates, rule: { kind: object_creation_expression, has: { kind: name, pattern: $NAME } } }
+  - { id: php-member-call, emit: reference, relation: calls, rule: { kind: member_call_expression, all: [{ has: { field: object, pattern: $RECV } }, { has: { field: name, pattern: $NAME } }] } }
+  - { id: php-static-call, emit: reference, relation: calls, rule: { kind: scoped_call_expression, all: [{ has: { field: scope, pattern: $RECV } }, { has: { field: name, pattern: $NAME } }] } }
+  - { id: php-call, emit: reference, relation: calls, rule: { kind: function_call_expression, has: { field: function, kind: name, pattern: $NAME } } }

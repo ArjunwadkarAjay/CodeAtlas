@@ -1,0 +1,53 @@
+# Build the documentation site (site/, VitePress) on main and dev; publish it to GitHub Pages from main only
+# (dev pushes just check that the site builds).
+# One-time setup: repository Settings ▸ Pages ▸ Build and deployment ▸ Source: "GitHub Actions".
+# The site is then at https://arjunwadkarajay.github.io/CodeAtlas/ after the next push to main (or a manual run on main).
+name: Docs site
+on:
+  push:
+    branches: [main, dev]
+    paths: ['site/**', 'docs/**', 'rules/**', 'src/**', 'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # "last updated" dates
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            site/package-lock.json
+      - run: npm ci --ignore-scripts # the app's CLI and design defaults feed the reference pages
+      - run: npm run build
+      - run: npm ci
+        working-directory: site
+      - run: npm run docs:build
+        working-directory: site
+      - uses: actions/configure-pages@v5
+        if: github.ref == 'refs/heads/main'
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: site/.vitepress/dist
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

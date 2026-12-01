@@ -1,0 +1,5 @@
+# ADR 0019 — Saved chats, a center panel area, everything visible by default
+**Status:** accepted
+**Context:** Users lost conversations when the agent stopped, could run only one, and could not see dotfiles or ignored files at all. Panels could only sit at the bottom or right.
+**Decision:** Chats are recorded by the main process as JSON lines per repository (like Claude Code), several agents run at once (one per chat), a reopened chat gives a fresh agent its earlier conversation, and each chat can switch the engine's model. The tree shows every file by default; git-ignored, other-ignored and dotfiles can each be hidden, and ignored files that stay visible are listed without parsing (ignored folders are not expanded in the graph) to keep indexing fast. The graph area becomes a third panel area.
+**Consequences:** Chat history lives in the app data folder (never the repository) and grows until deleted; resuming is by context, not by the engine's own session store. Showing ignored files adds nodes but little indexing time. Layout state now includes the center area.

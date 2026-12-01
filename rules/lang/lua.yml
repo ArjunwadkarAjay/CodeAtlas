@@ -1,0 +1,10 @@
+# Code Atlas language pack: Lua
+languages: [lua]
+rules:
+  - { id: lua-function, emit: symbol, kind: function, rule: { kind: function_declaration, has: { field: name, kind: identifier, pattern: $NAME } } }
+  - { id: lua-method, emit: symbol, kind: function, rule: { kind: function_declaration, has: { field: name, any: [{ kind: dot_index_expression }, { kind: method_index_expression }], has: { any: [{ field: field }, { field: method }], pattern: $NAME } } } }
+  - id: lua-require
+    emit: import
+    rule: { kind: function_call, all: [{ has: { field: name, regex: ^require$ } }, { has: { field: arguments, has: { kind: string, pattern: $SRC } } }] }
+  - { id: lua-member-call, emit: reference, relation: calls, rule: { kind: function_call, has: { field: name, any: [{ kind: dot_index_expression }, { kind: method_index_expression }], all: [{ has: { any: [{ field: table }], pattern: $RECV } }, { has: { any: [{ field: field }, { field: method }], pattern: $NAME } }] } } }
+  - { id: lua-call, emit: reference, relation: calls, rule: { kind: function_call, has: { field: name, kind: identifier, pattern: $NAME } } }

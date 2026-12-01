@@ -1,0 +1,76 @@
+id: docs-java-declaration
+language: Java
+severity: info
+message: "Missing Javadoc: $NAME"
+rule:
+  any: [{ kind: class_declaration }, { kind: interface_declaration }, { kind: enum_declaration }, { kind: record_declaration }, { kind: method_declaration }, { kind: constructor_declaration }]
+  has: { field: name, pattern: $NAME }
+  not: { follows: { any: [{ kind: block_comment }, { kind: line_comment }] } }
+metadata:
+  codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    class Price {}
+  good: |
+    /** A price in cents. */
+    class Price {}
+---
+id: docs-kotlin-declaration
+language: Kotlin
+severity: info
+message: "Missing KDoc: $NAME"
+rule:
+  any:
+    - { kind: class_declaration, has: { kind: type_identifier, pattern: $NAME } }
+    - { kind: object_declaration, has: { kind: type_identifier, pattern: $NAME } }
+    - { kind: function_declaration, has: { kind: simple_identifier, pattern: $NAME } }
+  not: { follows: { any: [{ kind: multiline_comment }, { kind: line_comment }] } }
+metadata:
+  codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    fun hello() {}
+  good: |
+    /** Says hello. */
+    fun hello() {}
+---
+id: docs-csharp-declaration
+language: CSharp
+severity: info
+message: "Missing XML doc comment: $NAME"
+rule:
+  any: [{ kind: class_declaration }, { kind: interface_declaration }, { kind: struct_declaration }, { kind: record_declaration }, { kind: enum_declaration }, { kind: method_declaration }, { kind: constructor_declaration }, { kind: property_declaration }]
+  has: { field: name, pattern: $NAME }
+  not: { follows: { kind: comment } }
+metadata:
+  codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    class Price {}
+  good: |
+    /// <summary>A price in cents.</summary>
+    class Price {}
+---
+id: docs-rust-item
+language: Rust
+severity: info
+message: "Missing /// doc comment: $NAME"
+rule:
+  any: [{ kind: function_item }, { kind: struct_item }, { kind: enum_item }, { kind: trait_item }, { kind: type_item }]
+  has: { field: name, pattern: $NAME }
+  not:
+    any:
+      - follows: { any: [{ kind: line_comment }, { kind: block_comment }] }
+      - follows: { kind: attribute_item, follows: { any: [{ kind: line_comment }, { kind: block_comment }] } }
+metadata:
+  codeatlas: { kind: finding, category: docs }
+# Code Atlas self-test (npm run rules:check): the rule must flag `bad` and not `good`.
+examples:
+  bad: |
+    fn add(a: i32) -> i32 { a }
+  good: |
+    /// Returns `a` unchanged.
+    fn add(a: i32) -> i32 { a }
