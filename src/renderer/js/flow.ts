@@ -30,7 +30,19 @@ import type { AiFileChange, AiEventIpc, GitStatusIpc } from '../../shared/ipc.js
 /** A stage's state: done, needs attention, in progress, not started. */
 type Status = 'done' | 'todo' | 'now' | 'idle';
 /** What the stages show, kept between renders and updated by AI events. */
-const live: { changes: AiFileChange[]; standards: number | null; docs: number | null; wiki: { pages: number; behaviour: number } | null; tests: string | null; stage: string | null } = { changes: [], standards: null, docs: null, wiki: null, tests: null, stage: null };
+/** What a chat's round produced (its edits, the standards / docs / wiki checks, a test run). */
+interface ChatData { changes: AiFileChange[]; standards: number | null; docs: number | null; wiki: { pages: number; behaviour: number } | null; tests: string | null }
+/** The view's own stage while no chat has one. */
+const live: { stage: string | null } = { stage: null };
+/** Per chat (key '' = a chat not started yet), so one chat's edits never show as another's. */
+const perChat = new Map<string, ChatData>();
+/** The data of a chat (created on first use). */
+function slot(chat: string | null | undefined): ChatData {
+  const k = chat || '';
+  let d = perChat.get(k);
+  if (!d) { d = { changes: [], standards: null, docs: null, wiki: null, tests: null }; perChat.set(k, d); }
+  return d;
+}
 let host: HTMLElement | null = null;
 /** The stage the user clicked on the ring (its details stay shown until a new chat starts); null follows the AI. */
 let picked: string | null = null;
@@ -42,15 +54,16 @@ let wired = false;
 /** Re-render after `ms` (default 150; coalesces bursts of events). */
 function soon(ms = 150): void { if (timer) clearTimeout(timer); timer = setTimeout(() => { timer = null; if (host && host.isConnected) void render(host); }, ms); }
 
-/** Listen to the AI events and app signals that change the stages (once). The stage of a chat comes from flowstate; only events without a chat move the view's own stage. */
+/** Listen to the AI events and app signals that change the stages (once). The stage of a chat comes from flowstate; only events without a chat move the view's own stage. Each chat's edits and checks are kept apart. */
 function wire(): void {
   if (wired) return;
   wired = true;
-  window.atlas.onAiEvent(({ event }: { event: AiEventIpc }) => {
-    if (event.type === 'changes') live.changes = event.changes;
-    else if (event.type === 'standards') live.standards = event.result.findings.length;
-    else if (event.type === 'docs') live.docs = event.result.counts['docs-required'] || 0;
-    else if (event.type === 'wiki') live.wiki = { pages: event.pages.length, behaviour: event.behaviour.length };
+  window.atlas.onAiEvent(({ chat, event }: { chat?: string; event: AiEventIpc }) => {
+    const d = slot(chat || ai.chatState().chat);
+    if (event.type === 'changes') d.changes = event.changes;
+    else if (event.type === 'standards') d.standards = event.result.findings.length;
+    else if (event.type === 'docs') d.docs = event.result.counts['docs-required'] || 0;
+    else if (event.type === 'wiki') d.wiki = { pages: event.pages.length, behaviour: event.behaviour.length };
     else if (event.type === 'proposal') { /* the chat's stage comes from flowstate */ }
     else if (event.type !== 'settled' && event.type !== 'message_end') return;
     soon();
@@ -92,7 +105,7 @@ function ringNode(d: StageDef, i: number, n: number, current: string, shown: str
 const act = (label: string, fn: () => unknown, o: { primary?: boolean; id?: string; ic?: IconName; title?: string } = {}) =>
   h(o.primary ? 'button.tiny.primary' : 'button.tiny', { id: o.id, title: o.title, onclick: () => { void fn(); } }, o.ic ? icon(o.ic) : null, label);
 
-/** Render the Flow view into its host: the loop of stages (ring, hub) and the chosen stage's details; the DOM is replaced only when the markup changed. The current stage, its note and the stages passed come from the shown chat (flowstate), so the ring agrees with the chat's strip; the Plan stage picks how changes are made. */
+/** Render the Flow view into its host: the loop of stages (ring, hub) and the chosen stage's details; the DOM is replaced only when the markup changed. The current stage, its note and the stages passed come from the shown chat (flowstate), so the ring agrees with the chat's strip; the Plan stage picks how changes are made. Shows every chat in the loop (stage, working, waiting) as chips that switch chats; the data is the shown chat's. */
 export async function render(el: HTMLElement): Promise<void> {
   host = el;
   wire();
@@ -104,9 +117,10 @@ export async function render(el: HTMLElement): Promise<void> {
     root ? (window.atlas.gitOp(root, null, 'status') as Promise<GitStatusIpc>).catch(() => null) : null,
   ]);
   const chat = ai.chatState();
+  const L = slot(chat.chat);
   const props = actions.activeProposals();
   const p = props[0] || null;
-  const changed = live.changes.length ? live.changes.map((c) => c.file) : (git && git.repo ? git.files.map((f) => f.path) : []);
+  const changed = L.changes.length ? L.changes.map((c) => c.file) : (git && git.repo ? git.files.map((f) => f.path) : []);
   const docsFor = root && changed.length ? await window.atlas.docsForChanges(root, changed.slice(0, 200)).catch(() => null) : null;
   const how = (state.settings && state.settings.proposalFlow) || 'plan-first';
   const changeFirst = how === 'change-first';
@@ -123,8 +137,8 @@ export async function render(el: HTMLElement): Promise<void> {
   // 4 Implement
   const s4: Status = changed.length ? 'done' : p ? 'todo' : 'idle';
   // 5 Test, 6 Verify, 7 Document
-  const s5: Status = live.tests ? 'done' : changed.length ? 'todo' : 'idle';
-  const s6: Status = live.standards === null && live.docs === null ? (changed.length ? 'todo' : 'idle') : (live.standards || 0) + (live.docs || 0) ? 'todo' : 'done';
+  const s5: Status = L.tests ? 'done' : changed.length ? 'todo' : 'idle';
+  const s6: Status = L.standards === null && L.docs === null ? (changed.length ? 'todo' : 'idle') : (L.standards || 0) + (L.docs || 0) ? 'todo' : 'done';
   const cite = docsFor ? docsFor.pages.length + docsFor.behaviour.length : 0;
   const ctxOk = !!ctx && ctx.every((f) => f.state === 'current' || (f.state === 'no-file' && f.file !== 'AGENTS.md'));
   const s7: Status = changed.length ? (cite ? 'todo' : 'done') : ctxOk ? 'done' : 'idle';
@@ -158,12 +172,12 @@ export async function render(el: HTMLElement): Promise<void> {
       changed.length ? [h('ul.plain-list.flow-files', ...changed.slice(0, 6).map((f) => h('li.mono', f))), changed.length > 6 ? h('div.small.muted', `+ ${changed.length - 6} more`) : ''] : [t('Nothing changed yet.')],
       p && p.status !== 'applied' ? act(t('Apply (no AI)'), () => actions.applyProposal(p), { ic: 'check2' }) : null,
       p && p.status !== 'applied' ? act(t('Implement with AI'), () => ai.implementProposal(p), { ic: 'sparkle' }) : null,
-      live.changes.length ? act(t('Show as proposal'), () => ai.showChangesAsProposal(live.changes), { ic: 'graph', id: 'flowAsProposal' }) : null),
-    mk('test', 'check2', t('Test'), s5, [live.tests || (changed.length ? t('Run the tests your changes affect.') : t('No changes to test.'))],
-      act(t('Run tests with AI'), () => { live.tests = t('Running…'); soon(); commands.run('tests.run'); }, { ic: 'play' }), act(t('Tests view'), () => workbench.showView('tests'))),
+      L.changes.length ? act(t('Show as proposal'), () => ai.showChangesAsProposal(L.changes), { ic: 'graph', id: 'flowAsProposal' }) : null),
+    mk('test', 'check2', t('Test'), s5, [L.tests || (changed.length ? t('Run the tests your changes affect.') : t('No changes to test.'))],
+      act(t('Run tests with AI'), () => { L.tests = t('Running…'); soon(); commands.run('tests.run'); }, { ic: 'play' }), act(t('Tests view'), () => workbench.showView('tests'))),
     mk('verify', 'shield', t('Verify'), s6,
-      [live.standards === null ? t('Standards: not checked') : live.standards ? `${t('Standards')}: ${plural(live.standards, 'finding')}` : t('Meets your standards'), h('br'), live.docs === null ? t('Docs: not checked') : live.docs ? `${t('Docs')}: ${live.docs} ${t('to update')}` : t('Docs are in step with the code.')],
-      act(t('Check standards'), async () => { await ai.checkStandardsNow(); }, { ic: 'shield' }), act(t('Check docs'), async () => { live.docs = 0; await ai.checkUncommitted(); soon(); }, { ic: 'book' })),
+      [L.standards === null ? t('Standards: not checked') : L.standards ? `${t('Standards')}: ${plural(L.standards, 'finding')}` : t('Meets your standards'), h('br'), L.docs === null ? t('Docs: not checked') : L.docs ? `${t('Docs')}: ${L.docs} ${t('to update')}` : t('Docs are in step with the code.')],
+      act(t('Check standards'), async () => { await ai.checkStandardsNow(); }, { ic: 'shield' }), act(t('Check docs'), async () => { L.docs = 0; await ai.checkUncommitted(); soon(); }, { ic: 'book' })),
     mk('document', 'book', t('Document'), s7,
       [docsFor ? (cite ? `${plural(cite, 'doc')} ${t('describe the changed code')}` : t('No docs cite the changed files.')) : t('No changes.'), h('br'), ctx ? `${t('AI context files')}: ${ctxOk ? t('up to date') : t('need an update')}` : ''],
       cite && docsFor ? act(t('Update them'), () => ai.updateDocsFor(changed, docsFor.pages, docsFor.behaviour), { primary: true, ic: 'sparkle', id: 'flowDocsUpdate' }) : null,
@@ -193,8 +207,14 @@ export async function render(el: HTMLElement): Promise<void> {
       h('button.icon-btn.tiny', { title: t('Next stage'), onclick: () => { picked = defs[(di + 1) % defs.length].id; soon(0); } }, icon('arrow-right'))),
     h('div.flow-ev', ...d.evidence),
     h('div.flow-acts', ...d.acts.filter((a): a is HTMLElement => !!a)));
+  // every chat in the loop: where each is, which waits for you; click to switch
+  const chats = ai.flowChats();
+  const chatRow = chats.length > 1 || (chats.length === 1 && !chats[0].current) ? h('div.flow-chats', { role: 'list', 'aria-label': t('Chats in the flow') },
+    h('span.small.muted', t('Chats')),
+    ...chats.map((c) => h('button.flow-chat', { role: 'listitem', class: `flow-chat${c.current ? ' current' : ''}${c.waiting ? ' wait' : c.busy ? ' busy' : ''}`, 'data-chat': c.id, title: `${c.title} — ${t(flowstate.STAGES.find((x) => x.id === c.stage)!.title)}${c.note ? ': ' + c.note : ''}`, onclick: () => { void ai.openChat(c.id); } },
+      h('span.flow-chat-dot'), h('span.flow-chat-title', c.title), h('span.flow-chat-stage', t(flowstate.STAGES.find((x) => x.id === c.stage)!.title)), c.waiting ? h('span.ai-flow-turn', t('Your turn')) : null))) : null;
   const view = h('div.flow-view#flowView', h('div.flow-title', icon('flow'), h('b', t('Flow')), h('span.muted.small', ` — ${t('understand, ask, plan, implement, test, verify, document, commit')}`), h('span.grow'),
-    h('button.tiny', { onclick: () => commands.run('center.graph') }, icon('graph'), t('Graph'))), h('div.flow-body', loop, detail));
+    h('button.tiny', { onclick: () => commands.run('center.graph') }, icon('graph'), t('Graph'))), chatRow, h('div.flow-body', loop, detail));
   // replace the DOM only when something changed (keeps typed text, focus and a button being clicked)
   const sig = view.outerHTML;
   if (sig === lastSig && el.querySelector('#flowView')) return;
@@ -207,5 +227,5 @@ export async function render(el: HTMLElement): Promise<void> {
 export function focus(stageId: string): void { live.stage = stageId; picked = null; soon(); }
 /** Show a stage's details (the user picked it, e.g. on the chat's loop strip). */
 export function show(stageId: string): void { picked = stageId; soon(0); }
-/** Forget the changes of an earlier chat and the user's picked stage (a new chat starts). */
-export function resetChanges(): void { picked = null; live.changes = []; live.standards = null; live.docs = null; live.wiki = null; live.tests = null; soon(); }
+/** A new chat starts: forget what a chat not started yet had and the user's picked stage (other chats keep theirs). */
+export function resetChanges(): void { picked = null; perChat.delete(''); soon(); }

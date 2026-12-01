@@ -52,6 +52,9 @@ export function pass(chat: string | null | undefined, ...ids: StageId[]): void {
   window.dispatchEvent(new CustomEvent('atlas:flow', { detail: { chat: key(chat), stage: c.stage, note: c.note, waiting: c.waiting } }));
 }
 
+/** Every chat with a stage (key '' is a chat not started yet). */
+export const all = (): [string, ChatStage][] => [...byChat.entries()];
+
 /** Start a new round for a chat (a new request): forget the stages it passed. */
 export function restart(chat: string | null | undefined): void { const c = byChat.get(key(chat)); if (c) c.visited.clear(); }
 

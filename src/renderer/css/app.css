@@ -2283,3 +2283,14 @@ body.flow-on #reviewBar, body.flow-on #canvasControls, body.flow-on .canvas-wrap
 .flow-hub-note { max-width: 100%; color: var(--muted); line-height: 1.3; }
 .flow-how select { font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .ai-flow-busy { animation: none; } }
+/* Flow view: every chat in the loop (current, working, waiting for you) */
+.flow-chats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.flow-chat { display: inline-flex; align-items: center; gap: 6px; max-width: 280px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.flow-chat:hover { border-color: var(--line-strong); }
+.flow-chat.current { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
+.flow-chat-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
+.flow-chat.busy .flow-chat-dot { background: var(--focus); animation: flow-blink 1.4s ease-in-out infinite; }
+.flow-chat.wait .flow-chat-dot { background: var(--modified); }
+.flow-chat-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-chat-stage { flex: none; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .flow-chat.busy .flow-chat-dot { animation: none; } }

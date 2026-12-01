@@ -3,16 +3,16 @@
  * starts the MCP server the client passes in session/new (Code Atlas's tools)
  * and, for each session/prompt, plays the next turn of FAKE_ACP_SCRIPT (a JSON
  * file): say text, call an MCP tool, write a file through the client, write a
- * file directly (for git checkpoints) or ask for a permission.
+ * file directly (for git checkpoints), ask for a permission or wait (sleep).
  */
 import * as fs from 'fs';
 import * as path from 'path';
 import * as readline from 'readline';
 import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any `sleep` waits (ms) so a test can switch chats mid-turn. */
 type Action = { say: string } | { mcp: { name: string; arguments: Record<string, unknown> } } | { write: { path: string; content: string } }
-  | { direct: { path: string; content: string } } | { permission: { kind: string; title: string } } | { echo: true };
+  | { direct: { path: string; content: string } } | { permission: { kind: string; title: string } } | { echo: true } | { sleep: number };
 
 const script: Action[][] = JSON.parse(fs.readFileSync(String(process.env.FAKE_ACP_SCRIPT), 'utf8'));
 let turn = 0, seq = 0, cwd = process.cwd(), sessionId = 'fake-1', mode = 'default', lastPrompt = '', model = 'fake-small';
@@ -38,12 +38,13 @@ async function startMcp(s: { command: string; args: string[]; env: { name: strin
 /** Ids from earlier tool results, for "$runId" / "$jobId" in later arguments. */
 const ids: Record<string, string> = {};
 
-/** Play one scripted turn: say, echo, call a tool (ids from earlier results filled in), write, permission. */
+/** Play one scripted turn: say, echo, call a tool (ids from earlier results filled in), write, permission, sleep (ms). */
 async function play(actions: Action[]): Promise<void> {
   let n = 0;
   for (const a of actions) {
     const id = `t${turn}-${n++}`;
-    if ('say' in a) say(a.say);
+    if ('sleep' in a) await new Promise((r) => setTimeout(r, a.sleep));
+    else if ('say' in a) say(a.say);
     else if ('echo' in a) say(`[prompt] ${lastPrompt.slice(-1500)}`);
     else if ('mcp' in a) {
       // "$runId" / "$jobId" in arguments: the ids an earlier tool result gave (OpenWiki's page-job lifecycle).

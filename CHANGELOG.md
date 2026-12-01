@@ -6,6 +6,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Several chats in the flow:** each chat keeps its own stage, edits and checks; the strip, the chat
+  picker (◆ waiting) and the Flow view's chat chips show which chats work or wait for you. A plan from a
+  chat that is not shown waits until you open it instead of taking over the graph.
 - **The chat follows the flow:** a loop strip in the AI tab shows where a request is (Plan — waiting for
   your review, Implement — 2 files changed, Commit — ready to commit; "Your turn" when it waits); the Flow
   view shows the same stage and note.

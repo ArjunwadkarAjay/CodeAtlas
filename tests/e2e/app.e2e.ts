@@ -1680,7 +1680,7 @@ process.env.CODEATLAS_ACP_CLAUDE = path.join(__dirname, '..', 'fixtures', 'fake-
 process.env.FAKE_ACP_SCRIPT = ACP_SCRIPT;
 specs.push({
   name: 'AI engines: a local CLI (ACP) runs the assistant, edits and code search',
-  /** Run the checks of “AI engines: a local CLI (ACP) runs the assistant, edits and code search” (including the Flow loop's Plan stage after change-first edits). Also the chat's loop strip waiting after a plan, and plan then implement going on without waiting. */
+  /** Run the checks of “AI engines: a local CLI (ACP) runs the assistant, edits and code search” (including the Flow loop's Plan stage after change-first edits). Also the chat's loop strip waiting after a plan, and plan then implement going on without waiting. And several chats: a plan from a chat that is not shown waits, is announced and loads when the chat is opened. */
   async run(c) {
     const script = (turns: unknown[][]) => fs.writeFileSync(ACP_SCRIPT, JSON.stringify(turns));
     await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiEngine: 'claude', aiProvider: '', aiModel: '', aiBaseUrl: '' }).then((st: Any) => { window.CA.app.state.settings = st; window.CA.patterns.refreshAsk(); }));
@@ -1785,6 +1785,30 @@ specs.push({
       await c.win.evaluate(() => (window as Any).atlas.aiStop());
       c.git('checkout', '--', 'web/lib/money.ts');
       if (hadWiki) fs.rmSync(path.join(c.repo, 'openwiki', 'behaviour'), { recursive: true, force: true }); else fs.rmSync(path.join(c.repo, 'openwiki'), { recursive: true, force: true });
+    }
+    // Several chats: a plan from a chat that is not shown waits (parked) and is announced; opening it loads the plan
+    {
+      const p3 = { ...proposal, id: 'acp-p3', title: 'ACP background plan' };
+      script([[{ sleep: 2500 }, { mcp: { name: 'atlas_propose', arguments: { proposal: JSON.stringify(p3) } } }, { say: 'Planned in the background.' }]]);
+      await c.win.click('#aiNewChat');
+      await c.win.click('#aiModePlan');
+      await c.win.evaluate(() => { (document.querySelector('#aiInput') as Any).value = 'Plan this while I do something else'; });
+      await c.win.click('#aiSend');
+      await c.win.waitForFunction(() => (document.querySelector('#aiFlow') as Any)?.textContent?.includes('planning'), undefined, { timeout: 30000 });
+      await c.win.click('#aiNewChat'); // switch away while it plans
+      await c.win.waitForSelector('#aiFlowOthers', { timeout: 60000 });
+      await c.win.waitForFunction(() => /1 other chat · 1 waiting for you/.test(document.querySelector('#aiFlowOthers')!.textContent || ''), undefined, { timeout: 60000 });
+      assert.ok(await c.win.evaluate(() => !window.CA.app.state.proposals.some((p: Any) => p.id === 'acp-p3')), 'the other chat\'s plan does not take over the graph while another chat is shown');
+      assert.ok(await c.win.evaluate(() => [...(document.querySelector('#aiChatSelect') as Any).options].some((o: Any) => /^◆ /.test(o.textContent))), 'the chat picker marks the waiting chat');
+      await c.win.evaluate(() => window.CA.views.setView('flow'));
+      await c.win.waitForSelector('#flowView .flow-chats .flow-chat.wait', { timeout: 15000 });
+      c.step('Several chats: a plan from a chat that is not shown waits for you — the strip says "1 other chat · 1 waiting for you", the picker marks it ◆, the Flow view lists the chats with their stages; the graph is left alone');
+      await c.win.click('#flowView .flow-chat.wait');
+      await c.win.waitForFunction(() => window.CA.app.state.proposals.some((p: Any) => p.id === 'acp-p3'), undefined, { timeout: 20000 });
+      await c.win.waitForSelector('#aiLog .ai-implement', { timeout: 15000 });
+      await c.win.waitForSelector('#aiFlow .ai-flow-dot.now.wait[data-stage="plan"]', { timeout: 15000 });
+      c.step('opening the waiting chat (from the Flow view\'s chat list) loads its plan with Review / Apply / Implement with AI, and its strip shows Plan — your turn');
+      await c.win.evaluate(() => { (window as Any).atlas.aiStop(); window.CA.views.setView('graph'); });
     }
     // Plan, then implement: the chat implements the plan without waiting
     {

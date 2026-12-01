@@ -57,6 +57,7 @@ Requirements: [ears/ai-agent.md](../ears/ai-agent.md) · [terms](../terms.md)
 - 3a. **Apply** (no AI) instead: the proposal's own code is written after a per-file review.
 - 4a. Findings against the standards: **Verify — 2 findings**; Fix as per standards fixes them in the same chat.
 - 5a. Nothing changed (a question): **Ask — answered, nothing changed**.
+- 6a. Several chats: the developer switches to another chat while the first plans. The first chat's plan does not take over the graph: it waits (toast; ◆ in the chat picker; the strip says **1 other chat · 1 waiting for you**; the Flow view lists the chats with their stages). Opening it — from the strip, the picker or the Flow view's chat chips — loads the plan with Review / Apply / Implement with AI. With *Plan, then implement* the first chat implements its plan in the background instead.
 
 **Postconditions:** the strip and the Flow view show where the chat is; every edit is revertible.
 
