@@ -39,6 +39,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
   Generate (never over an existing brief); the "Create brief" button is gone.
 
 ### Fixed
+- Files the agent changes outside the app (shell, formatter) were not snapshotted or revertible when the
+  repository path went through a symlink or a short name (macOS temp folders, Windows): paths are now
+  compared as real paths.
+- CI: the end-to-end suite installs its own Playwright; a failed agent test can no longer hang the unit
+  tests (sessions stopped after each test, `--test-force-exit`).
+- Docs site: published from `main` only (dev pushes check that it builds); it needs Pages set to
+  "GitHub Actions" once in the repository settings.
 - A chat that is not shown asking questions, stopping with an error, or with findings waiting for Fix /
   Ignore is now marked as needing you; Ignore moves the chat on to Commit.
 - Plan, then implement in a chat that is not shown is now covered by an end-to-end test.

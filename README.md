@@ -214,8 +214,9 @@ AppImage + tar.gz — into a draft GitHub Release with `SHA256SUMS.txt` (signed 
 secrets are set). Run it by hand (Actions ▸ Release) to get the installers as artifacts only. See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md) and
 [SECURITY.md](SECURITY.md).
 
-**Documentation site.** [`site/`](site/) (VitePress) is published to
-<https://arjunwadkarajay.github.io/CodeAtlas/> by `.github/workflows/pages.yml`.
+**Documentation site.** [`site/`](site/) (VitePress) is published from `main` to
+<https://arjunwadkarajay.github.io/CodeAtlas/> by `.github/workflows/pages.yml` (pushes to `dev` only check
+that it builds). One-time setup: Settings ▸ Pages ▸ Build and deployment ▸ Source: **GitHub Actions**.
 
 **Security.**
 - **Renderer:** runs sandboxed with `contextIsolation` and a strict CSP. Every privileged

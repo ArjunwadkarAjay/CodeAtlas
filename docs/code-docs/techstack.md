@@ -18,7 +18,7 @@
 | Playwright | `_electron` | End-to-end tests driving the real app | `tests/e2e` |
 | electron-builder | dev | dmg + zip (arm64, x64) / nsis + zip / AppImage + tar.gz packaging, GitHub Releases (draft, SHA256SUMS) | `package.json` `build`, `.github/workflows/release.yml` |
 | git | system binary | Source control view | `src/main/git.ts` |
-| VitePress | 1.6.3 (site only) | Documentation site on GitHub Pages | `site/`, `.github/workflows/pages.yml` |
+| VitePress | 1.6.3 (site only) | Documentation site on GitHub Pages (published from `main`; `dev` builds only) | `site/`, `.github/workflows/pages.yml` |
 | GitHub Actions | — | CI (Linux: typecheck, unit, rules:check, i18n, audit, e2e; macOS / Windows: typecheck, unit, rules:check, package smoke), release (the CI tests first, then installers on all three), Pages | `.github/workflows/` |
 
 Not used: a bundler, a UI framework, a database, a network service. The renderer is plain ES modules. (The documentation site uses Vue through VitePress; the app does not.)

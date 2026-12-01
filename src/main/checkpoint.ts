@@ -33,26 +33,30 @@ async function statusPaths(top: string): Promise<string[]> {
   return out;
 }
 
+/** A folder's real path (symlinks and Windows short names resolved), or the path as given. git reports the real one, so both sides of a comparison must use it (macOS /var → /private/var, Windows RUNNER~1). */
+const real = (p: string): string => { try { return fs.realpathSync.native(p); } catch { return p; } };
+
 /** Read a file as text, or null when it does not exist. */
 const read = (abs: string): string | null => { try { return fs.readFileSync(abs, 'utf8'); } catch { return null; } };
 
-/** Record the dirty files before a turn (null when the folder is not in a git repository). */
+/** Record the dirty files before a turn (null when the folder is not in a git repository). The repository top is kept as its real path. */
 export async function beginTurn(root: string): Promise<Turn | null> {
   const t = await git(root, ['rev-parse', '--show-toplevel']);
   if (!t.ok) return null;
-  const top = t.out.trim();
+  const top = real(t.out.trim());
   const dirty = new Map<string, string | null>();
   for (const p of await statusPaths(top)) dirty.set(p, read(path.join(top, p)));
   return { top, dirty };
 }
 
-/** After a turn: snapshot the "before" of every file that changed during it; returns them (relative to root). */
+/** After a turn: snapshot the "before" of every file that changed during it; returns them (relative to root, compared by real path so a symlinked or short root still matches). */
 export async function endTurn(root: string, outDir: string, turn: Turn): Promise<string[]> {
   const now = new Set(await statusPaths(turn.top));
+  const base = real(root); // the same spelling as turn.top, so a symlinked or short root path still matches
   const changed: string[] = [];
   for (const p of new Set([...now, ...turn.dirty.keys()])) {
     const abs = path.join(turn.top, p);
-    const rel = path.relative(root, abs).split(path.sep).join('/');
+    const rel = path.relative(base, abs).split(path.sep).join('/');
     if (rel.startsWith('..')) continue;
     const after = read(abs);
     let before: string | null;

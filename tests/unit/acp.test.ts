@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -18,6 +18,11 @@ function repo(): string {
   return d;
 }
 
+
+/** Sessions a test started; stopped after each test even when an assertion fails (a live agent would keep the run from exiting). */
+const open: AcpSession[] = [];
+afterEach(() => { for (const x of open.splice(0)) { try { x.stop(); } catch { /* already stopped */ } } });
+/** Start a fake ACP agent session in a mode, play the scripted turns and wait for each to settle; the session is stopped after the test. */
 async function run(mode: PiMode, turns: unknown[][], cwd = repo()): Promise<{ s: AcpSession; events: AiEvent[]; cwd: string }> {
   const script = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ca-acp-s-')), 'script.json');
   fs.writeFileSync(script, JSON.stringify(turns));
@@ -25,6 +30,7 @@ async function run(mode: PiMode, turns: unknown[][], cwd = repo()): Promise<{ s:
   const events: AiEvent[] = [];
   let settled = 0;
   const s = new AcpSession({ engine: 'claude', cwd, mode, outDir: out, launch: { file: process.execPath, args: [FAKE], env: { FAKE_ACP_SCRIPT: script }, via: 'test' }, onEvent: (e) => { events.push(e); if (e.type === 'settled') settled++; } });
+  open.push(s);
   await s.start();
   for (let i = 0; i < turns.length; i++) {
     s.prompt(`turn ${i}`);

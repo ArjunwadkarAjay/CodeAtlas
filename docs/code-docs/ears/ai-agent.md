@@ -42,5 +42,6 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | AIA-034 | Event-driven | When an Agent run that changed files ends (not aborted) and Settings ▸ Standards ▸ After the assistant edits code is not Off, the system shall check the changed files against the rules (the files before the session vs now) and design.yml (the index before vs after the edits) and show the findings the edits added in that chat, grouped by rule, or that the changes meet the standards. | standards.test; e2e: AI engines |
 | AIA-035 | State-driven | While the setting is Check and ask me, the standards card shall offer Fix as per standards (the same chat fixes them) and Ignore; a chat that is not shown is marked with news. | e2e: AI engines |
 | AIA-036 | State-driven | While the setting is Check and fix automatically, the system shall ask the same chat to fix the new findings, up to 2 rounds in a row (reset when the user writes), then leave the decision to the user. | e2e: AI engines |
+| AIA-037 | Ubiquitous | The system shall snapshot every file an Agent turn changes outside the app (shell, formatter) however the repository path is spelled — through a symlink (macOS /var → /private/var) or a Windows short name — by comparing real paths. | unit: checkpoint |
 
 Back to [terms](../terms.md) · flow: [app-flows/ai-agent.md](../app-flows/ai-agent.md)
