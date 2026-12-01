@@ -739,7 +739,6 @@
  "C4 level 1 (context)": "C4 レベル 1（コンテキスト）",
  "C4 level 2 (containers)": "C4 レベル 2（コンテナー）",
  "Code Atlas behaviour docs": "Code Atlas の振る舞いドキュメント",
- "Create brief": "ブリーフを作成",
  "Create Wiki Brief (INSTRUCTIONS.md)": "Wiki ブリーフを作成（INSTRUCTIONS.md）",
  "Edit": "編集",
  "Every domain covered": "すべてのドメインを網羅",
@@ -811,5 +810,13 @@
  "Updated {files} (Code Atlas section)": "{files} を更新しました（Code Atlas セクション）",
  "Write behaviour docs": "振る舞いドキュメントを書く",
  "Your answers (or \"use the defaults\")": "回答（または「既定値を使う」）",
- "AI context files updated": "AI コンテキストファイルを更新しました"
+ "AI context files updated": "AI コンテキストファイルを更新しました",
+ "Needs attention": "要対応",
+ "In progress": "進行中",
+ "Not started": "未着手",
+ "stages done": "段階が完了",
+ "AI working…": "AI が作業中…",
+ "next change": "次の変更",
+ "Previous stage": "前の段階",
+ "Next stage": "次の段階"
 }

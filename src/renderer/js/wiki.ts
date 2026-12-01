@@ -119,7 +119,7 @@ async function wikiSection(): Promise<HTMLElement> {
   return box;
 }
 
-/** The wiki brief (OpenWiki's openwiki/INSTRUCTIONS.md): which one is used, Create / Edit / Reset to default. */
+/** The wiki brief (OpenWiki's openwiki/INSTRUCTIONS.md, always kept — written without asking): which one is used, Edit / Reset to default. */
 async function briefCard(): Promise<HTMLElement> {
   const root = state.root!;
   let b = { exists: false, isDefault: false, text: '', defaultText: '' };
@@ -131,10 +131,10 @@ async function briefCard(): Promise<HTMLElement> {
   };
   return h('div.card#wikiBrief',
     h('div.card-title', icon('edit'), t('Wiki brief'), h('span.muted.small', ` · ${BRIEF_FILE}`)),
-    h('div.small.muted', !b.exists ? 'No brief yet. The brief tells the wiki writer what to cover; the Code Atlas brief adds the behaviour docs (business logic, terms, C4, requirements, app flows).'
+    h('div.small.muted', !b.exists ? 'The Code Atlas behaviour brief is added here on the next generate (or when the repository opens). It tells the wiki writer what to cover: the code pages and the behaviour docs (business logic, terms, C4, requirements, app flows).'
       : b.isDefault ? 'Using the Code Atlas behaviour brief. The wiki reads it on every generate and update.' : 'A custom brief. The wiki reads it on every generate and update.'),
     h('div.ai-actions',
-      !b.exists ? h('button.tiny.primary#briefCreate', { onclick: () => { void create('create'); } }, icon('plus'), t('Create brief')) : h('button.tiny#briefEdit', { onclick: () => { void openFile(BRIEF_FILE); } }, icon('edit'), t('Edit')),
+      b.exists ? h('button.tiny#briefEdit', { onclick: () => { void openFile(BRIEF_FILE); } }, icon('edit'), t('Edit')) : null,
       b.exists && !b.isDefault ? h('button.tiny#briefReset', { onclick: () => { void create('reset'); } }, t('Reset to default')) : null));
 }
 

@@ -1545,7 +1545,7 @@ if (process.env.CODEATLAS_PI) {
 
 specs.push({
   name: 'View bar, proposals end to end (Inspector review, compact views), Flow view',
-  /** Check the view bar at a narrow centre, walk a proposal (and a malformed one) in the Inspector, the compact tree and the Flow view. */
+  /** Check the view bar at a narrow centre, walk a proposal (and a malformed one) in the Inspector (card above the node's sections), the compact tree and the Flow view's loop. */
   async run(c) {
     const errorsBefore = c.errors.length;
     // view bar: a narrow centre → pickers become icons and everything stays inside the canvas
@@ -1567,6 +1567,7 @@ specs.push({
       await c.win.waitForSelector('#inspector .chg-card', { timeout: 10000 });
       const st = await c.win.evaluate(() => ({ label: document.querySelector('#inspector .chg-label')!.textContent, shape: (document.querySelector('#inspector .chg-shape') || { textContent: '' }).textContent, sel: window.CA.app.state.selected, tab: !!document.querySelector('.dtab.active[data-tab="inspector"], [data-tab="inspector"].on, [data-tab="inspector"].active') }));
       seen.push(String(st.label));
+      if (i === 1) assert.ok(await c.win.evaluate(() => { const card = document.querySelector('#inspector .chg-card'), head = document.querySelector('#inspector .insp-head'); return !!card && !!head && !!(card.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING); }), 'the node\'s usual Inspector (header, sections) stays below the change card');
       assert.ok(st.shape && st.shape.length > 0, `change ${i + 1} has a code shape`);
       assert.ok(st.tab, 'the Inspector tab is shown');
       const c0 = sample.changes.find((x: Any) => x.seq === i + 1);
@@ -1576,7 +1577,7 @@ specs.push({
     assert.deepEqual(seen.slice(0, 3), ['+ add function qualifiesForFreeShipping', '~ update function quote', '+ add calls quote → qualifiesForFreeShipping']);
     await c.win.click('#inspector .rv-ok');
     await c.win.waitForFunction(() => Object.values(window.CA.app.state.review).includes('accepted'));
-    c.step('review: every change of the proposal shows in the Inspector (label, code shape, why, Accept / Reject) and is selected on the graph');
+    c.step('review: every change of the proposal shows in the Inspector (label, code shape, why, Accept / Reject) above the node\'s usual Inspector sections, and is selected on the graph');
     await c.win.evaluate(() => window.CA.workbench.showView('proposals'));
     await c.win.waitForSelector('#proposalMeta .prop-tree');
     assert.match(await c.win.textContent('#proposalMeta .prop-tree') || '', /web\/lib\/pricing\.ts[\s\S]*\+\s+qualifiesForFreeShipping/);
@@ -1596,7 +1597,10 @@ specs.push({
     await c.win.evaluate(() => window.CA.views.setView('flow'));
     await c.win.waitForSelector('#flowView .flow-stage[data-stage="commit"]', { timeout: 15000 });
     assert.equal(await c.win.evaluate(() => document.querySelectorAll('#flowView .flow-stage').length), 8);
-    assert.match(await c.win.textContent('#flowView .flow-stage[data-stage="plan"]') || '', /qualifiesForFreeShipping|Cart\.remove|quote/);
+    assert.ok(await c.win.evaluate(() => !!document.querySelector('#flowView .flow-loop .flow-ring .flow-arc') && document.querySelectorAll('#flowView .flow-ring .flow-arc').length === 8), 'the stages are drawn as a loop (8 arcs round the ring)');
+    await c.win.click('#flowView .flow-stage[data-stage="plan"]');
+    await c.win.waitForSelector('#flowView .flow-detail[data-stage="plan"] .flow-tree', { timeout: 10000 });
+    assert.match(await c.win.textContent('#flowView .flow-detail[data-stage="plan"]') || '', /qualifiesForFreeShipping|Cart\.remove|quote/);
     await c.win.click('#flowView #flowReview');
     await c.win.waitForFunction(() => window.CA.views.current() === 'graph');
     c.step('Flow view: eight stages (understand → commit) from the current state; Plan shows the proposal tree and Review goes back to the graph');
@@ -1606,7 +1610,7 @@ specs.push({
 
 specs.push({
   name: 'Behaviour docs: wiki brief, checklist, AI context files',
-  /** Check the wiki brief card (create, never overwrite), the behaviour docs checklist and the AI context files (written once, kept, idempotent). */
+  /** Check the wiki brief card (asks nothing, never overwrites; written on open), the behaviour docs checklist and the AI context files (written once, kept, idempotent). */
   async run(c) {
     const brief = path.join(c.repo, 'openwiki', 'INSTRUCTIONS.md');
     const hadWiki = fs.existsSync(path.join(c.repo, 'openwiki'));
@@ -1615,8 +1619,10 @@ specs.push({
     try {
       await c.win.evaluate(() => window.CA.workbench.showView('wiki'));
       await c.win.click('#wikiTabs [data-sub="wiki"]');
-      await c.win.waitForSelector('#wikiBrief #briefCreate', { timeout: 20000 });
-      await c.win.click('#wikiBrief #briefCreate');
+      await c.win.waitForSelector('#wikiBrief', { timeout: 20000 });
+      assert.equal(await c.win.evaluate(() => document.querySelectorAll('#wikiBrief button').length), 0, 'no "Create brief" button: the brief is written without asking');
+      assert.equal(await c.win.evaluate((r: string) => (window as Any).atlas.wikiBriefWrite(r, 'create'), c.repo), true);
+      await c.win.click('#wikiTabs [data-sub="wiki"]');
       await c.win.waitForSelector('#wikiBrief #briefEdit', { timeout: 20000 });
       const text = fs.readFileSync(brief, 'utf8');
       assert.match(text, /codeatlas:behaviour-brief/);
@@ -1624,7 +1630,7 @@ specs.push({
       fs.writeFileSync(brief, '# Our own brief\n');
       assert.equal(await c.win.evaluate((r: string) => (window as Any).atlas.wikiBriefWrite(r, 'create'), c.repo), false, 'an existing brief is never overwritten');
       assert.equal(fs.readFileSync(brief, 'utf8'), '# Our own brief\n');
-      c.step('Docs ▸ Wiki: "Create brief" writes openwiki/INSTRUCTIONS.md with the behaviour-docs brief (business logic, terms, C4, EARS, app flows); an edited brief is never overwritten');
+      c.step('Docs ▸ Wiki: the brief card asks nothing; openwiki/INSTRUCTIONS.md holds the behaviour-docs brief with the behaviour-docs brief (business logic, terms, C4, EARS, app flows); an edited brief is never overwritten');
       // the checklist: all missing, then complete after the docs exist
       await c.win.click('#wikiTabs [data-sub="wiki"]');
       await c.win.waitForSelector('#behaviourDocs .beh-item.missing', { timeout: 20000 });
@@ -1653,11 +1659,13 @@ specs.push({
       c.step('"Update AI context files" adds the Code Atlas section to AGENTS.md (read the behaviour docs, keep them and the wiki in sync), keeps the rest, and is idempotent');
       // with "Keep AI context files up to date" on (the default), opening the repository writes the section by itself
       if (agentsBefore === null) fs.rmSync(agents, { force: true }); else fs.writeFileSync(agents, agentsBefore);
+      fs.rmSync(brief, { force: true });
       await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiContextAuto: true }).then((st: Any) => { window.CA.app.state.settings = st; }));
       await c.win.evaluate((r: string) => window.CA.app.openRepo(r), c.repo);
       for (let i = 0; i < 100 && !(fs.existsSync(agents) && fs.readFileSync(agents, 'utf8').includes('<!-- CODEATLAS:START -->')); i++) await c.win.waitForTimeout(100);
       assert.match(fs.readFileSync(agents, 'utf8'), /<!-- CODEATLAS:START -->/, 'opening the repository keeps AGENTS.md up to date');
-      c.step('with "Keep AI context files up to date" on (the default), opening a repository writes the Code Atlas section without asking');
+      assert.match(fs.existsSync(brief) ? fs.readFileSync(brief, 'utf8') : '', /codeatlas:behaviour-brief/, 'opening the repository adds the wiki brief when it is missing');
+      c.step('with "Keep AI context files up to date" on (the default), opening a repository writes the Code Atlas section and the wiki brief (openwiki/INSTRUCTIONS.md) without asking');
     } finally {
       await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiContextAuto: false }).then((st: Any) => { window.CA.app.state.settings = st; }));
       if (agentsBefore === null) fs.rmSync(agents, { force: true }); else fs.writeFileSync(agents, agentsBefore);
@@ -1672,7 +1680,7 @@ process.env.CODEATLAS_ACP_CLAUDE = path.join(__dirname, '..', 'fixtures', 'fake-
 process.env.FAKE_ACP_SCRIPT = ACP_SCRIPT;
 specs.push({
   name: 'AI engines: a local CLI (ACP) runs the assistant, edits and code search',
-  /** Run the checks of “AI engines: a local CLI (ACP) runs the assistant, edits and code search”. */
+  /** Run the checks of “AI engines: a local CLI (ACP) runs the assistant, edits and code search” (including the Flow loop's Plan stage after change-first edits). */
   async run(c) {
     const script = (turns: unknown[][]) => fs.writeFileSync(ACP_SCRIPT, JSON.stringify(turns));
     await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiEngine: 'claude', aiProvider: '', aiModel: '', aiBaseUrl: '' }).then((st: Any) => { window.CA.app.state.settings = st; window.CA.patterns.refreshAsk(); }));
@@ -1786,8 +1794,9 @@ specs.push({
       await c.win.waitForFunction(() => window.CA.views.current() === 'flow', undefined, { timeout: 20000 });
       c.step('sending a chat message shows the Flow view (Settings ▸ AI assistant ▸ Show the Flow view when a chat starts)');
       await c.win.waitForFunction(() => window.CA.app.state.proposals.some((p: Any) => p.status === 'applied' && p.changes.some((x: Any) => x.op === 'add_node' && x.node && /bigCart$/.test(x.node.id))), undefined, { timeout: 90000 });
-      await c.win.waitForSelector('#flowView .flow-stage[data-stage="plan"] .flow-tree', { timeout: 20000 });
-      assert.match(await c.win.textContent('#flowView .flow-stage[data-stage="plan"]') || '', /flowcheck\.ts/);
+      await c.win.click('#flowView .flow-stage[data-stage="plan"]');
+      await c.win.waitForSelector('#flowView .flow-detail[data-stage="plan"] .flow-tree', { timeout: 20000 });
+      assert.match(await c.win.textContent('#flowView .flow-detail[data-stage="plan"]') || '', /flowcheck\.ts/);
       await c.win.click('#flowView #flowReview');
       await c.win.waitForSelector('#inspector .chg-card', { timeout: 20000 });
       assert.match(await c.win.textContent('#inspector .chg-card') || '', /add (file|function)/);

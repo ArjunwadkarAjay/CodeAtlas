@@ -16,7 +16,7 @@ The docs wiki explains the code. The **behaviour docs** explain what the system 
 
 OpenWiki reads a brief you own, `openwiki/INSTRUCTIONS.md`, on every generate and update, and never rewrites it. Code Atlas's default brief asks the wiki to keep the behaviour docs. It is the default in **Settings ▸ Documentation ▸ Wiki brief**:
 
-- **Docs ▸ Wiki ▸ Wiki brief ▸ Create brief** writes it; **Edit** opens it; **Reset to default** replaces an edited one (after asking).
+- It is written **without asking** when a repository opens (Settings ▸ Documentation ▸ *Keep AI context files up to date*) and on Generate wiki, never over an existing brief. **Docs ▸ Wiki ▸ Wiki brief ▸ Edit** opens it; **Reset to default** replaces an edited one (after asking).
 - **Generate wiki** adds it first when a repository has none (it asks). An existing brief is never overwritten.
 - Choose *OpenWiki default* to add no brief.
 

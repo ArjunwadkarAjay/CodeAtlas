@@ -1,6 +1,6 @@
 # Flow (AI SDLC)
 
-**Flow** is the fifth view in the centre view bar (Graph · Canvas · Wheel · Districts · Flow, `Ctrl/Cmd+Shift+5`). It connects the features into one lifecycle for the change you are working on — with or without the assistant, with or without a proposal:
+**Flow** is the fifth view in the centre view bar (Graph · Canvas · Wheel · Districts · Flow, `Ctrl/Cmd+Shift+5`). It connects the features into one lifecycle for the change you are working on — with or without the assistant, with or without a proposal. The stages are drawn as a **loop**: a ring with arrows going round (green done, amber needs attention, blue in progress; the arrow into the AI's stage moves while it works), Commit closing back to Understand for the next change, and the loop's progress in the middle. Click a stage to see its evidence and actions beside the ring (or step with the arrows):
 
 | Stage | Shows | Next action |
 | --- | --- | --- |

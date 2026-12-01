@@ -739,7 +739,6 @@
  "C4 level 1 (context)": "C4 المستوى 1 (السياق)",
  "C4 level 2 (containers)": "C4 المستوى 2 (الحاويات)",
  "Code Atlas behaviour docs": "توثيق السلوك من Code Atlas",
- "Create brief": "إنشاء الموجز",
  "Create Wiki Brief (INSTRUCTIONS.md)": "إنشاء موجز الويكي (INSTRUCTIONS.md)",
  "Edit": "تحرير",
  "Every domain covered": "كل المجالات مغطاة",
@@ -811,5 +810,13 @@
  "Updated {files} (Code Atlas section)": "تم تحديث {files} (قسم Code Atlas)",
  "Write behaviour docs": "كتابة توثيق السلوك",
  "Your answers (or \"use the defaults\")": "إجاباتك (أو \"استخدم الافتراضيات\")",
- "AI context files updated": "تم تحديث ملفات سياق الذكاء الاصطناعي"
+ "AI context files updated": "تم تحديث ملفات سياق الذكاء الاصطناعي",
+ "Needs attention": "يحتاج إلى انتباه",
+ "In progress": "قيد التنفيذ",
+ "Not started": "لم يبدأ",
+ "stages done": "مراحل مكتملة",
+ "AI working…": "الذكاء الاصطناعي يعمل…",
+ "next change": "التغيير التالي",
+ "Previous stage": "المرحلة السابقة",
+ "Next stage": "المرحلة التالية"
 }

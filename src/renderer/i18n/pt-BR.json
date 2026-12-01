@@ -739,7 +739,6 @@
  "C4 level 1 (context)": "C4 nível 1 (contexto)",
  "C4 level 2 (containers)": "C4 nível 2 (contêineres)",
  "Code Atlas behaviour docs": "Documentação de comportamento do Code Atlas",
- "Create brief": "Criar brief",
  "Create Wiki Brief (INSTRUCTIONS.md)": "Criar brief da wiki (INSTRUCTIONS.md)",
  "Edit": "Editar",
  "Every domain covered": "Todos os domínios cobertos",
@@ -811,5 +810,13 @@
  "Updated {files} (Code Atlas section)": "{files} atualizado (seção do Code Atlas)",
  "Write behaviour docs": "Escrever documentação de comportamento",
  "Your answers (or \"use the defaults\")": "Suas respostas (ou \"use os padrões\")",
- "AI context files updated": "Arquivos de contexto de IA atualizados"
+ "AI context files updated": "Arquivos de contexto de IA atualizados",
+ "Needs attention": "Requer atenção",
+ "In progress": "Em andamento",
+ "Not started": "Não iniciado",
+ "stages done": "etapas concluídas",
+ "AI working…": "IA trabalhando…",
+ "next change": "próxima mudança",
+ "Previous stage": "Etapa anterior",
+ "Next stage": "Próxima etapa"
 }

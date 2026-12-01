@@ -37,10 +37,10 @@ Requirements: [ears/wiki-workspaces.md](../ears/wiki-workspaces.md) · [terms](.
 - **Stakeholders and interests:** developers want the business rules written down; assistants need them as context; reviewers want docs that match the code.
 - **Screen / entry point:** Docs ▸ Wiki (Wiki brief, Behaviour docs, AI context files cards); Setup ▸ Docs wiki; palette "Write Behaviour Docs with AI", "Create Wiki Brief", "Update AI Context Files".
 - **Preconditions:** a repository is open; for writing, the AI engine is set up.
-- **Trigger:** the developer creates the brief, generates the wiki or asks for behaviour docs.
+- **Trigger:** the developer opens the repository, generates the wiki or asks for behaviour docs.
 
 **Main success scenario**
-1. The developer presses Create brief; `openwiki/INSTRUCTIONS.md` is written with the behaviour brief.
+1. The repository opens; `openwiki/INSTRUCTIONS.md` is written with the behaviour brief (no question; an existing brief is kept).
 2. The developer presses Write behaviour docs with AI; an Agent chat writes `openwiki/behaviour/` (business, terms, C4 L1/L2, EARS, app flows) through the wiki lifecycle.
 3. The checklist turns complete.
 4. The developer presses Update AI context files; AGENTS.md gets the Code Atlas section.

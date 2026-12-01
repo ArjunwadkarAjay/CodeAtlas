@@ -739,7 +739,6 @@
  "C4 level 1 (context)": "C4 第 1 层（上下文）",
  "C4 level 2 (containers)": "C4 第 2 层（容器）",
  "Code Atlas behaviour docs": "Code Atlas 行为文档",
- "Create brief": "创建说明",
  "Create Wiki Brief (INSTRUCTIONS.md)": "创建 Wiki 说明（INSTRUCTIONS.md）",
  "Edit": "编辑",
  "Every domain covered": "所有领域均已覆盖",
@@ -811,5 +810,13 @@
  "Updated {files} (Code Atlas section)": "已更新 {files}（Code Atlas 部分）",
  "Write behaviour docs": "编写行为文档",
  "Your answers (or \"use the defaults\")": "你的回答（或“使用默认值”）",
- "AI context files updated": "AI 上下文文件已更新"
+ "AI context files updated": "AI 上下文文件已更新",
+ "Needs attention": "需要处理",
+ "In progress": "进行中",
+ "Not started": "未开始",
+ "stages done": "个阶段已完成",
+ "AI working…": "AI 正在工作…",
+ "next change": "下一个变更",
+ "Previous stage": "上一阶段",
+ "Next stage": "下一阶段"
 }

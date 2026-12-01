@@ -793,17 +793,14 @@ async function onWikiSync(chat: string | null, e: { pages: { page: string; title
   scroll();
 }
 
-/** Generate or update the repository wiki with the selected engine through OpenWiki's page-job lifecycle, in a new task chat. With the behaviour brief setting, adds openwiki/INSTRUCTIONS.md first (after confirmation) when the repository has none. */
+/** Generate or update the repository wiki with the selected engine through OpenWiki's page-job lifecycle, in a new task chat. With the behaviour brief setting, adds openwiki/INSTRUCTIONS.md first (without asking) when the repository has none. */
 export async function generateWiki(kind: 'init' | 'update'): Promise<void> {
   if (!needAi() || !state.root) return;
   // The IDE default brief: the Code Atlas behaviour docs (added on Generate, never over an existing brief).
   if (state.settings && state.settings.wikiBrief !== 'plain') {
     try {
       const b = await window.atlas.wikiBrief(state.root);
-      if (!b.exists) {
-        if (!window.confirm(`Generating adds ${BRIEF_FILE}, the wiki brief: besides the code pages, the wiki keeps the behaviour docs (business logic, terms, C4 levels 1 and 2, EARS requirements and app flows per domain). You can edit it any time.\n\nAdd the brief and generate?`)) return;
-        await window.atlas.wikiBriefWrite(state.root, 'create');
-      }
+      if (!b.exists) await window.atlas.wikiBriefWrite(state.root, 'create'); // no question: the brief is always kept in openwiki/INSTRUCTIONS.md
     } catch (e) { toast((e as Error).message, 'error'); return; }
   }
   behaviourChanged();

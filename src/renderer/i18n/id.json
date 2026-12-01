@@ -739,7 +739,6 @@
  "C4 level 1 (context)": "C4 tingkat 1 (konteks)",
  "C4 level 2 (containers)": "C4 tingkat 2 (kontainer)",
  "Code Atlas behaviour docs": "Dokumentasi perilaku Code Atlas",
- "Create brief": "Buat brief",
  "Create Wiki Brief (INSTRUCTIONS.md)": "Buat brief wiki (INSTRUCTIONS.md)",
  "Edit": "Edit",
  "Every domain covered": "Semua domain tercakup",
@@ -811,5 +810,13 @@
  "Updated {files} (Code Atlas section)": "{files} diperbarui (bagian Code Atlas)",
  "Write behaviour docs": "Tulis dokumentasi perilaku",
  "Your answers (or \"use the defaults\")": "Jawaban Anda (atau \"gunakan bawaan\")",
- "AI context files updated": "File konteks AI diperbarui"
+ "AI context files updated": "File konteks AI diperbarui",
+ "Needs attention": "Perlu perhatian",
+ "In progress": "Sedang berjalan",
+ "Not started": "Belum dimulai",
+ "stages done": "tahap selesai",
+ "AI working…": "AI sedang bekerja…",
+ "next change": "perubahan berikutnya",
+ "Previous stage": "Tahap sebelumnya",
+ "Next stage": "Tahap berikutnya"
 }

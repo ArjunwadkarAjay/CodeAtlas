@@ -739,7 +739,6 @@
  "C4 level 1 (context)": "C4 düzey 1 (bağlam)",
  "C4 level 2 (containers)": "C4 düzey 2 (kapsayıcılar)",
  "Code Atlas behaviour docs": "Code Atlas davranış belgeleri",
- "Create brief": "Özet oluştur",
  "Create Wiki Brief (INSTRUCTIONS.md)": "Viki özeti oluştur (INSTRUCTIONS.md)",
  "Edit": "Düzenle",
  "Every domain covered": "Tüm alanlar kapsandı",
@@ -811,5 +810,13 @@
  "Updated {files} (Code Atlas section)": "{files} güncellendi (Code Atlas bölümü)",
  "Write behaviour docs": "Davranış belgelerini yaz",
  "Your answers (or \"use the defaults\")": "Yanıtlarınız (veya \"varsayılanları kullan\")",
- "AI context files updated": "Yapay zekâ bağlam dosyaları güncellendi"
+ "AI context files updated": "Yapay zekâ bağlam dosyaları güncellendi",
+ "Needs attention": "İlgi gerekiyor",
+ "In progress": "Devam ediyor",
+ "Not started": "Başlamadı",
+ "stages done": "aşama tamam",
+ "AI working…": "Yapay zekâ çalışıyor…",
+ "next change": "sonraki değişiklik",
+ "Previous stage": "Önceki aşama",
+ "Next stage": "Sonraki aşama"
 }

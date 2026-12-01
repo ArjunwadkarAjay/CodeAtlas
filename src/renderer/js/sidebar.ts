@@ -675,10 +675,12 @@ function metricsInfo(n: IndexNode): HTMLElement | null {
   return null;
 }
 
-/** Show a proposed change in the Inspector as a compact card: label, code shape (show-me style), why, verdict, the changed lines, and Accept / Reject / Previous / Next. */
+/** Show a proposed change in the Inspector as a compact card (label, code shape in show-me style, why, verdict, the changed lines, Accept / Reject / Previous / Next) above the node's usual Inspector sections. */
 export function showChange(p: LoadedProposal, c: ProposalChange): void {
   const box = $('#inspector');
-  box.textContent = '';
+  // the node's usual Inspector (as on a click) stays below the card; a change without a node shows the card alone
+  const about = changeTarget(c);
+  if (about && state.model && state.model.get(about)) showNode(about); else box.textContent = '';
   /** A node of the graph, by id. */
   const get = (x: string) => (state.model ? state.model.get(x) : undefined);
   const key = `${p.id}/${c.id}`;
@@ -689,7 +691,7 @@ export function showChange(p: LoadedProposal, c: ProposalChange): void {
   const why = String(c.rationale || '');
   const step = (p.plan.steps || []).find((s) => s.id === c.step || (s.changes || []).includes(c.id));
   const ids = [...new Set([changeTarget(c), c.edge && c.edge.to, c.new_parent].filter((x): x is string => !!x))];
-  box.appendChild(h('div.chg-card', { class: `chg-card op-${c.op}${rv ? ' ' + rv : ''}`, 'data-change': c.id },
+  box.prepend(h('div.chg-card', { class: `chg-card op-${c.op}${rv ? ' ' + rv : ''}`, 'data-change': c.id },
     h('div.chg-head',
       h('span.chg-pos', `${pos + 1} / ${list.length}`),
       h('span.chg-label.mono', changeLabel(c, get)),

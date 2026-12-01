@@ -739,7 +739,6 @@
  "C4 level 1 (context)": "C4 स्तर 1 (संदर्भ)",
  "C4 level 2 (containers)": "C4 स्तर 2 (कंटेनर)",
  "Code Atlas behaviour docs": "Code Atlas व्यवहार दस्तावेज़",
- "Create brief": "ब्रीफ़ बनाएँ",
  "Create Wiki Brief (INSTRUCTIONS.md)": "विकी ब्रीफ़ बनाएँ (INSTRUCTIONS.md)",
  "Edit": "संपादित करें",
  "Every domain covered": "सभी डोमेन शामिल",
@@ -811,5 +810,13 @@
  "Updated {files} (Code Atlas section)": "{files} अपडेट हुआ (Code Atlas अनुभाग)",
  "Write behaviour docs": "व्यवहार दस्तावेज़ लिखें",
  "Your answers (or \"use the defaults\")": "आपके जवाब (या \"डिफ़ॉल्ट इस्तेमाल करें\")",
- "AI context files updated": "AI संदर्भ फ़ाइलें अपडेट हुईं"
+ "AI context files updated": "AI संदर्भ फ़ाइलें अपडेट हुईं",
+ "Needs attention": "ध्यान चाहिए",
+ "In progress": "प्रगति में",
+ "Not started": "शुरू नहीं हुआ",
+ "stages done": "चरण पूरे",
+ "AI working…": "AI काम कर रहा है…",
+ "next change": "अगला बदलाव",
+ "Previous stage": "पिछला चरण",
+ "Next stage": "अगला चरण"
 }

@@ -1,5 +1,7 @@
 /*
- * Code Atlas renderer — the Flow view: one AI SDLC across the features, as stages with their state and next action.
+ * Code Atlas renderer — the Flow view: one AI SDLC across the features, drawn as a loop — eight stages on a ring (arrows
+ * going round, Commit closing back to Understand for the next change), the loop's progress and the AI's activity in the
+ * middle, and the chosen stage's evidence and next actions beside it.
  *
  *   1 Understand   behaviour docs and the docs wiki                 Write behaviour docs · Update wiki
  *   2 Ask          describe the change; the assistant asks first   Start · answer its questions
@@ -29,11 +31,15 @@ type Status = 'done' | 'todo' | 'now' | 'idle';
 /** What the stages show, kept between renders and updated by AI events. */
 const live: { changes: AiFileChange[]; standards: number | null; docs: number | null; wiki: { pages: number; behaviour: number } | null; tests: string | null; stage: string | null } = { changes: [], standards: null, docs: null, wiki: null, tests: null, stage: null };
 let host: HTMLElement | null = null;
+/** The stage the user clicked on the ring (its details stay shown until a new chat starts); null follows the AI. */
+let picked: string | null = null;
+/** The markup of the last render (unchanged → the DOM is kept). */
+let lastSig = '';
 let timer: ReturnType<typeof setTimeout> | null = null;
 let wired = false;
 
-/** Re-render soon (coalesces bursts of events). */
-function soon(): void { if (timer) clearTimeout(timer); timer = setTimeout(() => { timer = null; if (host && host.isConnected) void render(host); }, 150); }
+/** Re-render after `ms` (default 150; coalesces bursts of events). */
+function soon(ms = 150): void { if (timer) clearTimeout(timer); timer = setTimeout(() => { timer = null; if (host && host.isConnected) void render(host); }, ms); }
 
 /** Listen to the AI events and app signals that change the stages (once). */
 function wire(): void {
@@ -51,19 +57,40 @@ function wire(): void {
   window.addEventListener('atlas:flow', (e) => { const st = (e as CustomEvent<{ stage?: string }>).detail?.stage; if (st) live.stage = st; soon(); });
 }
 
-/** One stage card. */
-function stage(n: number, id: string, ic: IconName, title: string, status: Status, evidence: (Node | string)[], ...acts: (HTMLElement | null)[]): HTMLElement {
-  const now = live.stage === id;
-  return h('section.flow-stage', { class: `flow-stage ${status}${now ? ' current' : ''}`, 'data-stage': id },
-    h('div.flow-head', h('span.flow-num', String(n)), icon(ic), h('b', title), h('span.flow-state', { title: status }, status === 'done' ? icon('check') : status === 'todo' ? icon('sev-warning') : status === 'now' ? icon('play') : '')),
-    h('div.flow-ev', ...evidence),
-    h('div.flow-acts', ...acts.filter((a): a is HTMLElement => !!a)));
+/** A stage of the loop: what it shows and what you can do next. */
+interface StageDef { id: string; ic: IconName; title: string; status: Status; evidence: (Node | string)[]; acts: (HTMLElement | null)[] }
+/** Words for a stage's state. */
+const STATE_WORD = (st: Status): string => (st === 'done' ? t('Done') : st === 'todo' ? t('Needs attention') : st === 'now' ? t('In progress') : t('Not started'));
+/** A point on the ring (percent of the loop box) at an angle in degrees, 0 = top, clockwise. */
+const at = (deg: number, r = 38): [number, number] => { const a = ((deg - 90) * Math.PI) / 180; return [50 + r * Math.cos(a), 50 + r * Math.sin(a)]; };
+
+/** The ring: arcs with arrowheads between the stages (coloured by the stage they leave), the AI's arc animated while it works. */
+function ringSvg(defs: StageDef[], current: string, busy: boolean): string {
+  const n = defs.length, step = 360 / n;
+  const arcs = defs.map((d, i) => {
+    const [x1, y1] = at(i * step + 9), [x2, y2] = at((i + 1) * step - 9);
+    const live = busy && defs[(i + 1) % n].id === current;
+    const cls = live ? 'now' : d.status === 'done' ? 'done' : d.status === 'todo' ? 'todo' : 'idle';
+    return `<path class="flow-arc ${cls}${live ? ' live' : ''}" d="M${x1.toFixed(2)} ${y1.toFixed(2)} A38 38 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}" marker-end="url(#flowArrow-${cls})"/>`;
+  }).join('');
+  /** An arrowhead marker for one state colour. */
+  const mk = (c: string) => `<marker id="flowArrow-${c}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="flow-tip ${c}" d="M1 1L9 5L1 9z"/></marker>`;
+  return `<svg class="flow-ring" viewBox="0 0 100 100" aria-hidden="true"><defs>${['done', 'todo', 'idle', 'now'].map(mk).join('')}</defs><circle class="flow-track" cx="50" cy="50" r="38"/>${arcs}</svg>`;
 }
+
+/** One stage on the ring: icon in a status ring, its name; clicking shows its details. */
+function ringNode(d: StageDef, i: number, n: number, current: string, shown: string): HTMLElement {
+  const [x, y] = at((i * 360) / n);
+  return h('button.flow-stage', { class: `flow-stage ${d.status}${d.id === current ? ' current' : ''}${d.id === shown ? ' shown' : ''}`, 'data-stage': d.id, style: `left:${x}%;top:${y}%`, title: `${i + 1}. ${d.title} — ${STATE_WORD(d.status)}`, 'aria-pressed': String(d.id === shown), onclick: () => { picked = d.id; soon(0); } },
+    h('span.flow-dot', icon(d.ic), h('span.flow-state', d.status === 'done' ? icon('check') : d.status === 'todo' ? icon('sev-warning') : d.status === 'now' ? icon('play') : '')),
+    h('span.flow-name', d.title));
+}
+
 /** A small action button. */
 const act = (label: string, fn: () => unknown, o: { primary?: boolean; id?: string; ic?: IconName; title?: string } = {}) =>
   h(o.primary ? 'button.tiny.primary' : 'button.tiny', { id: o.id, title: o.title, onclick: () => { void fn(); } }, o.ic ? icon(o.ic) : null, label);
 
-/** Render the Flow view into its host. */
+/** Render the Flow view into its host: the loop of stages (ring, hub) and the chosen stage's details; the DOM is replaced only when the markup changed. */
 export async function render(el: HTMLElement): Promise<void> {
   host = el;
   wire();
@@ -105,44 +132,68 @@ export async function render(el: HTMLElement): Promise<void> {
   const answer = h('textarea.flow-ask#flowAnswer', { rows: 2, placeholder: t('Your answers (or "use the defaults")') }) as HTMLTextAreaElement;
   const tree = p ? proposalTree(p, (x) => (state.model ? state.model.get(x) : undefined)) : [];
 
-  const cards = [
-    stage(1, 'understand', 'book', t('Understand'), s1,
+  /** A stage definition. */
+  const mk = (id: string, ic: IconName, title: string, status: Status, evidence: (Node | string)[], ...acts: (HTMLElement | null)[]): StageDef => ({ id, ic, title, status, evidence, acts });
+  const defs: StageDef[] = [
+    mk('understand', 'book', t('Understand'), s1,
       [beh ? `${t('Behaviour docs')}: ${behOk}/${beh.items.length}` : t('Open a repository'), h('br'), wiki ? (wiki.exists ? `${t('Wiki')}: ${plural(wiki.pages, 'page')}${wiki.stale.length ? ` · ${wiki.stale.length} out of date` : ''}` : t('No wiki yet')) : ''],
       act(t('Write behaviour docs'), () => ai.writeBehaviourDocs(beh ? beh.items.filter((i) => i.status !== 'ok') : []), { ic: 'sparkle' }),
       wiki && wiki.exists ? act(t('Update wiki'), () => ai.generateWiki('update'), { ic: 'refresh' }) : act(t('Docs view'), () => workbench.showView('wiki'))),
-    stage(2, 'ask', 'chat', t('Ask'), s2,
+    mk('ask', 'chat', t('Ask'), s2,
       chat.questions.length ? [h('ol.flow-qs', ...chat.questions.map((q) => h('li', q))), answer] : [ask],
       chat.questions.length ? act(t('Answer'), () => ai.answerFromFlow(answer.value), { primary: true, id: 'flowAnswerSend' }) : act(changeFirst ? t('Start (change first)') : t('Start (plan first)'), () => ai.startFromFlow(ask.value), { primary: true, id: 'flowStart', ic: 'sparkle' })),
-    stage(3, 'plan', 'list', t('Plan'), s3,
+    mk('plan', 'list', t('Plan'), s3,
       p ? [h('div.small', `${p.title} · ${reviewed}/${p.changes.length} ${t('reviewed')}`), h('pre.prop-tree.flow-tree', ...tree.slice(0, 14).map((l) => h('span', { class: /^\+/.test(l) ? 'add' : /^-/.test(l) ? 'del' : /^~/.test(l) ? 'mod' : '' }, l + '\n'))), tree.length > 14 ? h('div.small.muted', `+ ${tree.length - 14} more`) : '']
         : [changeFirst ? t('Change first: the edits will show here as a proposal.') : t('No proposal yet.')],
       p ? act(t('Review'), () => actions.reviewTo(p, orderedChanges(p)[0]), { primary: true, id: 'flowReview', ic: 'play' }) : act(t('Propose with AI'), () => commands.run('ai.plan'), { ic: 'sparkle' }),
       act(t('Load proposal…'), () => commands.run('proposal.load')),
       act(changeFirst ? t('Switch to plan first') : t('Switch to change first'), async () => { state.settings = await window.atlas.setSettings({ proposalFlow: changeFirst ? 'plan-first' : 'change-first' }); soon(); }, { id: 'flowMode' })),
-    stage(4, 'implement', 'edit', t('Implement'), s4,
+    mk('implement', 'edit', t('Implement'), s4,
       changed.length ? [h('ul.plain-list.flow-files', ...changed.slice(0, 6).map((f) => h('li.mono', f))), changed.length > 6 ? h('div.small.muted', `+ ${changed.length - 6} more`) : ''] : [t('Nothing changed yet.')],
       p && p.status !== 'applied' ? act(t('Apply (no AI)'), () => actions.applyProposal(p), { ic: 'check2' }) : null,
       p && p.status !== 'applied' ? act(t('Implement with AI'), () => ai.implementProposal(p), { ic: 'sparkle' }) : null,
       live.changes.length ? act(t('Show as proposal'), () => ai.showChangesAsProposal(live.changes), { ic: 'graph', id: 'flowAsProposal' }) : null),
-    stage(5, 'test', 'check2', t('Test'), s5, [live.tests || (changed.length ? t('Run the tests your changes affect.') : t('No changes to test.'))],
+    mk('test', 'check2', t('Test'), s5, [live.tests || (changed.length ? t('Run the tests your changes affect.') : t('No changes to test.'))],
       act(t('Run tests with AI'), () => { live.tests = t('Running…'); soon(); commands.run('tests.run'); }, { ic: 'play' }), act(t('Tests view'), () => workbench.showView('tests'))),
-    stage(6, 'verify', 'shield', t('Verify'), s6,
+    mk('verify', 'shield', t('Verify'), s6,
       [live.standards === null ? t('Standards: not checked') : live.standards ? `${t('Standards')}: ${plural(live.standards, 'finding')}` : t('Meets your standards'), h('br'), live.docs === null ? t('Docs: not checked') : live.docs ? `${t('Docs')}: ${live.docs} ${t('to update')}` : t('Docs are in step with the code.')],
       act(t('Check standards'), async () => { await ai.checkStandardsNow(); }, { ic: 'shield' }), act(t('Check docs'), async () => { live.docs = 0; await ai.checkUncommitted(); soon(); }, { ic: 'book' })),
-    stage(7, 'document', 'book', t('Document'), s7,
+    mk('document', 'book', t('Document'), s7,
       [docsFor ? (cite ? `${plural(cite, 'doc')} ${t('describe the changed code')}` : t('No docs cite the changed files.')) : t('No changes.'), h('br'), ctx ? `${t('AI context files')}: ${ctxOk ? t('up to date') : t('need an update')}` : ''],
       cite && docsFor ? act(t('Update them'), () => ai.updateDocsFor(changed, docsFor.pages, docsFor.behaviour), { primary: true, ic: 'sparkle', id: 'flowDocsUpdate' }) : null,
       !ctxOk ? act(t('Update AI context files'), async () => { if (root) { await window.atlas.aiContextWrite(root); toast(t('AI context files updated')); soon(); } }) : null),
-    stage(8, 'commit', 'commit', t('Commit'), s8,
+    mk('commit', 'commit', t('Commit'), s8,
       [git && git.repo ? (git.files.length ? `${plural(git.files.length, 'changed file')} on ${git.branch || 'HEAD'}` : t('Nothing to commit.')) : t('Not a git repository.')],
       act(t('Source control'), () => workbench.showView('scm'), { ic: 'branch' })),
   ];
+  const current = live.stage || 'ask';
+  const shown = picked && defs.some((d) => d.id === picked) ? picked : current;
+  const di = defs.findIndex((d) => d.id === shown), d = defs[di];
+  const done = defs.filter((x) => x.status === 'done').length;
+  const cur = defs.find((x) => x.id === current);
+  const loop = h('div.flow-loop');
+  loop.innerHTML = ringSvg(defs, current, chat.busy);
+  loop.append(...defs.map((x, i) => ringNode(x, i, defs.length, current, shown)),
+    h('div.flow-hub', icon('refresh'), h('b', `${done} / ${defs.length}`), h('span.small.muted', t('stages done')),
+      h('span.flow-hub-now', { class: chat.busy ? 'flow-hub-now busy' : 'flow-hub-now' }, chat.busy ? t('AI working…') : cur ? cur.title : '')),
+    h('span.flow-next', { style: `left:${at(-22.5, 47)[0]}%;top:${at(-22.5, 47)[1]}%` }, '↻ ', t('next change')));
+  const detail = h('section.flow-detail', { class: `flow-detail ${d.status}`, 'data-stage': d.id },
+    h('div.flow-head', h('span.flow-num', String(di + 1)), icon(d.ic), h('b', d.title), h('span.flow-word', STATE_WORD(d.status)), h('span.grow'),
+      h('button.icon-btn.tiny', { title: t('Previous stage'), onclick: () => { picked = defs[(di + defs.length - 1) % defs.length].id; soon(0); } }, icon('arrow-left')),
+      h('button.icon-btn.tiny', { title: t('Next stage'), onclick: () => { picked = defs[(di + 1) % defs.length].id; soon(0); } }, icon('arrow-right'))),
+    h('div.flow-ev', ...d.evidence),
+    h('div.flow-acts', ...d.acts.filter((a): a is HTMLElement => !!a)));
+  const view = h('div.flow-view#flowView', h('div.flow-title', icon('flow'), h('b', t('Flow')), h('span.muted.small', ` — ${t('understand, ask, plan, implement, test, verify, document, commit')}`), h('span.grow'),
+    h('button.tiny', { onclick: () => commands.run('center.graph') }, icon('graph'), t('Graph'))), h('div.flow-body', loop, detail));
+  // replace the DOM only when something changed (keeps typed text, focus and a button being clicked)
+  const sig = view.outerHTML;
+  if (sig === lastSig && el.querySelector('#flowView')) return;
+  lastSig = sig;
   el.textContent = '';
-  el.append(h('div.flow-view#flowView', h('div.flow-title', icon('flow'), h('b', t('Flow')), h('span.muted.small', ` — ${t('understand, ask, plan, implement, test, verify, document, commit')}`), h('span.grow'),
-    h('button.tiny', { onclick: () => commands.run('center.graph') }, icon('graph'), t('Graph'))), h('div.flow-grid', ...cards)));
+  el.append(view);
 }
 
-/** Point the Flow view at a stage (and re-render). */
-export function focus(stageId: string): void { live.stage = stageId; soon(); }
-/** Forget the changes of an earlier chat (a new chat starts). */
-export function resetChanges(): void { live.changes = []; live.standards = null; live.docs = null; live.wiki = null; live.tests = null; soon(); }
+/** Point the Flow view at a stage (the AI's current one; clears the user's pick) and re-render. */
+export function focus(stageId: string): void { live.stage = stageId; picked = null; soon(); }
+/** Forget the changes of an earlier chat and the user's picked stage (a new chat starts). */
+export function resetChanges(): void { picked = null; live.changes = []; live.standards = null; live.docs = null; live.wiki = null; live.tests = null; soon(); }

@@ -737,7 +737,6 @@
   "C4 level 1 (context)",
   "C4 level 2 (containers)",
   "Code Atlas behaviour docs",
-  "Create brief",
   "Create Wiki Brief (INSTRUCTIONS.md)",
   "Edit",
   "Every domain covered",
@@ -808,6 +807,14 @@
   "Updated {files} (Code Atlas section)",
   "Write behaviour docs",
   "Your answers (or \"use the defaults\")",
-  "AI context files updated"
+  "AI context files updated",
+  "Needs attention",
+  "In progress",
+  "Not started",
+  "stages done",
+  "AI working…",
+  "next change",
+  "Previous stage",
+  "Next stage"
  ]
 }

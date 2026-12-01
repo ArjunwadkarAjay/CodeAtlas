@@ -734,11 +734,13 @@ async function openRepo(repo: string, opts?: { incremental?: boolean; sync?: boo
   if (state.repo === repo && state.base && !(opts && (opts.incremental || opts.sync))) { setup.maybeOffer(); void keepAiContext(); }
 }
 
-/** Keep the AI context files (the Code Atlas section of AGENTS.md and the instruction files that exist) up to date, when the setting is on. */
+/** Keep the AI context files (the Code Atlas section of AGENTS.md and the instruction files that exist) and the wiki brief (added when missing) up to date, when the setting is on. */
 async function keepAiContext(): Promise<void> {
   const root = state.root;
   if (!root || String(root).startsWith('workspace:') || !state.settings || state.settings.aiContextAuto === false) return;
   try {
+    // the wiki brief (openwiki/INSTRUCTIONS.md) is always there: added when missing, never over an existing one
+    if (state.settings.wikiBrief !== 'plain') { const b = await window.atlas.wikiBrief(root); if (!b.exists) await window.atlas.wikiBriefWrite(root, 'create'); }
     const st = await window.atlas.aiContextStatus(root);
     if (!st.some((f) => f.state === 'missing' || f.state === 'outdated' || (f.file === 'AGENTS.md' && f.state === 'no-file'))) return;
     const r = (await window.atlas.aiContextWrite(root)).filter((x) => x.action !== 'unchanged');

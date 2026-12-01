@@ -1,40 +1,40 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-12-01T01:19:48.631Z · linux · Electron (Playwright)
+Run: 2026-12-01T01:44:39.716Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
 | Launch, logo, theme | ✅ pass | 5 checks | 1.9s |
-| Activity bar, side views, command palette | ✅ pass | 5 checks | 1.1s |
-| Settings dialog | ✅ pass | 2 checks | 0.4s |
+| Activity bar, side views, command palette | ✅ pass | 5 checks | 1.0s |
+| Settings dialog | ✅ pass | 2 checks | 0.3s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.5s |
-| Graph navigation and filters | ✅ pass | 8 checks | 22.5s |
-| Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | ✅ pass | 8 checks | 1.9s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.1s |
+| Graph navigation and filters | ✅ pass | 8 checks | 21.1s |
+| Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | ✅ pass | 8 checks | 1.7s |
 | Inspector, impact and tests | ✅ pass | 4 checks | 1.2s |
 | Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector | ✅ pass | 5 checks | 0.9s |
 | Set up this repository: docs, wiki, rules, tests — step by step; Write tests with AI | ✅ pass | 2 checks | 2.1s |
-| Findings and docs rules | ✅ pass | 4 checks | 2.0s |
-| Findings list, selection and project rules | ✅ pass | 10 checks | 2.7s |
-| Patterns (ast-grep) | ✅ pass | 4 checks | 1.1s |
+| Findings and docs rules | ✅ pass | 4 checks | 2.2s |
+| Findings list, selection and project rules | ✅ pass | 10 checks | 2.8s |
+| Patterns (ast-grep) | ✅ pass | 4 checks | 1.2s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.6s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.6s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 12.5s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 1.6s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.9s |
-| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.5s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.9s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 12.9s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 1.5s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 2.8s |
+| Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.4s |
 | Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.3s |
 | Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.4s |
-| Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.4s |
-| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.7s |
-| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 3.4s |
-| Terminal | ✅ pass | 2 checks | 0.6s |
+| Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.5s |
+| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.4s |
+| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 3.7s |
+| Terminal | ✅ pass | 2 checks | 0.5s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.0s |
-| OpenWiki and workspaces | ✅ pass | 5 checks | 2.0s |
-| Appearance: Graphite default, accent, density, system theme, colour schemes, languages | ✅ pass | 8 checks | 1.3s |
-| View bar, proposals end to end (Inspector review, compact views), Flow view | ✅ pass | 5 checks | 1.3s |
+| OpenWiki and workspaces | ✅ pass | 5 checks | 2.2s |
+| Appearance: Graphite default, accent, density, system theme, colour schemes, languages | ✅ pass | 8 checks | 1.6s |
+| View bar, proposals end to end (Inspector review, compact views), Flow view | ✅ pass | 5 checks | 1.5s |
 | Behaviour docs: wiki brief, checklist, AI context files | ✅ pass | 4 checks | 0.7s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 20 checks | 19.2s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 20 checks | 29.7s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
 | Layout restored after restart | ✅ pass | 2 checks | 0.3s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
@@ -181,7 +181,7 @@ Run: 2026-12-01T01:19:48.631Z · linux · Electron (Playwright)
 
 ### Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing
 - the stored index is per folder: an outline (folders, files, file relations) drawn first, one symbol chunk per folder, then findings and the design report — all compressed
-- opening an unchanged repository shows the stored graph (after 5ms here), attaches findings and design, and does not re-index
+- opening an unchanged repository shows the stored graph (after 7ms here), attaches findings and design, and does not re-index
 - lazy per folder: the outline shows first (0 symbols loaded), opening a folder loads its symbols, then the rest and the findings attach
 
 ### Verify a proposal against the standards (rules, design.yml) and auto-approve what passes
@@ -233,16 +233,16 @@ Run: 2026-12-01T01:19:48.631Z · linux · Electron (Playwright)
 
 ### View bar, proposals end to end (Inspector review, compact views), Flow view
 - view bar: tabs and pickers collapse to icons and stay inside the canvas; the centre keeps its minimum width
-- review: every change of the proposal shows in the Inspector (label, code shape, why, Accept / Reject) and is selected on the graph
+- review: every change of the proposal shows in the Inspector (label, code shape, why, Accept / Reject) above the node's usual Inspector sections, and is selected on the graph
 - Proposals view: the whole proposal as a compact file-tree diff (+ new, - removed, ~ changed, → links)
 - a malformed AI-written proposal (object ids, array code, missing new_parent / target) loads with warnings and steps without errors
 - Flow view: eight stages (understand → commit) from the current state; Plan shows the proposal tree and Review goes back to the graph
 
 ### Behaviour docs: wiki brief, checklist, AI context files
-- Docs ▸ Wiki: "Create brief" writes openwiki/INSTRUCTIONS.md with the behaviour-docs brief (business logic, terms, C4, EARS, app flows); an edited brief is never overwritten
+- Docs ▸ Wiki: the brief card asks nothing; openwiki/INSTRUCTIONS.md holds the behaviour-docs brief with the behaviour-docs brief (business logic, terms, C4, EARS, app flows); an edited brief is never overwritten
 - the Behaviour docs card lists business logic, terms, C4 levels 1 and 2, EARS, app flows and domain coverage, and turns complete when the docs are there
 - "Update AI context files" adds the Code Atlas section to AGENTS.md (read the behaviour docs, keep them and the wiki in sync), keeps the rest, and is idempotent
-- with "Keep AI context files up to date" on (the default), opening a repository writes the Code Atlas section without asking
+- with "Keep AI context files up to date" on (the default), opening a repository writes the Code Atlas section and the wiki brief (openwiki/INSTRUCTIONS.md) without asking
 
 ### AI engines: a local CLI (ACP) runs the assistant, edits and code search
 - Settings ▸ AI assistant: engine "Claude Code" is detected; provider, base URL and token rows are hidden (its own login is used)

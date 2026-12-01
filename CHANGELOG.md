@@ -5,6 +5,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Flow view as a loop:** the stages sit on a ring with arrows going round (Commit back to Understand),
+  progress and the AI's activity in the middle, the chosen stage's details beside it.
+- **Reviewing a change keeps the Inspector:** the change card sits above the node's usual sections.
+- **Wiki brief without asking:** `openwiki/INSTRUCTIONS.md` is written when a repository opens and on
+  Generate (never over an existing brief); the "Create brief" button is gone.
+
 ### Added
 - **Flow view (AI SDLC):** understand, ask, plan, implement, test, verify, document, commit — one
   view with each stage's state and next action; opens when an AI chat starts; the assistant asks
