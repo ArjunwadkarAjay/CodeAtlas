@@ -38,6 +38,25 @@ requirements (EARS) and app flows per domain, the architecture, and the decision
 - Child processes are spawned without a shell; test commands never come from AI content.
 - A new bundled rule needs `examples.bad` and `examples.good`.
 
+## Releasing
+
+Push a tag `vX.Y.Z` that matches `package.json` on `main`: the Release workflow runs the tests, builds every
+system and publishes the release. A system that could not build is marked *not built yet* and is added later
+by *Release: add missing builds* (every 3 hours, or Actions ▸ Run workflow).
+
+To add a system yourself, build it on that system and upload it (macOS shown; use `--win` / `--linux` elsewhere):
+
+```bash
+git fetch --tags && git checkout vX.Y.Z
+npm ci && npm test && npm run build
+CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --arm64 --x64 --publish never
+cd dist && shasum -a 256 *.dmg *.zip > SHA256SUMS-macOS.txt
+gh release upload vX.Y.Z *.dmg *.zip *.blockmap latest*.yml SHA256SUMS-macOS.txt --clobber
+```
+
+Then run *Release: add missing builds* once: it merges the checksums into `SHA256SUMS.txt` and updates the
+download table in the release notes.
+
 ## Reporting bugs and asking for features
 
 Use the issue templates. For security problems, see [SECURITY.md](SECURITY.md).

@@ -3,8 +3,9 @@
 #
 #   Every 3 hours, after each Release run, or by hand: look at the latest release; if a system's installers are
 #   missing, build just those systems at the release tag (unit tests first) and attach them, then refresh the
-#   download table in the notes. Nothing missing → nothing runs. A system still without a runner is tried again
-#   on the next schedule.
+#   download table in the notes. Nothing missing → nothing is built, but the checksums and notes are still
+#   refreshed (e.g. after installers were uploaded by hand). A system still without a runner is tried again on the
+#   next schedule.
 name: 'Release: add missing builds'
 on:
   schedule:
@@ -34,6 +35,7 @@ jobs:
         run: |
           tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
           if [ -z "$tag" ]; then echo "No published release yet."; echo 'matrix=[]' >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT" # the notes are refreshed even when nothing is missing (installers uploaded by hand)
           # a Release run still going will attach its own builds
           busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?per_page=20" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
           if [ "$busy" != "0" ]; then echo "A Release run is in progress; trying later."; echo 'matrix=[]' >> "$GITHUB_OUTPUT"; exit 0; fi
@@ -45,7 +47,6 @@ jobs:
           has '\.AppImage$' || m+=('{"os":"ubuntu-latest","name":"Linux","args":"--linux"}')
           matrix="[$(IFS=,; echo "${m[*]}")]"
           echo "Release $tag; missing: $matrix"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
   build:
     name: Build ${{ matrix.name }} for ${{ needs.check.outputs.tag }}
@@ -96,7 +97,8 @@ jobs:
   notes:
     name: Refresh checksums and notes
     needs: [check, build]
-    if: ${{ always() && needs.check.outputs.matrix != '[]' && needs.check.outputs.matrix != '' }}
+    # every run with a release: also after installers were uploaded by hand
+    if: ${{ always() && needs.check.outputs.tag != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
