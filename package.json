@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "description": "Code Atlas — a visual-first code IDE: ast-grep code graph, change proposals, impact + tests, agent wiki, AI.",
   "main": "dist/node/main/main.js",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "scripts": {
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "npm run clean && tsc -p tsconfig.node.json && tsc -p tsconfig.web.json && node scripts/copy-assets.mjs",

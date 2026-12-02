@@ -52,6 +52,6 @@ export default defineConfig({
     search: { provider: 'local' },
     socialLinks: [{ icon: 'github', link: 'https://github.com/ArjunwadkarAjay/CodeAtlas' }],
     editLink: { pattern: 'https://github.com/ArjunwadkarAjay/CodeAtlas/edit/dev/site/:path', text: 'Edit this page' },
-    footer: { message: 'Released under the MIT License.', copyright: 'Copyright © 2026 ArjunwadkarAjay' },
+    footer: { message: 'Released under the Apache License 2.0.', copyright: 'Copyright © 2026 ArjunwadkarAjay' },
   },
 });

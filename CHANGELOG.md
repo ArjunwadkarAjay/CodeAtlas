@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- **License:** changed from MIT to Apache-2.0 (`LICENSE`, `package.json`, `package-lock.json`; docs-site
+  footer updated; `NOTICE` references to third-party MIT-licensed work unchanged).
 - *Release: add missing builds* also refreshes `SHA256SUMS.txt` and the download table when nothing is
   missing, so installers uploaded by hand show up in the release notes; CONTRIBUTING explains how to build a
   system yourself and upload it.
