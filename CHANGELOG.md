@@ -5,6 +5,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- *Release: add missing builds* also refreshes `SHA256SUMS.txt` and the download table when nothing is
+  missing, so installers uploaded by hand show up in the release notes; CONTRIBUTING explains how to build a
+  system yourself and upload it.
+
 ## [0.2.0] — 2026-12-01
 
 The first public release.
