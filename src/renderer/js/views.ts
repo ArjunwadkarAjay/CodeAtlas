@@ -11,7 +11,6 @@
  * the full repository, and is coloured by the lens (lens.ts). Clicking a file selects it (Inspector), double-click
  * opens it in the editor. The layout math is in src/shared/views.ts.
  */
-import * as flow from './flow.js';
 import { $, h } from './util.js';
 import { icon, type IconName } from './icons.js';
 import { state } from './context.js';
@@ -41,6 +40,10 @@ function s(tag: string, attrs: Record<string, string | number> = {}, ...kids: (S
 }
 
 let view: View = 'graph';
+/** Draws the Flow view (set by the app, so the views stay free of the AI modules; absent in the IDE's graph webview). */
+let flowRenderer: ((host: HTMLElement) => void | Promise<void>) | null = null;
+/** Set what draws the Flow view. */
+export function setFlowRenderer(fn: typeof flowRenderer): void { flowRenderer = fn; }
 let handlers: {
   /** select a file (Inspector), or clear the selection */
   select(id: string | null): void;
@@ -178,10 +181,10 @@ export function data(): FileGraph {
   return fileGraph(model, c, { showTests: state.filters.showTests, loc: (id) => model.get(id)?.fileMetrics?.loc || 0 });
 }
 
-/** Redraw the current view (after the level, filters, selection, lens or scope changed). Graph draws itself. The Flow view renders its stages. */
+/** Redraw the current view (after the level, filters, selection, lens or scope changed). Graph draws itself. The Flow view renders its stages through the renderer the app set (none in the IDE's graph webview). */
 export function render(): void {
   syncBar();
-  if (view === 'flow') { void flow.render($('#altView')); return; }
+  if (view === 'flow') { if (flowRenderer) void flowRenderer($('#altView')); return; }
   if (view === 'graph' || !state.model) return;
   const g = data();
   const key = view + '|' + scopeContainer() + '|' + g.files.length + '|' + g.links.length;

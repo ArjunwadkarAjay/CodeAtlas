@@ -12,7 +12,7 @@ import { $, h } from './util.js';
 import { state } from './context.js';
 import { kindColor, relColor } from './palette.js';
 import { describeNode, describeEdgeText, filterFindings } from '../../shared/aggregate.js';
-import { designLine } from './design.js';
+import { designLine } from './designoverlay.js';
 import type { LevelLink } from '../../shared/aggregate.js';
 
 const DELAY = 350;

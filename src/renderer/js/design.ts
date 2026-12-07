@@ -21,11 +21,11 @@ import type { DesignConfigIpc } from '../../shared/ipc.js';
 import * as graph from './graphview.js';
 import { openFile } from './dock.js';
 import { suggestConfig, type DesignReport, type PatternHit } from '../../shared/design.js';
+import * as overlays from './designoverlay.js';
+import { applyOverlay, designLine, currentOverlay, ramp, LAYER_COLORS, type Overlay } from './designoverlay.js';
+export { applyOverlay, designLine, currentOverlay, type Overlay };
 import type { CodeMetrics, HealthReport } from '../../shared/types.js';
 
-/** Graph colourings of the Design view. */
-export type Overlay = 'off' | 'instability' | 'layers' | 'cycles' | 'hotspots' | 'patterns';
-let overlay: Overlay = 'off';
 let ai: { explain(id: string | null): void; refactor(id: string | null): void; adr(id: string | null): void } | null = null;
 
 /** The design report of the open index. */
@@ -34,9 +34,6 @@ const report = (): DesignReport | undefined => state.base?.design;
 const short = (id: string) => id.split('/').pop() || id;
 /** Short label for a node id. */
 const label = (id: string) => { const n = state.model?.get(id); return n ? (n.kind === 'file' || !n.path ? short(id) : `${n.name}`) : short(id); };
-const LAYER_COLORS = ['#2563eb', '#16a34a', '#d97706', '#0891b2', '#64748b', '#dc2626', '#65a30d', '#c2410c'];
-/** Green (0) → amber → red (1). */
-const ramp = (v: number) => `hsl(${Math.round(130 - 130 * Math.max(0, Math.min(1, v)))}, 70%, 45%)`;
 
 /** Sub-tabs of the Design view. Includes the Health tab. */
 type Sub = 'overview' | 'health' | 'structure' | 'code' | 'config';
@@ -64,52 +61,18 @@ export function setAi(a: typeof ai): void {
   ]);
 }
 
-/** Set the graph overlay. */
+/** Set the graph overlay (kept in designoverlay.ts, which draws it) and reflect it in the chips and key. */
 export function setOverlay(o: Overlay): void {
-  overlay = o;
+  overlays.set(o);
   applyOverlay();
   const seg = document.getElementById('designOverlay');
   if (seg) for (const b of seg.querySelectorAll<HTMLElement>('button')) b.classList.toggle('on', b.dataset.ov === o);
   renderOverlayKey();
 }
-/** The current overlay. */
-export const currentOverlay = () => overlay;
 
-/** Colour the visible boxes for the current overlay (called after every graph render). Colours the innermost drawn box. Patterns use teal. */
-export function applyOverlay(): void {
-  const r = report(), model = state.model;
-  if (!r || !model || overlay === 'off') { graph.setOverlay(null); return; }
-  // value per node id, rolled up to the box visible at this level (max wins)
-  const vals = new Map<string, number>();
-  /** Keep the highest value for the drawn box that holds a node. */
-  const put = (id: string, v: number) => { const a = graph.boxOf(model, id); if (a) vals.set(a, Math.max(vals.get(a) ?? -1, v)); };
-  const colors = new Map<string, string>();
-  if (overlay === 'instability') {
-    for (const u of r.units) put(u.id, u.instability);
-    for (const [f, c] of Object.entries(r.fileCoupling)) if (c.ca + c.ce) put(f, c.ce / (c.ca + c.ce));
-    for (const [id, v] of vals) colors.set(id, ramp(v));
-  } else if (overlay === 'layers') {
-    const idx = new Map(r.config.layers.map((l, i) => [l, i]));
-    for (const [id, l] of Object.entries(r.layerOf)) put(id, idx.get(l) ?? 0);
-    for (const [id, v] of vals) colors.set(id, LAYER_COLORS[v % LAYER_COLORS.length]);
-  } else if (overlay === 'cycles') {
-    for (const c of r.cycles) for (const id of c.nodes) put(id, 1);
-    for (const v of r.violations) put(v.from, 1);
-    for (const id of vals.keys()) colors.set(id, '#dc2626');
-  } else if (overlay === 'hotspots') {
-    const count = new Map<string, number>();
-    for (const hs of r.hotspots) if (hs.metric !== 'fanIn') { const a = graph.boxOf(model, hs.id); if (a) count.set(a, (count.get(a) || 0) + 1); }
-    const max = Math.max(1, ...count.values());
-    for (const [id, n] of count) colors.set(id, ramp(0.35 + 0.65 * (n / max)));
-  } else if (overlay === 'patterns') {
-    for (const p of r.patterns) for (const x of p.participants) put(x.id, 1);
-    for (const id of vals.keys()) colors.set(id, '#0d9488');
-  }
-  graph.setOverlay(colors);
-}
-
-/** Render the colour key of the current overlay (neutral layer colours; patterns in teal). */
+/** Render the colour key of the current overlay (neutral layer colours; patterns in teal), read from designoverlay.ts. */
 function renderOverlayKey(): void {
+  const overlay = currentOverlay();
   const key = document.getElementById('designKey');
   const r = report();
   if (!key) return;
@@ -251,7 +214,7 @@ function renderHealth(host: HTMLElement): void {
 const section = (title: string, count: number | string, open: boolean, ...body: (HTMLElement | null)[]) =>
   h('details.dsec', { open: open ? true : null }, h('summary', title, h('span.count', String(count))), ...body);
 
-/** Render the Design view in the side bar: an explanation (behind ?), sub-tabs (Overview, Structure, Hotspots, Config) and the chosen one; the Overview has the health card, stat rows (one grouped list) and the overlays as chips; a likely pattern gets a spaced "likely" tag. Shows the health card on the Overview and the Health tab. Scores, statistics and ISO rows carry ⓘ tips. */
+/** Render the Design view in the side bar (the current overlay from designoverlay.ts): an explanation (behind ?), sub-tabs (Overview, Structure, Hotspots, Config) and the chosen one; the Overview has the health card, stat rows (one grouped list) and the overlays as chips; a likely pattern gets a spaced "likely" tag. Shows the health card on the Overview and the Health tab. Scores, statistics and ISO rows carry ⓘ tips. */
 export function renderView(): void {
   const host = document.getElementById('designView');
   if (!host) return;
@@ -292,7 +255,7 @@ export function renderView(): void {
     // ---- overlay
     const ovs: [Overlay, string, string][] = [['off', 'Off', 'No design colouring'], ['instability', 'Coupling', 'Instability I = Ce / (Ca + Ce)'], ['layers', 'Layers', 'Layer of each folder and file'], ['cycles', 'Cycles', 'Dependency cycles and layer violations'], ['hotspots', 'Hotspots', 'Long, large or highly coupled code'], ['patterns', 'Patterns', 'Participants of design patterns']];
     host.appendChild(h('div.dov', h('div.dlabel', 'Colour the graph by'),
-      h('div.seg.seg-grid#designOverlay', ...ovs.map(([v, t, tip]) => h('button' + (v === overlay ? '.on' : ''), { 'data-ov': v, title: tip, onclick: () => setOverlay(v) }, t))),
+      h('div.seg.seg-grid#designOverlay', ...ovs.map(([v, t, tip]) => h('button' + (v === currentOverlay() ? '.on' : ''), { 'data-ov': v, title: tip, onclick: () => setOverlay(v) }, t))),
       h('div.dkey#designKey')));
     renderOverlayKey();
     return;
@@ -459,20 +422,6 @@ export function designInfo(id: string): HTMLElement | null {
   }
   if (!rows.length) return null;
   return h('div.sec', h('h4', 'Design'), ...rows);
-}
-
-/** One-line design summary for the hover card. */
-export function designLine(id: string): string | null {
-  const r = report();
-  if (!r) return null;
-  const bits: string[] = [];
-  const pats = r.patterns.filter((p) => p.participants.some((x) => x.id === id)).map((p) => `${p.pattern} (${p.participants.find((x) => x.id === id)!.role})`);
-  if (pats.length) bits.push(pats.slice(0, 2).join(', '));
-  if (r.cycles.some((c) => c.nodes.includes(id))) bits.push('in a dependency cycle');
-  const hs = r.hotspots.filter((x) => x.id === id && x.metric !== 'fanIn');
-  if (hs.length) bits.push(hs.map((x) => `${x.value} ${x.metric === 'lines' ? 'lines' : x.metric}`).join(', '));
-  if (r.layerOf[id]) bits.push(`layer ${r.layerOf[id]}`);
-  return bits.length ? bits.join(' · ') : null;
 }
 
 /** Command: open the design.yml editor with a suggestion from the structure (nothing is written until Save). */

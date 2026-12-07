@@ -1271,7 +1271,7 @@ function registerCommands(): void {
 
 const on2 = (sel: string, fn: () => unknown) => { ($(sel) as HTMLElement).onclick = () => { void fn(); }; };
 
-/** Start the app: load settings, build the UI (findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. Wires the setup flow. Double-click in the views drills into a file or class. Applies the appearance and the display language before the views render. The setup flow can write the behaviour docs and the AI context files. The Flow view follows AI chats (unless left during one). The chat's loop strip can open the Flow view at a stage (even with the auto-open setting off). */
+/** Start the app: load settings, build the UI (the views get the Flow renderer; findings, source control, the apply dialog, the Proposals view's icons and title actions, the proposal verification hook and the other views) and open the last repository. An auto-sync update reloads the stored parts lazily. Sets the default depth of open boxes from Settings and wires the boxes' expand / collapse button and the view bar (Canvas, Wheel, Districts, lens). Starts the ⓘ tooltips (glossary.ts). Wires the project button in the top bar and the Files view. Starts the Tests view and its Inspector section. Wires the setup flow. Double-click in the views drills into a file or class. Applies the appearance and the display language before the views render. The setup flow can write the behaviour docs and the AI context files. The Flow view follows AI chats (unless left during one). The chat's loop strip can open the Flow view at a stage (even with the auto-open setting off). */
 async function boot(): Promise<void> {
   Object.assign(actions, {
     activeProposals, reveal, openContainer, focusChange, reviewStep: (d: number) => stepBy(d), reviewDecide: (v: ReviewDecision) => decide(v), reviewTo: (p: LoadedProposal, c: ProposalChange) => { const i = reviewList().findIndex((s) => s.p.id === p.id && s.c.id === c.id); stepTo(i < 0 ? 0 : i); }, setReview, showImpact, saveReviewedProposal, renderLevel, highlight, reindex, openSettings,
@@ -1289,6 +1289,7 @@ async function boot(): Promise<void> {
     onHover: (t, a) => hover.schedule(a, () => (t.node ? hover.nodeCard(t.node) : t.link ? hover.edgeCard(t.link) : null)),
     onHoverEnd: () => hover.hide(),
   });
+  views.setFlowRenderer((host) => flow.render(host));
   views.init({
     select: (id) => select(id),
     open: (id) => { const n = state.model && state.model.get(id); if (!n) return; if (state.model!.hasChildren(id) && state.settings.viewScope !== 'full') { openContainer(id); return; } /* level by level: drill in, like the Graph */ if (n.path) void dock.openFile(n.path, n.kind === 'file' ? undefined : n.line, n.kind === 'file' ? undefined : n.endLine); },
