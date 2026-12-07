@@ -36,6 +36,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - **IDE: Code Search.** Its own activity bar item: a pattern or YAML rule with language, scope and examples;
   matches in a native tree; Replace every match through VS Code's refactor preview; the snippet lab (does it
   match?, syntax tree as a read-only document); Save as project rule; and Find Code by Description (Ctrl+Alt+F).
+- **IDE: Set Up This Repository walkthrough.** The app's setup flow as a VS Code walkthrough (inline docs, docs
+  wiki and AI context, rules, tests and coverage, code search), offered once per workspace after its first index
+  and any time with "Set Up Repository…".
 
 ### Changed
 - **License:** changed from MIT to Apache-2.0 (`LICENSE`, `package.json`, `package-lock.json`; docs-site

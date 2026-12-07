@@ -6,7 +6,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Kind | Items | ide | native | dropped | todo |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 175 | 40 | 0 | 0 | 135 |
+| Commands | 175 | 41 | 0 | 0 | 134 |
 | IPC channels and events | 97 | 37 | 0 | 0 | 60 |
 | Requirements (EARS) | 294 | 86 | 0 | 0 | 208 |
 | End-to-end checks | 38 | 1 | 0 | 0 | 37 |
@@ -158,7 +158,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | set.ws.multi | Folders of Projects: always separate | todo |  |  |
 | set.ws.single | Folders of Projects: one project | todo |  |  |
 | settings | Open Settings (Mod+,) | todo |  |  |
-| setup.open | Set Up Repository… (docs, wiki, rules, tests) | todo |  |  |
+| setup.open | Set Up Repository… (docs, wiki, rules, tests) | ide | codeatlas.setup.open (walkthrough codeatlas.setup) | tests/unit/parity.test.ts (contributed); browser check |
 | shortcuts | Keyboard Shortcuts (Mod+Alt+K) | todo |  |  |
 | standards.check | Check Uncommitted Changes Against Standards (Mod+Alt+C) | todo |  |  |
 | sync | Sync Index (rebuild if changed) (Mod+Shift+S) | ide | codeatlas.sync | tests/unit/parity.test.ts (contributed); browser check |

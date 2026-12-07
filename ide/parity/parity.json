@@ -485,7 +485,9 @@
    "status": "todo"
   },
   "setup.open": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.setup.open (walkthrough codeatlas.setup)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "shortcuts": {
    "status": "todo"

@@ -11,7 +11,7 @@ import { registerChat } from './chat/participant';
 import { registerModels } from './chat/models';
 import { AtlasStore } from './store';
 import { registerStatus } from './status';
-import { registerCommands } from './commands';
+import { registerCommands, maybeOfferSetup } from './commands';
 import { registerFindings } from './views/findings';
 import { registerRules } from './views/rules';
 import { registerTests } from './views/tests';
@@ -35,12 +35,13 @@ export function activate(ctx: vscode.ExtensionContext): { core: () => Promise<Co
   return { core: () => core! };
 }
 
-/** Start the index store, the views (Findings, Rules, Tests with the test controller, Design, Proposals, Inspector, Docs, Code Search), the status bar and the commands; index the workspace folder once the workspace is trusted. */
+/** Start the index store, the views (Findings, Rules, Tests with the test controller, Design, Proposals, Inspector, Docs, Code Search), the status bar, the commands and the setup walkthrough (once per workspace); index the workspace folder once the workspace is trusted. */
 function startViews(ctx: vscode.ExtensionContext, c: Core): void {
   const store = new AtlasStore(c);
   ctx.subscriptions.push(store);
   registerStatus(ctx, store);
   registerCommands(ctx, store);
+  maybeOfferSetup(ctx, store);
   registerFindings(ctx, store);
   registerRules(ctx, store);
   const tests = registerTests(ctx, store);

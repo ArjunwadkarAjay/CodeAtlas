@@ -10,11 +10,12 @@ Code Atlas inside Code OSS. It runs in the workspace extension host (on the serv
 | `src/types.ts` | Mirrors of the engine's data shapes the extension reads (it compiles on its own) |
 | `src/store.ts` | The workspace repository's index: sync / re-index with window progress, load the stored index and findings feedback, reload on `index:updated` |
 | `src/status.ts` | Status bar item: indexing, finding counts, failure (click to re-index) |
-| `src/commands.ts` | Re-index, Sync, auto sync and docs-rules toggles |
+| `src/commands.ts` | Re-index, Sync, auto sync and docs-rules toggles, Set Up Repository (the walkthrough, offered once per workspace after its first index) |
 | `src/views/findings.ts` | Findings tree (group by rule / file / category / severity, checkboxes), diagnostics in Problems, quick fixes (not useful, false positive, about the rule), baseline, show hidden |
 | `src/views/tests.ts` | Test controller (Testing view: files and cases, Run and coverage profiles through the engine's runner) and the Tests tree (overview, suggested, layers, modules) |
 | `src/views/design.ts` | Design tree (score, health, cycles, layer violations, forbidden, skips, hotspots, patterns, layers) and design.yml commands |
 | `src/views/inspector.ts` | Inspector in the Explorer: the symbol under the cursor (docs, metrics, relations, members, findings, design) and its impact with Run Affected Tests (shared model and impact) |
+| `walkthrough/` | The "Set Up This Repository" walkthrough pages (docs, wiki, rules, tests, code search) |
 | `src/views/search.ts` | Code Search: the query form (webview view), the Matches tree, rewrites as a WorkspaceEdit in the refactor preview, the snippet lab, the syntax tree as a read-only document, Save as project rule, and queries from a description |
 | `src/views/search-page.ts` | The Code Search form's page script (runs in the webview; posts messages only), compiled to `out/views/search-page.js` |
 | `src/views/docs.ts` | Docs view: coverage and the most undocumented files, the docs check of uncommitted changes, the docs wiki and stale pages, the wiki brief, behaviour docs and AI context files (Update writes only on confirm) |

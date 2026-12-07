@@ -485,6 +485,11 @@
         "command": "codeatlas.search.saveRule",
         "title": "Save Query as Project Rule…",
         "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.setup.open",
+        "title": "Set Up Repository… (docs, wiki, rules, tests)",
+        "category": "Code Atlas"
       }
     ],
     "viewsContainers": {
@@ -1151,6 +1156,77 @@
         "command": "codeatlas.search.describe",
         "key": "ctrl+alt+f",
         "mac": "cmd+alt+f"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "codeatlas.setup",
+        "title": "Set Up This Repository with Code Atlas",
+        "description": "Inline docs, the docs wiki, rules, tests and code search — each step optional; come back any time with \"Code Atlas: Set Up Repository…\".",
+        "icon": "media/atlas.svg",
+        "steps": [
+          {
+            "id": "docs",
+            "title": "Inline docs",
+            "description": "See how much of the code is documented and check the docs of your changes before committing.\n[Show Docs](command:codeatlas.view.wiki)\n[Check Docs for My Changes](command:codeatlas.docs.check)",
+            "media": {
+              "markdown": "walkthrough/docs.md"
+            },
+            "completionEvents": [
+              "onView:codeatlas.docs",
+              "onCommand:codeatlas.docs.check"
+            ]
+          },
+          {
+            "id": "wiki",
+            "title": "Docs wiki and AI context",
+            "description": "Create the wiki brief, and keep the Code Atlas section of AGENTS.md and the other AI context files current.\n[Create Wiki Brief](command:codeatlas.docs.brief)\n[Update AI Context Files](command:codeatlas.docs.aiContext)",
+            "media": {
+              "markdown": "walkthrough/wiki.md"
+            },
+            "completionEvents": [
+              "onCommand:codeatlas.docs.brief",
+              "onCommand:codeatlas.docs.aiContext"
+            ]
+          },
+          {
+            "id": "rules",
+            "title": "Rules",
+            "description": "Review the rules that check the code, and discover the project's own rules from its code, docs and history.\n[Show Rules](command:codeatlas.rules.show)\n[Discover Rules](command:codeatlas.rules.discover)",
+            "media": {
+              "markdown": "walkthrough/rules.md"
+            },
+            "completionEvents": [
+              "onView:codeatlas.rules",
+              "onCommand:codeatlas.rules.discover"
+            ]
+          },
+          {
+            "id": "tests",
+            "title": "Tests and coverage",
+            "description": "Run the tests with the project's runner, load coverage, and see the tests worth writing.\n[Show Tests](command:codeatlas.view.tests)\n[Discover Tests](command:codeatlas.tests.discover)",
+            "media": {
+              "markdown": "walkthrough/tests.md"
+            },
+            "completionEvents": [
+              "onView:codeatlas.tests",
+              "onCommand:codeatlas.tests.discover",
+              "onCommand:testing.runAll"
+            ]
+          },
+          {
+            "id": "search",
+            "title": "Code search",
+            "description": "Find code by its structure, rewrite every match with a preview, and save a query as a project rule.\n[Open Code Search](command:codeatlas.view.search)",
+            "media": {
+              "markdown": "walkthrough/search.md"
+            },
+            "completionEvents": [
+              "onView:codeatlas.search",
+              "onCommand:codeatlas.view.search"
+            ]
+          }
+        ]
       }
     ],
     "configuration": {

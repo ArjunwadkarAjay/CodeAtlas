@@ -128,3 +128,18 @@ Cockburn style, user-goal level. Short on purpose.
 - **Describe it:** the developer describes the code in English; the AI engine writes, tests and explains the query (needs the AI engine).
 - **Changed file:** a file edited since the search is skipped and named in a warning.
 
+## Use case: Set up a repository
+- **Actor:** developer opening a repository for the first time
+- **Goal:** know what Code Atlas checks and set up docs, wiki, rules and tests at their own pace
+- **Scope:** VS Code's Welcome page (walkthrough "Set Up This Repository with Code Atlas")
+- **Trigger:** the first index of a workspace, or "Code Atlas: Set Up Repository…"
+
+### Main flow
+1. After the first index, the walkthrough opens with five optional steps: inline docs, docs wiki and AI context, rules, tests and coverage, code search.
+2. The developer opens a step, reads its page and runs its buttons (e.g. Check Docs for My Changes, Discover Rules).
+3. A step is checked once its view is opened or its command is run; the developer closes the walkthrough at any time.
+
+### Alternative flows
+- **Later:** the walkthrough is not offered again in that workspace; "Set Up Repository…" reopens it.
+- **Never offered:** with VS Code's `workbench.welcomePage.walkthroughs.openOnInstall` off, it opens only on the command.
+
