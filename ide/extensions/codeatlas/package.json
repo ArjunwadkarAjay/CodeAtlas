@@ -453,6 +453,38 @@
         "command": "codeatlas.docs.behaviourShow",
         "title": "Show Behaviour Docs",
         "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.view.search",
+        "title": "Show Code Search",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.search.describe",
+        "title": "Find Code by Description…",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.search.rerun",
+        "title": "Search Again",
+        "category": "Code Atlas",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "codeatlas.search.clear",
+        "title": "Clear Search Results",
+        "category": "Code Atlas",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "codeatlas.search.openMatch",
+        "title": "Open Match",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.search.saveRule",
+        "title": "Save Query as Project Rule…",
+        "category": "Code Atlas"
       }
     ],
     "viewsContainers": {
@@ -481,6 +513,11 @@
           "id": "codeatlas-design",
           "title": "Design",
           "icon": "$(symbol-structure)"
+        },
+        {
+          "id": "codeatlas-search",
+          "title": "Code Search",
+          "icon": "$(search-fuzzy)"
         },
         {
           "id": "codeatlas-proposals",
@@ -528,6 +565,21 @@
           "name": "Design",
           "icon": "$(symbol-structure)",
           "contextualTitle": "Code Atlas"
+        }
+      ],
+      "codeatlas-search": [
+        {
+          "type": "webview",
+          "id": "codeatlas.search",
+          "name": "Query",
+          "icon": "$(search-fuzzy)",
+          "contextualTitle": "Code Search"
+        },
+        {
+          "id": "codeatlas.searchResults",
+          "name": "Matches",
+          "icon": "$(search-fuzzy)",
+          "contextualTitle": "Code Search"
         }
       ],
       "codeatlas-proposals": [
@@ -582,6 +634,10 @@
         "view": "codeatlas.docs",
         "contents": "Docs coverage, the docs check and the docs wiki appear once the repository is indexed.\n[Index Repository](command:codeatlas.reindex)",
         "when": "!codeatlas.hasIndex"
+      },
+      {
+        "view": "codeatlas.searchResults",
+        "contents": "Matches show here — each with its file, line and code; click one to open it."
       }
     ],
     "submenus": [
@@ -728,6 +784,14 @@
         {
           "command": "codeatlas.docs.open",
           "when": "false"
+        },
+        {
+          "command": "codeatlas.search.openMatch",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.search.saveRule",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -860,6 +924,16 @@
           "command": "codeatlas.docs.aiContext",
           "when": "view == codeatlas.docs",
           "group": "1_docs@1"
+        },
+        {
+          "command": "codeatlas.search.rerun",
+          "when": "view == codeatlas.searchResults && codeatlas.searchHasResults",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeatlas.search.clear",
+          "when": "view == codeatlas.searchResults && codeatlas.searchHasResults",
+          "group": "navigation@2"
         }
       ],
       "codeatlas.findings.groupBy": [
@@ -1072,6 +1146,11 @@
         "command": "codeatlas.view.wiki",
         "key": "ctrl+alt+5",
         "mac": "cmd+alt+5"
+      },
+      {
+        "command": "codeatlas.search.describe",
+        "key": "ctrl+alt+f",
+        "mac": "cmd+alt+f"
       }
     ],
     "configuration": {

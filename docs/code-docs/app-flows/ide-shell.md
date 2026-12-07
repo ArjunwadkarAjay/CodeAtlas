@@ -108,3 +108,23 @@ Cockburn style, user-goal level. Short on purpose.
 - **AI context outdated:** the developer runs "Update AI Context Files", confirms, and the Code Atlas section of AGENTS.md (and the others that exist) is written.
 - **No wiki brief:** "Create the wiki brief…" writes the default `openwiki/INSTRUCTIONS.md` and opens it.
 - **Writing docs with AI:** comes with the Code Atlas chat (P7).
+
+## Use case: Find and rewrite code structurally
+- **Actor:** developer
+- **Goal:** find every place a code shape occurs and change them all, reviewing before anything is written
+- **Scope:** the Code Search activity bar item (Query form, Matches tree), refactor preview
+- **Trigger:** "Show Code Search", or "Find Code by Description" (Ctrl+Alt+F)
+
+### Main flow
+1. The developer types a pattern (or picks an example), optionally a language and a scope, and runs Search (Ctrl+Enter).
+2. The Matches tree lists each file and its matches with line, code and captures; a match opens its code.
+3. The developer opens "Replace every match", types a rewrite and runs Preview rewrite.
+4. VS Code's refactor preview lists every rewritten file; the developer applies it, reviews and saves the files.
+
+### Alternative flows
+- **Rule mode:** the developer writes a YAML rule (kind, has / inside, not); a rule with `fix` previews that fix.
+- **Snippet lab:** "Does it match?" tests the query on a pasted snippet; "Syntax tree" opens the node kinds as a read-only document.
+- **Keep it:** "Save as project rule…" asks for an id, confirms, writes `codeatlas/rules/<id>.yml` and re-indexes, so its matches become findings.
+- **Describe it:** the developer describes the code in English; the AI engine writes, tests and explains the query (needs the AI engine).
+- **Changed file:** a file edited since the search is skipped and named in a warning.
+

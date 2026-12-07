@@ -431,7 +431,9 @@
    "status": "todo"
   },
   "search.describe": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.search.describe",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "set.ai": {
    "status": "todo"
@@ -532,7 +534,9 @@
    "status": "todo"
   },
   "togglePatterns": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.view.search (Mod+Shift+F stays VS Code's Search)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "togglePlan": {
    "status": "todo"
@@ -766,16 +770,24 @@
    "status": "todo"
   },
   "pattern:languages": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Search view: language list (codeatlas.view.search)",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "pattern:search": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Search view: codeatlas.view.search, codeatlas.search.rerun (rewrite → refactor preview)",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "pattern:test": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Search view: Does it match? (codeatlas.view.search)",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "pattern:tree": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Search view: Syntax tree, a read-only document (codeatlas.view.search)",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "proposal:edits": {
    "status": "ide",
@@ -825,7 +837,9 @@
    "to": "codeatlas.rules.delete"
   },
   "rule:save": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.search.saveRule",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "rule:write": {
    "status": "todo"
@@ -2060,7 +2074,9 @@
    "status": "todo"
   },
   "Patterns (ast-grep)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Search activity bar item: codeatlas.view.search, codeatlas.searchResults, codeatlas.search.saveRule",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "Proposal review stepper (seq) and hover cards": {
    "status": "todo"

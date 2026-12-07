@@ -6,10 +6,10 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Kind | Items | ide | native | dropped | todo |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 175 | 38 | 0 | 0 | 137 |
-| IPC channels and events | 97 | 32 | 0 | 0 | 65 |
+| Commands | 175 | 40 | 0 | 0 | 135 |
+| IPC channels and events | 97 | 37 | 0 | 0 | 60 |
 | Requirements (EARS) | 294 | 86 | 0 | 0 | 208 |
-| End-to-end checks | 38 | 0 | 0 | 0 | 38 |
+| End-to-end checks | 38 | 1 | 0 | 0 | 37 |
 | Agent and MCP tools | 36 | 0 | 0 | 0 | 36 |
 | Settings | 38 | 29 | 9 | 0 | 0 |
 | UI strings | 822 | 0 | 0 | 0 | 822 |
@@ -144,7 +144,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | rules.new | New Project Rule… | todo |  |  |
 | rules.show | Show Project Rules (Mod+Alt+Y) | ide | codeatlas.rules.show (Ctrl/Cmd+Alt+Y) | tests/unit/parity.test.ts (contributed); browser check |
 | search | Go to Symbol, File or Route… (Mod+P, Mod+K, /) | todo |  |  |
-| search.describe | Find Code by Description… (Mod+Alt+F) | todo |  |  |
+| search.describe | Find Code by Description… (Mod+Alt+F) | ide | codeatlas.search.describe | tests/unit/parity.test.ts (contributed); browser check |
 | set.ai | AI Assistant: Engine, Provider and Token… | todo |  |  |
 | set.autosync | Toggle Auto Sync on File Changes | ide | codeatlas.set.autosync | tests/unit/parity.test.ts (contributed); browser check |
 | set.docs.auto | Docs Rules: auto (public API only in large repositories) | ide | codeatlas.set.docs.auto | tests/unit/parity.test.ts (contributed); browser check |
@@ -173,7 +173,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | toggleBottom | Toggle Bottom Panel (Mod+J) | todo |  |  |
 | toggleFiles | Toggle Editor Panel | todo |  |  |
 | toggleInspector | Toggle Inspector (Mod+I) | todo |  |  |
-| togglePatterns | Toggle Code Search (Mod+Shift+F) | todo |  |  |
+| togglePatterns | Toggle Code Search (Mod+Shift+F) | ide | codeatlas.view.search (Mod+Shift+F stays VS Code's Search) | tests/unit/parity.test.ts (contributed); browser check |
 | togglePlan | Toggle Plan Document (Mod+Alt+P) | todo |  |  |
 | toggleRight | Toggle Right Panel (Mod+Alt+B) | todo |  |  |
 | toggleSide | Toggle Side Bar (Mod+B) | todo |  |  |
@@ -247,10 +247,10 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | openwiki:status | invoke openwikiStatus | todo |  |  |
 | openwiki:unlink | invoke wikiUnlink | todo |  |  |
 | openwiki:workspace | invoke wikiWorkspace | todo |  |  |
-| pattern:languages | invoke languages | todo |  |  |
-| pattern:search | invoke patternSearch | todo |  |  |
-| pattern:test | invoke patternTest | todo |  |  |
-| pattern:tree | invoke syntaxTree | todo |  |  |
+| pattern:languages | invoke languages | ide | Code Search view: language list (codeatlas.view.search) | browser check; IDE e2e (P10) |
+| pattern:search | invoke patternSearch | ide | Code Search view: codeatlas.view.search, codeatlas.search.rerun (rewrite → refactor preview) | browser check; IDE e2e (P10) |
+| pattern:test | invoke patternTest | ide | Code Search view: Does it match? (codeatlas.view.search) | browser check; IDE e2e (P10) |
+| pattern:tree | invoke syntaxTree | ide | Code Search view: Syntax tree, a read-only document (codeatlas.view.search) | browser check; IDE e2e (P10) |
 | proposal:edits | invoke proposalEdits | ide | codeatlas.proposal.apply (WorkspaceEdit, hash-checked) |  |
 | proposal:open | invoke openProposalFiles | ide | codeatlas.loadProposal (VS Code open dialog, read in the extension host) |  |
 | proposal:verify | invoke proposalVerify | ide | codeatlas.proposal.verify |  |
@@ -264,7 +264,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | rule:configSet | invoke ruleConfigSet | ide | codeatlas.rules (checkbox), codeatlas.rules.severity |  |
 | rule:customize | invoke ruleCustomize | ide | codeatlas.rules.customize |  |
 | rule:delete | invoke ruleDelete | ide | codeatlas.rules.delete |  |
-| rule:save | invoke ruleSave | todo |  |  |
+| rule:save | invoke ruleSave | ide | codeatlas.search.saveRule | browser check; IDE e2e (P10) |
 | rule:write | invoke ruleWrite | todo |  |  |
 | rules:list | invoke rulesList | ide | codeatlas.rules |  |
 | secrets:aiToken | invoke setAiToken | todo |  |  |
@@ -623,7 +623,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Movable panels and layout persistence | Electron e2e spec | todo |  |  |
 | OpenWiki and workspaces | Electron e2e spec | todo |  |  |
 | Parity snapshot: every command of the app is listed for the Code OSS shell | Electron e2e spec | todo |  |  |
-| Patterns (ast-grep) | Electron e2e spec | todo |  |  |
+| Patterns (ast-grep) | Electron e2e spec | ide | Code Search activity bar item: codeatlas.view.search, codeatlas.searchResults, codeatlas.search.saveRule | browser check; IDE e2e (P10) |
 | Proposal review stepper (seq) and hover cards | Electron e2e spec | todo |  |  |
 | Proposals: overlay, review, plan, unload | Electron e2e spec | todo |  |  |
 | Set up this repository: docs, wiki, rules, tests — step by step; Write tests with AI | Electron e2e spec | todo |  |  |
