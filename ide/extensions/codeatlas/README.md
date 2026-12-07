@@ -25,6 +25,7 @@ Code Atlas inside Code OSS. It runs in the workspace extension host (on the serv
 | `src/views/rules.ts` | Rules tree (Project / Bundled / Extra / Analysis by topic): checkbox on/off, severity, customize, delete, read-only YAML (`codeatlas-rule:`), fixed / dismissed counts and noise, Discover |
 | `src/chat/participant.ts` | `@codeatlas` in VS Code's chat view |
 | `src/chat/models.ts` | The Code Atlas model in the model picker (the configured engine) |
+| `src/chat/mcp.ts` | The Code Atlas MCP server definition for VS Code's MCP clients (`codeatlas mcp` per workspace folder, mode from `codeatlas.mcpMode`) |
 
 Built by `ide/scripts/build-extension.mjs` into `out/` (gitignored); `src/`, `tsconfig.json` and this README are not copied into the checkout.
 

@@ -8,6 +8,7 @@
  * ast-grep queries, also as an MCP server. Wiki generation and workspace
  * linking are OpenWiki's own CLI; `codeatlas wiki|link|workspace` forward to it.
  */
+import * as crypto from 'crypto';
 import * as path from 'path';
 import * as store from '../main/store.js';
 import * as workspaces from '../main/workspaces.js';
@@ -73,7 +74,11 @@ Structural search & rules (ast-grep; scope: this repo)
   test-rule <file.yml> <snippet-file> [--lang l]   Run a rule against a snippet
   tree <snippet-file> --lang l                      Print the syntax tree (for writing rules)
 
-  mcp                        Serve codeatlas_* tools over stdio (MCP)
+  mcp [--mode plan|auto]     Serve the agent tools (atlas_*, codeatlas_*), skills and rule packs over MCP stdio;
+                             plan (default) is read-only, auto adds edits
+  mcp --http [--port 7333] [--host 127.0.0.1]
+                             The same over Streamable HTTP at /mcp; clients send "Authorization: Bearer <token>"
+                             (CODEATLAS_MCP_TOKEN, or a token saved once in the user cache)
 
 Global: --cwd <dir>   run as if started in <dir>
 `;
@@ -81,10 +86,10 @@ Global: --cwd <dir>   run as if started in <dir>
 /** Parsed command-line arguments. */
 interface Args { _: string[]; flags: Record<string, string | boolean> }
 
-/** Split argv into positional arguments and flags. */
+/** Split argv into positional arguments and flags (valued flags include --port and --host for `mcp --http`). */
 function parse(argv: string[]): Args {
   const res: Args = { _: [], flags: {} };
-  const valued = new Set(['out', 'mode', 'name', 'kind', 'limit', 'workspace', 'depth', 'cwd', 'lang', 'path', 'rule', 'to', 'category', 'severity', 'docs', 'base']);
+  const valued = new Set(['port', 'host', 'out', 'mode', 'name', 'kind', 'limit', 'workspace', 'depth', 'cwd', 'lang', 'path', 'rule', 'to', 'category', 'severity', 'docs', 'base']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith('--no-')) res.flags[a.slice(5)] = false;
@@ -103,7 +108,7 @@ const log = (m: string) => process.stderr.write(`· ${m}\n`);
 /** A flag value if it is a string, else undefined. */
 const str = (v: string | boolean | undefined) => (typeof v === 'string' ? v : undefined);
 
-/** Run the command given on the command line (sync, scan, rules, design, docs-check, behaviour-check, ai-context, wiki, mcp, …) and return its exit code. Includes `cache export|import` (a portable parse cache, e.g. from CI) and `index --out x.gz`. `design` also prints the code-health report. `discover` lists what fits the repository; `discover --check` checks commit messages for CI. */
+/** Run the command given on the command line (sync, scan, rules, design, docs-check, behaviour-check, ai-context, wiki, mcp, …) and return its exit code. Includes `cache export|import` (a portable parse cache, e.g. from CI) and `index --out x.gz`. `design` also prints the code-health report. `discover` lists what fits the repository; `discover --check` checks commit messages for CI. `mcp` serves MCP over stdio, or over HTTP with `--http` (bearer token), in plan or auto mode. */
 async function main(): Promise<number> {
   const { _: pos, flags } = parse(process.argv.slice(2));
   const cmd = pos.shift() || 'help';
@@ -307,13 +312,34 @@ async function main(): Promise<number> {
       process.stdout.write(ast.syntaxTree(str(flags.lang)!, fs.readFileSync(path.resolve(cwd, pos[0]), 'utf8')) + '\n');
       return 0;
     }
-    case 'mcp':
-      await serve(cwd);
+    case 'mcp': {
+      const mcpMode = str(flags.mode) === 'auto' ? 'auto' : 'plan';
+      if (!flags.http) { await serve(cwd, mcpMode); return 0; }
+      const { createMcpServer } = await import('./mcpserver.js');
+      const { serveHttp } = await import('./http-mcp.js');
+      const token = mcpToken();
+      const srv = await serveHttp(createMcpServer({ root: workspaces.findRepoRoot(cwd), mode: mcpMode }), { host: str(flags.host) || '127.0.0.1', port: Number(str(flags.port)) || 7333, token: token.value });
+      const a = srv.address() as { address: string; port: number };
+      log(`MCP (${mcpMode} mode) at http://${a.address.includes(':') ? `[${a.address}]` : a.address}:${a.port}/mcp`);
+      log(token.file ? `send "Authorization: Bearer <token>"; the token is in ${token.file}` : 'send "Authorization: Bearer $CODEATLAS_MCP_TOKEN"');
+      await new Promise<void>((resolve) => { process.once('SIGINT', () => { srv.close(); resolve(); }); process.once('SIGTERM', () => { srv.close(); resolve(); }); });
       return 0;
+    }
     default:
       process.stderr.write(`unknown command "${cmd}"\n\n${HELP}`);
       return 2;
   }
+}
+
+/** The HTTP MCP token: CODEATLAS_MCP_TOKEN, else one generated once and kept in the user cache (owner-only file). */
+function mcpToken(): { value: string; file?: string } {
+  if (process.env.CODEATLAS_MCP_TOKEN) return { value: process.env.CODEATLAS_MCP_TOKEN };
+  const file = path.join(store.cacheBase(), 'mcp-token');
+  try { const v = fs.readFileSync(file, 'utf8').trim(); if (v) return { value: v, file }; } catch { /* first run */ }
+  const value = crypto.randomBytes(32).toString('base64url');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, value + '\n', { mode: 0o600 });
+  return { value, file };
 }
 
 /** Run the OpenWiki CLI with inherited stdio (interactive commands work). */

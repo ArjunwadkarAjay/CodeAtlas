@@ -7,6 +7,9 @@ The `codeatlas` command line and its MCP server: the same index, search, impact,
 | `codeatlas.ts` | Entry point: parses arguments and runs sync, search, read, impact, grep, rewrite, scan, docs-check, wiki, workspace, init-rules and mcp |
 | `query.ts` | Loads a stored index (repo or workspace scope) and answers search, relations and impact |
 | `ast.ts` | Structural search and rewrite, and findings listing |
-| `mcp.ts` | MCP server over stdio exposing the same operations as tools |
+| `mcpserver.ts` | The MCP server, transport-free: the agent tools (atlas_*) and the older codeatlas_* tools, skills / rule packs / schema as resources, skills as prompts, plan or auto mode, paths outside the repository refused |
+| `mcp.ts` | The MCP stdio transport and the older codeatlas_* tools |
+| `http-mcp.ts` | The MCP Streamable HTTP transport (POST /mcp, bearer token, session id, local origins only) |
+| `agent-mcp.ts` | The agent tools over MCP stdio for each AI session the app starts (CODEATLAS_ROOT / MODE / OUT) |
 
 Depends on `src/main/` (indexer, rules, patterns, docscheck) and `src/shared/`. Test with `npm test` (CLI smoke tests) or `node dist/node/cli/codeatlas.js --help`.

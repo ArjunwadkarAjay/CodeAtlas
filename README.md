@@ -163,7 +163,8 @@ npx codeatlas init-rules                 # codeatlas/rules/example.yml
 npx codeatlas wiki --update              # → openwiki --update
 npx codeatlas link                       # → openwiki link
 npx codeatlas workspace build Payments   # merged graph of an OpenWiki workspace
-npx codeatlas mcp                        # MCP: search, read, impact, pattern/rule search, findings, wiki
+npx codeatlas mcp                        # MCP (stdio): the agent's tools, skills and rule packs; --mode auto edits
+npx codeatlas mcp --http --port 7333     # the same over Streamable HTTP (bearer token)
 ```
 
 See also:

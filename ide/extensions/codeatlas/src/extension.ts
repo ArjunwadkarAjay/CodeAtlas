@@ -9,6 +9,7 @@ import * as vscode from 'vscode';
 import { startCore, type Core } from './core-host';
 import { registerChat } from './chat/participant';
 import { registerModels } from './chat/models';
+import { registerMcp } from './chat/mcp';
 import { AtlasStore } from './store';
 import { registerStatus } from './status';
 import { registerCommands, maybeOfferSetup } from './commands';
@@ -25,12 +26,13 @@ import { registerSearch } from './views/search';
 /** The running engine, once started. */
 let core: Promise<Core> | undefined;
 
-/** Register the chat participant and model, then start the engine and, once it runs, the store, views, commands and status bar. */
+/** Register the chat participant, the model and the Code Atlas MCP server definition, then start the engine and, once it runs, the store, views, commands and status bar. */
 export function activate(ctx: vscode.ExtensionContext): { core: () => Promise<Core> } {
   const log = vscode.window.createOutputChannel('Code Atlas', { log: true });
   ctx.subscriptions.push(log);
   core = startCore(ctx);
   registerModels(ctx);
+  registerMcp(ctx);
   registerChat(ctx, () => core!);
   core.then((c) => { log.info('engine started'); startViews(ctx, c); }, (e: Error) => log.error(`engine did not start: ${e.stack || e.message}`));
   return { core: () => core! };

@@ -43,5 +43,10 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | AIA-035 | State-driven | While the setting is Check and ask me, the standards card shall offer Fix as per standards (the same chat fixes them) and Ignore; a chat that is not shown is marked with news. | e2e: AI engines |
 | AIA-036 | State-driven | While the setting is Check and fix automatically, the system shall ask the same chat to fix the new findings, up to 2 rounds in a row (reset when the user writes), then leave the decision to the user. | e2e: AI engines |
 | AIA-037 | Ubiquitous | The system shall snapshot every file an Agent turn changes outside the app (shell, formatter) however the repository path is spelled — through a symlink (macOS /var → /private/var) or a Windows short name — by comparing real paths; the docs and standards checks of the changes shall find the changed files the same way. | unit: checkpoint |
+| AIA-038 | Event-driven | When a client runs `codeatlas mcp` (stdio) or `codeatlas mcp --http`, the system shall serve one catalogue: every agent tool (atlas_*) and the older codeatlas_* tools, the skills, rule packs and proposal schema as resources, and each skill as a prompt. | mcp.test |
+| AIA-039 | State-driven | While the MCP server runs in plan mode (the default), it shall offer no editing tool; in auto mode it shall add atlas_rewrite. | mcp.test |
+| AIA-040 | Unwanted behaviour | If a tool argument names a path outside the repository, then the MCP server shall refuse the call. | mcp.test |
+| AIA-041 | Unwanted behaviour | If an HTTP MCP request lacks the bearer token, names an unknown session or comes from a non-local browser origin, then the server shall refuse it (401, 404, 403). | mcp.test |
+| AIA-042 | Ubiquitous | In Code Atlas on Code OSS, VS Code's MCP clients shall find the Code Atlas MCP server of each workspace folder (`codeatlas.mcpMode`). | browser check; IDE e2e (P10) |
 
 Back to [terms](../terms.md) · flow: [app-flows/ai-agent.md](../app-flows/ai-agent.md)

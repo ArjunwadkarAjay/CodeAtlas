@@ -61,7 +61,16 @@ Search scope in the CLI and MCP follows OpenWiki's rules:
 ## For agents
 
 - **OpenWiki's MCP server** (`openwiki mcp`; in Code Atlas sessions it is started for you) provides `openwiki_search`, `openwiki_read`, `openwiki_list_workspaces` and `openwiki_list_wikis`.
-- **Code Atlas MCP** (`codeatlas mcp`) provides:
+- **Code Atlas MCP** (`codeatlas mcp`, stdio; `codeatlas mcp --http` for Streamable HTTP) serves one catalogue:
+  - every tool the built-in agent has (`atlas_search`, `atlas_read`, `atlas_impact`, `atlas_findings`, `atlas_grep`,
+    `atlas_propose`, `atlas_tests`, `atlas_guide`, …). `--mode plan` (the default) is read-only and changes go into
+    proposals; `--mode auto` adds `atlas_rewrite`. Paths outside the repository are refused.
+  - the skills, rule packs and proposal schema as resources (`codeatlas://skills/codeatlas/SKILL.md`, …), and each
+    skill as a prompt.
+  - Over HTTP every request sends `Authorization: Bearer <token>`: `CODEATLAS_MCP_TOKEN`, or a token generated once
+    and kept in the user cache (`~/.cache/codeatlas/mcp-token`, owner-only). The token never goes in a URL.
+  - In Code Atlas on Code OSS, VS Code's own MCP clients get this server automatically (setting `codeatlas.mcpMode`).
+- The older read-only tools stay in the same catalogue:
   - `codeatlas_search`, `codeatlas_read` and `codeatlas_impact` for the graph;
   - `codeatlas_pattern_search`, `codeatlas_rule_search`, `codeatlas_test_rule` and `codeatlas_syntax_tree` for ast-grep;
   - `codeatlas_findings`, which includes missing-docs findings;

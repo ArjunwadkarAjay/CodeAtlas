@@ -1146,6 +1146,31 @@
   "AIA-037": {
    "status": "todo"
   },
+  "AIA-038": {
+   "status": "ide",
+   "to": "codeatlas mcp (engine CLI, shared by the app and the IDE)",
+   "verifiedBy": "tests/unit/mcp.test.ts"
+  },
+  "AIA-039": {
+   "status": "ide",
+   "to": "codeatlas mcp (engine CLI, shared by the app and the IDE)",
+   "verifiedBy": "tests/unit/mcp.test.ts"
+  },
+  "AIA-040": {
+   "status": "ide",
+   "to": "codeatlas mcp (engine CLI, shared by the app and the IDE)",
+   "verifiedBy": "tests/unit/mcp.test.ts"
+  },
+  "AIA-041": {
+   "status": "ide",
+   "to": "codeatlas mcp (engine CLI, shared by the app and the IDE)",
+   "verifiedBy": "tests/unit/mcp.test.ts"
+  },
+  "AIA-042": {
+   "status": "ide",
+   "to": "the extension's MCP server definition (setting codeatlas.mcpMode)",
+   "verifiedBy": "browser check (VS Code MCP: 31 tools discovered); IDE e2e (P10)"
+  },
   "DSG-001": {
    "status": "ide",
    "to": "engine (shared core service, unchanged)",
@@ -2272,112 +2297,184 @@
  },
  "tools": {
   "atlas_design": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_discover": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_doc_check": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_findings": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_grep": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_guide": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_history": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_impact": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_propose": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_propose_links": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_read": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_rewrite": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp --mode auto (setting codeatlas.mcpMode = auto for VS Code's MCP clients); the built-in agent in Agent mode",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_rule_search": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_rules": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_run_tests": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_search": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_submit_design": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the engine's query sessions (Code Search \"Describe in words\", Discover, Tests and Design with AI) through the core service — same pi / ACP tools",
+   "verifiedBy": "acp.test, pi.test (unchanged engine)"
   },
   "atlas_submit_query": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the engine's query sessions (Code Search \"Describe in words\", Discover, Tests and Design with AI) through the core service — same pi / ACP tools",
+   "verifiedBy": "acp.test, pi.test (unchanged engine)"
   },
   "atlas_submit_rules": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the engine's query sessions (Code Search \"Describe in words\", Discover, Tests and Design with AI) through the core service — same pi / ACP tools",
+   "verifiedBy": "acp.test, pi.test (unchanged engine)"
   },
   "atlas_submit_tests": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the engine's query sessions (Code Search \"Describe in words\", Discover, Tests and Design with AI) through the core service — same pi / ACP tools",
+   "verifiedBy": "acp.test, pi.test (unchanged engine)"
   },
   "atlas_test_rule": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_tests": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "atlas_wiki": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "codeatlas_design": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "codeatlas_discover": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "codeatlas_docs_check": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "codeatlas_findings": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "codeatlas_impact": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "codeatlas_list_workspaces": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "codeatlas_pattern_search": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "codeatlas_read": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "codeatlas_rule_search": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "codeatlas_search": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "codeatlas_syntax_tree": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "codeatlas_test_rule": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   },
   "codeatlas_wiki": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent",
+   "verifiedBy": "tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered)"
   }
  },
  "settings": {
@@ -2486,6 +2583,11 @@
   "layout": {
    "status": "native",
    "to": "VS Code layout (views move and persist natively)"
+  },
+  "mcpMode": {
+   "status": "ide",
+   "to": "codeatlas.mcpMode",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "otherIgnoreFiles": {
    "status": "ide",

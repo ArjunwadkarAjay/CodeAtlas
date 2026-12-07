@@ -1762,6 +1762,16 @@
           "markdownDescription": "Impact: how many levels of callers and dependents are followed.",
           "order": 22
         },
+        "codeatlas.mcpMode": {
+          "type": "string",
+          "enum": [
+            "plan",
+            "auto"
+          ],
+          "default": "plan",
+          "markdownDescription": "Mode of the Code Atlas MCP server (codeatlas mcp, and VS Code's MCP clients in the IDE): plan is read-only, auto adds the editing tools.",
+          "order": 23
+        },
         "codeatlas.workspaceMode": {
           "type": "string",
           "enum": [
@@ -1771,13 +1781,13 @@
           ],
           "default": "auto",
           "markdownDescription": "Auto | single | multi (index sub-projects separately and link them).",
-          "order": 23
+          "order": 24
         },
         "codeatlas.autoSync": {
           "type": "boolean",
           "default": false,
           "markdownDescription": "Keep the opened repository's index in sync while files change.",
-          "order": 24
+          "order": 25
         },
         "codeatlas.aiEngine": {
           "type": "string",
@@ -1790,27 +1800,33 @@
           ],
           "default": "pi",
           "markdownDescription": "Which agent runs the AI features: the built-in one (API key) or a local CLI with its own login.",
-          "order": 25
+          "order": 26
         },
         "codeatlas.aiProvider": {
           "type": "string",
           "default": "",
           "markdownDescription": "AI provider for OpenWiki and the pi agent (OpenWiki provider id; '' = OpenWiki's own config).",
-          "order": 26
+          "order": 27
         },
         "codeatlas.aiModel": {
           "type": "string",
           "default": "",
           "markdownDescription": "Default model of the AI engine ('' = the engine's own default).",
-          "order": 27
+          "order": 28
         },
         "codeatlas.aiBaseUrl": {
           "type": "string",
           "default": "",
           "markdownDescription": "Optional base URL (required for openai-compatible).",
-          "order": 28
+          "order": 29
         }
       }
-    }
+    },
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "codeatlas.mcp",
+        "label": "Code Atlas"
+      }
+    ]
   }
 }

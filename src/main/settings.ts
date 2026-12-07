@@ -34,6 +34,7 @@ export const DEFAULTS: AppSettings = {
   testCommand: '',
   editorCommand: 'code',
   impactDepth: 3,
+  mcpMode: 'plan',
   theme: 'light',
   appearance: { ...DEFAULT_APPEARANCE },
   workspaceMode: 'auto',

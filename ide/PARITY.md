@@ -8,10 +8,10 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | --- | --- | --- | --- | --- | --- |
 | Commands | 175 | 83 | 0 | 0 | 92 |
 | IPC channels and events | 97 | 37 | 0 | 0 | 60 |
-| Requirements (EARS) | 294 | 117 | 0 | 0 | 177 |
+| Requirements (EARS) | 299 | 122 | 0 | 0 | 177 |
 | End-to-end checks | 38 | 3 | 0 | 0 | 35 |
-| Agent and MCP tools | 36 | 0 | 0 | 0 | 36 |
-| Settings | 38 | 29 | 9 | 0 | 0 |
+| Agent and MCP tools | 36 | 36 | 0 | 0 | 0 |
+| Settings | 39 | 30 | 9 | 0 | 0 |
 | UI strings | 822 | 71 | 0 | 0 | 751 |
 
 ## Commands
@@ -337,6 +337,11 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | AIA-035 | While the setting is Check and ask me, the standards card shall offer Fix as per standards (the same chat fixes them) and Ignore; a chat that is not shown is marked with news. | todo |  |  |
 | AIA-036 | While the setting is Check and fix automatically, the system shall ask the same chat to fix the new findings, up to 2 rounds in a row (reset when the user writes), then leave the decision to the user. | todo |  |  |
 | AIA-037 | The system shall snapshot every file an Agent turn changes outside the app (shell, formatter) however the repository path is spelled — through a symlink (macOS /var → /private/var) or a Windows short name — by comparing real paths; the docs and standards checks of the changes shall find the changed files the same way. | todo |  |  |
+| AIA-038 | When a client runs `codeatlas mcp` (stdio) or `codeatlas mcp --http`, the system shall serve one catalogue: every agent tool (atlas_*) and the older codeatlas_* tools, the skills, rule packs and proposal schema as resources, and each skill as a prompt. | ide | codeatlas mcp (engine CLI, shared by the app and the IDE) | tests/unit/mcp.test.ts |
+| AIA-039 | While the MCP server runs in plan mode (the default), it shall offer no editing tool; in auto mode it shall add atlas_rewrite. | ide | codeatlas mcp (engine CLI, shared by the app and the IDE) | tests/unit/mcp.test.ts |
+| AIA-040 | If a tool argument names a path outside the repository, then the MCP server shall refuse the call. | ide | codeatlas mcp (engine CLI, shared by the app and the IDE) | tests/unit/mcp.test.ts |
+| AIA-041 | If an HTTP MCP request lacks the bearer token, names an unknown session or comes from a non-local browser origin, then the server shall refuse it (401, 404, 403). | ide | codeatlas mcp (engine CLI, shared by the app and the IDE) | tests/unit/mcp.test.ts |
+| AIA-042 | In Code Atlas on Code OSS, VS Code's MCP clients shall find the Code Atlas MCP server of each workspace folder (`codeatlas.mcpMode`). | ide | the extension's MCP server definition (setting codeatlas.mcpMode) | browser check (VS Code MCP: 31 tools discovered); IDE e2e (P10) |
 | DSG-001 | When a project is indexed, the system shall compute coupling per folder (Ca, Ce, I, A, D), dependency cycles between files and between folders, layer violations, hotspots and design patterns, and store them with the index. | ide | engine (shared core service, unchanged) | design.test |
 | DSG-002 | The system shall count a cross-file dependency only when it is typed, backed by an import between the files, or within one package folder in package-scoped languages; name-only matches do not count. | ide | engine (shared core service, unchanged) | design.test |
 | DSG-003 | While codeatlas/design.yml defines layers, the system shall report every file dependency that goes against the layer order (or the `allow` rules) as an error finding `design-layer`. | ide | codeatlas.design Layer violations | design.test; e2e: Design view |
@@ -642,42 +647,42 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Item | Electron | Status | In the IDE | Verified by |
 | --- | --- | --- | --- | --- |
-| atlas_design | agent tool (pi) | todo |  |  |
-| atlas_discover | agent tool (pi) | todo |  |  |
-| atlas_doc_check | agent tool (pi) | todo |  |  |
-| atlas_findings | agent tool (pi) | todo |  |  |
-| atlas_grep | agent tool (pi) | todo |  |  |
-| atlas_guide | agent tool (pi) | todo |  |  |
-| atlas_history | agent tool (pi) | todo |  |  |
-| atlas_impact | agent tool (pi) | todo |  |  |
-| atlas_propose | agent tool (pi) | todo |  |  |
-| atlas_propose_links | agent tool (pi) | todo |  |  |
-| atlas_read | agent tool (pi) | todo |  |  |
-| atlas_rewrite | agent tool (pi) | todo |  |  |
-| atlas_rule_search | agent tool (pi) | todo |  |  |
-| atlas_rules | agent tool (pi) | todo |  |  |
-| atlas_run_tests | agent tool (pi) | todo |  |  |
-| atlas_search | agent tool (pi) | todo |  |  |
-| atlas_submit_design | agent tool (pi) | todo |  |  |
-| atlas_submit_query | agent tool (pi) | todo |  |  |
-| atlas_submit_rules | agent tool (pi) | todo |  |  |
-| atlas_submit_tests | agent tool (pi) | todo |  |  |
-| atlas_test_rule | agent tool (pi) | todo |  |  |
-| atlas_tests | agent tool (pi) | todo |  |  |
-| atlas_wiki | agent tool (pi) | todo |  |  |
-| codeatlas_design | MCP tool (codeatlas mcp) | todo |  |  |
-| codeatlas_discover | MCP tool (codeatlas mcp) | todo |  |  |
-| codeatlas_docs_check | MCP tool (codeatlas mcp) | todo |  |  |
-| codeatlas_findings | MCP tool (codeatlas mcp) | todo |  |  |
-| codeatlas_impact | MCP tool (codeatlas mcp) | todo |  |  |
-| codeatlas_list_workspaces | MCP tool (codeatlas mcp) | todo |  |  |
-| codeatlas_pattern_search | MCP tool (codeatlas mcp) | todo |  |  |
-| codeatlas_read | MCP tool (codeatlas mcp) | todo |  |  |
-| codeatlas_rule_search | MCP tool (codeatlas mcp) | todo |  |  |
-| codeatlas_search | MCP tool (codeatlas mcp) | todo |  |  |
-| codeatlas_syntax_tree | MCP tool (codeatlas mcp) | todo |  |  |
-| codeatlas_test_rule | MCP tool (codeatlas mcp) | todo |  |  |
-| codeatlas_wiki | MCP tool (codeatlas mcp) | todo |  |  |
+| atlas_design | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_discover | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_doc_check | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_findings | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_grep | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_guide | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_history | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_impact | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_propose | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_propose_links | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_read | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_rewrite | agent tool (pi) | ide | codeatlas mcp --mode auto (setting codeatlas.mcpMode = auto for VS Code's MCP clients); the built-in agent in Agent mode | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_rule_search | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_rules | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_run_tests | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_search | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_submit_design | agent tool (pi) | ide | the engine's query sessions (Code Search "Describe in words", Discover, Tests and Design with AI) through the core service — same pi / ACP tools | acp.test, pi.test (unchanged engine) |
+| atlas_submit_query | agent tool (pi) | ide | the engine's query sessions (Code Search "Describe in words", Discover, Tests and Design with AI) through the core service — same pi / ACP tools | acp.test, pi.test (unchanged engine) |
+| atlas_submit_rules | agent tool (pi) | ide | the engine's query sessions (Code Search "Describe in words", Discover, Tests and Design with AI) through the core service — same pi / ACP tools | acp.test, pi.test (unchanged engine) |
+| atlas_submit_tests | agent tool (pi) | ide | the engine's query sessions (Code Search "Describe in words", Discover, Tests and Design with AI) through the core service — same pi / ACP tools | acp.test, pi.test (unchanged engine) |
+| atlas_test_rule | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_tests | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| atlas_wiki | agent tool (pi) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| codeatlas_design | MCP tool (codeatlas mcp) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| codeatlas_discover | MCP tool (codeatlas mcp) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| codeatlas_docs_check | MCP tool (codeatlas mcp) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| codeatlas_findings | MCP tool (codeatlas mcp) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| codeatlas_impact | MCP tool (codeatlas mcp) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| codeatlas_list_workspaces | MCP tool (codeatlas mcp) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| codeatlas_pattern_search | MCP tool (codeatlas mcp) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| codeatlas_read | MCP tool (codeatlas mcp) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| codeatlas_rule_search | MCP tool (codeatlas mcp) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| codeatlas_search | MCP tool (codeatlas mcp) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| codeatlas_syntax_tree | MCP tool (codeatlas mcp) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| codeatlas_test_rule | MCP tool (codeatlas mcp) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
+| codeatlas_wiki | MCP tool (codeatlas mcp) | ide | codeatlas mcp (stdio and --http), served to VS Code's MCP clients by the extension's MCP server definition; the built-in agent | tests/unit/mcp.test.ts; browser check (VS Code MCP: 31 tools discovered) |
 
 ## Settings
 
@@ -705,6 +710,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | indexIgnore | setting | ide | codeatlas.indexIgnore | ide/scripts/contributions.mjs --check (generated from AppSettings) |
 | keybindings | setting | native | Preferences: Keyboard Shortcuts |  |
 | layout | setting | native | VS Code layout (views move and persist natively) |  |
+| mcpMode | setting | ide | codeatlas.mcpMode | ide/scripts/contributions.mjs --check (generated from AppSettings) |
 | otherIgnoreFiles | setting | ide | codeatlas.otherIgnoreFiles | ide/scripts/contributions.mjs --check (generated from AppSettings) |
 | proposalCheck | setting | ide | codeatlas.proposalCheck | ide/scripts/contributions.mjs --check (generated from AppSettings) |
 | proposalFlow | setting | ide | codeatlas.proposalFlow | ide/scripts/contributions.mjs --check (generated from AppSettings) |

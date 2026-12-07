@@ -42,6 +42,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   Districts with lenses, layouts, box depth, links, filters, hover cards and Design overlays, in the VS Code
   theme's colours. Selecting a node opens its code beside it; Show in Graph, Impact Analysis and Code Search
   reveal, heat and highlight on it; every view, lens, layout and navigation step is a command.
+- **One MCP server** (ADR 0044): `codeatlas mcp` now serves every tool the built-in agent has (plan mode by
+  default, `--mode auto` for edits) beside the older codeatlas_* tools, the skills, rule packs and proposal schema
+  as resources and prompts, and refuses paths outside the repository. `codeatlas mcp --http` serves the same over
+  Streamable HTTP with a bearer token. In the IDE, VS Code's MCP clients get it automatically (`codeatlas.mcpMode`).
 - **IDE: Set Up This Repository walkthrough.** The app's setup flow as a VS Code walkthrough (inline docs, docs
   wiki and AI context, rules, tests and coverage, code search), offered once per workspace after its first index
   and any time with "Set Up Repository…".

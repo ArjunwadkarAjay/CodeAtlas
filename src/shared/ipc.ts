@@ -30,7 +30,7 @@ export interface LayoutState {
   settingsTab?: string;
 }
 
-/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. `coverageFile` and `sarifFiles` point at reports to read (blank: the usual places). `graphDepth` is how deep graph boxes open by default, within `graphLinkBudget` links; `viewScope` is level by level or full for every view. `setupSeen` / `setupPrompt` drive the setup flow. `appearance` holds theme, accent, density, colour scheme and display language. `wikiBrief` and `wikiSync` steer the wiki brief and the docs sync after AI edits. `aiContextAuto`, `proposalFlow` and `flowOnChat` steer AI context files, plan / change first and the Flow view. `proposalFlow`: plan first (wait after the plan), plan then implement (no waiting) or change first. */
+/** The persisted app settings (including the Standards checks for proposals and AI edits). Includes index-ignore patterns and Auto documentation rules. `coverageFile` and `sarifFiles` point at reports to read (blank: the usual places). `graphDepth` is how deep graph boxes open by default, within `graphLinkBudget` links; `viewScope` is level by level or full for every view. `setupSeen` / `setupPrompt` drive the setup flow. `appearance` holds theme, accent, density, colour scheme and display language. `wikiBrief` and `wikiSync` steer the wiki brief and the docs sync after AI edits. `aiContextAuto`, `proposalFlow` and `flowOnChat` steer AI context files, plan / change first and the Flow view. `proposalFlow`: plan first (wait after the plan), plan then implement (no waiting) or change first. `mcpMode` is the mode of the Code Atlas MCP server. */
 export interface AppSettings {
   /** extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules) */
   rulesDir: string;
@@ -75,6 +75,8 @@ export interface AppSettings {
   editorCommand: string;
   /** impact: how many levels of callers and dependents are followed */
   impactDepth: number;
+  /** Mode of the Code Atlas MCP server (codeatlas mcp, and VS Code's MCP clients in the IDE): plan is read-only, auto adds the editing tools. */
+  mcpMode: 'plan' | 'auto';
   /** graph: how many levels of inner contents are drawn inside each box (0 = boxes only) */
   graphDepth: number;
   /** graph: boxes opened by default open only while the level keeps at most this many links (0 = no limit); boxes opened by hand always open */

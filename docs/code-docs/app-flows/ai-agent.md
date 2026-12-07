@@ -63,3 +63,20 @@ Requirements: [ears/ai-agent.md](../ears/ai-agent.md) · [terms](../terms.md)
 **Postconditions:** the strip and the Flow view show where the chat is; every edit is revertible.
 
 **App logic:** `flowstate.ts` keeps one stage per chat; `ai.ts` (`beginStage`, `trackStage`, `settleStage`, `implementHere`) moves it on the chat's events; the strip (`renderStrip`) and `flow.ts` read it.
+
+## Use case: Give any agent Code Atlas over MCP
+- **Actor:** developer using an MCP client (Claude Code, an editor, VS Code's agent mode)
+- **Goal:** the agent answers from the code graph and proposes changes, without the app
+- **Scope:** `codeatlas mcp` (stdio) or `codeatlas mcp --http`
+- **Trigger:** the client starts the server, or connects to its URL
+
+### Main flow
+1. The client starts `codeatlas mcp` in the repository (plan mode).
+2. It lists the tools, reads the `codeatlas` skill (resource or prompt) and calls atlas_search / atlas_read / atlas_impact.
+3. Changes come back as proposals (atlas_propose) for review in the app or the IDE.
+
+### Alternative flows
+- **HTTP:** `codeatlas mcp --http` prints its URL and where the token is; the client sends `Authorization: Bearer <token>`.
+- **Auto mode:** `--mode auto` adds atlas_rewrite; files changed are snapshotted outside the repository.
+- **Outside the repository:** a path argument outside it is refused.
+- **In the IDE:** VS Code lists "Code Atlas (<folder>)" under MCP servers; `codeatlas.mcpMode` picks plan or auto.

@@ -1,6 +1,7 @@
 /*
- * Minimal MCP server over stdio (JSON-RPC 2.0, newline-delimited), exposing
- * read-only, model-free tools over the Code Atlas graph and wiki:
+ * The MCP stdio transport (JSON-RPC 2.0, newline-delimited) of the Code Atlas MCP
+ * server (mcpserver.ts), and the older read-only, model-free codeatlas_* tools it
+ * serves beside the agent's atlas_* tools:
  *
  *   codeatlas_search           ranked symbols (name, id, docs, signature, routes)
  *   codeatlas_read             full description of a symbol / file / folder
@@ -22,14 +23,14 @@ import * as os from 'os';
 import * as readline from 'readline';
 import * as workspaces from '../main/workspaces.js';
 import * as ow from '../main/openwiki.js';
-import { appVersion } from '../main/paths.js';
 import { loadScope, search, describe, resolveId, impact, impactMarkdown, ScopeError } from './query.js';
 import * as ast from './ast.js';
 
 /** A JSON-RPC request received over MCP. */
 interface RpcRequest { jsonrpc: '2.0'; id?: number | string | null; method: string; params?: Record<string, unknown> }
 
-const TOOLS = [
+/** The older read-only codeatlas_* tools (kept beside the atlas_* tools for existing MCP clients). */
+export const TOOLS = [
   {
     name: 'codeatlas_search',
     description: 'Search the code graph of this repository (or its linked workspace): symbols, files and folders ranked by name, id, docstring, signature and HTTP route. Returns ids to pass to codeatlas_read / codeatlas_impact.',
@@ -118,8 +119,8 @@ const TOOLS = [
 /** Wrap text as an MCP tool result. */
 const text = (t: string, isError?: boolean) => ({ content: [{ type: 'text', text: t }], isError: !!isError });
 
-/** Run one MCP tool and return its result. `codeatlas_design` appends the code-health report. Includes codeatlas_discover. */
-async function callTool(cwd: string, name: string, args: Record<string, unknown>) {
+/** Run one of the older codeatlas_* tools for the MCP server (mcpserver.ts) and return its result. `codeatlas_design` appends the code-health report. Includes codeatlas_discover. */
+export async function callTool(cwd: string, name: string, args: Record<string, unknown>) {
   const ws = typeof args.workspace === 'string' ? args.workspace : undefined;
   try {
     switch (name) {
@@ -214,42 +215,18 @@ async function callTool(cwd: string, name: string, args: Record<string, unknown>
   }
 }
 
-/** Serve MCP on stdin/stdout until stdin closes. */
-export function serve(cwd: string): Promise<void> {
+/** Serve the Code Atlas MCP server (mcpserver.ts: atlas_* and codeatlas_* tools, skills, rule packs) on stdin/stdout until stdin closes. */
+export function serve(cwd: string, mode: 'plan' | 'auto' = 'plan'): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { createMcpServer } = require('./mcpserver.js') as typeof import('./mcpserver.js');
+  const server = createMcpServer({ root: workspaces.findRepoRoot(cwd), mode });
   const out = (msg: object) => process.stdout.write(JSON.stringify(msg) + '\n');
   const rl = readline.createInterface({ input: process.stdin });
   rl.on('line', (line) => {
     if (!line.trim()) return;
     let req: RpcRequest;
     try { req = JSON.parse(line) as RpcRequest; } catch { out({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }); return; }
-    const reply = (result: unknown) => { if (req.id !== undefined && req.id !== null) out({ jsonrpc: '2.0', id: req.id, result }); };
-    const fail = (code: number, message: string) => { if (req.id !== undefined && req.id !== null) out({ jsonrpc: '2.0', id: req.id, error: { code, message } }); };
-    switch (req.method) {
-      case 'initialize':
-        reply({
-          protocolVersion: (req.params && typeof req.params.protocolVersion === 'string') ? req.params.protocolVersion : '2025-06-18',
-          capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: 'code-atlas', version: appVersion() },
-          instructions: 'Code Atlas exposes the ast-grep code graph of this repository or its OpenWiki workspace. Use codeatlas_search to find symbols, codeatlas_read for details and relations, codeatlas_impact before changing code, codeatlas_pattern_search / codeatlas_rule_search for structural code search, codeatlas_findings for rule and missing-docs findings, and codeatlas_wiki to find the OpenWiki pages that document a node.',
-        });
-        break;
-      case 'notifications/initialized':
-      case 'notifications/cancelled':
-        break;
-      case 'ping':
-        reply({});
-        break;
-      case 'tools/list':
-        reply({ tools: TOOLS });
-        break;
-      case 'tools/call': {
-        const p = req.params || {};
-        void callTool(cwd, String(p.name), (p.arguments || {}) as Record<string, unknown>).then(reply, (e: Error) => fail(-32603, e.message));
-        break;
-      }
-      default:
-        fail(-32601, `Method not found: ${req.method}`);
-    }
+    void server.handle(req).then((r) => { if (r) out(r); });
   });
   return new Promise((resolve) => rl.on('close', () => resolve()));
 }
