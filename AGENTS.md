@@ -27,6 +27,7 @@ All of typecheck, unit tests and e2e must pass before a commit. `examples/sample
 - `src/cli/` `codeatlas` CLI + MCP; `src/pi/extension.ts` tools for the agent
 - `rules/` bundled ast-grep language packs, docs rules, link rules; `skills/codeatlas`, `codeatlas-docs`, `codeatlas-tests` agent skills
 - `tests/unit`, `tests/e2e`, `tests/fixtures` (fake LLM)
+- `ide/` Code Atlas on Code OSS (ADR 0043): pinned upstream fetched into `ide/.upstream` (never committed or hand-edited), `product.overlay.json`, numbered `patches/` (budget 5), the built-in extension `extensions/codeatlas`, `parity/`, `scripts/` (`npm run ide:fetch|ide:prepare|ide:build|ide:web|ide:upgrade`)
 - `site/` VitePress docs site (GitHub Pages, `.github/workflows/pages.yml`); `.github/workflows/` CI and release
 
 ## Conventions and guardrails

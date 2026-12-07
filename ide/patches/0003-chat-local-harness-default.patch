@@ -1,0 +1,24 @@
+Code Atlas patch 0003 — new chats use the local harness (the Code Atlas participant)
+
+Why: Code OSS 1.149 starts new chats on the Copilot agent host (Copilot SDK, via
+chat.defaultToCopilotHarness) whenever it is available, and that harness needs a GitHub
+Copilot sign-in. Code Atlas ships no Copilot, so its own participant must answer. Upstream
+keeps a policy-only escape hatch for this (chat.temporaryDefaultToLocalHarness); the patch
+lets the setting apply too and treats it as on when unset. A policy still wins, and
+setting it to false brings the Copilot harness back.
+
+diff --git a/src/vs/platform/policy/common/copilotManagedSettings.ts b/src/vs/platform/policy/common/copilotManagedSettings.ts
+index b722bf0a..60c58ccc 100644
+--- a/src/vs/platform/policy/common/copilotManagedSettings.ts
++++ b/src/vs/platform/policy/common/copilotManagedSettings.ts
+@@ -433,7 +433,9 @@ export function hasManagedPermissionDenials(service: IManagedSettingsService): b
+ 
+ /** Whether an administrator has enabled the temporary Local harness escape hatch. */
+ export function isTemporaryDefaultToLocalHarnessEnabled(configurationService: IConfigurationService): boolean {
+-	return configurationService.inspect<boolean>(TemporaryDefaultToLocalHarnessSettingId).policyValue === true;
++	// Code Atlas patch 0003: keep Local (the Code Atlas participant) unless a policy or the setting says otherwise.
++	const inspected = configurationService.inspect<boolean>(TemporaryDefaultToLocalHarnessSettingId);
++	return (inspected.policyValue ?? inspected.value ?? true) === true;
+ }
+ 
+ /** Whether effective policy requires Agent Host; explicit Local disablement overrides the temporary Local escape hatch. */

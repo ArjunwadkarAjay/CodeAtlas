@@ -1,6 +1,6 @@
 # Code Atlas — QA end-to-end report
 
-Run: 2026-12-01T13:48:24.344Z · linux · Electron (Playwright)
+Run: 2026-12-07T02:34:51.011Z · linux · Electron (Playwright)
 
 | Feature | Result | Checks | Time |
 | --- | --- | --- | --- |
@@ -8,35 +8,39 @@ Run: 2026-12-01T13:48:24.344Z · linux · Electron (Playwright)
 | Activity bar, side views, command palette | ✅ pass | 5 checks | 1.0s |
 | Settings dialog | ✅ pass | 2 checks | 0.4s |
 | no console errors (empty) | ✅ pass | 0 checks | 0.0s |
-| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.2s |
-| Graph navigation and filters | ✅ pass | 8 checks | 21.4s |
+| Indexing: full tree, .gitignore, dotfiles | ✅ pass | 4 checks | 3.1s |
+| Graph navigation and filters | ✅ pass | 8 checks | 21.0s |
 | Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | ✅ pass | 8 checks | 1.9s |
-| Inspector, impact and tests | ✅ pass | 4 checks | 1.5s |
-| Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector | ✅ pass | 5 checks | 0.9s |
-| Set up this repository: docs, wiki, rules, tests — step by step; Write tests with AI | ✅ pass | 2 checks | 2.1s |
-| Findings and docs rules | ✅ pass | 4 checks | 2.2s |
-| Findings list, selection and project rules | ✅ pass | 10 checks | 3.0s |
+| Inspector, impact and tests | ✅ pass | 4 checks | 1.1s |
+| Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector | ✅ pass | 5 checks | 0.7s |
+| Set up this repository: docs, wiki, rules, tests — step by step; Write tests with AI | ✅ pass | 2 checks | 2.0s |
+| Findings and docs rules | ✅ pass | 4 checks | 2.0s |
+| Findings list, selection and project rules | ✅ pass | 10 checks | 2.8s |
 | Patterns (ast-grep) | ✅ pass | 4 checks | 1.2s |
 | Proposals: overlay, review, plan, unload | ✅ pass | 6 checks | 0.7s |
-| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 3.8s |
-| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 11.4s |
-| Settings tabs and native wording | ✅ pass | 4 checks | 1.6s |
-| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 3.3s |
+| Proposal review stepper (seq) and hover cards | ✅ pass | 8 checks | 4.0s |
+| Modern components: select, search popup, overflow, reset view, icons | ✅ pass | 5 checks | 11.0s |
+| Settings tabs and native wording | ✅ pass | 4 checks | 1.5s |
+| Design view: health, layers, overlays, edge descriptions | ✅ pass | 8 checks | 3.2s |
 | Docs check and Add documentation entry points | ✅ pass | 3 checks | 0.5s |
-| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.5s |
+| Apply a proposal's code without AI: review, write, undo | ✅ pass | 3 checks | 1.6s |
 | Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | ✅ pass | 3 checks | 0.4s |
 | Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | ✅ pass | 2 checks | 0.5s |
-| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.9s |
-| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 3.8s |
-| Terminal | ✅ pass | 2 checks | 0.6s |
+| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | ✅ pass | 5 checks | 4.7s |
+| Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | ✅ pass | 8 checks | 3.9s |
+| Terminal | ✅ pass | 2 checks | 0.5s |
 | Movable panels and layout persistence | ✅ pass | 3 checks | 1.1s |
-| OpenWiki and workspaces | ✅ pass | 5 checks | 2.4s |
-| Appearance: Graphite default, accent, density, system theme, colour schemes, languages | ✅ pass | 8 checks | 1.5s |
-| View bar, proposals end to end (Inspector review, compact views), Flow view | ✅ pass | 5 checks | 1.6s |
-| Behaviour docs: wiki brief, checklist, AI context files | ✅ pass | 4 checks | 0.8s |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 27 checks | 47.4s |
+| OpenWiki and workspaces | ✅ pass | 5 checks | 2.2s |
+| Appearance: Graphite default, accent, density, system theme, colour schemes, languages | ✅ pass | 8 checks | 1.7s |
+| AI agent (pi): plan, apply, revert, errors | ✅ pass | 3 checks | 4.1s |
+| Folder docs: hover summary, Add documentation, Document Everything order | ✅ pass | 4 checks | 5.0s |
+| Describe a search in English (Code search) | ✅ pass | 3 checks | 2.5s |
+| View bar, proposals end to end (Inspector review, compact views), Flow view | ✅ pass | 5 checks | 1.9s |
+| Behaviour docs: wiki brief, checklist, AI context files | ✅ pass | 4 checks | 1.0s |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | ✅ pass | 27 checks | 30.6s |
+| Parity snapshot: every command of the app is listed for the Code OSS shell | ✅ pass | 1 checks | 0.0s |
 | no console errors (repo) | ✅ pass | 0 checks | 0.0s |
-| Layout restored after restart | ✅ pass | 2 checks | 0.3s |
+| Layout restored after restart | ✅ pass | 2 checks | 0.4s |
 | no console errors (relaunch) | ✅ pass | 0 checks | 0.0s |
 
 ## Checks
@@ -181,7 +185,7 @@ Run: 2026-12-01T13:48:24.344Z · linux · Electron (Playwright)
 
 ### Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing
 - the stored index is per folder: an outline (folders, files, file relations) drawn first, one symbol chunk per folder, then findings and the design report — all compressed
-- opening an unchanged repository shows the stored graph (after 5ms here), attaches findings and design, and does not re-index
+- opening an unchanged repository shows the stored graph (after 7ms here), attaches findings and design, and does not re-index
 - lazy per folder: the outline shows first (0 symbols loaded), opening a folder loads its symbols, then the rest and the findings attach
 
 ### Verify a proposal against the standards (rules, design.yml) and auto-approve what passes
@@ -231,6 +235,22 @@ Run: 2026-12-01T13:48:24.344Z · linux · Electron (Playwright)
 - Language العربية: the window is right-to-left; the graph and code stay left-to-right
 - back to English and Graphite: the original texts come back
 
+### AI agent (pi): plan, apply, revert, errors
+- "Document missing" → pi uses atlas tools → proposal drawn on the graph
+- Auto mode edit is snapshotted, shown as a diff and reverted
+- a provider failure is shown in the AI tab instead of hanging
+
+### Folder docs: hover summary, Add documentation, Document Everything order
+- a folder README becomes the folder documentation (index doc with its source)
+- "docs-folder-missing" flags undocumented folders only
+- "Add documentation" on a folder writes its README through the assistant and the index picks it up
+- "Document Everything Missing…" works through folders and ends
+
+### Describe a search in English (Code search)
+- without an AI provider the description box is disabled with a "Set up AI" link
+- the description became a tested pattern: editor filled, explanation shown, matches listed
+- "Save as project rule…" writes codeatlas/rules/<id>.yml only after confirmation
+
 ### View bar, proposals end to end (Inspector review, compact views), Flow view
 - view bar: tabs and pickers collapse to icons and stay inside the canvas; the centre keeps its minimum width
 - review: every change of the proposal shows in the Inspector (label, code shape, why, Accept / Reject) above the node's usual Inspector sections, and is selected on the graph
@@ -272,6 +292,9 @@ Run: 2026-12-01T13:48:24.344Z · linux · Electron (Playwright)
 - when the assistant says a finding is a false positive, the chat offers "Mark as false positive"; marking hides it, keeps the code and the reason and counts it against the rule
 - "Fix together" opens a new chat titled by the task (the earlier chat stays), shows the findings grouped by rule and sends them in one prompt grouped by rule
 - "Fix one by one" runs a queue in one chat: one turn per finding, re-index after each, result per finding
+
+### Parity snapshot: every command of the app is listed for the Code OSS shell
+- 175 commands match the parity snapshot the Code OSS shell is checked against
 
 ### no console errors (repo)
 

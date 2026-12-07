@@ -1,0 +1,877 @@
+[
+ {
+  "id": "ai.auto",
+  "title": "AI: Agent Mode (edits files)",
+  "keys": ""
+ },
+ {
+  "id": "ai.plan",
+  "title": "AI: Propose Mode (reviewable proposal with code)",
+  "keys": ""
+ },
+ {
+  "id": "ai.stop",
+  "title": "Agent: Stop",
+  "keys": ""
+ },
+ {
+  "id": "appearance.accent",
+  "title": "Appearance: Accent Colour…",
+  "keys": ""
+ },
+ {
+  "id": "appearance.density",
+  "title": "Appearance: Density…",
+  "keys": ""
+ },
+ {
+  "id": "appearance.open",
+  "title": "Appearance Settings",
+  "keys": ""
+ },
+ {
+  "id": "appearance.scheme",
+  "title": "Appearance: Import Colour Scheme…",
+  "keys": ""
+ },
+ {
+  "id": "appearance.theme",
+  "title": "Appearance: Theme (Light / Dark / System)…",
+  "keys": ""
+ },
+ {
+  "id": "center.canvas",
+  "title": "View: Canvas",
+  "keys": "Mod+Shift+2"
+ },
+ {
+  "id": "center.districts",
+  "title": "View: Districts",
+  "keys": "Mod+Shift+4"
+ },
+ {
+  "id": "center.flow",
+  "title": "View: Flow",
+  "keys": "Mod+Shift+5"
+ },
+ {
+  "id": "center.graph",
+  "title": "View: Graph",
+  "keys": "Mod+Shift+1"
+ },
+ {
+  "id": "center.lens",
+  "title": "Lens: Choose…",
+  "keys": "Mod+Shift+K"
+ },
+ {
+  "id": "center.lens.activity",
+  "title": "Lens: Activity",
+  "keys": ""
+ },
+ {
+  "id": "center.lens.coverage",
+  "title": "Lens: Coverage",
+  "keys": ""
+ },
+ {
+  "id": "center.lens.cycles",
+  "title": "Lens: Cycles",
+  "keys": ""
+ },
+ {
+  "id": "center.lens.docs",
+  "title": "Lens: Docs",
+  "keys": ""
+ },
+ {
+  "id": "center.lens.findings",
+  "title": "Lens: Findings",
+  "keys": ""
+ },
+ {
+  "id": "center.lens.hotspots",
+  "title": "Lens: Hotspots",
+  "keys": ""
+ },
+ {
+  "id": "center.lens.instability",
+  "title": "Lens: Instability",
+  "keys": ""
+ },
+ {
+  "id": "center.lens.none",
+  "title": "Lens: None",
+  "keys": ""
+ },
+ {
+  "id": "center.lens.risk",
+  "title": "Lens: Risk",
+  "keys": ""
+ },
+ {
+  "id": "center.next",
+  "title": "View: Next View",
+  "keys": ""
+ },
+ {
+  "id": "center.scope",
+  "title": "View: Toggle Scope (Level by Level / Full Repository)",
+  "keys": ""
+ },
+ {
+  "id": "center.wheel",
+  "title": "View: Wheel",
+  "keys": "Mod+Shift+3"
+ },
+ {
+  "id": "design.adr",
+  "title": "Draft ADR for Selection",
+  "keys": ""
+ },
+ {
+  "id": "design.config",
+  "title": "Suggest design.yml from the Structure…",
+  "keys": ""
+ },
+ {
+  "id": "design.explain",
+  "title": "Explain Design of Selection",
+  "keys": ""
+ },
+ {
+  "id": "design.generate",
+  "title": "Generate design.yml with AI…",
+  "keys": ""
+ },
+ {
+  "id": "design.overlay.cycles",
+  "title": "Design Overlay: Cycles",
+  "keys": ""
+ },
+ {
+  "id": "design.overlay.hotspots",
+  "title": "Design Overlay: Hotspots",
+  "keys": ""
+ },
+ {
+  "id": "design.overlay.instability",
+  "title": "Design Overlay: Coupling (instability)",
+  "keys": ""
+ },
+ {
+  "id": "design.overlay.layers",
+  "title": "Design Overlay: Layers",
+  "keys": ""
+ },
+ {
+  "id": "design.overlay.off",
+  "title": "Design Overlay: Off",
+  "keys": ""
+ },
+ {
+  "id": "design.overlay.patterns",
+  "title": "Design Overlay: Patterns",
+  "keys": ""
+ },
+ {
+  "id": "design.refactor",
+  "title": "Suggest Refactoring for Selection",
+  "keys": ""
+ },
+ {
+  "id": "design.show",
+  "title": "Show Design View",
+  "keys": "Mod+Alt+G"
+ },
+ {
+  "id": "design.showConfig",
+  "title": "Show Design Config (design.yml)",
+  "keys": ""
+ },
+ {
+  "id": "docs.add",
+  "title": "Document Selected Symbol",
+  "keys": "Mod+Alt+D"
+ },
+ {
+  "id": "docs.aiContext",
+  "title": "Update AI Context Files (AGENTS.md)",
+  "keys": ""
+ },
+ {
+  "id": "docs.all",
+  "title": "Document Everything Missing…",
+  "keys": ""
+ },
+ {
+  "id": "docs.behaviour",
+  "title": "Write Behaviour Docs with AI",
+  "keys": ""
+ },
+ {
+  "id": "docs.behaviourShow",
+  "title": "Show Behaviour Docs",
+  "keys": ""
+ },
+ {
+  "id": "docs.brief",
+  "title": "Create Wiki Brief (INSTRUCTIONS.md)",
+  "keys": ""
+ },
+ {
+  "id": "docs.check",
+  "title": "Check Docs for Uncommitted Changes",
+  "keys": ""
+ },
+ {
+  "id": "docs.missing",
+  "title": "Document Missing Under Selection",
+  "keys": ""
+ },
+ {
+  "id": "exportMerged",
+  "title": "Export Merged View (JSON)…",
+  "keys": "Mod+E"
+ },
+ {
+  "id": "file.readOnly",
+  "title": "Toggle Read-only Editor",
+  "keys": ""
+ },
+ {
+  "id": "file.revert",
+  "title": "Revert File (discard unsaved changes)",
+  "keys": ""
+ },
+ {
+  "id": "file.save",
+  "title": "Save File",
+  "keys": "Mod+S"
+ },
+ {
+  "id": "file.saveAll",
+  "title": "Save All Files",
+  "keys": "Mod+Alt+S"
+ },
+ {
+  "id": "findings.baseline",
+  "title": "Baseline Current Findings (Show Only New Ones)",
+  "keys": ""
+ },
+ {
+  "id": "findings.clearSelection",
+  "title": "Clear Findings Selection",
+  "keys": ""
+ },
+ {
+  "id": "findings.fixOneByOne",
+  "title": "Fix Selected Findings One by One",
+  "keys": "Mod+Alt+Shift+X"
+ },
+ {
+  "id": "findings.fixSelection",
+  "title": "Fix Findings of Selection with AI",
+  "keys": ""
+ },
+ {
+  "id": "findings.fixShown",
+  "title": "Fix Shown Findings with AI…",
+  "keys": ""
+ },
+ {
+  "id": "findings.fixTogether",
+  "title": "Fix Selected Findings Together",
+  "keys": "Mod+Alt+X"
+ },
+ {
+  "id": "findings.selectAll",
+  "title": "Select All Shown Findings",
+  "keys": ""
+ },
+ {
+  "id": "findings.showBaselined",
+  "title": "Toggle Show Baselined and Dismissed Findings",
+  "keys": ""
+ },
+ {
+  "id": "findings.stopQueue",
+  "title": "Stop Fix Queue",
+  "keys": ""
+ },
+ {
+  "id": "fit",
+  "title": "Fit Graph to Window",
+  "keys": "Mod+0"
+ },
+ {
+  "id": "git.branch",
+  "title": "Git: Create Branch…",
+  "keys": ""
+ },
+ {
+  "id": "git.commit",
+  "title": "Git: Commit",
+  "keys": ""
+ },
+ {
+  "id": "git.diff",
+  "title": "Git: Diff File with HEAD",
+  "keys": ""
+ },
+ {
+  "id": "git.discard",
+  "title": "Git: Discard File Changes",
+  "keys": ""
+ },
+ {
+  "id": "git.fetch",
+  "title": "Git: Fetch",
+  "keys": ""
+ },
+ {
+  "id": "git.history",
+  "title": "Git: File History",
+  "keys": ""
+ },
+ {
+  "id": "git.pull",
+  "title": "Git: Pull",
+  "keys": ""
+ },
+ {
+  "id": "git.push",
+  "title": "Git: Push",
+  "keys": ""
+ },
+ {
+  "id": "git.stage",
+  "title": "Git: Stage File",
+  "keys": ""
+ },
+ {
+  "id": "git.switch",
+  "title": "Git: Switch Branch…",
+  "keys": ""
+ },
+ {
+  "id": "git.unstage",
+  "title": "Git: Unstage File",
+  "keys": ""
+ },
+ {
+  "id": "graph.box",
+  "title": "Expand / Collapse Selected Box",
+  "keys": "Mod+Alt+E"
+ },
+ {
+  "id": "graph.boxesDefault",
+  "title": "Reset Boxes to the Default Depth",
+  "keys": ""
+ },
+ {
+  "id": "graph.clearHeat",
+  "title": "Clear Impact and Highlights",
+  "keys": ""
+ },
+ {
+  "id": "graph.collapseAll",
+  "title": "Collapse All Boxes",
+  "keys": ""
+ },
+ {
+  "id": "graph.links",
+  "title": "Toggle Strongest / All Links",
+  "keys": "Mod+Alt+L"
+ },
+ {
+  "id": "graph.nameOnly",
+  "title": "Show / Hide Name-Only Links Over the Limit",
+  "keys": ""
+ },
+ {
+  "id": "graph.tests",
+  "title": "Toggle Show Tests",
+  "keys": "Mod+Alt+T"
+ },
+ {
+  "id": "help",
+  "title": "Proposal Format",
+  "keys": ""
+ },
+ {
+  "id": "home",
+  "title": "Top Level (Home)",
+  "keys": "Alt+Home"
+ },
+ {
+  "id": "hover.toggle",
+  "title": "Toggle Hover Cards",
+  "keys": ""
+ },
+ {
+  "id": "impact",
+  "title": "Impact Analysis of Selected Node",
+  "keys": "Mod+Alt+I"
+ },
+ {
+  "id": "language",
+  "title": "Change Display Language…",
+  "keys": ""
+ },
+ {
+  "id": "layout.auto",
+  "title": "Layout: Auto",
+  "keys": ""
+ },
+ {
+  "id": "layout.circle",
+  "title": "Layout: Circle",
+  "keys": ""
+ },
+ {
+  "id": "layout.concentric",
+  "title": "Layout: Concentric",
+  "keys": ""
+ },
+ {
+  "id": "layout.grid",
+  "title": "Layout: Grid",
+  "keys": ""
+ },
+ {
+  "id": "layout.layered",
+  "title": "Layout: Layered",
+  "keys": ""
+ },
+ {
+  "id": "linkWorkspace",
+  "title": "Link Repositories…",
+  "keys": ""
+ },
+ {
+  "id": "loadIndex",
+  "title": "Load Index File…",
+  "keys": ""
+ },
+ {
+  "id": "loadProposal",
+  "title": "Load Proposal…",
+  "keys": "Mod+Alt+O"
+ },
+ {
+  "id": "move.ai.bottom",
+  "title": "Move AI to Bottom Panel",
+  "keys": ""
+ },
+ {
+  "id": "move.ai.center",
+  "title": "Move AI to Center",
+  "keys": ""
+ },
+ {
+  "id": "move.ai.right",
+  "title": "Move AI to Right Panel",
+  "keys": ""
+ },
+ {
+  "id": "move.files.bottom",
+  "title": "Move Files to Bottom Panel",
+  "keys": ""
+ },
+ {
+  "id": "move.files.center",
+  "title": "Move Files to Center",
+  "keys": ""
+ },
+ {
+  "id": "move.files.right",
+  "title": "Move Files to Right Panel",
+  "keys": ""
+ },
+ {
+  "id": "move.inspector.bottom",
+  "title": "Move Inspector to Bottom Panel",
+  "keys": ""
+ },
+ {
+  "id": "move.inspector.center",
+  "title": "Move Inspector to Center",
+  "keys": ""
+ },
+ {
+  "id": "move.inspector.right",
+  "title": "Move Inspector to Right Panel",
+  "keys": ""
+ },
+ {
+  "id": "move.patterns.bottom",
+  "title": "Move Code Search to Bottom Panel",
+  "keys": ""
+ },
+ {
+  "id": "move.patterns.center",
+  "title": "Move Code Search to Center",
+  "keys": ""
+ },
+ {
+  "id": "move.patterns.right",
+  "title": "Move Code Search to Right Panel",
+  "keys": ""
+ },
+ {
+  "id": "nav.back",
+  "title": "Go Back",
+  "keys": "Mod+Alt+ArrowLeft"
+ },
+ {
+  "id": "nav.forward",
+  "title": "Go Forward",
+  "keys": "Mod+Alt+ArrowRight"
+ },
+ {
+  "id": "newTerminal",
+  "title": "New Terminal",
+  "keys": "Mod+Shift+`"
+ },
+ {
+  "id": "openRepo",
+  "title": "Open Repository or Folder…",
+  "keys": "Mod+O"
+ },
+ {
+  "id": "palette",
+  "title": "Show All Commands",
+  "keys": "Mod+Shift+P"
+ },
+ {
+  "id": "project.menu",
+  "title": "Project: Open Project Menu",
+  "keys": ""
+ },
+ {
+  "id": "proposal.apply",
+  "title": "Apply Proposal (its code, no AI)…",
+  "keys": "Mod+Alt+Enter"
+ },
+ {
+  "id": "proposal.load",
+  "title": "Load Proposal…",
+  "keys": ""
+ },
+ {
+  "id": "proposal.verify",
+  "title": "Verify Proposal Against Standards (rules, design.yml)",
+  "keys": "Mod+Alt+V"
+ },
+ {
+  "id": "reindex",
+  "title": "Re-index",
+  "keys": "Mod+R"
+ },
+ {
+  "id": "resetLayout",
+  "title": "Reset Layout",
+  "keys": ""
+ },
+ {
+  "id": "review.accept",
+  "title": "Accept Change and Go to Next",
+  "keys": "A"
+ },
+ {
+  "id": "review.exit",
+  "title": "Exit Review Mode",
+  "keys": ""
+ },
+ {
+  "id": "review.first",
+  "title": "First Change",
+  "keys": "Alt+Shift+ArrowLeft"
+ },
+ {
+  "id": "review.last",
+  "title": "Last Change",
+  "keys": "Alt+Shift+ArrowRight"
+ },
+ {
+  "id": "review.next",
+  "title": "Next Change",
+  "keys": "Alt+ArrowRight, ]"
+ },
+ {
+  "id": "review.prev",
+  "title": "Previous Change",
+  "keys": "Alt+ArrowLeft, ["
+ },
+ {
+  "id": "review.reject",
+  "title": "Reject Change and Go to Next",
+  "keys": "X"
+ },
+ {
+  "id": "rules.discover",
+  "title": "Discover Rules and Limits…",
+  "keys": "Mod+Alt+R"
+ },
+ {
+  "id": "rules.new",
+  "title": "New Project Rule…",
+  "keys": ""
+ },
+ {
+  "id": "rules.show",
+  "title": "Show Project Rules",
+  "keys": "Mod+Alt+Y"
+ },
+ {
+  "id": "search",
+  "title": "Go to Symbol, File or Route…",
+  "keys": "Mod+P, Mod+K, /"
+ },
+ {
+  "id": "search.describe",
+  "title": "Find Code by Description…",
+  "keys": "Mod+Alt+F"
+ },
+ {
+  "id": "set.ai",
+  "title": "AI Assistant: Engine, Provider and Token…",
+  "keys": ""
+ },
+ {
+  "id": "set.autosync",
+  "title": "Toggle Auto Sync on File Changes",
+  "keys": ""
+ },
+ {
+  "id": "set.docs.auto",
+  "title": "Docs Rules: auto (public API only in large repositories)",
+  "keys": ""
+ },
+ {
+  "id": "set.docs.off",
+  "title": "Docs Rules: off",
+  "keys": ""
+ },
+ {
+  "id": "set.docs.on",
+  "title": "Docs Rules: every symbol",
+  "keys": ""
+ },
+ {
+  "id": "set.docs.public",
+  "title": "Docs Rules: public API only",
+  "keys": ""
+ },
+ {
+  "id": "set.gitignored",
+  "title": "Toggle Hide Git-Ignored Files",
+  "keys": ""
+ },
+ {
+  "id": "set.hidden",
+  "title": "Toggle Hide Dotfiles",
+  "keys": ""
+ },
+ {
+  "id": "set.otherignored",
+  "title": "Toggle Hide Files in Other Ignore Files",
+  "keys": ""
+ },
+ {
+  "id": "set.ws.auto",
+  "title": "Folders of Projects: auto-detect",
+  "keys": ""
+ },
+ {
+  "id": "set.ws.multi",
+  "title": "Folders of Projects: always separate",
+  "keys": ""
+ },
+ {
+  "id": "set.ws.single",
+  "title": "Folders of Projects: one project",
+  "keys": ""
+ },
+ {
+  "id": "settings",
+  "title": "Open Settings",
+  "keys": "Mod+,"
+ },
+ {
+  "id": "setup.open",
+  "title": "Set Up Repository… (docs, wiki, rules, tests)",
+  "keys": ""
+ },
+ {
+  "id": "shortcuts",
+  "title": "Keyboard Shortcuts",
+  "keys": "Mod+Alt+K"
+ },
+ {
+  "id": "standards.check",
+  "title": "Check Uncommitted Changes Against Standards",
+  "keys": "Mod+Alt+C"
+ },
+ {
+  "id": "sync",
+  "title": "Sync Index (rebuild if changed)",
+  "keys": "Mod+Shift+S"
+ },
+ {
+  "id": "tests.describe",
+  "title": "Describe a Test to Write…",
+  "keys": ""
+ },
+ {
+  "id": "tests.discover",
+  "title": "Discover Tests (suggested scenarios)",
+  "keys": ""
+ },
+ {
+  "id": "tests.document",
+  "title": "Describe Test Cases with AI",
+  "keys": ""
+ },
+ {
+  "id": "tests.run",
+  "title": "Run Tests with AI (what my changes affect)",
+  "keys": ""
+ },
+ {
+  "id": "tests.runAll",
+  "title": "Run All Tests with AI",
+  "keys": ""
+ },
+ {
+  "id": "tests.suggestAi",
+  "title": "Suggest Test Scenarios with AI",
+  "keys": ""
+ },
+ {
+  "id": "tests.write",
+  "title": "Write Tests with AI (untested code)",
+  "keys": ""
+ },
+ {
+  "id": "toggleAI",
+  "title": "Toggle AI Agent",
+  "keys": "Mod+Shift+A"
+ },
+ {
+  "id": "toggleBottom",
+  "title": "Toggle Bottom Panel",
+  "keys": "Mod+J"
+ },
+ {
+  "id": "toggleFiles",
+  "title": "Toggle Editor Panel",
+  "keys": ""
+ },
+ {
+  "id": "toggleInspector",
+  "title": "Toggle Inspector",
+  "keys": "Mod+I"
+ },
+ {
+  "id": "togglePatterns",
+  "title": "Toggle Code Search",
+  "keys": "Mod+Shift+F"
+ },
+ {
+  "id": "togglePlan",
+  "title": "Toggle Plan Document",
+  "keys": "Mod+Alt+P"
+ },
+ {
+  "id": "toggleRight",
+  "title": "Toggle Right Panel",
+  "keys": "Mod+Alt+B"
+ },
+ {
+  "id": "toggleSide",
+  "title": "Toggle Side Bar",
+  "keys": "Mod+B"
+ },
+ {
+  "id": "toggleTerminal",
+  "title": "Toggle Terminal",
+  "keys": "Mod+`"
+ },
+ {
+  "id": "toggleTheme",
+  "title": "Toggle Light / Dark Theme",
+  "keys": "Mod+Shift+L"
+ },
+ {
+  "id": "unloadProposal",
+  "title": "Unload Active Proposal",
+  "keys": ""
+ },
+ {
+  "id": "up",
+  "title": "Up One Level",
+  "keys": "Backspace"
+ },
+ {
+  "id": "view.explorer",
+  "title": "Show Files (explorer)",
+  "keys": "Mod+Shift+E"
+ },
+ {
+  "id": "view.findings",
+  "title": "Show Findings",
+  "keys": "Mod+Alt+3"
+ },
+ {
+  "id": "view.graph",
+  "title": "Show Graph Filters",
+  "keys": "Mod+Alt+2"
+ },
+ {
+  "id": "view.proposals",
+  "title": "Show Proposals",
+  "keys": "Mod+Alt+4"
+ },
+ {
+  "id": "view.reset",
+  "title": "Reset Graph View",
+  "keys": "Mod+Alt+0"
+ },
+ {
+  "id": "view.scm",
+  "title": "Show Source Control",
+  "keys": "Mod+Alt+6"
+ },
+ {
+  "id": "view.tests",
+  "title": "Show Tests",
+  "keys": ""
+ },
+ {
+  "id": "view.wiki",
+  "title": "Show Docs Wiki",
+  "keys": "Mod+Alt+5"
+ },
+ {
+  "id": "wikiChat",
+  "title": "Ask the Wiki",
+  "keys": ""
+ },
+ {
+  "id": "wikiInit",
+  "title": "Generate Wiki",
+  "keys": ""
+ },
+ {
+  "id": "wikiUpdate",
+  "title": "Update Wiki",
+  "keys": "Mod+Alt+U"
+ },
+ {
+  "id": "wikiVisualize",
+  "title": "Browse Wiki as a Site",
+  "keys": ""
+ }
+]

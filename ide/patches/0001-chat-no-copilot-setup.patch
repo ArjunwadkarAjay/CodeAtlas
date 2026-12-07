@@ -1,0 +1,24 @@
+Code Atlas patch 0001 — no Copilot setup or sign-in.
+
+Why: Code Atlas removes GitHub Copilot Chat and is the default chat agent itself.
+product.json keeps defaultChatAgent (the workbench reads it unguarded) but with
+an empty entitlementUrl; without this guard the entitlement service would still
+start the Copilot setup flow (sign-in title-bar entry, welcome view, status
+item). With it, ChatSetupContribution sees no context and exits, and the chat
+view shows the default participant (Code Atlas) only.
+
+diff --git a/src/vs/workbench/services/chat/common/chatEntitlementService.ts b/src/vs/workbench/services/chat/common/chatEntitlementService.ts
+index 30ecb5de..75c005ab 100644
+--- a/src/vs/workbench/services/chat/common/chatEntitlementService.ts
++++ b/src/vs/workbench/services/chat/common/chatEntitlementService.ts
+@@ -460,8 +460,8 @@ export class ChatEntitlementService extends Disposable implements IChatEntitleme
+ 			return;
+ 		}
+ 
+-		if (!productService.defaultChatAgent) {
+-			return; // we need a default chat agent configured going forward from here
++		if (!productService.defaultChatAgent?.entitlementUrl) {
++			return; // we need a default chat agent with an entitlement service going forward from here (Code Atlas: none, so no setup or sign-in)
+ 		}
+ 
+ 		const context = this.context = new Lazy(() => this._register(instantiationService.createInstance(ChatEntitlementContext)));

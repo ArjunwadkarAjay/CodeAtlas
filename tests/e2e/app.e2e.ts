@@ -2039,4 +2039,18 @@ specs.push({
   },
 });
 
+specs.push({
+  name: 'Parity snapshot: every command of the app is listed for the Code OSS shell', phase: 'repo',
+  /** Compare the live command registry with ide/parity/electron-commands.json (CODEATLAS_UPDATE_PARITY=1 rewrites it). */
+  async run(c) {
+    const live = await c.win.evaluate(() => window.CA.commands.all().map((x: Any) => ({ id: x.id, category: x.category, title: x.title, keys: x.keys || '' }))) as { id: string }[];
+    live.sort((a, b) => a.id.localeCompare(b.id));
+    const file = path.join(ROOT, 'ide', 'parity', 'electron-commands.json');
+    if (process.env.CODEATLAS_UPDATE_PARITY) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(live, null, 1) + '\n'); }
+    const snap = JSON.parse(fs.readFileSync(file, 'utf8')) as { id: string }[];
+    assert.deepEqual(live.map((x) => x.id), snap.map((x) => x.id), 'the command registry changed: run the e2e with CODEATLAS_UPDATE_PARITY=1 and map the new commands in ide/parity/parity.json');
+    c.step(`${live.length} commands match the parity snapshot the Code OSS shell is checked against`);
+  },
+});
+
 void runSuite(specs).then((ok) => { process.exit(ok ? 0 : 1); }, (e) => { console.error(e); process.exit(1); });

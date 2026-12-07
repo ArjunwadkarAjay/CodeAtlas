@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node10",
+    "lib": ["ES2022", "DOM"],
+    "types": ["node"],
+    "typeRoots": ["../../../node_modules/@types"],
+    "strict": true,
+    "sourceMap": true,
+    "newLine": "lf",
+    "skipLibCheck": true,
+    "rootDir": "src",
+    "outDir": "out"
+  },
+  "include": ["src/**/*.ts", "../../.upstream/src/vscode-dts/vscode.d.ts", "../../.upstream/src/vscode-dts/vscode.proposed.defaultChatParticipant.d.ts", "../../.upstream/src/vscode-dts/vscode.proposed.chatParticipantAdditions.d.ts", "../../.upstream/src/vscode-dts/vscode.proposed.chatParticipantPrivate.d.ts", "../../.upstream/src/vscode-dts/vscode.proposed.languageModelThinkingPart.d.ts", "../../.upstream/src/vscode-dts/vscode.proposed.chatSessionsProvider.d.ts", "../../.upstream/src/vscode-dts/vscode.proposed.chatProvider.d.ts", "../../.upstream/src/vscode-dts/vscode.proposed.chatStatusItem.d.ts", "../../.upstream/src/vscode-dts/vscode.proposed.toolProgress.d.ts"]
+}

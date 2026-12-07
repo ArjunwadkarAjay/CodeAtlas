@@ -1,0 +1,71 @@
+Code Atlas patch 0002 — webviews served by the Code Atlas server, on their own origin.
+
+Why: in the browser (server-web), webview content otherwise loads from
+https://*.vscode-cdn.net, which fails offline or in a locked-down network and
+sends every remote user to a third-party CDN. The server already serves the
+webview pre/ folder, so the web client is pointed there. Each webview keeps a
+separate origin, as upstream requires (its host page checks that its hostname
+starts with a hash of the workbench origin): loopback hosts use
+<hash>.localhost (browsers resolve *.localhost to this machine); any other host
+needs a wildcard DNS name and certificate. Unlike a same-origin endpoint, this
+keeps webview content isolated from the workbench. Desktop builds load webviews
+from the vscode-webview:// protocol and are unaffected.
+
+diff --git a/src/vs/server/node/webClientServer.ts b/src/vs/server/node/webClientServer.ts
+index d7e01303..235d7f1c 100644
+--- a/src/vs/server/node/webClientServer.ts
++++ b/src/vs/server/node/webClientServer.ts
+@@ -142,6 +142,15 @@ export function createNlsUrl(nlsBaseUrl: string, commit: string | undefined, ver
+ 	return `${nlsBaseUrl}${commit}/${version}/${encodeURIComponent(locale)}/nls.messages.js`;
+ }
+ 
++/**
++ * Code Atlas patch 0002: the host under which webviews get their own origins ({{uuid}}.<host>): localhost for
++ * loopback hosts (browsers resolve *.localhost to this machine), else the host the workbench was opened with.
++ */
++export function webviewHostOf(remoteAuthority: string): string {
++	const host = /^(?<host>\[[^\]]+\]|[^:]+)/.exec(remoteAuthority)?.groups?.host ?? 'localhost';
++	return host === 'localhost' || host.endsWith('.localhost') || /^127\.|^\[::1\]$/.test(host) ? 'localhost' : host;
++}
++
+ export function createWorkbenchContentSecurityPolicy(scriptNonce: string, nlsBaseUrl: string | undefined, remoteAuthority: string, useTestResolver: boolean): string {
+ 	return [
+ 		'default-src \'self\';',
+@@ -149,7 +158,7 @@ export function createWorkbenchContentSecurityPolicy(scriptNonce: string, nlsBas
+ 		'media-src \'self\';',
+ 		`script-src 'self' 'unsafe-eval' ${nlsBaseUrl ?? ''} blob: 'nonce-${scriptNonce}' '${webWorkerExtensionHostIframeScriptSHA}' 'sha256-/r7rqQ+yrxt57sxLuQ6AMYcy/lUpvAIzHjIJt/OeLWU=' ${useTestResolver ? '' : `http://${remoteAuthority}`};`,  // the sha is the same as in src/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html
+ 		'child-src \'self\';',
+-		`frame-src 'self' https://*.vscode-cdn.net data:;`,
++		`frame-src 'self' https://*.vscode-cdn.net *.${webviewHostOf(remoteAuthority)}:* data:;`, // Code Atlas patch 0002: webviews on their own origin
+ 		'worker-src \'self\' data: blob:;',
+ 		'style-src \'self\' \'unsafe-inline\';',
+ 		'connect-src \'self\' ws: wss: https:;',
+@@ -447,7 +456,9 @@ export class WebClientServer {
+ 			folderUri: resolveWorkspaceURI(this._environmentService.args['default-folder']),
+ 			workspaceUri: resolveWorkspaceURI(this._environmentService.args['default-workspace']),
+ 			productConfiguration,
+-			callbackRoute: callbackRoute
++			callbackRoute: callbackRoute,
++			// Code Atlas patch 0002: webviews from this server, on their own origin (<hash>.localhost or <hash>.<host>), not vscode-cdn.net
++			webviewEndpoint: this._webviewEndpoint(req, remoteAuthority, staticRoute)
+ 		};
+ 
+ 		const cookies = cookie.parse(req.headers.cookie || '');
+@@ -531,6 +542,17 @@ export class WebClientServer {
+ 		return this._basePath;
+ 	}
+ 
++	/**
++	 * Code Atlas patch 0002: the webview endpoint on this server. Each webview needs its own origin, whose
++	 * hostname starts with a hash of the workbench origin ({{uuid}}); loopback hosts use *.localhost, which
++	 * browsers resolve to this machine, and other hosts need a wildcard DNS name (and certificate).
++	 */
++	private _webviewEndpoint(req: http.IncomingMessage, remoteAuthority: string, staticRoute: string): string {
++		const proto = this._getFirstHeader(req, 'x-forwarded-proto') ?? ((req.socket as { encrypted?: boolean }).encrypted ? 'https' : 'http');
++		const port = /:(?<port>\d+)$/.exec(remoteAuthority)?.groups?.port;
++		return `${proto}://{{uuid}}.${webviewHostOf(remoteAuthority)}${port ? `:${port}` : ''}${staticRoute}/out/vs/workbench/contrib/webview/browser/pre/`;
++	}
++
+ 	private _getFirstHeader(req: http.IncomingMessage, headerName: string): string | undefined {
+ 		const value = req.headers[headerName];
+ 		return Array.isArray(value) ? value[0] : value;

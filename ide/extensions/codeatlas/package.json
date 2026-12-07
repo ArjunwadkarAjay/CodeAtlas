@@ -1,0 +1,62 @@
+{
+  "name": "codeatlas",
+  "displayName": "Code Atlas",
+  "description": "Code Atlas: the code graph, findings and rules (ast-grep), proposals, docs, tests and the Code Atlas agent.",
+  "publisher": "codeatlas",
+  "version": "0.2.0",
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.149.0"
+  },
+  "main": "./out/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Indexing and the agent need a trusted workspace."
+    }
+  },
+  "enabledApiProposals": [
+    "defaultChatParticipant",
+    "chatParticipantAdditions",
+    "chatParticipantPrivate",
+    "chatSessionsProvider",
+    "chatProvider",
+    "chatStatusItem",
+    "languageModelThinkingPart",
+    "toolProgress"
+  ],
+  "contributes": {
+    "chatParticipants": [
+      {
+        "id": "codeatlas.chat",
+        "name": "codeatlas",
+        "fullName": "Code Atlas",
+        "description": "Ask about the code, propose changes, or let the agent make them.",
+        "isDefault": true,
+        "locations": [
+          "panel"
+        ],
+        "modes": [
+          "ask",
+          "edit",
+          "agent"
+        ]
+      }
+    ],
+    "configurationDefaults": {
+      "chat.editor.preferCopilotHarness": false
+    },
+    "languageModelChatProviders": [
+      {
+        "vendor": "codeatlas",
+        "displayName": "Code Atlas"
+      }
+    ]
+  }
+}

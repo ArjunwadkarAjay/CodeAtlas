@@ -16,7 +16,12 @@
     "i18n:check": "node scripts/i18n-check.mjs",
     "test:e2e": "npm run build && tsc -p tsconfig.test.json && node dist/test/tests/e2e/app.e2e.js",
     "dist": "npm run build && electron-builder",
-    "postinstall": "node scripts/rebuild-pty.mjs && node scripts/brand-electron.mjs"
+    "postinstall": "node scripts/rebuild-pty.mjs && node scripts/brand-electron.mjs",
+    "ide:fetch": "node ide/scripts/fetch.mjs",
+    "ide:prepare": "npm run build && node ide/scripts/build-extension.mjs && node ide/scripts/prepare.mjs",
+    "ide:build": "node ide/scripts/build.mjs",
+    "ide:web": "node ide/scripts/web.mjs",
+    "ide:upgrade": "node ide/scripts/upgrade.mjs"
   },
   "dependencies": {
     "@ast-grep/cli": "^0.51.3",

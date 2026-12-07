@@ -9,6 +9,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - **Core service** (`src/core`): every feature of the app as one host-neutral table of channels, so the
   Electron app, the coming Code OSS shell and `codeatlas serve` share the same handlers and index options
   (ADR 0042). The Electron app is unchanged in behaviour.
+- **Code OSS shell** (`ide/`, ADR 0043): Code Atlas on Code OSS 1.149, built from a pinned upstream with a
+  `product.json` overlay, three numbered patches and the built-in Code Atlas extension. GitHub Copilot is
+  removed. VS Code's chat view answers as `@codeatlas`, and the browser build serves webviews itself
+  (`npm run ide:fetch`, `ide:prepare`, `ide:build`, `ide:web`, `ide:upgrade`).
 
 ### Changed
 - **License:** changed from MIT to Apache-2.0 (`LICENSE`, `package.json`, `package-lock.json`; docs-site
