@@ -2442,7 +2442,9 @@
    "status": "todo"
   },
   "AI context files": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "AI context files updated": {
    "status": "todo"
@@ -2469,7 +2471,9 @@
    "status": "todo"
   },
   "Accept Change and Go to Next": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Accept and go to the next (A)": {
    "status": "todo"
@@ -2517,7 +2521,9 @@
    "status": "todo"
   },
   "Analysis": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Answer": {
    "status": "todo"
@@ -2550,7 +2556,9 @@
    "status": "todo"
   },
   "Apply Proposal (its code, no AI)…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Apply accepted changes… (no AI)": {
    "status": "todo"
@@ -2598,10 +2606,14 @@
    "status": "todo"
   },
   "Baseline Current Findings (Show Only New Ones)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Behaviour docs": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Behaviour the docs promise": {
    "status": "todo"
@@ -2631,7 +2643,9 @@
    "status": "todo"
   },
   "Bundled": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Bundled agent with the provider and token below": {
    "status": "todo"
@@ -2646,10 +2660,14 @@
    "status": "todo"
   },
   "By layer": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "By module": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "By problem": {
    "status": "todo"
@@ -2724,7 +2742,9 @@
    "status": "todo"
   },
   "Check Docs for Uncommitted Changes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Check Uncommitted Changes Against Standards": {
    "status": "todo"
@@ -2760,10 +2780,14 @@
    "status": "todo"
   },
   "Clear Findings Selection": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Clear Impact and Highlights": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Clear the selection": {
    "status": "todo"
@@ -2790,7 +2814,9 @@
    "status": "todo"
   },
   "Code Search": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Code graph": {
    "status": "todo"
@@ -2799,7 +2825,9 @@
    "status": "todo"
   },
   "Code search": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Collapse All Boxes": {
    "status": "todo"
@@ -2874,16 +2902,22 @@
    "status": "todo"
   },
   "Coverage": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Coverage report": {
    "status": "todo"
   },
   "Create": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Create Wiki Brief (INSTRUCTIONS.md)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Cross-service": {
    "status": "todo"
@@ -2898,7 +2932,9 @@
    "status": "todo"
   },
   "Cycles": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Dark": {
    "status": "todo"
@@ -2925,7 +2961,9 @@
    "status": "todo"
   },
   "Delete": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Delete the colour scheme “{name}”?": {
    "status": "todo"
@@ -2955,7 +2993,9 @@
    "status": "todo"
   },
   "Design": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Design config (design.yml)": {
    "status": "todo"
@@ -2967,10 +3007,14 @@
    "status": "todo"
   },
   "Discover Rules and Limits…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Discover Tests (suggested scenarios)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Display language": {
    "status": "todo"
@@ -2979,7 +3023,9 @@
    "status": "todo"
   },
   "Docs": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Docs are in step with the code.": {
    "status": "todo"
@@ -2991,7 +3037,9 @@
    "status": "todo"
   },
   "Docs wiki": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Docs: not checked": {
    "status": "todo"
@@ -3012,7 +3060,9 @@
    "status": "todo"
   },
   "Documentation": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Documentation in two layers:": {
    "status": "todo"
@@ -3081,7 +3131,9 @@
    "status": "todo"
   },
   "Exit Review Mode": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Expand / Collapse Selected Box": {
    "status": "todo"
@@ -3111,7 +3163,9 @@
    "status": "todo"
   },
   "Extra": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Extra rules folder": {
    "status": "todo"
@@ -3150,19 +3204,25 @@
    "status": "todo"
   },
   "Find Code by Description…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Finding rules and limits that fit this codebase…": {
    "status": "todo"
   },
   "Findings": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Findings — rules and missing docs": {
    "status": "todo"
   },
   "First Change": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Fit Graph to Window": {
    "status": "todo"
@@ -3330,7 +3390,9 @@
    "status": "todo"
   },
   "Health": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Health limits on this codebase": {
    "status": "todo"
@@ -3369,7 +3431,9 @@
    "status": "todo"
   },
   "Hotspots": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "How changes are made": {
    "status": "todo"
@@ -3390,7 +3454,9 @@
    "status": "todo"
   },
   "Impact Analysis of Selected Node": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Impact analysis": {
    "status": "todo"
@@ -3435,7 +3501,9 @@
    "status": "todo"
   },
   "Indexing…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Indonesian": {
    "status": "todo"
@@ -3450,7 +3518,9 @@
    "status": "todo"
   },
   "Inline docs": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Inspector": {
    "status": "todo"
@@ -3522,7 +3592,9 @@
    "status": "todo"
   },
   "Last Change": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Layer": {
    "status": "todo"
@@ -3540,7 +3612,9 @@
    "status": "todo"
   },
   "Layers": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Layout": {
    "status": "todo"
@@ -3600,7 +3674,9 @@
    "status": "todo"
   },
   "Load Proposal…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Load a proposal to review its changes.": {
    "status": "todo"
@@ -3717,7 +3793,9 @@
    "status": "todo"
   },
   "Next Change": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Next stage": {
    "status": "todo"
@@ -3891,7 +3969,9 @@
    "status": "todo"
   },
   "Other analyzers": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Other analyzers (SARIF)": {
    "status": "todo"
@@ -3906,7 +3986,9 @@
    "status": "todo"
   },
   "Overview": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Overwrite": {
    "status": "todo"
@@ -3918,7 +4000,9 @@
    "status": "todo"
   },
   "Patterns": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Plan": {
    "status": "todo"
@@ -3954,7 +4038,9 @@
    "status": "todo"
   },
   "Previous Change": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Previous stage": {
    "status": "todo"
@@ -3963,7 +4049,9 @@
    "status": "todo"
   },
   "Project": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Project — open, re-index, recent and workspaces": {
    "status": "todo"
@@ -3978,7 +4066,9 @@
    "status": "todo"
   },
   "Proposals": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Proposals — load, review, plan, export": {
    "status": "todo"
@@ -4011,7 +4101,9 @@
    "status": "todo"
   },
   "Re-index": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Re-index (run the rules again)": {
    "status": "todo"
@@ -4065,7 +4157,9 @@
    "status": "todo"
   },
   "Reject Change and Go to Next": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Reject and go to the next (X)": {
    "status": "todo"
@@ -4134,7 +4228,9 @@
    "status": "todo"
   },
   "Review": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Review order": {
    "status": "todo"
@@ -4161,7 +4257,9 @@
    "status": "todo"
   },
   "Rule (YAML)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Rule definition (YAML)": {
    "status": "todo"
@@ -4173,7 +4271,9 @@
    "status": "todo"
   },
   "Rules": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Run All Tests with AI": {
    "status": "todo"
@@ -4236,13 +4336,17 @@
    "status": "todo"
   },
   "Security": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Select (Shift-click selects a range)": {
    "status": "todo"
   },
   "Select All Shown Findings": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Select a file to view it.": {
    "status": "todo"
@@ -4269,7 +4373,9 @@
    "status": "todo"
   },
   "Set Up Repository… (docs, wiki, rules, tests)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Set up": {
    "status": "todo"
@@ -4308,37 +4414,53 @@
    "status": "todo"
   },
   "Show Behaviour Docs": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show Design Config (design.yml)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show Design View": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show Docs Wiki": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show Files (explorer)": {
    "status": "todo"
   },
   "Show Findings": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show Graph Filters": {
    "status": "todo"
   },
   "Show Project Rules": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show Proposals": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show Source Control": {
    "status": "todo"
   },
   "Show Tests": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show a Docs check after each run": {
    "status": "todo"
@@ -4419,7 +4541,9 @@
    "status": "todo"
   },
   "Start from:": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Starting…": {
    "status": "todo"
@@ -4458,10 +4582,14 @@
    "status": "todo"
   },
   "Suggest design.yml from the Structure…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Suggested": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Suggested fix": {
    "status": "todo"
@@ -4476,7 +4604,9 @@
    "status": "todo"
   },
   "Sync Index (rebuild if changed)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Syntax tree": {
    "status": "todo"
@@ -4512,7 +4642,9 @@
    "status": "todo"
   },
   "Tests": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Tests & coverage": {
    "status": "todo"
@@ -4557,7 +4689,9 @@
    "status": "todo"
   },
   "Toggle Auto Sync on File Changes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Toggle Bottom Panel": {
    "status": "todo"
@@ -4650,10 +4784,14 @@
    "status": "todo"
   },
   "Unload Active Proposal": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Unload proposal": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Unsaved changes": {
    "status": "todo"
@@ -4671,7 +4809,9 @@
    "status": "todo"
   },
   "Update AI Context Files (AGENTS.md)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Update AI context files": {
    "status": "todo"
@@ -4749,7 +4889,9 @@
    "status": "todo"
   },
   "Wiki brief": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Wiki default": {
    "status": "todo"

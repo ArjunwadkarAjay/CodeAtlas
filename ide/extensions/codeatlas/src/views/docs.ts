@@ -28,7 +28,7 @@ interface Line { label: string; description?: string; tooltip?: string; icon?: s
 /** What the Docs view shows, loaded from the engine. */
 interface State { check?: DocsCheck; wiki?: WikiStatus; behaviour?: Behaviour; context?: AiContext; brief?: Brief }
 
-/** The Docs tree. */
+/** The Docs tree. Labels are translated with vscode.l10n. */
 class DocsTree implements vscode.TreeDataProvider<Node> {
   private readonly changed = new vscode.EventEmitter<Node | undefined>();
   readonly onDidChangeTreeData = this.changed.event;
@@ -103,10 +103,10 @@ class DocsTree implements vscode.TreeDataProvider<Node> {
     return (n.line.children || []).map((line) => ({ kind: 'line', line }));
   }
 
-  /** A section (with its summary) or a line (opens its file, or runs its command). */
+  /** A section (with its summary) or a line (opens its file, or runs its command). Labels are translated with vscode.l10n. */
   getTreeItem(n: Node): vscode.TreeItem {
     if (n.kind === 'section') {
-      const t = new vscode.TreeItem(n.label, n.open ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
+      const t = new vscode.TreeItem(vscode.l10n.t(n.label), n.open ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
       t.id = `d:${n.id}`; t.description = n.description; t.iconPath = new vscode.ThemeIcon(n.icon); t.contextValue = `docs.${n.id}`;
       return t;
     }

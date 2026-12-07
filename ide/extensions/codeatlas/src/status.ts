@@ -6,11 +6,11 @@
 import * as vscode from 'vscode';
 import type { AtlasStore } from './store';
 
-/** Show the index status in the status bar. */
+/** Show the index status in the status bar. Labels are translated with vscode.l10n. */
 export function registerStatus(ctx: vscode.ExtensionContext, store: AtlasStore): void {
   const item = vscode.window.createStatusBarItem('codeatlas.status', vscode.StatusBarAlignment.Left, 10);
   item.name = 'Code Atlas';
-  /** Redraw the item from the store. */
+  /** Redraw the item from the store. Labels are translated with vscode.l10n. */
   const render = () => {
     if (!store.root) { item.hide(); return; }
     const shown = store.findings();
@@ -18,7 +18,7 @@ export function registerStatus(ctx: vscode.ExtensionContext, store: AtlasStore):
     const warnings = shown.filter((f) => f.severity === 'warning').length;
     if (store.status === 'indexing') {
       item.text = '$(sync~spin) Code Atlas';
-      item.tooltip = store.message || 'Indexing…';
+      item.tooltip = store.message || vscode.l10n.t('Indexing…');
       item.command = undefined;
     } else if (store.status === 'error') {
       item.text = '$(warning) Code Atlas';

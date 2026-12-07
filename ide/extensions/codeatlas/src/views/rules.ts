@@ -33,7 +33,7 @@ type Candidate = { id: string; title: string; why: string; kind: string; severit
 /** A tree node: an origin group, a topic, or a rule. */
 type Node = { kind: 'origin'; origin: string; rules: RuleEntry[] } | { kind: 'topic'; origin: string; topic: string; rules: RuleEntry[] } | { kind: 'rule'; r: RuleEntry };
 
-/** The Rules tree. */
+/** The Rules tree. Labels are translated with vscode.l10n. */
 export class RulesTree implements vscode.TreeDataProvider<Node> {
   data: RulesList | null = null;
   /** Also list rules that are off or replaced by a project rule. */
@@ -84,16 +84,16 @@ export class RulesTree implements vscode.TreeDataProvider<Node> {
   /** Rule nodes, by id. */
   private ruleNodes(list: RuleEntry[]): Node[] { return [...list].sort((a, b) => a.id.localeCompare(b.id)).map((r) => ({ kind: 'rule', r })); }
 
-  /** An origin group or topic with counts, or a rule: title, id, severity, matches, feedback, noise, on/off checkbox; opens its YAML. */
+  /** An origin group or topic with counts, or a rule: title, id, severity, matches, feedback, noise, on/off checkbox; opens its YAML. Labels are translated with vscode.l10n. */
   getTreeItem(n: Node): vscode.TreeItem {
     if (n.kind === 'origin') {
-      const t = new vscode.TreeItem(ORIGIN[n.origin] || n.origin, n.origin === 'project' ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
+      const t = new vscode.TreeItem(vscode.l10n.t(ORIGIN[n.origin] || n.origin), n.origin === 'project' ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
       t.id = `o:${n.origin}`; t.description = `${n.rules.filter((r) => !r.disabled).length} on · ${n.rules.length}`; t.tooltip = ORIGIN_DESC[n.origin];
       t.iconPath = new vscode.ThemeIcon(n.origin === 'project' ? 'repo' : n.origin === 'builtin' ? 'graph' : n.origin === 'extra' ? 'folder-library' : 'package');
       return t;
     }
     if (n.kind === 'topic') {
-      const t = new vscode.TreeItem(TOPIC[n.topic] || n.topic, vscode.TreeItemCollapsibleState.Collapsed);
+      const t = new vscode.TreeItem(vscode.l10n.t(TOPIC[n.topic] || n.topic), vscode.TreeItemCollapsibleState.Collapsed);
       t.id = `t:${n.origin}:${n.topic}`; t.description = `${n.rules.length}`;
       return t;
     }
@@ -121,7 +121,7 @@ export class RulesTree implements vscode.TreeDataProvider<Node> {
   }
 }
 
-/** Register the Rules view, the read-only rule documents and the rules commands. */
+/** Register the Rules view, the read-only rule documents and the rules commands. Labels are translated with vscode.l10n. */
 export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): RulesTree {
   const tree = new RulesTree(store);
   const view = vscode.window.createTreeView('codeatlas.rules', { treeDataProvider: tree, showCollapseAll: true, manageCheckboxStateManually: true });
@@ -180,8 +180,8 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
   });
   cmd('codeatlas.rules.delete', async (x: unknown) => {
     const id = idOf(x); if (!id || !store.root) return;
-    const ok = await vscode.window.showWarningMessage(`Delete the project rule ${id}?`, { modal: true }, 'Delete');
-    if (ok !== 'Delete') return;
+    const ok = await vscode.window.showWarningMessage(`Delete the project rule ${id}?`, { modal: true }, vscode.l10n.t('Delete'));
+    if (ok !== vscode.l10n.t('Delete')) return;
     try { await store.core.call('ruleDelete', store.root, '', id); await tree.load(); void store.build({ incremental: true }); } catch (e) { fail(e); }
   });
   cmd('codeatlas.rules.discover', async () => {

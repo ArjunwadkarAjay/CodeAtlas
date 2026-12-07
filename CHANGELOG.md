@@ -39,6 +39,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - **IDE: Set Up This Repository walkthrough.** The app's setup flow as a VS Code walkthrough (inline docs, docs
   wiki and AI context, rules, tests and coverage, code search), offered once per workspace after its first index
   and any time with "Set Up Repository…".
+- **IDE: translations from the app's catalogs.** `ide/scripts/l10n.mjs` localizes the extension's manifest
+  (`package.nls.<locale>.json`) and runtime labels (`l10n` bundles) in the app's 12 languages at prepare; strings
+  no catalog has yet stay English.
 
 ### Changed
 - **License:** changed from MIT to Apache-2.0 (`LICENSE`, `package.json`, `package-lock.json`; docs-site

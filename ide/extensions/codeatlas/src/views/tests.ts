@@ -149,7 +149,7 @@ function* iterate(c: vscode.TestItemCollection): Generator<vscode.TestItem> { fo
 type Node = { kind: 'section'; id: 'overview' | 'suggested' | 'layers' | 'modules' } | { kind: 'line'; label: string; detail?: string; icon?: string }
   | { kind: 'group'; g: TestGroup } | { kind: 'file'; file: string } | { kind: 'candidate'; c: TestCandidate };
 
-/** The Tests overview: totals, suggested tests, layers and modules (the test files themselves are in the Testing view). */
+/** The Tests overview: totals, suggested tests, layers and modules (the test files themselves are in the Testing view). Labels are translated with vscode.l10n. */
 class TestsTree implements vscode.TreeDataProvider<Node> {
   private readonly changed = new vscode.EventEmitter<Node | undefined>();
   readonly onDidChangeTreeData = this.changed.event;
@@ -189,12 +189,12 @@ class TestsTree implements vscode.TreeDataProvider<Node> {
     return [];
   }
 
-  /** How each node looks (counts, coverage, priority) and what clicking it does. */
+  /** How each node looks (counts, coverage, priority) and what clicking it does. Labels are translated with vscode.l10n. */
   getTreeItem(n: Node): vscode.TreeItem {
     const C = vscode.TreeItemCollapsibleState;
     if (n.kind === 'section') {
       const labels = { overview: 'Overview', suggested: 'Suggested', layers: 'By layer', modules: 'By module' };
-      const t = new vscode.TreeItem(labels[n.id], n.id === 'overview' ? C.Expanded : C.Collapsed);
+      const t = new vscode.TreeItem(vscode.l10n.t(labels[n.id]), n.id === 'overview' ? C.Expanded : C.Collapsed);
       t.id = `s:${n.id}`;
       if (n.id === 'suggested') { t.contextValue = 'testsSuggested'; t.description = this.suggested ? `${this.suggested.candidates.length}${this.suggested.skipped ? ` · ${this.suggested.skipped} skipped` : ''}` : undefined; }
       return t;

@@ -12,7 +12,7 @@ import type { CodeAtlasIndex, Feedback, Finding } from './types';
 /** Where the index is: not opened yet, being built, ready, or failed. */
 export type IndexStatus = 'none' | 'indexing' | 'ready' | 'error';
 
-/** The index of the workspace's repository and the findings feedback, shared by every view. */
+/** The index of the workspace's repository and the findings feedback, shared by every view. Labels are translated with vscode.l10n. */
 export class AtlasStore implements vscode.Disposable {
   /** The repository root (the first workspace folder), or null without a folder. */
   readonly root: string | null;
@@ -37,12 +37,12 @@ export class AtlasStore implements vscode.Disposable {
       core.on(core.EV.indexUpdated, (p: { repo: string }) => { if (p.repo === this.root) void this.reload(); }));
   }
 
-  /** Index the repository: a sync by default, or a forced incremental rebuild (Re-index). Shows progress in the window. */
+  /** Index the repository: a sync by default, or a forced incremental rebuild (Re-index). Shows progress in the window. Labels are translated with vscode.l10n. */
   build(opts: { incremental?: boolean; sync?: boolean } = {}): Promise<void> {
     if (!this.root) return Promise.resolve();
     if (this.running) return this.running;
     const root = this.root;
-    this.status = 'indexing'; this.message = 'Indexing…'; this.changed.fire();
+    this.status = 'indexing'; this.message = vscode.l10n.t('Indexing…'); this.changed.fire();
     this.running = Promise.resolve(vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: 'Code Atlas' }, async (progress) => {
       const sub = this.core.on(this.core.EV.progress, (p: { repo: string; message: string }) => { if (p.repo === root) progress.report({ message: p.message }); });
       try {

@@ -175,7 +175,7 @@ pre:empty{display:none}
   }
 }
 
-/** Register Code Search: the form, the results tree and their commands. */
+/** Register Code Search: the form, the results tree and their commands. Labels are translated with vscode.l10n. */
 export function registerSearch(ctx: vscode.ExtensionContext, store: AtlasStore): void {
   const results = new ResultsTree(store);
   let last: Query | null = null;
@@ -295,8 +295,8 @@ export function registerSearch(ctx: vscode.ExtensionContext, store: AtlasStore):
     const fromYaml = q.rule ? /^id:\s*([^\s#]+)/m.exec(q.rule) : null;
     const id = await vscode.window.showInputBox({ title: 'Save as project rule', prompt: 'Rule id (lowercase letters, digits, dashes). Saved as codeatlas/rules/<id>.yml in this repository.', value: fromYaml ? fromYaml[1] : '', placeHolder: 'e.g. fetch-without-catch', validateInput: (v) => (/^[a-z0-9][a-z0-9-]*$/.test(v) ? undefined : 'Lowercase letters, digits and dashes.') });
     if (!id) return;
-    const ok = await vscode.window.showInformationMessage(`Create codeatlas/rules/${id}.yml in this repository?`, { modal: true }, 'Create');
-    if (ok !== 'Create') return;
+    const ok = await vscode.window.showInformationMessage(`Create codeatlas/rules/${id}.yml in this repository?`, { modal: true }, vscode.l10n.t('Create'));
+    if (ok !== vscode.l10n.t('Create')) return;
     try {
       const rel = await store.core.call<string>('ruleSave', store.root, { ...q, explanation }, id);
       void vscode.window.showInformationMessage(`Saved ${rel} — re-indexing.`);

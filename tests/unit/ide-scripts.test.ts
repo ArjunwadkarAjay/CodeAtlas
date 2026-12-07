@@ -2,7 +2,7 @@
  * The Code OSS shell stays maintainable: product.json is overlaid (not edited),
  * Copilot is dropped from every list, the patch list stays within its budget,
  * every patch explains why it exists, and the extension asks for the API
- * proposals it uses.
+ * proposals it uses; its strings are localized from the app's i18n catalogs.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,4 +59,22 @@ test('the extension declares every API proposal it uses, and is the default chat
   const def = pkg.contributes.chatParticipants.find((p: { isDefault?: boolean }) => p.isDefault);
   assert.ok(def, 'a default participant');
   assert.deepEqual(pkg.extensionKind, ['workspace'], 'runs beside the files (server in browser/remote)');
+});
+
+test('l10n: the manifest gets %key% placeholders with English and per-language messages from the app catalogs', async () => {
+  const { nlsManifest, translate, runtimeBundle, vscodeLocale, loadCatalogs } = await load('scripts/l10n.mjs');
+  const pkg = { contributes: {
+    commands: [{ command: 'codeatlas.reindex', title: 'Re-index', category: 'Code Atlas' }, { command: 'codeatlas.x', title: 'Re-index' }],
+    views: { 'codeatlas-docs': [{ id: 'codeatlas.docs', name: 'Docs' }] },
+    configuration: { title: 'Code Atlas', properties: { 'codeatlas.a': { description: 'stays English' } } },
+  } };
+  const { pkg: out, en } = nlsManifest(pkg);
+  assert.deepEqual({ en, titles: out.contributes.commands.map((c: { title: string }) => c.title), view: out.contributes.views['codeatlas-docs'][0].name, conf: out.contributes.configuration, ids: out.contributes.commands.map((c: { command: string }) => c.command) },
+    { en: { 're.index': 'Re-index', docs: 'Docs' }, titles: ['%re.index%', '%re.index%'], view: '%docs%', conf: pkg.contributes.configuration, ids: ['codeatlas.reindex', 'codeatlas.x'] });
+  assert.equal(pkg.contributes.commands[0].title, 'Re-index', 'the input is not changed');
+  assert.deepEqual(translate(en, { 'Re-index': 'Neu indexieren' }), { 're.index': 'Neu indexieren' }, 'untranslated strings fall back to English');
+  assert.deepEqual(runtimeBundle(new Set(['Docs', 'Overview', 'codeatlas.x']), { Docs: 'Doku', Overview: 'Übersicht' }), { Docs: 'Doku', Overview: 'Übersicht' });
+  assert.equal(vscodeLocale('zh-CN'), 'zh-cn', 'the file names VS Code looks up (package.nls.zh-cn.json)');
+  const cats = loadCatalogs();
+  assert.ok(Object.keys(cats).length >= 12 && !('core' in cats) && !('en' in cats) && !('_meta' in cats.de), 'every translation catalog, without its _meta');
 });

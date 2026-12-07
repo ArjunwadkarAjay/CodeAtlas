@@ -19,7 +19,7 @@ type Node = { kind: 'section'; id: string; label: string; count?: number; icon: 
 /** One row: what it says, where it points, and its icon. */
 interface Item { label: string; description?: string; tooltip?: string; target?: string; line?: number; icon?: string }
 
-/** The Design tree. */
+/** The Design tree. Labels are translated with vscode.l10n. */
 class DesignTree implements vscode.TreeDataProvider<Node> {
   private readonly changed = new vscode.EventEmitter<Node | undefined>();
   readonly onDidChangeTreeData = this.changed.event;
@@ -36,12 +36,12 @@ class DesignTree implements vscode.TreeDataProvider<Node> {
   /** The index node with an id. */
   private node(id: string): IndexNode | undefined { return (this.store.index?.nodes || []).find((n) => n.id === id); }
 
-  /** The sections, from the index's design and health reports. */
+  /** The sections, from the index's design and health reports. Labels are translated with vscode.l10n. */
   private sections(): Node[] {
     const d = this.store.index?.design; const h = this.store.index?.health;
     if (!d) return [];
-    /** A section with its rows. */
-    const sec = (id: string, label: string, icon: string, items: Item[], count = items.length): Node => ({ kind: 'section', id, label, icon, items, count });
+    /** A section with its rows. Labels are translated with vscode.l10n. */
+    const sec = (id: string, label: string, icon: string, items: Item[], count = items.length): Node => ({ kind: 'section', id, label: vscode.l10n.t(label), icon, items, count });
     const out: Node[] = [
       sec('score', `Design ${d.grade} · ${d.score}`, 'symbol-structure', [
         ...(['cycles', 'layers', 'hotspots', 'smells'] as const).map((k) => ({ label: k.charAt(0).toUpperCase() + k.slice(1), description: d.breakdown[k] ? `−${d.breakdown[k]} points` : 'no deduction', icon: d.breakdown[k] ? 'warning' : 'pass' })),

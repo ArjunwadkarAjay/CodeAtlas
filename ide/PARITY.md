@@ -12,7 +12,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | End-to-end checks | 38 | 1 | 0 | 0 | 37 |
 | Agent and MCP tools | 36 | 0 | 0 | 0 | 36 |
 | Settings | 38 | 29 | 9 | 0 | 0 |
-| UI strings | 822 | 0 | 0 | 0 | 822 |
+| UI strings | 822 | 71 | 0 | 0 | 751 |
 
 ## Commands
 
@@ -735,7 +735,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | AI Assistant: Engine, Provider and Token… | UI string | todo |  |  |
 | AI assistant | UI string | todo |  |  |
 | AI buttons: Add documentation, Fix with AI | UI string | todo |  |  |
-| AI context files | UI string | todo |  |  |
+| AI context files | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | AI context files updated | UI string | todo |  |  |
 | AI working… | UI string | todo |  |  |
 | AI: Agent Mode (edits files) | UI string | todo |  |  |
@@ -744,7 +744,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | About | UI string | todo |  |  |
 | Accent colour | UI string | todo |  |  |
 | Accept | UI string | todo |  |  |
-| Accept Change and Go to Next | UI string | todo |  |  |
+| Accept Change and Go to Next | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Accept and go to the next (A) | UI string | todo |  |  |
 | Active proposal | UI string | todo |  |  |
 | Activity | UI string | todo |  |  |
@@ -760,7 +760,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | All relations | UI string | todo |  |  |
 | Allowed dependencies: | UI string | todo |  |  |
 | Always separate | UI string | todo |  |  |
-| Analysis | UI string | todo |  |  |
+| Analysis | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Answer | UI string | todo |  |  |
 | Any rules this repository should follow? | UI string | todo |  |  |
 | App flows (use cases) | UI string | todo |  |  |
@@ -771,7 +771,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Appearance: Import Colour Scheme… | UI string | todo |  |  |
 | Appearance: Theme (Light / Dark / System)… | UI string | todo |  |  |
 | Apply (no AI) | UI string | todo |  |  |
-| Apply Proposal (its code, no AI)… | UI string | todo |  |  |
+| Apply Proposal (its code, no AI)… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Apply accepted changes… (no AI) | UI string | todo |  |  |
 | Apply changes… | UI string | todo |  |  |
 | Arabic | UI string | todo |  |  |
@@ -787,8 +787,8 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Auto-detect | UI string | todo |  |  |
 | Back | UI string | todo |  |  |
 | Base URL | UI string | todo |  |  |
-| Baseline Current Findings (Show Only New Ones) | UI string | todo |  |  |
-| Behaviour docs | UI string | todo |  |  |
+| Baseline Current Findings (Show Only New Ones) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
+| Behaviour docs | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Behaviour the docs promise | UI string | todo |  |  |
 | Bottom Panel | UI string | todo |  |  |
 | Bottom panel | UI string | todo |  |  |
@@ -798,13 +798,13 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Browse as a site | UI string | todo |  |  |
 | Bug-prone code | UI string | todo |  |  |
 | Built-in assistant (API key) | UI string | todo |  |  |
-| Bundled | UI string | todo |  |  |
+| Bundled | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Bundled agent with the provider and token below | UI string | todo |  |  |
 | Business logic | UI string | todo |  |  |
 | By category | UI string | todo |  |  |
 | By file | UI string | todo |  |  |
-| By layer | UI string | todo |  |  |
-| By module | UI string | todo |  |  |
+| By layer | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
+| By module | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | By problem | UI string | todo |  |  |
 | C4 level 1 (context) | UI string | todo |  |  |
 | C4 level 2 (containers) | UI string | todo |  |  |
@@ -829,7 +829,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Changes by the assistant | UI string | todo |  |  |
 | Changes together without a dependency | UI string | todo |  |  |
 | Chats | UI string | todo |  |  |
-| Check Docs for Uncommitted Changes | UI string | todo |  |  |
+| Check Docs for Uncommitted Changes | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Check Uncommitted Changes Against Standards | UI string | todo |  |  |
 | Check and ask me | UI string | todo |  |  |
 | Check and fix | UI string | todo |  |  |
@@ -841,8 +841,8 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Chinese (Simplified) | UI string | todo |  |  |
 | Circle | UI string | todo |  |  |
 | Clear | UI string | todo |  |  |
-| Clear Findings Selection | UI string | todo |  |  |
-| Clear Impact and Highlights | UI string | todo |  |  |
+| Clear Findings Selection | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
+| Clear Impact and Highlights | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Clear the selection | UI string | todo |  |  |
 | Click a node to inspect it. | UI string | todo |  |  |
 | Close | UI string | todo |  |  |
@@ -851,10 +851,10 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Close the history | UI string | todo |  |  |
 | Closed | UI string | todo |  |  |
 | Code Atlas behaviour docs | UI string | todo |  |  |
-| Code Search | UI string | todo |  |  |
+| Code Search | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Code graph | UI string | todo |  |  |
 | Code health | UI string | todo |  |  |
-| Code search | UI string | todo |  |  |
+| Code search | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Collapse All Boxes | UI string | todo |  |  |
 | Colour scheme | UI string | todo |  |  |
 | Colour scheme “{name}” imported | UI string | todo |  |  |
@@ -879,15 +879,15 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Control flow | UI string | todo |  |  |
 | Copied code | UI string | todo |  |  |
 | Coupling | UI string | todo |  |  |
-| Coverage | UI string | todo |  |  |
+| Coverage | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Coverage report | UI string | todo |  |  |
-| Create | UI string | todo |  |  |
-| Create Wiki Brief (INSTRUCTIONS.md) | UI string | todo |  |  |
+| Create | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
+| Create Wiki Brief (INSTRUCTIONS.md) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Cross-service | UI string | todo |  |  |
 | Ctrl/Cmd+Enter | UI string | todo |  |  |
 | Custom colour | UI string | todo |  |  |
 | Custom colour (hex) | UI string | todo |  |  |
-| Cycles | UI string | todo |  |  |
+| Cycles | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Dark | UI string | todo |  |  |
 | Dark theme only | UI string | todo |  |  |
 | Data | UI string | todo |  |  |
@@ -896,7 +896,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Default (neutral) | UI string | todo |  |  |
 | Default design.yml (what applies without one) | UI string | todo |  |  |
 | Default impact depth | UI string | todo |  |  |
-| Delete | UI string | todo |  |  |
+| Delete | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Delete the colour scheme “{name}”? | UI string | todo |  |  |
 | Delete this chat and stop its assistant | UI string | todo |  |  |
 | Density | UI string | todo |  |  |
@@ -906,26 +906,26 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Describe a Test to Write… | UI string | todo |  |  |
 | Describe the change | UI string | todo |  |  |
 | Describe the current query in plain English | UI string | todo |  |  |
-| Design | UI string | todo |  |  |
+| Design | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Design config (design.yml) | UI string | todo |  |  |
 | Diff layout | UI string | todo |  |  |
 | Discard all changes | UI string | todo |  |  |
-| Discover Rules and Limits… | UI string | todo |  |  |
-| Discover Tests (suggested scenarios) | UI string | todo |  |  |
+| Discover Rules and Limits… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
+| Discover Tests (suggested scenarios) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Display language | UI string | todo |  |  |
 | Districts | UI string | todo |  |  |
-| Docs | UI string | todo |  |  |
+| Docs | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Docs are in step with the code. | UI string | todo |  |  |
 | Docs check | UI string | todo |  |  |
 | Docs view | UI string | todo |  |  |
-| Docs wiki | UI string | todo |  |  |
+| Docs wiki | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Docs: not checked | UI string | todo |  |  |
 | Document | UI string | todo |  |  |
 | Document Everything Missing… | UI string | todo |  |  |
 | Document Missing Under Selection | UI string | todo |  |  |
 | Document Selected Symbol | UI string | todo |  |  |
 | Document the selection | UI string | todo |  |  |
-| Documentation | UI string | todo |  |  |
+| Documentation | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Documentation in two layers: | UI string | todo |  |  |
 | Documentation rules | UI string | todo |  |  |
 | Documenting everything | UI string | todo |  |  |
@@ -948,7 +948,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Every test, module by module | UI string | todo |  |  |
 | Everything | UI string | todo |  |  |
 | Everything; public API only above 5,000 files | UI string | todo |  |  |
-| Exit Review Mode | UI string | todo |  |  |
+| Exit Review Mode | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Expand / Collapse Selected Box | UI string | todo |  |  |
 | Explain | UI string | todo |  |  |
 | Explain Design of Selection | UI string | todo |  |  |
@@ -958,7 +958,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Export merged view | UI string | todo |  |  |
 | Extended by | UI string | todo |  |  |
 | Extends | UI string | todo |  |  |
-| Extra | UI string | todo |  |  |
+| Extra | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Extra rules folder | UI string | todo |  |  |
 | Fetch all remotes | UI string | todo |  |  |
 | File | UI string | todo |  |  |
@@ -971,11 +971,11 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Filter rules | UI string | todo |  |  |
 | Filter rules… | UI string | todo |  |  |
 | Filter tests by file, name or description… | UI string | todo |  |  |
-| Find Code by Description… | UI string | todo |  |  |
+| Find Code by Description… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Finding rules and limits that fit this codebase… | UI string | todo |  |  |
-| Findings | UI string | todo |  |  |
+| Findings | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Findings — rules and missing docs | UI string | todo |  |  |
-| First Change | UI string | todo |  |  |
+| First Change | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Fit Graph to Window | UI string | todo |  |  |
 | Fix Findings of Selection with AI | UI string | todo |  |  |
 | Fix Selected Findings One by One | UI string | todo |  |  |
@@ -1031,7 +1031,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Grows fast with input (estimated Big-O) | UI string | todo |  |  |
 | Halstead measures | UI string | todo |  |  |
 | Hard to understand (cognitive complexity) | UI string | todo |  |  |
-| Health | UI string | todo |  |  |
+| Health | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Health limits on this codebase | UI string | todo |  |  |
 | Help | UI string | todo |  |  |
 | Hide dotfiles | UI string | todo |  |  |
@@ -1044,14 +1044,14 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Hints | UI string | todo |  |  |
 | History | UI string | todo |  |  |
 | Hotspot: complex and changed often | UI string | todo |  |  |
-| Hotspots | UI string | todo |  |  |
+| Hotspots | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | How changes are made | UI string | todo |  |  |
 | How many hops impact analysis follows. | UI string | todo |  |  |
 | How sure the evidence is | UI string | todo |  |  |
 | ISO/IEC 25010 maintainability | UI string | todo |  |  |
 | Ignored paths | UI string | todo |  |  |
 | Ignored. | UI string | todo |  |  |
-| Impact Analysis of Selected Node | UI string | todo |  |  |
+| Impact Analysis of Selected Node | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Impact analysis | UI string | todo |  |  |
 | Implement | UI string | todo |  |  |
 | Implement with AI | UI string | todo |  |  |
@@ -1066,12 +1066,12 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Index every sub-project on its own | UI string | todo |  |  |
 | Index the folder as a single project | UI string | todo |  |  |
 | Indexing & rules | UI string | todo |  |  |
-| Indexing… | UI string | todo |  |  |
+| Indexing… | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Indonesian | UI string | todo |  |  |
 | Informational findings (docs rules use this) | UI string | todo |  |  |
 | Injected into | UI string | todo |  |  |
 | Injects | UI string | todo |  |  |
-| Inline docs | UI string | todo |  |  |
+| Inline docs | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Inspector | UI string | todo |  |  |
 | Instability | UI string | todo |  |  |
 | Instantiated by | UI string | todo |  |  |
@@ -1095,13 +1095,13 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Large classes | UI string | todo |  |  |
 | Large file | UI string | todo |  |  |
 | Large files | UI string | todo |  |  |
-| Last Change | UI string | todo |  |  |
+| Last Change | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Layer | UI string | todo |  |  |
 | Layer rule broken | UI string | todo |  |  |
 | Layer skipped | UI string | todo |  |  |
 | Layered | UI string | todo |  |  |
 | Layered ↓ | UI string | todo |  |  |
-| Layers | UI string | todo |  |  |
+| Layers | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Layout | UI string | todo |  |  |
 | Leave it out of the prompt | UI string | todo |  |  |
 | Leave review mode | UI string | todo |  |  |
@@ -1121,7 +1121,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Links | UI string | todo |  |  |
 | Links per level | UI string | todo |  |  |
 | Load Index File… | UI string | todo |  |  |
-| Load Proposal… | UI string | todo |  |  |
+| Load Proposal… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Load a proposal to review its changes. | UI string | todo |  |  |
 | Load a saved Code Atlas index JSON | UI string | todo |  |  |
 | Load index… | UI string | todo |  |  |
@@ -1160,7 +1160,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | New chat (the others keep running) | UI string | todo |  |  |
 | New project rule (YAML) | UI string | todo |  |  |
 | New terminal | UI string | todo |  |  |
-| Next Change | UI string | todo |  |  |
+| Next Change | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Next stage | UI string | todo |  |  |
 | No changes to test. | UI string | todo |  |  |
 | No changes. | UI string | todo |  |  |
@@ -1218,16 +1218,16 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Open this chat | UI string | todo |  |  |
 | Open this location | UI string | todo |  |  |
 | Open-source components | UI string | todo |  |  |
-| Other analyzers | UI string | todo |  |  |
+| Other analyzers | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Other analyzers (SARIF) | UI string | todo |  |  |
 | Other ignore files | UI string | todo |  |  |
 | Overridden by | UI string | todo |  |  |
 | Overrides | UI string | todo |  |  |
-| Overview | UI string | todo |  |  |
+| Overview | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Overwrite | UI string | todo |  |  |
 | Paste a few lines of code: | UI string | todo |  |  |
 | Pattern | UI string | todo |  |  |
-| Patterns | UI string | todo |  |  |
+| Patterns | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Plan | UI string | todo |  |  |
 | Plan first (wait for my review) | UI string | todo |  |  |
 | Plan ready — implementing without waiting | UI string | todo |  |  |
@@ -1239,15 +1239,15 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Press the new key combination | UI string | todo |  |  |
 | Preview changes | UI string | todo |  |  |
 | Preview the replacement as diffs, file by file | UI string | todo |  |  |
-| Previous Change | UI string | todo |  |  |
+| Previous Change | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Previous stage | UI string | todo |  |  |
 | Primary | UI string | todo |  |  |
-| Project | UI string | todo |  |  |
+| Project | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Project — open, re-index, recent and workspaces | UI string | todo |  |  |
 | Project: Open Project Menu | UI string | todo |  |  |
 | Proposal Format | UI string | todo |  |  |
 | Proposal format | UI string | todo |  |  |
-| Proposals | UI string | todo |  |  |
+| Proposals | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Proposals — load, review, plan, export | UI string | todo |  |  |
 | Propose it first | UI string | todo |  |  |
 | Propose with AI | UI string | todo |  |  |
@@ -1258,7 +1258,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Pull (fast-forward only) | UI string | todo |  |  |
 | Re-exported by | UI string | todo |  |  |
 | Re-exports | UI string | todo |  |  |
-| Re-index | UI string | todo |  |  |
+| Re-index | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Re-index (run the rules again) | UI string | todo |  |  |
 | Re-index the current repository (Ctrl/Cmd+R) | UI string | todo |  |  |
 | Re-index to measure code health (Ctrl/Cmd+R). | UI string | todo |  |  |
@@ -1276,7 +1276,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Refresh | UI string | todo |  |  |
 | Reject | UI string | todo |  |  |
 | Reject (hides it from the merged view) | UI string | todo |  |  |
-| Reject Change and Go to Next | UI string | todo |  |  |
+| Reject Change and Go to Next | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Reject and go to the next (X) | UI string | todo |  |  |
 | Relations | UI string | todo |  |  |
 | Reload from disk (discard mine) | UI string | todo |  |  |
@@ -1299,7 +1299,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Restore the files as they were before Apply | UI string | todo |  |  |
 | Revert File (discard unsaved changes) | UI string | todo |  |  |
 | Revert: discard unsaved changes | UI string | todo |  |  |
-| Review | UI string | todo |  |  |
+| Review | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Review order | UI string | todo |  |  |
 | Review the edits as a proposal built from them | UI string | todo |  |  |
 | Rewrite with AI | UI string | todo |  |  |
@@ -1308,11 +1308,11 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Risk | UI string | todo |  |  |
 | Risky to change (CRAP) | UI string | todo |  |  |
 | Rule | UI string | todo |  |  |
-| Rule (YAML) | UI string | todo |  |  |
+| Rule (YAML) | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Rule definition (YAML) | UI string | todo |  |  |
 | Rule errors | UI string | todo |  |  |
 | Rule warnings | UI string | todo |  |  |
-| Rules | UI string | todo |  |  |
+| Rules | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Run All Tests with AI | UI string | todo |  |  |
 | Run Tests with AI (what my changes affect) | UI string | todo |  |  |
 | Run tests with AI | UI string | todo |  |  |
@@ -1333,9 +1333,9 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Search chats… | UI string | todo |  |  |
 | Search symbols | UI string | todo |  |  |
 | Secondary | UI string | todo |  |  |
-| Security | UI string | todo |  |  |
+| Security | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Select (Shift-click selects a range) | UI string | todo |  |  |
-| Select All Shown Findings | UI string | todo |  |  |
+| Select All Shown Findings | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Select a file to view it. | UI string | todo |  |  |
 | Select all | UI string | todo |  |  |
 | Select every finding in this group | UI string | todo |  |  |
@@ -1344,7 +1344,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Selected | UI string | todo |  |  |
 | Send | UI string | todo |  |  |
 | Send (Ctrl/Cmd+Enter) | UI string | todo |  |  |
-| Set Up Repository… (docs, wiki, rules, tests) | UI string | todo |  |  |
+| Set Up Repository… (docs, wiki, rules, tests) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Set up | UI string | todo |  |  |
 | Set up the AI context files | UI string | todo |  |  |
 | Set up this repository | UI string | todo |  |  |
@@ -1357,17 +1357,17 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Severity | UI string | todo |  |  |
 | Show / Hide Name-Only Links Over the Limit | UI string | todo |  |  |
 | Show All Commands | UI string | todo |  |  |
-| Show Behaviour Docs | UI string | todo |  |  |
-| Show Design Config (design.yml) | UI string | todo |  |  |
-| Show Design View | UI string | todo |  |  |
-| Show Docs Wiki | UI string | todo |  |  |
+| Show Behaviour Docs | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
+| Show Design Config (design.yml) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
+| Show Design View | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
+| Show Docs Wiki | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Show Files (explorer) | UI string | todo |  |  |
-| Show Findings | UI string | todo |  |  |
+| Show Findings | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Show Graph Filters | UI string | todo |  |  |
-| Show Project Rules | UI string | todo |  |  |
-| Show Proposals | UI string | todo |  |  |
+| Show Project Rules | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
+| Show Proposals | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Show Source Control | UI string | todo |  |  |
-| Show Tests | UI string | todo |  |  |
+| Show Tests | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Show a Docs check after each run | UI string | todo |  |  |
 | Show as proposal | UI string | todo |  |  |
 | Show in the graph | UI string | todo |  |  |
@@ -1394,7 +1394,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Standards: not checked | UI string | todo |  |  |
 | Start (change first) | UI string | todo |  |  |
 | Start (plan first) | UI string | todo |  |  |
-| Start from: | UI string | todo |  |  |
+| Start from: | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Starting… | UI string | todo |  |  |
 | Step: | UI string | todo |  |  |
 | Steps | UI string | todo |  |  |
@@ -1407,13 +1407,13 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Structure | UI string | todo |  |  |
 | Suggest Refactoring for Selection | UI string | todo |  |  |
 | Suggest Test Scenarios with AI | UI string | todo |  |  |
-| Suggest design.yml from the Structure… | UI string | todo |  |  |
-| Suggested | UI string | todo |  |  |
+| Suggest design.yml from the Structure… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
+| Suggested | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Suggested fix | UI string | todo |  |  |
 | Switch | UI string | todo |  |  |
 | Switch branch | UI string | todo |  |  |
 | Switch or create a branch | UI string | todo |  |  |
-| Sync Index (rebuild if changed) | UI string | todo |  |  |
+| Sync Index (rebuild if changed) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Syntax tree | UI string | todo |  |  |
 | System | UI string | todo |  |  |
 | Tell me | UI string | todo |  |  |
@@ -1425,7 +1425,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Test command | UI string | todo |  |  |
 | Test files | UI string | todo |  |  |
 | Tested by | UI string | todo |  |  |
-| Tests | UI string | todo |  |  |
+| Tests | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Tests & coverage | UI string | todo |  |  |
 | Tests view | UI string | todo |  |  |
 | The assistant writes the tests for it right away | UI string | todo |  |  |
@@ -1440,7 +1440,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Thrown by | UI string | todo |  |  |
 | Throws | UI string | todo |  |  |
 | Toggle AI Agent | UI string | todo |  |  |
-| Toggle Auto Sync on File Changes | UI string | todo |  |  |
+| Toggle Auto Sync on File Changes | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Toggle Bottom Panel | UI string | todo |  |  |
 | Toggle Code Search | UI string | todo |  |  |
 | Toggle Editor Panel | UI string | todo |  |  |
@@ -1471,14 +1471,14 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Types | UI string | todo |  |  |
 | Types & inheritance | UI string | todo |  |  |
 | Understand | UI string | todo |  |  |
-| Unload Active Proposal | UI string | todo |  |  |
-| Unload proposal | UI string | todo |  |  |
+| Unload Active Proposal | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
+| Unload proposal | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Unsaved changes | UI string | todo |  |  |
 | Unstage | UI string | todo |  |  |
 | Unstage all | UI string | todo |  |  |
 | Untested files, most complex first | UI string | todo |  |  |
 | Up One Level | UI string | todo |  |  |
-| Update AI Context Files (AGENTS.md) | UI string | todo |  |  |
+| Update AI Context Files (AGENTS.md) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Update AI context files | UI string | todo |  |  |
 | Update Wiki | UI string | todo |  |  |
 | Update now | UI string | todo |  |  |
@@ -1504,7 +1504,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Wheel | UI string | todo |  |  |
 | Why it matters | UI string | todo |  |  |
 | Wiki | UI string | todo |  |  |
-| Wiki brief | UI string | todo |  |  |
+| Wiki brief | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Wiki default | UI string | todo |  |  |
 | Wiki pages and behaviour docs that cite the changed files. | UI string | todo |  |  |
 | Working | UI string | todo |  |  |

@@ -29,7 +29,7 @@ type Node = { kind: 'section'; id: string; label: string; icon: string; lines: L
 /** One line of a section. */
 interface Line { label: string; description?: string; tooltip?: string | vscode.MarkdownString; icon?: string; node?: string; file?: string; at?: number }
 
-/** The Inspector tree for one node. */
+/** The Inspector tree for one node. Labels are translated with vscode.l10n. */
 class Inspector implements vscode.TreeDataProvider<Node> {
   private readonly changed = new vscode.EventEmitter<Node | undefined>();
   readonly onDidChangeTreeData = this.changed.event;
@@ -93,15 +93,15 @@ class Inspector implements vscode.TreeDataProvider<Node> {
     return { label: n ? n.name : id, description: description ?? (n ? `${n.kind}${this.place(id).file ? ` · ${this.place(id).file}` : ''}` : undefined), node: id, icon };
   }
 
-  /** The sections for the current node. */
+  /** The sections for the current node. Labels are translated with vscode.l10n. */
   private sections(): Node[] {
     const m = this.get(); const id = this.current;
     const n = id && m ? m.get(id) : undefined;
     if (!m || !id || !n) return [];
     const where = this.place(id);
     const out: Node[] = [];
-    /** Add a section (left out when it has no lines, unless it must show). */
-    const sec = (sid: string, label: string, icon: string, lines: Line[], open = false) => { if (lines.length) out.push({ kind: 'section', id: sid, label, icon, lines, open }); };
+    /** Add a section (left out when it has no lines, unless it must show). Labels are translated with vscode.l10n. */
+    const sec = (sid: string, label: string, icon: string, lines: Line[], open = false) => { if (lines.length) out.push({ kind: 'section', id: sid, label: vscode.l10n.t(label), icon, lines, open }); };
     const head: Line[] = [{ label: n.qualifiedName || n.name, description: n.kind, icon: 'symbol-' + (n.kind === 'function' || n.kind === 'method' ? 'method' : n.kind === 'class' ? 'class' : n.kind === 'file' ? 'file' : 'misc'), file: where.file, at: where.line }];
     if (n.signature) head.push({ label: String(n.signature), icon: 'symbol-parameter' });
     if (where.file) head.push({ label: `${where.file}${n.line ? `:${n.line}${n.endLine && n.endLine !== n.line ? `–${n.endLine}` : ''}` : ''}`, icon: 'location', file: where.file, at: where.line });

@@ -13,6 +13,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { IDE, ROOT, UP, PIN, run, log, toolEnv, copyDir } from './lib.mjs';
+import { localize } from './l10n.mjs';
 
 const args = process.argv.slice(2);
 const target = args.includes('--target') ? args[args.indexOf('--target') + 1] : (process.env.CODEATLAS_IDE_TARGET || 'desktop');
@@ -167,7 +168,7 @@ function engine(env) {
   run('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], { cwd: core, env });
 }
 
-/** Copy the Code Atlas extension (built by ide/extensions/codeatlas) into upstream's extensions folder, with the app's renderer modules and its icon (the activity bar icon). */
+/** Copy the Code Atlas extension (built by ide/extensions/codeatlas) into upstream's extensions folder, with the app's renderer modules, its icon (the activity bar icon), and its strings localized from the app's catalogs (l10n.mjs). */
 function extension() {
   const src = path.join(IDE, 'extensions', 'codeatlas');
   if (!fs.existsSync(path.join(src, 'out', 'extension.js'))) run('node', [path.join(IDE, 'scripts', 'build-extension.mjs')], { cwd: ROOT });
@@ -176,6 +177,9 @@ function extension() {
   copyDir(path.join(ROOT, 'dist', 'web'), path.join(UP, 'extensions', 'codeatlas', 'media', 'app'), new Set(['monaco', 'index.html']));
   // The activity bar icon is the app's own icon (monochrome, currentColor).
   fs.copyFileSync(path.join(ROOT, 'src', 'renderer', 'assets', 'code-atlas-icon.svg'), path.join(UP, 'extensions', 'codeatlas', 'media', 'atlas.svg'));
+  // The manifest and runtime strings in every language of the app's catalogs.
+  const cov = localize(path.join(UP, 'extensions', 'codeatlas'));
+  log(`l10n: ${Object.keys(cov).length} languages`);
 }
 
 /** Render the Code Atlas logo into upstream's icon files (desktop, server, web manifest). */
