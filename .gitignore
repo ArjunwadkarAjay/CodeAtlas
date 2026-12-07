@@ -8,3 +8,10 @@ __pycache__/
 *.pyc
 .pytest_cache/
 build/
+
+# Code OSS shell: fetched upstream source and build output (see ide/README.md)
+ide/.upstream/
+ide/extensions/codeatlas/out/
+ide/extensions/codeatlas/node_modules/
+ide/extensions/codeatlas/core/
+ide/test/screenshots/

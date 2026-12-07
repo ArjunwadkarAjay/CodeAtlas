@@ -5,6 +5,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Core service** (`src/core`): every feature of the app as one host-neutral table of channels, so the
+  Electron app, the coming Code OSS shell and `codeatlas serve` share the same handlers and index options
+  (ADR 0042). The Electron app is unchanged in behaviour.
+
 ### Changed
 - **License:** changed from MIT to Apache-2.0 (`LICENSE`, `package.json`, `package-lock.json`; docs-site
   footer updated; `NOTICE` references to third-party MIT-licensed work unchanged).

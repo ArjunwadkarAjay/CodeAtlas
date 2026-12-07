@@ -8,5 +8,5 @@
     "rootDir": ".",
     "outDir": "dist/test"
   },
-  "include": ["tests/**/*.ts", "src/main/**/*.ts", "src/shared/**/*.ts", "src/cli/**/*.ts", "src/pi/**/*.ts", "src/renderer/js/i18n.ts"]
+  "include": ["tests/**/*.ts", "src/main/**/*.ts", "src/core/**/*.ts", "src/shared/**/*.ts", "src/cli/**/*.ts", "src/pi/**/*.ts", "src/renderer/js/i18n.ts"]
 }

@@ -5,7 +5,7 @@ The Electron main process: owns the file system, child processes and secrets; th
 | File / folder | What it does |
 | --- | --- |
 | `main.ts`, `menu.ts`, `paths.ts` | Window, native menu, app paths |
-| `ipc.ts` | Every IPC handler (index, search, AI sessions, docs check, queries, rules, design config, git, file saves, terminals, settings) |
+| `ipc.ts` | Electron adapter: serves every channel of `src/core/service.ts` over IPC, with Electron dialogs and paths |
 | `settings.ts`, `secrets.ts` | Persistent settings; encrypted token storage |
 | `store.ts` | Cached index and sync state per repository |
 | `indexer/` | Builds the graph from source (ast-grep language packs) |

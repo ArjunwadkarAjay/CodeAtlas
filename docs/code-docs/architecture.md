@@ -1,7 +1,8 @@
 # Architecture
 
 ## Processes
-- **Main** (Node, `src/main`): indexing, rules, patterns, file access, terminals, child CLIs (OpenWiki, pi), settings, secrets, IPC handlers.
+- **Core** (Node, `src/core`): every feature as a host-neutral table of channels (`createCore(host)`, ADR 0042). The Electron main process, the Code OSS extension and `codeatlas serve` all call it.
+- **Main** (Node, `src/main`): indexing, rules, patterns, file access, terminals, child CLIs (OpenWiki, pi), settings, secrets; `ipc.ts` serves the core's channels over Electron IPC.
 - **Preload** (`src/preload`): the only bridge, a typed `window.atlas` with allow-listed channels.
 - **Renderer** (`src/renderer`): sandboxed page, `contextIsolation`, strict CSP; graph, panels, palette. No Node.
 - **Child processes:** `ast-grep` CLI (scan), `git` (ignore checks, status), `openwiki`, `pi` (with `src/pi/extension.ts` loaded), test runners, shells. All spawned without a shell, with argument arrays.
