@@ -30,3 +30,25 @@ Cockburn style, user-goal level. Short on purpose.
 - \*a. Show baselined and dismissed brings hidden findings back into the view for review.
 
 **Postconditions:** the repository changes only through the developer's actions (rules.yml, project rules, baseline); feedback lives in user data.
+
+## Use case: Run the tests and check the design
+
+- **Primary actor:** Developer
+- **Scope:** Testing view, Tests and Design views
+- **Level:** User goal
+- **Preconditions:** The repository is indexed
+- **Trigger:** The developer opens Testing or the Design view
+
+**Main success scenario**
+
+1. Testing lists the test files and their cases; the developer runs one, a file or all.
+2. The engine runs them with the detected runner; output streams into the test output and each file passes or fails.
+3. The Tests view shows coverage, the tested share, suggested tests and untested files per layer and module.
+4. The Design view shows the score, cycles, layer violations and hotspots; the developer opens one in the editor.
+
+**Extensions**
+
+- 1a. Run with coverage: after the run, the repository's coverage report is shown in the editor and the coverage view.
+- 2a. No runner is detected: the files are skipped and the output says to set `codeatlas.testCommand`.
+- 4a. No design.yml: "Suggest design.yml" opens a suggestion as an unsaved file; Save writes it and re-checks.
+

@@ -1,7 +1,7 @@
 /*
  * Code Atlas extension entry: registers the chat participant at once (so the
  * chat view has its default agent), then starts the engine (core-host.ts) and
- * the index store, the native views (Findings, Rules), commands and the
+ * the index store, the native views (Findings, Rules, Tests, Design), commands and the
  * status bar. Engine failures are shown in the
  * "Code Atlas" output channel, never thrown out of activation.
  */
@@ -14,6 +14,8 @@ import { registerStatus } from './status';
 import { registerCommands } from './commands';
 import { registerFindings } from './views/findings';
 import { registerRules } from './views/rules';
+import { registerTests } from './views/tests';
+import { registerDesign } from './views/design';
 
 /** The running engine, once started. */
 let core: Promise<Core> | undefined;
@@ -29,7 +31,7 @@ export function activate(ctx: vscode.ExtensionContext): { core: () => Promise<Co
   return { core: () => core! };
 }
 
-/** Start the index store, the views, the status bar and the commands; index the workspace folder once the workspace is trusted. */
+/** Start the index store, the views (Findings, Rules, Tests with the test controller, Design), the status bar and the commands; index the workspace folder once the workspace is trusted. */
 function startViews(ctx: vscode.ExtensionContext, c: Core): void {
   const store = new AtlasStore(c);
   ctx.subscriptions.push(store);
@@ -37,6 +39,8 @@ function startViews(ctx: vscode.ExtensionContext, c: Core): void {
   registerCommands(ctx, store);
   registerFindings(ctx, store);
   registerRules(ctx, store);
+  registerTests(ctx, store);
+  registerDesign(ctx, store);
   if (!store.root) return;
   if (vscode.workspace.isTrusted) void store.build();
   else ctx.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(() => void store.build()));

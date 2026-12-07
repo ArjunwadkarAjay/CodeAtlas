@@ -242,6 +242,56 @@
         "title": "Discover Rules and Limits…",
         "category": "Code Atlas",
         "icon": "$(sparkle)"
+      },
+      {
+        "command": "codeatlas.view.tests",
+        "title": "Show Tests",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.tests.discover",
+        "title": "Discover Tests (suggested scenarios)",
+        "category": "Code Atlas",
+        "icon": "$(search)"
+      },
+      {
+        "command": "codeatlas.tests.skip",
+        "title": "Skip This Suggested Test",
+        "category": "Code Atlas",
+        "icon": "$(close)"
+      },
+      {
+        "command": "codeatlas.tests.resetSkipped",
+        "title": "Show Skipped Suggested Tests Again",
+        "category": "Code Atlas",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "codeatlas.tests.open",
+        "title": "Open Test Target",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.design.show",
+        "title": "Show Design View",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.design.reveal",
+        "title": "Open Design Item",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.design.showConfig",
+        "title": "Show Design Config (design.yml)",
+        "category": "Code Atlas",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "codeatlas.design.config",
+        "title": "Suggest design.yml from the Structure…",
+        "category": "Code Atlas",
+        "icon": "$(lightbulb)"
       }
     ],
     "viewsContainers": {
@@ -266,6 +316,18 @@
           "name": "Rules",
           "icon": "media/atlas.svg",
           "contextualTitle": "Code Atlas"
+        },
+        {
+          "id": "codeatlas.tests",
+          "name": "Tests",
+          "icon": "media/atlas.svg",
+          "contextualTitle": "Code Atlas"
+        },
+        {
+          "id": "codeatlas.design",
+          "name": "Design",
+          "icon": "media/atlas.svg",
+          "contextualTitle": "Code Atlas"
         }
       ]
     },
@@ -279,6 +341,16 @@
         "view": "codeatlas.findings",
         "contents": "This repository is not indexed yet.\n[Index Repository](command:codeatlas.reindex)",
         "when": "workbenchState != empty && !codeatlas.hasIndex"
+      },
+      {
+        "view": "codeatlas.tests",
+        "contents": "The test report appears once the repository is indexed.\n[Index Repository](command:codeatlas.reindex)",
+        "when": "!codeatlas.hasIndex"
+      },
+      {
+        "view": "codeatlas.design",
+        "contents": "The design analysis appears once the repository is indexed.\n[Index Repository](command:codeatlas.reindex)",
+        "when": "!codeatlas.hasIndex"
       }
     ],
     "submenus": [
@@ -349,6 +421,18 @@
         {
           "command": "codeatlas.rules.hideOff",
           "when": "codeatlas.rulesShowOff"
+        },
+        {
+          "command": "codeatlas.tests.skip",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.tests.open",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.design.reveal",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -411,6 +495,26 @@
           "command": "codeatlas.rules.refresh",
           "when": "view == codeatlas.rules",
           "group": "navigation@3"
+        },
+        {
+          "command": "codeatlas.tests.discover",
+          "when": "view == codeatlas.tests",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeatlas.tests.resetSkipped",
+          "when": "view == codeatlas.tests",
+          "group": "1_suggested@1"
+        },
+        {
+          "command": "codeatlas.design.config",
+          "when": "view == codeatlas.design",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeatlas.design.showConfig",
+          "when": "view == codeatlas.design",
+          "group": "navigation@2"
         }
       ],
       "codeatlas.findings.groupBy": [
@@ -471,6 +575,16 @@
           "command": "codeatlas.rules.open",
           "when": "view == codeatlas.rules && viewItem =~ /^rule\\./",
           "group": "1_open@1"
+        },
+        {
+          "command": "codeatlas.tests.skip",
+          "when": "view == codeatlas.tests && viewItem == testCandidate",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.tests.discover",
+          "when": "view == codeatlas.tests && viewItem == testsSuggested",
+          "group": "inline@1"
         }
       ]
     },
@@ -484,6 +598,11 @@
         "command": "codeatlas.rules.show",
         "key": "ctrl+alt+y",
         "mac": "cmd+alt+y"
+      },
+      {
+        "command": "codeatlas.design.show",
+        "key": "ctrl+alt+g",
+        "mac": "cmd+alt+g"
       }
     ],
     "configuration": {

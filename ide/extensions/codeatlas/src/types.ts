@@ -41,15 +41,15 @@ export interface IndexNode {
 /** A relation (src/shared/types.ts IndexEdge), narrowed. */
 export interface IndexEdge { from: string; to: string; relation: string; confidence: string; count: number }
 
-/** The index (src/shared/types.ts CodeAtlasIndex), narrowed. */
+/** The index (src/shared/types.ts CodeAtlasIndex), narrowed: graph, findings, design and health reports, rule summaries. */
 export interface CodeAtlasIndex {
   format: string;
   meta: { root?: string; split?: boolean; chunks?: { key: string }[]; partial?: boolean; [k: string]: unknown };
   nodes: IndexNode[];
   edges: IndexEdge[];
   findings?: Finding[];
-  design?: Record<string, unknown>;
-  health?: Record<string, unknown>;
+  design?: DesignReport;
+  health?: HealthReport;
   rules?: { id: string; kind: string; severity: string; message: string; matches: number }[];
 }
 
@@ -73,3 +73,40 @@ export interface SharedAggregate {
   /** A finding's category ('rules' when it has none). */
   findingCategory(f: Finding): string;
 }
+
+/** One test case (src/shared/ipc.ts TestCaseIpc). */
+export interface TestCase { name: string; line: number; suite?: boolean; doc?: string; assertions: number }
+/** A layer or module of the test report (TestGroupIpc). */
+export interface TestGroup { name: string; sourceFiles: number; tested: number; cases: number; coverage: number | null; untested: string[] }
+/** The test suite of a repository (TestReportIpc). */
+export interface TestReport {
+  files: { file: string; language?: string; loc: number; cases: TestCase[]; covers: string[] }[];
+  totals: { testFiles: number; cases: number; documented: number; noAssert: number; sourceFiles: number; testedFiles: number; testLoc: number; codeLoc: number; coverage: number | null; coverageFiles: number };
+  layers: TestGroup[]; modules: TestGroup[]; testedBy: Record<string, string[]>;
+}
+/** A suggested test (TestCandidateIpc). */
+export interface TestCandidate { id: string; source: string; title: string; scenario?: { given?: string; when?: string; then?: string }; target: { file: string; symbol?: string }; why: string; priority: 'high' | 'medium' | 'low' }
+/** Events of a test run (src/shared/ipc.ts TestEvent). */
+export type TestEvent =
+  | { runId: number; type: 'start'; job: number; display: string; cwd: string }
+  | { runId: number; type: 'output'; job: number; stream: 'stdout' | 'stderr'; chunk: string }
+  | { runId: number; type: 'jobDone'; job: number; exitCode: number | null; durationMs?: number }
+  | { runId: number; type: 'done'; results: { index: number; exitCode: number | null }[] };
+/** A planned test job (PlannedJob): where it runs, the framework, its command line and its files. */
+export interface PlannedJob { cwd: string; framework: string; display: string; files: string[]; error?: string }
+
+/** The design analysis of an index (src/shared/design.ts DesignReport), narrowed. */
+export interface DesignReport {
+  score: number; grade: string; breakdown: { cycles: number; layers: number; hotspots: number; smells: number };
+  config: { source?: string; layers: string[]; errors: string[]; description?: string; layerDefs?: { name: string; paths: string[]; description?: string }[] };
+  cycles: { level: 'file' | 'folder'; nodes: string[] }[];
+  violations: { fromLayer: string; toLayer: string; from: string; to: string; count: number; line?: number }[];
+  forbidden: { from: string; to: string; reason: string; line?: number }[];
+  layerSkips: { fromLayer: string; toLayer: string; from: string; to: string; count: number; line?: number }[];
+  hotspots: { id: string; kind: string; metric: string; value: number; limit: number }[];
+  patterns: { pattern: string; id: string; participants: { id: string; role: string }[]; evidence: string; confidence: string }[];
+}
+/** The code-health report (src/shared/types.ts HealthReport), narrowed. */
+export interface HealthReport { score: number; grade: string; parts: { id: string; label: string; lost: number; max: number; value: string; note: string }[] }
+/** A project's design config (DesignConfigIpc). */
+export interface DesignConfig { project: string; file: string; text: string | null; defaults: string; errors: string[] }

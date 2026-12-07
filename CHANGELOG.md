@@ -19,6 +19,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   and noise, Discover). Findings are also diagnostics in Problems and the editor, with quick fixes. A status
   bar item shows the index state. Every engine setting is a `codeatlas.*` VS Code setting, generated from
   `AppSettings` by `ide/scripts/contributions.mjs`. `ide/PARITY.md` tracks each Electron feature in the IDE.
+- **IDE: Tests and Design.** The repository's tests in VS Code's Testing view, run by the engine's detected
+  runner (live output, pass / fail, cancel, and a coverage profile that loads the repository's coverage
+  report); a Tests view (overview, suggested tests, layers, modules); and a Design view (score, health, cycles,
+  layer violations, hotspots, patterns, layers) with design.yml opened or suggested as an unsaved file.
 
 ### Changed
 - **License:** changed from MIT to Apache-2.0 (`LICENSE`, `package.json`, `package-lock.json`; docs-site

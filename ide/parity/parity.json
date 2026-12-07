@@ -79,7 +79,9 @@
    "status": "todo"
   },
   "design.config": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.config (unsaved codeatlas/design.yml, written on Save)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "design.explain": {
    "status": "todo"
@@ -109,10 +111,14 @@
    "status": "todo"
   },
   "design.show": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.show (Ctrl/Cmd+Alt+G)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "design.showConfig": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.showConfig",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "docs.add": {
    "status": "todo"
@@ -462,7 +468,9 @@
    "status": "todo"
   },
   "tests.discover": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.discover (Tests ▸ Suggested; skip inline, codeatlas.tests.resetSkipped)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "tests.document": {
    "status": "todo"
@@ -536,7 +544,9 @@
    "status": "todo"
   },
   "view.tests": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.view.tests",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "view.wiki": {
    "status": "todo"
@@ -620,7 +630,8 @@
    "to": "codeatlas.findings.baseline"
   },
   "design:configGet": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.showConfig, codeatlas.design.config"
   },
   "design:configSave": {
    "status": "todo"
@@ -807,28 +818,34 @@
    "status": "todo"
   },
   "tests:cancel": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Testing view: cancel a run"
   },
   "tests:discover": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.discover"
   },
   "tests:discoverAsk": {
    "status": "todo"
   },
   "tests:event": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Testing view: output, passed / failed per file"
   },
   "tests:plan": {
    "status": "todo"
   },
   "tests:report": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests and the Testing view (codeatlas test controller)"
   },
   "tests:run": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Testing view: Run and Coverage profiles"
   },
   "tests:skip": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.skip, codeatlas.tests.resetSkipped"
   },
   "theme:delete": {
    "status": "todo"
@@ -974,22 +991,34 @@
    "status": "todo"
   },
   "DSG-001": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "design.test"
   },
   "DSG-002": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "design.test"
   },
   "DSG-003": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design Layer violations",
+   "verifiedBy": "design.test; e2e: Design view"
   },
   "DSG-004": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "design.test"
   },
   "DSG-005": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "design.test"
   },
   "DSG-006": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design score, grade, points lost per area, lists",
+   "verifiedBy": "e2e: Design view"
   },
   "DSG-007": {
    "status": "todo"
@@ -1022,31 +1051,45 @@
    "status": "todo"
   },
   "DSG-017": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "health.test"
   },
   "DSG-018": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "health.test"
   },
   "DSG-019": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "health.test"
   },
   "DSG-020": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "health.test"
   },
   "DSG-021": {
    "status": "todo"
   },
   "DSG-022": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "discover.test"
   },
   "DSG-023": {
    "status": "todo"
   },
   "DSG-024": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "discover.test"
   },
   "DSG-025": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "discover.test"
   },
   "GRF-001": {
    "status": "todo"
@@ -1698,16 +1741,24 @@
    "status": "todo"
   },
   "TST-001": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "testsuite.test"
   },
   "TST-002": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests Overview (coverage, tested share, cases)",
+   "verifiedBy": "e2e: Tests view"
   },
   "TST-003": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests By layer / By module with untested files",
+   "verifiedBy": "testsuite.test: modules; e2e: Tests view"
   },
   "TST-004": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Testing view (codeatlas test controller): files, cases, what each checks",
+   "verifiedBy": "e2e: Tests view"
   },
   "TST-005": {
    "status": "todo"
@@ -1728,13 +1779,17 @@
    "status": "todo"
   },
   "TST-011": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Testing view Run profile: detected runner, live output, pass / fail, cancel",
+   "verifiedBy": "e2e: Tests view"
   },
   "TST-012": {
    "status": "todo"
   },
   "TST-013": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests Suggested (codeatlas.tests.discover)",
+   "verifiedBy": "testsuite.test: discovered tests; e2e: Tests view"
   },
   "TST-014": {
    "status": "todo"

@@ -6,9 +6,9 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Kind | Items | ide | native | dropped | todo |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 175 | 14 | 0 | 0 | 161 |
-| IPC channels and events | 97 | 14 | 0 | 0 | 83 |
-| Requirements (EARS) | 294 | 53 | 0 | 0 | 241 |
+| Commands | 175 | 19 | 0 | 0 | 156 |
+| IPC channels and events | 97 | 21 | 0 | 0 | 76 |
+| Requirements (EARS) | 294 | 72 | 0 | 0 | 222 |
 | End-to-end checks | 38 | 0 | 0 | 0 | 38 |
 | Agent and MCP tools | 36 | 0 | 0 | 0 | 36 |
 | Settings | 38 | 29 | 9 | 0 | 0 |
@@ -44,7 +44,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | center.scope | View: Toggle Scope (Level by Level / Full Repository) | todo |  |  |
 | center.wheel | View: Wheel (Mod+Shift+3) | todo |  |  |
 | design.adr | Draft ADR for Selection | todo |  |  |
-| design.config | Suggest design.yml from the Structure… | todo |  |  |
+| design.config | Suggest design.yml from the Structure… | ide | codeatlas.design.config (unsaved codeatlas/design.yml, written on Save) | tests/unit/parity.test.ts (contributed); browser check |
 | design.explain | Explain Design of Selection | todo |  |  |
 | design.generate | Generate design.yml with AI… | todo |  |  |
 | design.overlay.cycles | Design Overlay: Cycles | todo |  |  |
@@ -54,8 +54,8 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | design.overlay.off | Design Overlay: Off | todo |  |  |
 | design.overlay.patterns | Design Overlay: Patterns | todo |  |  |
 | design.refactor | Suggest Refactoring for Selection | todo |  |  |
-| design.show | Show Design View (Mod+Alt+G) | todo |  |  |
-| design.showConfig | Show Design Config (design.yml) | todo |  |  |
+| design.show | Show Design View (Mod+Alt+G) | ide | codeatlas.design.show (Ctrl/Cmd+Alt+G) | tests/unit/parity.test.ts (contributed); browser check |
+| design.showConfig | Show Design Config (design.yml) | ide | codeatlas.design.showConfig | tests/unit/parity.test.ts (contributed); browser check |
 | docs.add | Document Selected Symbol (Mod+Alt+D) | todo |  |  |
 | docs.aiContext | Update AI Context Files (AGENTS.md) | todo |  |  |
 | docs.all | Document Everything Missing… | todo |  |  |
@@ -163,7 +163,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | standards.check | Check Uncommitted Changes Against Standards (Mod+Alt+C) | todo |  |  |
 | sync | Sync Index (rebuild if changed) (Mod+Shift+S) | ide | codeatlas.sync | tests/unit/parity.test.ts (contributed); browser check |
 | tests.describe | Describe a Test to Write… | todo |  |  |
-| tests.discover | Discover Tests (suggested scenarios) | todo |  |  |
+| tests.discover | Discover Tests (suggested scenarios) | ide | codeatlas.tests.discover (Tests ▸ Suggested; skip inline, codeatlas.tests.resetSkipped) | tests/unit/parity.test.ts (contributed); browser check |
 | tests.document | Describe Test Cases with AI | todo |  |  |
 | tests.run | Run Tests with AI (what my changes affect) | todo |  |  |
 | tests.runAll | Run All Tests with AI | todo |  |  |
@@ -187,7 +187,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | view.proposals | Show Proposals (Mod+Alt+4) | todo |  |  |
 | view.reset | Reset Graph View (Mod+Alt+0) | todo |  |  |
 | view.scm | Show Source Control (Mod+Alt+6) | todo |  |  |
-| view.tests | Show Tests | todo |  |  |
+| view.tests | Show Tests | ide | codeatlas.view.tests | tests/unit/parity.test.ts (contributed); browser check |
 | view.wiki | Show Docs Wiki (Mod+Alt+5) | todo |  |  |
 | wikiChat | Ask the Wiki | todo |  |  |
 | wikiInit | Generate Wiki | todo |  |  |
@@ -219,7 +219,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | ai:stop | invoke aiStop | todo |  |  |
 | app:getState | invoke getState | todo |  |  |
 | baseline:write | invoke baselineWrite | ide | codeatlas.findings.baseline |  |
-| design:configGet | invoke designConfigGet | todo |  |  |
+| design:configGet | invoke designConfigGet | ide | codeatlas.design.showConfig, codeatlas.design.config |  |
 | design:configSave | invoke designConfigSave | todo |  |  |
 | design:configWrite | invoke designConfigWrite | todo |  |  |
 | design:generate | invoke designGenerate | todo |  |  |
@@ -277,14 +277,14 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | term:kill | invoke termKill | todo |  |  |
 | term:resize | invoke termResize | todo |  |  |
 | term:write | invoke termWrite | todo |  |  |
-| tests:cancel | invoke cancelTests | todo |  |  |
-| tests:discover | invoke testsDiscover | todo |  |  |
+| tests:cancel | invoke cancelTests | ide | Testing view: cancel a run |  |
+| tests:discover | invoke testsDiscover | ide | codeatlas.tests.discover |  |
 | tests:discoverAsk | invoke testsDiscoverAsk | todo |  |  |
-| tests:event | event testEvent | todo |  |  |
+| tests:event | event testEvent | ide | Testing view: output, passed / failed per file |  |
 | tests:plan | invoke planTests | todo |  |  |
-| tests:report | invoke testsReport | todo |  |  |
-| tests:run | invoke runTests | todo |  |  |
-| tests:skip | invoke testsSkip | todo |  |  |
+| tests:report | invoke testsReport | ide | codeatlas.tests and the Testing view (codeatlas test controller) |  |
+| tests:run | invoke runTests | ide | Testing view: Run and Coverage profiles |  |
+| tests:skip | invoke testsSkip | ide | codeatlas.tests.skip, codeatlas.tests.resetSkipped |  |
 | theme:delete | invoke themeDelete | todo |  |  |
 | theme:import | invoke themeImport | todo |  |  |
 | theme:list | invoke themeList | todo |  |  |
@@ -337,12 +337,12 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | AIA-035 | While the setting is Check and ask me, the standards card shall offer Fix as per standards (the same chat fixes them) and Ignore; a chat that is not shown is marked with news. | todo |  |  |
 | AIA-036 | While the setting is Check and fix automatically, the system shall ask the same chat to fix the new findings, up to 2 rounds in a row (reset when the user writes), then leave the decision to the user. | todo |  |  |
 | AIA-037 | The system shall snapshot every file an Agent turn changes outside the app (shell, formatter) however the repository path is spelled — through a symlink (macOS /var → /private/var) or a Windows short name — by comparing real paths; the docs and standards checks of the changes shall find the changed files the same way. | todo |  |  |
-| DSG-001 | When a project is indexed, the system shall compute coupling per folder (Ca, Ce, I, A, D), dependency cycles between files and between folders, layer violations, hotspots and design patterns, and store them with the index. | todo |  |  |
-| DSG-002 | The system shall count a cross-file dependency only when it is typed, backed by an import between the files, or within one package folder in package-scoped languages; name-only matches do not count. | todo |  |  |
-| DSG-003 | While codeatlas/design.yml defines layers, the system shall report every file dependency that goes against the layer order (or the `allow` rules) as an error finding `design-layer`. | todo |  |  |
-| DSG-004 | The system shall report cycles, large classes and files, long functions, long parameter lists, high fan-out and the zone of pain as findings of category Design, with a note on why it matters. | todo |  |  |
-| DSG-005 | The bundled design rules shall flag swallowed errors, `any`, deep nesting, exported mutable state and nested ternaries (TypeScript/JavaScript), bare or swallowed excepts, mutable defaults and `global` (Python), discarded results and panics (Go), empty or generic catches and public fields (Java), never in test code. | todo |  |  |
-| DSG-006 | When the Design view opens, the system shall show the score and grade with the points lost per area, and lists of cycles, layer violations, hotspots, coupling by folder, patterns and design findings; clicking an item highlights and reveals it. | todo |  |  |
+| DSG-001 | When a project is indexed, the system shall compute coupling per folder (Ca, Ce, I, A, D), dependency cycles between files and between folders, layer violations, hotspots and design patterns, and store them with the index. | ide | engine (shared core service, unchanged) | design.test |
+| DSG-002 | The system shall count a cross-file dependency only when it is typed, backed by an import between the files, or within one package folder in package-scoped languages; name-only matches do not count. | ide | engine (shared core service, unchanged) | design.test |
+| DSG-003 | While codeatlas/design.yml defines layers, the system shall report every file dependency that goes against the layer order (or the `allow` rules) as an error finding `design-layer`. | ide | codeatlas.design Layer violations | design.test; e2e: Design view |
+| DSG-004 | The system shall report cycles, large classes and files, long functions, long parameter lists, high fan-out and the zone of pain as findings of category Design, with a note on why it matters. | ide | engine (shared core service, unchanged) | design.test |
+| DSG-005 | The bundled design rules shall flag swallowed errors, `any`, deep nesting, exported mutable state and nested ternaries (TypeScript/JavaScript), bare or swallowed excepts, mutable defaults and `global` (Python), discarded results and panics (Go), empty or generic catches and public fields (Java), never in test code. | ide | engine (shared core service, unchanged) | design.test |
+| DSG-006 | When the Design view opens, the system shall show the score and grade with the points lost per area, and lists of cycles, layer violations, hotspots, coupling by folder, patterns and design findings; clicking an item highlights and reveals it. | ide | codeatlas.design score, grade, points lost per area, lists | e2e: Design view |
 | DSG-007 | When the user picks an overlay (coupling, layers, cycles, hotspots, patterns), the system shall colour the visible boxes, rolled up from their contents, and show a key. | todo |  |  |
 | DSG-008 | When the user chooses "Create design.yml from the Structure…" and confirms, the system shall write a starting codeatlas/design.yml (never overwriting) and re-index; without confirmation it shall write nothing. | todo |  |  |
 | DSG-009 | When a node is selected, the Inspector shall show its layer, coupling, cycle membership, hotspot measures and pattern roles; the hover card shows a one-line summary. | todo |  |  |
@@ -353,15 +353,15 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | DSG-014 | Design ▸ Config shall show the configuration in effect (description, layers with descriptions, allowed dependencies, limits, reasons, ignored paths), mark each limit default or project, and show the default design.yml. | todo |  |  |
 | DSG-015 | When the user saves design.yml (edit, suggestion from the structure, or AI draft), the system shall validate it (YAML, known keys, unique layers, known layers in allow, positive limits), refuse it with the reasons when invalid, otherwise write it and re-analyse. | todo |  |  |
 | DSG-016 | When the user chooses "Generate design.yml with AI", the system shall run a read-only assistant session that submits a validated draft (`atlas_submit_design`), open it for review, and write nothing until Save. | todo |  |  |
-| DSG-017 | For every function the indexer shall compute cyclomatic complexity (McCabe), cognitive complexity (SonarSource rules), nesting and loop depth, an estimated Big-O (loop nesting, sorting inside loops, recursion; labelled an estimate), Halstead volume / difficulty / effort / bugs, lines of code and the Maintainability Index (Visual Studio 0–100), and per file its code and comment lines and complexity. | todo |  |  |
-| DSG-018 | When a coverage report is found (lcov, Istanbul, Cobertura, coverage.py, JaCoCo, Go; the newest in the usual places or the one in Settings), the system shall give each measured function its line coverage and CRAP score (cc² · (1 − cov)³ + cc), treat files the report does not mention as not measured, and say when the report is older than the code. | todo |  |  |
-| DSG-019 | The system shall find copied code (40+ tokens, names normalized, winnowing fingerprints) across files and projects, and report the duplicated share and the copies. | todo |  |  |
-| DSG-020 | Where the repository has git history, the system shall compute per file churn (12 months), churn × complexity hotspots, change coupling (flagging pairs with no dependency between them) and the truck factor (Degree of Authorship). | todo |  |  |
+| DSG-017 | For every function the indexer shall compute cyclomatic complexity (McCabe), cognitive complexity (SonarSource rules), nesting and loop depth, an estimated Big-O (loop nesting, sorting inside loops, recursion; labelled an estimate), Halstead volume / difficulty / effort / bugs, lines of code and the Maintainability Index (Visual Studio 0–100), and per file its code and comment lines and complexity. | ide | engine (shared core service, unchanged) | health.test |
+| DSG-018 | When a coverage report is found (lcov, Istanbul, Cobertura, coverage.py, JaCoCo, Go; the newest in the usual places or the one in Settings), the system shall give each measured function its line coverage and CRAP score (cc² · (1 − cov)³ + cc), treat files the report does not mention as not measured, and say when the report is older than the code. | ide | engine (shared core service, unchanged) | health.test |
+| DSG-019 | The system shall find copied code (40+ tokens, names normalized, winnowing fingerprints) across files and projects, and report the duplicated share and the copies. | ide | engine (shared core service, unchanged) | health.test |
+| DSG-020 | Where the repository has git history, the system shall compute per file churn (12 months), churn × complexity hotspots, change coupling (flagging pairs with no dependency between them) and the truck factor (Degree of Authorship). | ide | engine (shared core service, unchanged) | health.test |
 | DSG-021 | The system shall compute Chidamber & Kemerer metrics (WMC, DIT, NOC, CBO, RFC) for classes and a code-health score (complexity, CRAP, duplication, maintainability, change risk; each part with its measured value and meaning), shown next to the architecture score and in a Health tab, in the Inspector (function and file metrics), in Findings (category Health; thresholds cyclomatic, cognitive, crap, maintainability in design.yml) and in the agent's atlas_design output. | todo |  |  |
-| DSG-022 | The system shall report every file dependency (import or type-resolved) that a design.yml `forbid:` entry (from / to path globs, with a reason) rules out as a `design-forbidden` error finding with that reason, and count it with the layer violations in the score. | todo |  |  |
+| DSG-022 | The system shall report every file dependency (import or type-resolved) that a design.yml `forbid:` entry (from / to path globs, with a reason) rules out as a `design-forbidden` error finding with that reason, and count it with the layer violations in the score. | ide | engine (shared core service, unchanged) | discover.test |
 | DSG-023 | Design ▸ Health shall show the health and design scores grouped by the ISO/IEC 25010:2023 maintainability sub-characteristics (analysability, modifiability, testability, modularity, reusability) with the share of points kept and the parts behind each. | todo |  |  |
-| DSG-024 | The system shall report as `health-dead-code` (info) private or unexported functions and methods (by language) that no edge points to and whose name appears nowhere else in their file (Go: package); tests, entry-point names and nested closures excluded. | todo |  |  |
-| DSG-025 | With three or more layers, a dependency the order allows but that skips the layer in between, from a layer with no explicit `allow`, shall be reported as `design-layer-skip` (info). | todo |  |  |
+| DSG-024 | The system shall report as `health-dead-code` (info) private or unexported functions and methods (by language) that no edge points to and whose name appears nowhere else in their file (Go: package); tests, entry-point names and nested closures excluded. | ide | engine (shared core service, unchanged) | discover.test |
+| DSG-025 | With three or more layers, a dependency the order allows but that skips the layer in between, from a layer with no explicit `allow`, shall be reported as `design-layer-skip` (info). | ide | engine (shared core service, unchanged) | discover.test |
 | GRF-001 | The system shall show only the children of the current container and roll every edge between visible subtrees up onto the visible boxes with counts. | todo |  |  |
 | GRF-002 | When the user double-clicks a box with children, the system shall open it and update the breadcrumbs. | todo |  |  |
 | GRF-003 | When the user presses Backspace or runs "Up One Level", the system shall open the parent container. | todo |  |  |
@@ -544,19 +544,19 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | TRM-013 | A diff shall be side by side even in a narrow panel (long lines wrap, no sticky header), with a Side by side / Inline switch that is remembered. | todo |  |  |
 | TRM-014 | Files shall be the first side view (activity bar, Mod+Shift+E): the explorer of the open repository; clicking a file opens it in the Editor panel, wherever that panel is (bottom, right or center). | todo |  |  |
 | TRM-015 | When the user clicks the project button in the top bar (name and branch, like an editor's title), the system shall show the project's path, files, symbols, indexed commit and main languages, with Open repository, Re-index, Load index and the recent repositories and workspaces; Escape or a click outside closes it. | todo |  |  |
-| TST-001 | The system shall read the test cases of every test file (test / it / describe in JS and TS, def test_ and Test classes in Python, func Test in Go, @Test / [Fact] methods in Java, Kotlin and C#, it / describe in Ruby, #[test] in Rust) with their line, the doc comment or docstring that describes them, and the number of assertions they make. | todo |  |  |
-| TST-002 | The Tests view shall sum up line coverage (from the coverage report), the share of source files a test imports or calls, test cases, described test cases, test cases without assertions and the test-to-code line ratio, each with an ⓘ that says how to read it. | todo |  |  |
-| TST-003 | The system shall show, per layer of design.yml and per module (top folder, one level deeper under src, services, packages…), how many source files are tested, the test cases that test them and their coverage, and list the untested files, most complex first. | todo |  |  |
-| TST-004 | When the developer opens Test files, the system shall list each test file with its cases, what each checks (or that it has no description), its assertions and the source files it tests; the filter searches file names, test names and descriptions; clicking a case opens it at its line. | todo |  |  |
+| TST-001 | The system shall read the test cases of every test file (test / it / describe in JS and TS, def test_ and Test classes in Python, func Test in Go, @Test / [Fact] methods in Java, Kotlin and C#, it / describe in Ruby, #[test] in Rust) with their line, the doc comment or docstring that describes them, and the number of assertions they make. | ide | engine (shared core service, unchanged) | testsuite.test |
+| TST-002 | The Tests view shall sum up line coverage (from the coverage report), the share of source files a test imports or calls, test cases, described test cases, test cases without assertions and the test-to-code line ratio, each with an ⓘ that says how to read it. | ide | codeatlas.tests Overview (coverage, tested share, cases) | e2e: Tests view |
+| TST-003 | The system shall show, per layer of design.yml and per module (top folder, one level deeper under src, services, packages…), how many source files are tested, the test cases that test them and their coverage, and list the untested files, most complex first. | ide | codeatlas.tests By layer / By module with untested files | testsuite.test: modules; e2e: Tests view |
+| TST-004 | When the developer opens Test files, the system shall list each test file with its cases, what each checks (or that it has no description), its assertions and the source files it tests; the filter searches file names, test names and descriptions; clicking a case opens it at its line. | ide | Testing view (codeatlas test controller): files, cases, what each checks | e2e: Tests view |
 | TST-005 | When a source file is inspected, the Inspector shall list the test files that test it with their cases and descriptions; for a test file, its own cases. | todo |  |  |
 | TST-006 | When the developer runs "Describe test cases with AI" (all, "Describe N with AI" on a test file, or "Describe with AI" on one test without a description), the system shall ask the assistant to add a doc comment above each undescribed case saying what it checks, without changing the test code. | todo |  |  |
 | TST-007 | When the developer runs "Write tests with AI" (the project, a module's untested files, one untested file, or a source file in the Inspector), the system shall open an Agent chat that follows the tests skill: atlas_tests for what exists and the framework, the inline docs, requirements, ADRs and the docs wiki for the business rules, atlas_impact for callers; business rules first, each test described, run with atlas_run_tests, production code unchanged. | todo |  |  |
 | TST-008 | When the agent changes code files (not only tests), the chat shall offer once to add tests for them; in a repository without tests, to set tests up (the stack's standard runner) and write the first ones. | todo |  |  |
 | TST-009 | The agent shall have the skill `codeatlas-tests` (also `atlas_guide "tests"`) and the read-only tool `atlas_tests` (test files, cases with descriptions and assertions, tested / untested files per layer and module, optionally scoped). | todo |  |  |
 | TST-010 | When the developer runs "Run tests with AI" (what my changes affect, the selection, or all), the system shall open a chat where the assistant says which test files it runs and why, runs them with atlas_run_tests, edits nothing, and reports each failure with the assertion, the likely cause and a suggested fix. | todo |  |  |
-| TST-011 | When the developer clicks ▶ Run on a test file, the system shall run it with the detected test runner (no AI) and show passed / failed with the output, with a link to ask the assistant why it failed. | todo |  |  |
+| TST-011 | When the developer clicks ▶ Run on a test file, the system shall run it with the detected test runner (no AI) and show passed / failed with the output, with a link to ask the assistant why it failed. | ide | Testing view Run profile: detected runner, live output, pass / fail, cancel | e2e: Tests view |
 | TST-012 | When the developer describes what to test in plain words, the system shall offer "Write tests" (the assistant writes them, following the tests skill) and "Suggest scenarios" (the assistant suggests scenarios to pick). | todo |  |  |
-| TST-013 | The Suggested tab shall list tests the repository is missing, each with its evidence and a priority: requirements whose Verified-by is empty, errors and examples the docs document on untested code, the most complex untested functions, untested files fixes touch most, and entry points (routes, message handlers) no test reaches; Skip hides one for this repository (user data). | todo |  |  |
+| TST-013 | The Suggested tab shall list tests the repository is missing, each with its evidence and a priority: requirements whose Verified-by is empty, errors and examples the docs document on untested code, the most complex untested functions, untested files fixes touch most, and entry points (routes, message handlers) no test reaches; Skip hides one for this repository (user data). | ide | codeatlas.tests Suggested (codeatlas.tests.discover) | testsuite.test: discovered tests; e2e: Tests view |
 | TST-014 | When the developer asks for scenarios with AI, the system shall list only those the assistant submits (atlas_submit_tests) on a target the index knows, selected; "Add selected tests" asks the assistant to write one test per selected scenario. | todo |  |  |
 | WBS-001 | The system shall offer an activity bar, a side bar with views, a right panel, a bottom panel and a status bar. | todo |  |  |
 | WBS-002 | When an activity item is clicked, the system shall open its view, or hide the side bar if it is already showing. | todo |  |  |
