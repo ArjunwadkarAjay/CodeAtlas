@@ -143,10 +143,12 @@ export interface Model {
   /** The ids of a node's children (the top level for null). */
   childrenOf(id: string | null | undefined): string[];
 }
-/** What an impact analysis reached (src/shared/impact.ts ImpactResult), narrowed. */
+/** What an impact analysis reached (src/shared/impact.ts ImpactResult), narrowed; its heat is painted on the graph. */
 export interface ImpactResult {
   impacted: { id: string; depth: number; relation: string | null }[];
   files: { path: string; depth: number; symbols: number; test: boolean }[];
   tests: { path: string; tests: string[]; depth: number }[];
   risk: { score: number; level: 'low' | 'medium' | 'high' };
+  /** node id → depth reached (painted on the graph) */
+  heat: Map<string, number>;
 }

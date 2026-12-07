@@ -8,6 +8,7 @@
 import * as vscode from 'vscode';
 import type { AtlasStore } from '../store';
 import type { ImpactResult, IndexEdge, IndexNode, Model } from '../types';
+import type { GraphApi } from './graph';
 import type { TestsApi } from './tests';
 
 /** The engine's model and impact modules (src/shared/model.ts, impact.ts). */
@@ -183,8 +184,8 @@ class Inspector implements vscode.TreeDataProvider<Node> {
   }
 }
 
-/** Register the Inspector view, following the editor's cursor, and the impact commands. */
-export function registerInspector(ctx: vscode.ExtensionContext, store: AtlasStore, tests: TestsApi): void {
+/** Register the Inspector view, following the editor's cursor, and the impact commands; impact heat is also painted on the graph, and "Show in Graph" reveals the symbol there. */
+export function registerInspector(ctx: vscode.ExtensionContext, store: AtlasStore, tests: TestsApi, graph: GraphApi): void {
   const ins = new Inspector(store);
   const view = vscode.window.createTreeView('codeatlas.inspector', { treeDataProvider: ins });
   ctx.subscriptions.push(view);
@@ -214,6 +215,7 @@ export function registerInspector(ctx: vscode.ExtensionContext, store: AtlasStor
     const depth = vscode.workspace.getConfiguration('codeatlas').get<number>('impactDepth') || 3;
     ins.impact = store.core.lib<ImpactModule>('shared/impact.js').compute(m, [ins.current], { depth });
     ins.refresh();
+    graph.post({ type: 'impact', heat: [...ins.impact.heat] });
     await vscode.commands.executeCommand('codeatlas.inspector.focus');
   });
   cmd('codeatlas.impact.runTests', async () => {
@@ -222,5 +224,6 @@ export function registerInspector(ctx: vscode.ExtensionContext, store: AtlasStor
     if (!files.length) { void vscode.window.showInformationMessage('Code Atlas: no tests reach this code.'); return; }
     await tests.runFiles(files);
   });
-  cmd('codeatlas.graph.clearHeat', () => { ins.impact = null; ins.refresh(); });
+  cmd('codeatlas.graph.clearHeat', () => { ins.impact = null; ins.refresh(); graph.post({ type: 'command', name: 'clearHeat' }); });
+  cmd('codeatlas.inspector.showInGraph', async (id?: string) => { follow(); const target = typeof id === 'string' ? id : ins.current; if (target) await graph.reveal(target); else await vscode.commands.executeCommand('codeatlas.view.graph'); });
 }

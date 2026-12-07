@@ -13,7 +13,8 @@
     "workspace"
   ],
   "activationEvents": [
-    "onStartupFinished"
+    "onStartupFinished",
+    "onWebviewPanel:codeatlas.graph"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -491,6 +492,255 @@
         "command": "codeatlas.setup.open",
         "title": "Set Up Repository… (docs, wiki, rules, tests)",
         "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.view.graph",
+        "title": "Show Graph",
+        "category": "Code Atlas",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "codeatlas.center.graph",
+        "title": "View: Graph",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.canvas",
+        "title": "View: Canvas",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.wheel",
+        "title": "View: Wheel",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.districts",
+        "title": "View: Districts",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.next",
+        "title": "Next View",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.scope",
+        "title": "Toggle View Scope (Level / Full)",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.lens",
+        "title": "Lens: Choose…",
+        "category": "Code Atlas",
+        "icon": "$(color-mode)"
+      },
+      {
+        "command": "codeatlas.center.lens.none",
+        "title": "Lens: None",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.lens.hotspots",
+        "title": "Lens: Hotspots",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.lens.activity",
+        "title": "Lens: Activity",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.lens.risk",
+        "title": "Lens: Risk",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.lens.coverage",
+        "title": "Lens: Coverage",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.lens.instability",
+        "title": "Lens: Instability",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.lens.cycles",
+        "title": "Lens: Cycles",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.lens.findings",
+        "title": "Lens: Findings",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.center.lens.docs",
+        "title": "Lens: Docs",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.layout.auto",
+        "title": "Layout: Auto",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.layout.layered",
+        "title": "Layout: Layered",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.layout.grid",
+        "title": "Layout: Grid",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.layout.concentric",
+        "title": "Layout: Concentric",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.layout.circle",
+        "title": "Layout: Circle",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.design.overlay.off",
+        "title": "Design Overlay: Off",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.design.overlay.instability",
+        "title": "Design Overlay: Instability",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.design.overlay.layers",
+        "title": "Design Overlay: Layers",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.design.overlay.cycles",
+        "title": "Design Overlay: Cycles",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.design.overlay.hotspots",
+        "title": "Design Overlay: Hotspots",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.design.overlay.patterns",
+        "title": "Design Overlay: Patterns",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.fit",
+        "title": "Fit Graph to Window",
+        "category": "Code Atlas",
+        "icon": "$(screen-full)"
+      },
+      {
+        "command": "codeatlas.graph.zoomIn",
+        "title": "Zoom In (Graph)",
+        "category": "Code Atlas",
+        "icon": "$(zoom-in)"
+      },
+      {
+        "command": "codeatlas.graph.zoomOut",
+        "title": "Zoom Out (Graph)",
+        "category": "Code Atlas",
+        "icon": "$(zoom-out)"
+      },
+      {
+        "command": "codeatlas.view.reset",
+        "title": "Reset Graph View",
+        "category": "Code Atlas",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "codeatlas.nav.back",
+        "title": "Go Back (Graph)",
+        "category": "Code Atlas",
+        "icon": "$(arrow-left)"
+      },
+      {
+        "command": "codeatlas.nav.forward",
+        "title": "Go Forward (Graph)",
+        "category": "Code Atlas",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "codeatlas.up",
+        "title": "Up One Level",
+        "category": "Code Atlas",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "codeatlas.home",
+        "title": "Top Level (Home)",
+        "category": "Code Atlas",
+        "icon": "$(home)"
+      },
+      {
+        "command": "codeatlas.graph.collapseAll",
+        "title": "Collapse All Boxes",
+        "category": "Code Atlas",
+        "icon": "$(collapse-all)"
+      },
+      {
+        "command": "codeatlas.graph.expandAll",
+        "title": "Expand All Boxes",
+        "category": "Code Atlas",
+        "icon": "$(expand-all)"
+      },
+      {
+        "command": "codeatlas.graph.boxesDefault",
+        "title": "Boxes to Default Depth",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.graph.box",
+        "title": "Open / Close Selected Box",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.graph.links",
+        "title": "Toggle Strongest / All Links",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.graph.nameOnly",
+        "title": "Toggle Name-Only Links",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.graph.tests",
+        "title": "Toggle Show Tests",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.graph.filters",
+        "title": "Show Graph Filters",
+        "category": "Code Atlas",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "codeatlas.hover.toggle",
+        "title": "Toggle Hover Cards",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.graph.reveal",
+        "title": "Reveal Node in Graph",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.inspector.showInGraph",
+        "title": "Show in Graph",
+        "category": "Code Atlas",
+        "icon": "$(type-hierarchy)"
       }
     ],
     "viewsContainers": {
@@ -798,6 +1048,10 @@
         {
           "command": "codeatlas.search.saveRule",
           "when": "codeatlas.searchHasResults"
+        },
+        {
+          "command": "codeatlas.graph.reveal",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -945,6 +1199,11 @@
           "command": "codeatlas.search.saveRule",
           "when": "view == codeatlas.searchResults && codeatlas.searchHasResults",
           "group": "navigation@0"
+        },
+        {
+          "command": "codeatlas.inspector.showInGraph",
+          "when": "view == codeatlas.inspector",
+          "group": "navigation@0"
         }
       ],
       "codeatlas.findings.groupBy": [
@@ -1073,6 +1332,38 @@
           "when": "codeatlas.hasIndex && resourceScheme == file",
           "group": "codeatlas@1"
         }
+      ],
+      "editor/title": [
+        {
+          "command": "codeatlas.nav.back",
+          "when": "activeWebviewPanelId == 'codeatlas.graph'",
+          "group": "navigation@0"
+        },
+        {
+          "command": "codeatlas.nav.forward",
+          "when": "activeWebviewPanelId == 'codeatlas.graph'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeatlas.up",
+          "when": "activeWebviewPanelId == 'codeatlas.graph'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeatlas.center.lens",
+          "when": "activeWebviewPanelId == 'codeatlas.graph'",
+          "group": "navigation@3"
+        },
+        {
+          "command": "codeatlas.fit",
+          "when": "activeWebviewPanelId == 'codeatlas.graph'",
+          "group": "navigation@4"
+        },
+        {
+          "command": "codeatlas.graph.filters",
+          "when": "activeWebviewPanelId == 'codeatlas.graph'",
+          "group": "navigation@5"
+        }
       ]
     },
     "keybindings": [
@@ -1162,6 +1453,58 @@
         "command": "codeatlas.search.describe",
         "key": "ctrl+alt+f",
         "mac": "cmd+alt+f"
+      },
+      {
+        "command": "codeatlas.view.graph",
+        "key": "ctrl+alt+g"
+      },
+      {
+        "command": "codeatlas.center.graph",
+        "key": "ctrl+shift+1",
+        "when": "activeWebviewPanelId == 'codeatlas.graph'"
+      },
+      {
+        "command": "codeatlas.center.canvas",
+        "key": "ctrl+shift+2",
+        "when": "activeWebviewPanelId == 'codeatlas.graph'"
+      },
+      {
+        "command": "codeatlas.center.wheel",
+        "key": "ctrl+shift+3",
+        "when": "activeWebviewPanelId == 'codeatlas.graph'"
+      },
+      {
+        "command": "codeatlas.center.districts",
+        "key": "ctrl+shift+4",
+        "when": "activeWebviewPanelId == 'codeatlas.graph'"
+      },
+      {
+        "command": "codeatlas.center.lens",
+        "key": "ctrl+shift+k",
+        "when": "activeWebviewPanelId == 'codeatlas.graph'"
+      },
+      {
+        "command": "codeatlas.fit",
+        "key": "ctrl+shift+0",
+        "when": "activeWebviewPanelId == 'codeatlas.graph'"
+      },
+      {
+        "command": "codeatlas.graph.box",
+        "key": "ctrl+alt+e",
+        "mac": "cmd+alt+e",
+        "when": "activeWebviewPanelId == 'codeatlas.graph'"
+      },
+      {
+        "command": "codeatlas.nav.back",
+        "key": "ctrl+alt+left",
+        "mac": "cmd+alt+left",
+        "when": "activeWebviewPanelId == 'codeatlas.graph'"
+      },
+      {
+        "command": "codeatlas.nav.forward",
+        "key": "ctrl+alt+right",
+        "mac": "cmd+alt+right",
+        "when": "activeWebviewPanelId == 'codeatlas.graph'"
       }
     ],
     "walkthroughs": [

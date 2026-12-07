@@ -17,6 +17,7 @@ import { registerRules } from './views/rules';
 import { registerTests } from './views/tests';
 import { registerDesign } from './views/design';
 import { registerProposals } from './views/proposals';
+import { registerGraph } from './views/graph';
 import { registerInspector } from './views/inspector';
 import { registerDocs } from './views/docs';
 import { registerSearch } from './views/search';
@@ -35,7 +36,7 @@ export function activate(ctx: vscode.ExtensionContext): { core: () => Promise<Co
   return { core: () => core! };
 }
 
-/** Start the index store, the views (Findings, Rules, Tests with the test controller, Design, Proposals, Inspector, Docs, Code Search), the status bar, the commands and the setup walkthrough (once per workspace); index the workspace folder once the workspace is trusted. */
+/** Start the index store, the views (Findings, Rules, Tests with the test controller, Design, Proposals, the graph editor, Inspector, Docs, Code Search), the status bar, the commands and the setup walkthrough (once per workspace); index the workspace folder once the workspace is trusted. */
 function startViews(ctx: vscode.ExtensionContext, c: Core): void {
   const store = new AtlasStore(c);
   ctx.subscriptions.push(store);
@@ -47,9 +48,10 @@ function startViews(ctx: vscode.ExtensionContext, c: Core): void {
   const tests = registerTests(ctx, store);
   registerDesign(ctx, store);
   registerProposals(ctx, store);
-  registerInspector(ctx, store, tests);
+  const graph = registerGraph(ctx, store);
+  registerInspector(ctx, store, tests, graph);
   registerDocs(ctx, store);
-  registerSearch(ctx, store);
+  registerSearch(ctx, store, graph);
   if (!store.root) return;
   if (vscode.workspace.isTrusted) void store.build();
   else ctx.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(() => void store.build()));

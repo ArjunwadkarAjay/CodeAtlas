@@ -12,6 +12,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as vscode from 'vscode';
 import type { AtlasStore } from '../store';
+import type { GraphApi } from './graph';
 
 /** The query the form sends (src/shared/ipc.ts PatternQueryIpc). */
 interface Query { pattern?: string; rule?: string; lang?: string; rewrite?: string; paths?: string[] }
@@ -229,8 +230,8 @@ pre:empty{display:none}
   }
 }
 
-/** Register Code Search: the form, the Results tree and their commands (Save as project rule uses the last search when run from the Results title). Labels are translated with vscode.l10n. */
-export function registerSearch(ctx: vscode.ExtensionContext, store: AtlasStore): void {
+/** Register Code Search: the form, the Results tree and their commands (Save as project rule uses the last search when run from the Results title); matches are highlighted on the graph when it is open. Labels are translated with vscode.l10n. */
+export function registerSearch(ctx: vscode.ExtensionContext, store: AtlasStore, graph: GraphApi): void {
   const results = new ResultsTree(store);
   let last: Query | null = null;
   let explanation = '';
@@ -248,7 +249,7 @@ export function registerSearch(ctx: vscode.ExtensionContext, store: AtlasStore):
   let treeCount = 0;
   ctx.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider('codeatlas-syntax', { provideTextDocumentContent: (uri) => trees.get(uri.toString()) ?? '' }));
 
-  /** Search the repository and show the results; the form only says when there is nothing to show (errors in red). */
+  /** Search the repository, show the results and highlight their symbols on the graph; the form only says when there is nothing to show (errors in red). */
   const search = async (q: Query): Promise<Result | null> => {
     if (!store.root) { form.post({ type: 'status', text: 'Open a folder first.', error: true }); return null; }
     if (!(q.pattern?.trim() || q.rule?.trim())) { form.post({ type: 'status', text: 'Type a pattern or a rule.', error: true }); return null; }
@@ -256,6 +257,8 @@ export function registerSearch(ctx: vscode.ExtensionContext, store: AtlasStore):
     const r = await vscode.window.withProgress({ location: { viewId: 'codeatlas.searchResults' } }, () => patterns().searchProject(store.root!, { ...q, limit: 500 }));
     last = q;
     results.set(r);
+    // the matches light up on the graph (when it is open), as in the app
+    graph.post({ type: 'highlightAt', places: r.matches.map((x) => ({ file: x.file, line: x.line })) });
     // the Results view's first row has the counts; the form only says when there is nothing to show
     form.post({ type: 'status', text: r.matches.length ? '' : r.errors.length ? r.errors[0] : 'No results.', error: !r.matches.length && !!r.errors.length });
     if (r.matches.length) await vscode.commands.executeCommand('codeatlas.searchResults.focus').then(undefined, () => undefined);
@@ -301,14 +304,14 @@ export function registerSearch(ctx: vscode.ExtensionContext, store: AtlasStore):
     } catch (e) { form.post({ type: 'status', error: true, text: `${e instanceof Error ? e.message : String(e)} (Writing queries from a description needs the AI engine: an API key, or a local AI CLI in the codeatlas.aiEngine setting.)` }); }
   };
 
-  /** Run one form message. */
+  /** Run one form message (Clear also clears the graph's highlights). */
   const handle = async (m: Record<string, unknown>) => {
     const q = (m.query || {}) as Query;
     switch (m.type) {
       case 'ready': form.post({ type: 'languages', langs: await store.core.call<string[]>('languages') }); break;
       case 'search': await search(q); break;
       case 'preview': await preview(q); break;
-      case 'clear': results.set(null); form.post({ type: 'status', text: '' }); break;
+      case 'clear': results.set(null); graph.post({ type: 'highlight', ids: null }); form.post({ type: 'status', text: '' }); break;
       case 'test': {
         const snippet = String(m.snippet || '');
         const lang = q.lang || guessLang(snippet);
@@ -342,7 +345,7 @@ export function registerSearch(ctx: vscode.ExtensionContext, store: AtlasStore):
   cmd('codeatlas.view.search', async () => { await vscode.commands.executeCommand('codeatlas.search.focus'); form.post({ type: 'focusQuery' }); });
   cmd('codeatlas.search.describe', async () => { await vscode.commands.executeCommand('codeatlas.search.focus'); form.post({ type: 'focusAsk' }); });
   cmd('codeatlas.search.rerun', () => (last ? search(last) : undefined));
-  cmd('codeatlas.search.clear', () => { results.set(null); form.post({ type: 'status', text: '' }); });
+  cmd('codeatlas.search.clear', () => { results.set(null); graph.post({ type: 'highlight', ids: null }); form.post({ type: 'status', text: '' }); });
   cmd('codeatlas.search.openMatch', (m: Match) => vscode.window.showTextDocument(store.uri(m.file), { selection: new vscode.Range(m.line - 1, m.column, m.endLine - 1, m.line === m.endLine ? m.column + m.text.length : Number.MAX_SAFE_INTEGER), preview: true }));
   cmd('codeatlas.search.saveRule', async (arg?: Query) => {
     const q = arg && (arg.pattern || arg.rule) ? arg : last ?? undefined;

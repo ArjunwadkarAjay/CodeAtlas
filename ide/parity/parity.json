@@ -25,55 +25,87 @@
    "status": "todo"
   },
   "center.canvas": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.canvas — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.districts": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.districts — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.flow": {
    "status": "todo"
   },
   "center.graph": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.graph — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.lens": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.lens — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.lens.activity": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.lens.activity — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.lens.coverage": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.lens.coverage — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.lens.cycles": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.lens.cycles — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.lens.docs": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.lens.docs — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.lens.findings": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.lens.findings — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.lens.hotspots": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.lens.hotspots — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.lens.instability": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.lens.instability — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.lens.none": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.lens.none — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.lens.risk": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.lens.risk — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.next": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.next — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.scope": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.scope — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.wheel": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.wheel — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "design.adr": {
    "status": "todo"
@@ -90,22 +122,34 @@
    "status": "todo"
   },
   "design.overlay.cycles": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.overlay.cycles — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "design.overlay.hotspots": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.overlay.hotspots — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "design.overlay.instability": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.overlay.instability — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "design.overlay.layers": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.overlay.layers — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "design.overlay.off": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.overlay.off — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "design.overlay.patterns": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.overlay.patterns — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "design.refactor": {
    "status": "todo"
@@ -203,7 +247,9 @@
    "status": "todo"
   },
   "fit": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.fit — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "git.branch": {
    "status": "todo"
@@ -239,34 +285,52 @@
    "status": "todo"
   },
   "graph.box": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.graph.box — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "graph.boxesDefault": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.graph.boxesDefault — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "graph.clearHeat": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.graph.clearHeat (graph heat and the Inspector impact) — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "graph.collapseAll": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.graph.collapseAll — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "graph.links": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.graph.links — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "graph.nameOnly": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.graph.nameOnly — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "graph.tests": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.graph.tests — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "help": {
    "status": "todo"
   },
   "home": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.home — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "hover.toggle": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.hover.toggle — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "impact": {
    "status": "ide",
@@ -277,19 +341,29 @@
    "status": "todo"
   },
   "layout.auto": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.layout.auto — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "layout.circle": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.layout.circle — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "layout.concentric": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.layout.concentric — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "layout.grid": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.layout.grid — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "layout.layered": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.layout.layered — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "linkWorkspace": {
    "status": "todo"
@@ -339,10 +413,14 @@
    "status": "todo"
   },
   "nav.back": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.nav.back — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "nav.forward": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.nav.forward — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "newTerminal": {
    "status": "todo"
@@ -561,7 +639,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "up": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.up — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "view.explorer": {
    "status": "todo"
@@ -572,7 +652,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "view.graph": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.view.graph (the graph in an editor tab, Ctrl+Alt+G; its filters with codeatlas.graph.filters) — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "view.proposals": {
    "status": "ide",
@@ -580,7 +662,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "view.reset": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.view.reset — graph editor (webview running the app's graph modules)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "view.scm": {
    "status": "todo"
@@ -1164,97 +1248,159 @@
    "verifiedBy": "discover.test"
   },
   "GRF-001": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-002": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-003": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Backspace in the graph, codeatlas.up (graph title bar)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-004": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-005": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-006": {
-   "status": "todo"
+   "status": "ide",
+   "to": "native Go to Symbol in Workspace (Ctrl+T) / Go to File, then codeatlas.inspector.showInGraph reveals it in the graph",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-007": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-008": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-009": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-010": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) (hover cards)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-011": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) (hover cards)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-012": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) (hover cards)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-013": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.hover.toggle",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-014": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-015": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-016": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.graph.box (Ctrl/Cmd+Alt+E in the graph) and the box buttons",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-017": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-018": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-019": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-020": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-021": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.{graph,canvas,wheel,districts} (Ctrl+Shift+1…4 in the graph), the view bar; Flow comes with the chat (P7)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-022": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules); a click opens the file beside the graph (preserving focus), a double-click focuses it",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-023": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-024": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.lens (quick pick, Ctrl+Shift+K) and the lens picker in the view bar",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-025": {
-   "status": "todo"
+   "status": "ide",
+   "to": "setting codeatlas.viewScope / codeatlas.center.scope",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-026": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.nav.back / nav.forward (graph title bar, Ctrl/Cmd+Alt+← / →)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-027": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) (empty-canvas click or Escape; codeatlas.graph.clearHeat)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-028": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-029": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-030": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "GRF-031": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
   },
   "IDX-001": {
    "status": "ide",
@@ -2046,7 +2192,9 @@
    "status": "todo"
   },
   "Graph navigation and filters": {
-   "status": "todo"
+   "status": "ide",
+   "to": "graph editor: codeatlas.view.graph, codeatlas.center.*, codeatlas.layout.*, codeatlas.graph.*, codeatlas.nav.*",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "Indexing: full tree, .gitignore, dotfiles": {
    "status": "todo"
@@ -2108,7 +2256,9 @@
    "status": "todo"
   },
   "Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom": {
-   "status": "todo"
+   "status": "ide",
+   "to": "graph editor: codeatlas.view.graph, codeatlas.center.*, codeatlas.layout.*, codeatlas.graph.*, codeatlas.nav.*",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "no console errors (empty)": {
    "status": "todo"

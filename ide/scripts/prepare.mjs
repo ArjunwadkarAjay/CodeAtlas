@@ -168,13 +168,13 @@ function engine(env) {
   run('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], { cwd: core, env });
 }
 
-/** Copy the Code Atlas extension (built by ide/extensions/codeatlas) into upstream's extensions folder, with the app's renderer modules, its icon (the activity bar icon), the Codicon font for its webviews, and its strings localized from the app's catalogs (l10n.mjs). */
+/** Copy the Code Atlas extension (built by ide/extensions/codeatlas) into upstream's extensions folder, with the app's renderer modules (and index.html for the graph's icon sprite), its icon (the activity bar icon), the Codicon font for its webviews, and its strings localized from the app's catalogs (l10n.mjs). */
 function extension() {
   const src = path.join(IDE, 'extensions', 'codeatlas');
   if (!fs.existsSync(path.join(src, 'out', 'extension.js'))) run('node', [path.join(IDE, 'scripts', 'build-extension.mjs')], { cwd: ROOT });
   copyDir(src, path.join(UP, 'extensions', 'codeatlas'), new Set(['node_modules', 'src', 'tsconfig.json', 'README.md']));
-  // The graph webview loads the app's compiled renderer modules as ES modules.
-  copyDir(path.join(ROOT, 'dist', 'web'), path.join(UP, 'extensions', 'codeatlas', 'media', 'app'), new Set(['monaco', 'index.html']));
+  // The graph webview loads the app's compiled renderer modules as ES modules (and the icon sprite from index.html).
+  copyDir(path.join(ROOT, 'dist', 'web'), path.join(UP, 'extensions', 'codeatlas', 'media', 'app'), new Set(['monaco']));
   // The activity bar icon is the app's own icon (monochrome, currentColor).
   fs.copyFileSync(path.join(ROOT, 'src', 'renderer', 'assets', 'code-atlas-icon.svg'), path.join(UP, 'extensions', 'codeatlas', 'media', 'atlas.svg'));
   // Codicons for the Code Search form (webviews cannot use the workbench's font).

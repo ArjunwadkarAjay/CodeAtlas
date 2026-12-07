@@ -6,10 +6,10 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Kind | Items | ide | native | dropped | todo |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 175 | 41 | 0 | 0 | 134 |
+| Commands | 175 | 83 | 0 | 0 | 92 |
 | IPC channels and events | 97 | 37 | 0 | 0 | 60 |
-| Requirements (EARS) | 294 | 86 | 0 | 0 | 208 |
-| End-to-end checks | 38 | 1 | 0 | 0 | 37 |
+| Requirements (EARS) | 294 | 117 | 0 | 0 | 177 |
+| End-to-end checks | 38 | 3 | 0 | 0 | 35 |
 | Agent and MCP tools | 36 | 0 | 0 | 0 | 36 |
 | Settings | 38 | 29 | 9 | 0 | 0 |
 | UI strings | 822 | 71 | 0 | 0 | 751 |
@@ -26,33 +26,33 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | appearance.open | Appearance Settings | todo |  |  |
 | appearance.scheme | Appearance: Import Colour Scheme… | todo |  |  |
 | appearance.theme | Appearance: Theme (Light / Dark / System)… | todo |  |  |
-| center.canvas | View: Canvas (Mod+Shift+2) | todo |  |  |
-| center.districts | View: Districts (Mod+Shift+4) | todo |  |  |
+| center.canvas | View: Canvas (Mod+Shift+2) | ide | codeatlas.center.canvas — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.districts | View: Districts (Mod+Shift+4) | ide | codeatlas.center.districts — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | center.flow | View: Flow (Mod+Shift+5) | todo |  |  |
-| center.graph | View: Graph (Mod+Shift+1) | todo |  |  |
-| center.lens | Lens: Choose… (Mod+Shift+K) | todo |  |  |
-| center.lens.activity | Lens: Activity | todo |  |  |
-| center.lens.coverage | Lens: Coverage | todo |  |  |
-| center.lens.cycles | Lens: Cycles | todo |  |  |
-| center.lens.docs | Lens: Docs | todo |  |  |
-| center.lens.findings | Lens: Findings | todo |  |  |
-| center.lens.hotspots | Lens: Hotspots | todo |  |  |
-| center.lens.instability | Lens: Instability | todo |  |  |
-| center.lens.none | Lens: None | todo |  |  |
-| center.lens.risk | Lens: Risk | todo |  |  |
-| center.next | View: Next View | todo |  |  |
-| center.scope | View: Toggle Scope (Level by Level / Full Repository) | todo |  |  |
-| center.wheel | View: Wheel (Mod+Shift+3) | todo |  |  |
+| center.graph | View: Graph (Mod+Shift+1) | ide | codeatlas.center.graph — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.lens | Lens: Choose… (Mod+Shift+K) | ide | codeatlas.center.lens — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.lens.activity | Lens: Activity | ide | codeatlas.center.lens.activity — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.lens.coverage | Lens: Coverage | ide | codeatlas.center.lens.coverage — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.lens.cycles | Lens: Cycles | ide | codeatlas.center.lens.cycles — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.lens.docs | Lens: Docs | ide | codeatlas.center.lens.docs — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.lens.findings | Lens: Findings | ide | codeatlas.center.lens.findings — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.lens.hotspots | Lens: Hotspots | ide | codeatlas.center.lens.hotspots — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.lens.instability | Lens: Instability | ide | codeatlas.center.lens.instability — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.lens.none | Lens: None | ide | codeatlas.center.lens.none — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.lens.risk | Lens: Risk | ide | codeatlas.center.lens.risk — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.next | View: Next View | ide | codeatlas.center.next — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.scope | View: Toggle Scope (Level by Level / Full Repository) | ide | codeatlas.center.scope — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| center.wheel | View: Wheel (Mod+Shift+3) | ide | codeatlas.center.wheel — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | design.adr | Draft ADR for Selection | todo |  |  |
 | design.config | Suggest design.yml from the Structure… | ide | codeatlas.design.config (unsaved codeatlas/design.yml, written on Save) | tests/unit/parity.test.ts (contributed); browser check |
 | design.explain | Explain Design of Selection | todo |  |  |
 | design.generate | Generate design.yml with AI… | todo |  |  |
-| design.overlay.cycles | Design Overlay: Cycles | todo |  |  |
-| design.overlay.hotspots | Design Overlay: Hotspots | todo |  |  |
-| design.overlay.instability | Design Overlay: Coupling (instability) | todo |  |  |
-| design.overlay.layers | Design Overlay: Layers | todo |  |  |
-| design.overlay.off | Design Overlay: Off | todo |  |  |
-| design.overlay.patterns | Design Overlay: Patterns | todo |  |  |
+| design.overlay.cycles | Design Overlay: Cycles | ide | codeatlas.design.overlay.cycles — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| design.overlay.hotspots | Design Overlay: Hotspots | ide | codeatlas.design.overlay.hotspots — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| design.overlay.instability | Design Overlay: Coupling (instability) | ide | codeatlas.design.overlay.instability — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| design.overlay.layers | Design Overlay: Layers | ide | codeatlas.design.overlay.layers — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| design.overlay.off | Design Overlay: Off | ide | codeatlas.design.overlay.off — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| design.overlay.patterns | Design Overlay: Patterns | ide | codeatlas.design.overlay.patterns — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | design.refactor | Suggest Refactoring for Selection | todo |  |  |
 | design.show | Show Design View (Mod+Alt+G) | ide | codeatlas.design.show (Ctrl/Cmd+Alt+G) | tests/unit/parity.test.ts (contributed); browser check |
 | design.showConfig | Show Design Config (design.yml) | ide | codeatlas.design.showConfig | tests/unit/parity.test.ts (contributed); browser check |
@@ -78,7 +78,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | findings.selectAll | Select All Shown Findings | ide | codeatlas.findings.selectAll | tests/unit/parity.test.ts (contributed); browser check |
 | findings.showBaselined | Toggle Show Baselined and Dismissed Findings | ide | codeatlas.findings.showBaselined, codeatlas.findings.hideBaselined | tests/unit/parity.test.ts (contributed); browser check |
 | findings.stopQueue | Stop Fix Queue | todo |  |  |
-| fit | Fit Graph to Window (Mod+0) | todo |  |  |
+| fit | Fit Graph to Window (Mod+0) | ide | codeatlas.fit — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | git.branch | Git: Create Branch… | todo |  |  |
 | git.commit | Git: Commit | todo |  |  |
 | git.diff | Git: Diff File with HEAD | todo |  |  |
@@ -90,23 +90,23 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | git.stage | Git: Stage File | todo |  |  |
 | git.switch | Git: Switch Branch… | todo |  |  |
 | git.unstage | Git: Unstage File | todo |  |  |
-| graph.box | Expand / Collapse Selected Box (Mod+Alt+E) | todo |  |  |
-| graph.boxesDefault | Reset Boxes to the Default Depth | todo |  |  |
-| graph.clearHeat | Clear Impact and Highlights | todo |  |  |
-| graph.collapseAll | Collapse All Boxes | todo |  |  |
-| graph.links | Toggle Strongest / All Links (Mod+Alt+L) | todo |  |  |
-| graph.nameOnly | Show / Hide Name-Only Links Over the Limit | todo |  |  |
-| graph.tests | Toggle Show Tests (Mod+Alt+T) | todo |  |  |
+| graph.box | Expand / Collapse Selected Box (Mod+Alt+E) | ide | codeatlas.graph.box — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| graph.boxesDefault | Reset Boxes to the Default Depth | ide | codeatlas.graph.boxesDefault — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| graph.clearHeat | Clear Impact and Highlights | ide | codeatlas.graph.clearHeat (graph heat and the Inspector impact) — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| graph.collapseAll | Collapse All Boxes | ide | codeatlas.graph.collapseAll — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| graph.links | Toggle Strongest / All Links (Mod+Alt+L) | ide | codeatlas.graph.links — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| graph.nameOnly | Show / Hide Name-Only Links Over the Limit | ide | codeatlas.graph.nameOnly — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| graph.tests | Toggle Show Tests (Mod+Alt+T) | ide | codeatlas.graph.tests — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | help | Proposal Format | todo |  |  |
-| home | Top Level (Home) (Alt+Home) | todo |  |  |
-| hover.toggle | Toggle Hover Cards | todo |  |  |
+| home | Top Level (Home) (Alt+Home) | ide | codeatlas.home — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| hover.toggle | Toggle Hover Cards | ide | codeatlas.hover.toggle — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | impact | Impact Analysis of Selected Node (Mod+Alt+I) | ide | codeatlas.impact (Inspector title, editor context menu) | tests/unit/parity.test.ts (contributed); browser check |
 | language | Change Display Language… | todo |  |  |
-| layout.auto | Layout: Auto | todo |  |  |
-| layout.circle | Layout: Circle | todo |  |  |
-| layout.concentric | Layout: Concentric | todo |  |  |
-| layout.grid | Layout: Grid | todo |  |  |
-| layout.layered | Layout: Layered | todo |  |  |
+| layout.auto | Layout: Auto | ide | codeatlas.layout.auto — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| layout.circle | Layout: Circle | ide | codeatlas.layout.circle — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| layout.concentric | Layout: Concentric | ide | codeatlas.layout.concentric — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| layout.grid | Layout: Grid | ide | codeatlas.layout.grid — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| layout.layered | Layout: Layered | ide | codeatlas.layout.layered — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | linkWorkspace | Link Repositories… | todo |  |  |
 | loadIndex | Load Index File… | todo |  |  |
 | loadProposal | Load Proposal… (Mod+Alt+O) | ide | codeatlas.loadProposal (Ctrl/Cmd+Alt+O) | tests/unit/parity.test.ts (contributed); browser check |
@@ -122,8 +122,8 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | move.patterns.bottom | Move Code Search to Bottom Panel | todo |  |  |
 | move.patterns.center | Move Code Search to Center | todo |  |  |
 | move.patterns.right | Move Code Search to Right Panel | todo |  |  |
-| nav.back | Go Back (Mod+Alt+ArrowLeft) | todo |  |  |
-| nav.forward | Go Forward (Mod+Alt+ArrowRight) | todo |  |  |
+| nav.back | Go Back (Mod+Alt+ArrowLeft) | ide | codeatlas.nav.back — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
+| nav.forward | Go Forward (Mod+Alt+ArrowRight) | ide | codeatlas.nav.forward — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | newTerminal | New Terminal (Mod+Shift+`) | todo |  |  |
 | openRepo | Open Repository or Folder… (Mod+O) | todo |  |  |
 | palette | Show All Commands (Mod+Shift+P) | todo |  |  |
@@ -180,12 +180,12 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | toggleTerminal | Toggle Terminal (Mod+`) | todo |  |  |
 | toggleTheme | Toggle Light / Dark Theme (Mod+Shift+L) | todo |  |  |
 | unloadProposal | Unload Active Proposal | ide | codeatlas.unloadProposal | tests/unit/parity.test.ts (contributed); browser check |
-| up | Up One Level (Backspace) | todo |  |  |
+| up | Up One Level (Backspace) | ide | codeatlas.up — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | view.explorer | Show Files (explorer) (Mod+Shift+E) | todo |  |  |
 | view.findings | Show Findings (Mod+Alt+3) | ide | codeatlas.view.findings (Ctrl/Cmd+Alt+3) | tests/unit/parity.test.ts (contributed); browser check |
-| view.graph | Show Graph Filters (Mod+Alt+2) | todo |  |  |
+| view.graph | Show Graph Filters (Mod+Alt+2) | ide | codeatlas.view.graph (the graph in an editor tab, Ctrl+Alt+G; its filters with codeatlas.graph.filters) — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | view.proposals | Show Proposals (Mod+Alt+4) | ide | codeatlas.view.proposals (Ctrl/Cmd+Alt+4) | tests/unit/parity.test.ts (contributed); browser check |
-| view.reset | Reset Graph View (Mod+Alt+0) | todo |  |  |
+| view.reset | Reset Graph View (Mod+Alt+0) | ide | codeatlas.view.reset — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | view.scm | Show Source Control (Mod+Alt+6) | todo |  |  |
 | view.tests | Show Tests | ide | codeatlas.view.tests | tests/unit/parity.test.ts (contributed); browser check |
 | view.wiki | Show Docs Wiki (Mod+Alt+5) | ide | codeatlas.view.wiki | tests/unit/parity.test.ts (contributed); browser check |
@@ -362,37 +362,37 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | DSG-023 | Design ▸ Health shall show the health and design scores grouped by the ISO/IEC 25010:2023 maintainability sub-characteristics (analysability, modifiability, testability, modularity, reusability) with the share of points kept and the parts behind each. | todo |  |  |
 | DSG-024 | The system shall report as `health-dead-code` (info) private or unexported functions and methods (by language) that no edge points to and whose name appears nowhere else in their file (Go: package); tests, entry-point names and nested closures excluded. | ide | engine (shared core service, unchanged) | discover.test |
 | DSG-025 | With three or more layers, a dependency the order allows but that skips the layer in between, from a layer with no explicit `allow`, shall be reported as `design-layer-skip` (info). | ide | engine (shared core service, unchanged) | discover.test |
-| GRF-001 | The system shall show only the children of the current container and roll every edge between visible subtrees up onto the visible boxes with counts. | todo |  |  |
-| GRF-002 | When the user double-clicks a box with children, the system shall open it and update the breadcrumbs. | todo |  |  |
-| GRF-003 | When the user presses Backspace or runs "Up One Level", the system shall open the parent container. | todo |  |  |
-| GRF-004 | While a kind, relation or confidence chip is off, the system shall hide matching nodes or edges. | todo |  |  |
-| GRF-005 | Where "Strongest only" is selected, the system shall draw one link per pair of boxes, preferring proposal changes, then count, then relation priority. | todo |  |  |
-| GRF-006 | When the user searches (Mod+P, Mod+K or /) and picks a result, the system shall open its container and select it. | todo |  |  |
-| GRF-007 | The system shall hide absent kinds and relations behind "Show all kinds and relations". | todo |  |  |
-| GRF-008 | The system shall show finding counts (⚑ rules, ✎ docs) on boxes, rolled up from their subtree. | todo |  |  |
-| GRF-009 | When the layout command changes the layout, the system shall re-run the layout without losing the selection. | todo |  |  |
-| GRF-010 | When the pointer rests on a node for about 350 ms, the system shall show a hover card with kind, location, signature, docstring (or "No documentation"), contents, relation counts in and out, findings and proposal changes touching it. | todo |  |  |
-| GRF-011 | When the pointer rests on an edge, the system shall show its relation, number of underlying links, confidence mix and the first underlying links. | todo |  |  |
-| GRF-012 | When the pointer leaves the canvas or the view is panned, zoomed or dragged, the system shall hide the card; the card shall never intercept clicks. | todo |  |  |
-| GRF-013 | Where hover cards are turned off with "Toggle Hover Cards", the system shall not show them. | todo |  |  |
-| GRF-014 | The system shall draw, inside each box of a level, its contents to the default depth from Settings ("Graph: open boxes", 1 level; 0 = closed), with every link rolled up to the innermost drawn boxes and no link between a box and the box drawn around it. | todo |  |  |
-| GRF-015 | The system shall keep a box closed by default when it holds more than 40 visible parts, or when opening it would draw more than 400 boxes, and shall say how many boxes stayed closed in the status line. | todo |  |  |
-| GRF-016 | When the developer clicks the ⊞ / ⊟ button in a box's top-right corner (or runs "Expand / Collapse Selected Box", Mod+Alt+E), the system shall open that box in place (whatever the depth or its size) or close it, keep the other boxes as they are and not change the selection; "Collapse All Boxes" closes every box and "Reset Boxes to the Default Depth" forgets the choices. | todo |  |  |
-| GRF-017 | The system shall open boxes by default (not by hand) smallest first — the ones adding the fewest links first — only while the level keeps at most "Graph: max links when opening boxes" links (Settings, default 150; 0 = no limit), keep the others closed with their ⊞ button, and say how many were kept closed in the status line. | todo |  |  |
-| GRF-018 | When the developer opens a box by hand, the system shall open it whatever the link limit. | todo |  |  |
-| GRF-019 | While a level has more links than the limit, the system shall leave out links that are only name matches (ambiguous, no proposal change) and count them in the status line, until "Show / Hide Name-Only Links Over the Limit" is run. | todo |  |  |
-| GRF-020 | When the developer opens or closes a box with ⊞ / ⊟ (or runs Collapse All / Reset Boxes), the system shall keep the zoom and pan and keep the toggled box (or the box nearest the middle of the view) where it was on screen. | todo |  |  |
-| GRF-021 | When the developer picks a view (Graph, Canvas, Wheel, Districts; Mod+Shift+1…4, "View: Next View"), the system shall show the files of the scope in that view: Canvas as cards in columns by dependency depth, Wheel as a ring grouped by folder with dependencies as chords, Districts as a treemap with area = lines of code. | todo |  |  |
-| GRF-022 | When the developer clicks a file in Canvas, Wheel or Districts, the system shall select it (Inspector), highlight what it imports and what imports it, and open it in the editor on double-click; double-clicking a folder in Districts opens it as the level. | todo |  |  |
-| GRF-023 | When the developer Shift+clicks two files in Canvas, the system shall highlight the shortest dependency path between them. | todo |  |  |
-| GRF-024 | When the developer picks a lens (Hotspots, Activity, Risk, Coverage, Instability, Cycles, Findings, Docs; "Lens: Choose…", Mod+Shift+K), the system shall colour every view by it, green to red, with a key, and colour each graph box by the highest value inside it. | todo |  |  |
-| GRF-025 | While "Views: scope" is "Level by level", every view shall show the current level (the breadcrumb); while it is "Full repository", every view shall show the whole repository, the graph opening boxes within the link limit and the current level's box. | todo |  |  |
-| GRF-026 | When the developer clicks Back or Forward in the breadcrumb bar (Ctrl/Cmd+Alt+← / →), the system shall return to the level and selection visited before or after, like a browser. | todo |  |  |
-| GRF-027 | When the developer clicks the empty canvas (or presses Escape with nothing selected), the system shall clear the impact heat and highlights. | todo |  |  |
-| GRF-028 | The view bar shall show the lens picker in every view and, in the Graph view, the layout picker (Auto, Layered, Grid…) too. | todo |  |  |
-| GRF-029 | While the level is a file or a class (level by level), Canvas, Wheel and Districts shall show its symbols (functions, classes, types) and the calls and type uses between them, grouped by kind; double-clicking a unit with contents drills into it, like the Graph. | todo |  |  |
-| GRF-030 | When the developer zooms with the + / − buttons while a box is selected, the system shall zoom around that box (bringing it into view first), not the middle of the window. | todo |  |  |
-| GRF-031 | Open boxes and their neighbours shall never overlap: the nested layout measures what it drew (titles, labels, badges) and lays out again with those sizes when they are larger than estimated. | todo |  |  |
+| GRF-001 | The system shall show only the children of the current container and roll every edge between visible subtrees up onto the visible boxes with counts. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-002 | When the user double-clicks a box with children, the system shall open it and update the breadcrumbs. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-003 | When the user presses Backspace or runs "Up One Level", the system shall open the parent container. | ide | Backspace in the graph, codeatlas.up (graph title bar) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-004 | While a kind, relation or confidence chip is off, the system shall hide matching nodes or edges. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-005 | Where "Strongest only" is selected, the system shall draw one link per pair of boxes, preferring proposal changes, then count, then relation priority. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-006 | When the user searches (Mod+P, Mod+K or /) and picks a result, the system shall open its container and select it. | ide | native Go to Symbol in Workspace (Ctrl+T) / Go to File, then codeatlas.inspector.showInGraph reveals it in the graph | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-007 | The system shall hide absent kinds and relations behind "Show all kinds and relations". | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-008 | The system shall show finding counts (⚑ rules, ✎ docs) on boxes, rolled up from their subtree. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-009 | When the layout command changes the layout, the system shall re-run the layout without losing the selection. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-010 | When the pointer rests on a node for about 350 ms, the system shall show a hover card with kind, location, signature, docstring (or "No documentation"), contents, relation counts in and out, findings and proposal changes touching it. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) (hover cards) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-011 | When the pointer rests on an edge, the system shall show its relation, number of underlying links, confidence mix and the first underlying links. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) (hover cards) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-012 | When the pointer leaves the canvas or the view is panned, zoomed or dragged, the system shall hide the card; the card shall never intercept clicks. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) (hover cards) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-013 | Where hover cards are turned off with "Toggle Hover Cards", the system shall not show them. | ide | codeatlas.hover.toggle | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-014 | The system shall draw, inside each box of a level, its contents to the default depth from Settings ("Graph: open boxes", 1 level; 0 = closed), with every link rolled up to the innermost drawn boxes and no link between a box and the box drawn around it. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-015 | The system shall keep a box closed by default when it holds more than 40 visible parts, or when opening it would draw more than 400 boxes, and shall say how many boxes stayed closed in the status line. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-016 | When the developer clicks the ⊞ / ⊟ button in a box's top-right corner (or runs "Expand / Collapse Selected Box", Mod+Alt+E), the system shall open that box in place (whatever the depth or its size) or close it, keep the other boxes as they are and not change the selection; "Collapse All Boxes" closes every box and "Reset Boxes to the Default Depth" forgets the choices. | ide | codeatlas.graph.box (Ctrl/Cmd+Alt+E in the graph) and the box buttons | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-017 | The system shall open boxes by default (not by hand) smallest first — the ones adding the fewest links first — only while the level keeps at most "Graph: max links when opening boxes" links (Settings, default 150; 0 = no limit), keep the others closed with their ⊞ button, and say how many were kept closed in the status line. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-018 | When the developer opens a box by hand, the system shall open it whatever the link limit. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-019 | While a level has more links than the limit, the system shall leave out links that are only name matches (ambiguous, no proposal change) and count them in the status line, until "Show / Hide Name-Only Links Over the Limit" is run. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-020 | When the developer opens or closes a box with ⊞ / ⊟ (or runs Collapse All / Reset Boxes), the system shall keep the zoom and pan and keep the toggled box (or the box nearest the middle of the view) where it was on screen. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-021 | When the developer picks a view (Graph, Canvas, Wheel, Districts; Mod+Shift+1…4, "View: Next View"), the system shall show the files of the scope in that view: Canvas as cards in columns by dependency depth, Wheel as a ring grouped by folder with dependencies as chords, Districts as a treemap with area = lines of code. | ide | codeatlas.center.{graph,canvas,wheel,districts} (Ctrl+Shift+1…4 in the graph), the view bar; Flow comes with the chat (P7) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-022 | When the developer clicks a file in Canvas, Wheel or Districts, the system shall select it (Inspector), highlight what it imports and what imports it, and open it in the editor on double-click; double-clicking a folder in Districts opens it as the level. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules); a click opens the file beside the graph (preserving focus), a double-click focuses it | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-023 | When the developer Shift+clicks two files in Canvas, the system shall highlight the shortest dependency path between them. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-024 | When the developer picks a lens (Hotspots, Activity, Risk, Coverage, Instability, Cycles, Findings, Docs; "Lens: Choose…", Mod+Shift+K), the system shall colour every view by it, green to red, with a key, and colour each graph box by the highest value inside it. | ide | codeatlas.center.lens (quick pick, Ctrl+Shift+K) and the lens picker in the view bar | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-025 | While "Views: scope" is "Level by level", every view shall show the current level (the breadcrumb); while it is "Full repository", every view shall show the whole repository, the graph opening boxes within the link limit and the current level's box. | ide | setting codeatlas.viewScope / codeatlas.center.scope | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-026 | When the developer clicks Back or Forward in the breadcrumb bar (Ctrl/Cmd+Alt+← / →), the system shall return to the level and selection visited before or after, like a browser. | ide | codeatlas.nav.back / nav.forward (graph title bar, Ctrl/Cmd+Alt+← / →) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-027 | When the developer clicks the empty canvas (or presses Escape with nothing selected), the system shall clear the impact heat and highlights. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) (empty-canvas click or Escape; codeatlas.graph.clearHeat) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-028 | The view bar shall show the lens picker in every view and, in the Graph view, the layout picker (Auto, Layered, Grid…) too. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-029 | While the level is a file or a class (level by level), Canvas, Wheel and Districts shall show its symbols (functions, classes, types) and the calls and type uses between them, grouped by kind; double-clicking a unit with contents drills into it, like the Graph. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-030 | When the developer zooms with the + / − buttons while a box is selected, the system shall zoom around that box (bringing it into view first), not the middle of the window. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
+| GRF-031 | Open boxes and their neighbours shall never overlap: the nested layout measures what it drew (titles, labels, badges) and lays out again with those sizes when they are larger than estimated. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10) |
 | IDX-001 | The system shall index every file and folder that `.gitignore` does not match, including empty folders and non-source files, and skip only `.git`. | ide | engine (shared core service, unchanged) | rules.test: listTree …; e2e: Indexing |
 | IDX-002 | The system shall hide files matched by `.gitignore`, `.git/info/exclude` or the global excludes even when they are tracked by git. | ide | engine (shared core service, unchanged) | rules.test: tracked files matched by .gitignore |
 | IDX-003 | While "Show hidden files" is off, the system shall leave dotfiles and dot-folders out of the index, graph and explorer. | todo |  |  |
@@ -613,7 +613,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Findings and docs rules | Electron e2e spec | todo |  |  |
 | Findings list, selection and project rules | Electron e2e spec | todo |  |  |
 | Folder docs: hover summary, Add documentation, Document Everything order | Electron e2e spec | todo |  |  |
-| Graph navigation and filters | Electron e2e spec | todo |  |  |
+| Graph navigation and filters | Electron e2e spec | ide | graph editor: codeatlas.view.graph, codeatlas.center.*, codeatlas.layout.*, codeatlas.graph.*, codeatlas.nav.* | browser check; IDE e2e (P10) |
 | Indexing: full tree, .gitignore, dotfiles | Electron e2e spec | todo |  |  |
 | Inspector, impact and tests | Electron e2e spec | todo |  |  |
 | Launch, logo, theme | Electron e2e spec | todo |  |  |
@@ -633,7 +633,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector | Electron e2e spec | todo |  |  |
 | Verify a proposal against the standards (rules, design.yml) and auto-approve what passes | Electron e2e spec | todo |  |  |
 | View bar, proposals end to end (Inspector review, compact views), Flow view | Electron e2e spec | todo |  |  |
-| Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | Electron e2e spec | todo |  |  |
+| Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom | Electron e2e spec | ide | graph editor: codeatlas.view.graph, codeatlas.center.*, codeatlas.layout.*, codeatlas.graph.*, codeatlas.nav.* | browser check; IDE e2e (P10) |
 | no console errors (empty) | Electron e2e spec | todo |  |  |
 | no console errors (relaunch) | Electron e2e spec | todo |  |  |
 | no console errors (repo) | Electron e2e spec | todo |  |  |

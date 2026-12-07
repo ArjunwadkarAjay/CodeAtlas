@@ -38,6 +38,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   and examples only when needed; results show their source line with the match highlighted; Replace All
   through VS Code's refactor preview; the snippet lab (does it
   match?, syntax tree as a read-only document); Save as project rule; and Find Code by Description (Ctrl+Alt+F).
+- **IDE: the graph.** "Show Graph" (Ctrl+Alt+G) opens the app's graph in an editor tab: Graph, Canvas, Wheel and
+  Districts with lenses, layouts, box depth, links, filters, hover cards and Design overlays, in the VS Code
+  theme's colours. Selecting a node opens its code beside it; Show in Graph, Impact Analysis and Code Search
+  reveal, heat and highlight on it; every view, lens, layout and navigation step is a command.
 - **IDE: Set Up This Repository walkthrough.** The app's setup flow as a VS Code walkthrough (inline docs, docs
   wiki and AI context, rules, tests and coverage, code search), offered once per workspace after its first index
   and any time with "Set Up Repository…".

@@ -143,3 +143,20 @@ Cockburn style, user-goal level. Short on purpose.
 - **Later:** the walkthrough is not offered again in that workspace; "Set Up Repository…" reopens it.
 - **Never offered:** with VS Code's `workbench.welcomePage.walkthroughs.openOnInstall` off, it opens only on the command.
 
+## Use case: Explore the code as a graph
+- **Actor:** developer
+- **Goal:** see how the code is built and connected, level by level, and jump into it
+- **Scope:** the "Code Atlas Graph" editor tab (a webview running the app's graph modules)
+- **Trigger:** "Code Atlas: Show Graph" (Ctrl+Alt+G), any graph command, or "Show in Graph" in the Inspector
+
+### Main flow
+1. The graph opens in an editor tab at the top level (or where it was left), drawn in the VS Code theme's colours.
+2. The developer double-clicks a box to open it as the level; the breadcrumb, Back / Forward and Up move between levels.
+3. A click on a node opens its code beside the graph (focus stays in the graph; the Inspector shows it); a double-click focuses the code.
+4. The view bar switches Graph, Canvas, Wheel and Districts, a lens and the layout; the toolbar sets box depth, strongest or all links and tests; the filter button opens the kinds, relations, confidence and findings chips.
+
+### Alternative flows
+- **From the code:** "Show in Graph" reveals the symbol under the cursor; Impact Analysis paints its heat; a Code Search highlights its matches. Escape or a click on the empty canvas clears them.
+- **Commands only:** every view, lens, layout, Design overlay and navigation step is a command (palette, graph title bar, keys in the graph).
+- **No index yet:** the graph shows its empty state until the workspace is indexed, then draws itself.
+- **Reload:** the tab is restored with its level, view, lens and layout.
