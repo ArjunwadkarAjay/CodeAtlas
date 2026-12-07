@@ -207,13 +207,16 @@ export function createCore(host: HostEnv): CoreService {
   const { settings, secrets, startRepo } = host;
   const table = new Map<string, (...args: unknown[]) => unknown>();
   const disposers: (() => void)[] = [];
+  /** Tell the host that settings, recent repositories or workspaces changed. */
   const refreshMenu = () => { if (host.changed) host.changed(); };
+  /** The user data folder of the host. */
   const userData = () => host.userDataDir;
   /** Open dialog through the host, or "cancelled" when it has none. */
   const openDialog = async (o: DialogOptions) => (host.showOpenDialog ? host.showOpenDialog(o) : { canceled: true, filePaths: [] as string[] });
   /** Save dialog through the host, or "cancelled" when it has none. */
   const saveDialog = async (o: DialogOptions) => (host.showSaveDialog ? host.showSaveDialog(o) : { canceled: true, filePath: undefined as string | undefined });
   const roots = new Roots();
+  /** Cancel a running test run. */
   const runs = new Map<number, { cancel(): void }>();
   let runSeq = 0;
   let watcher: store.Watcher | null = null;
@@ -222,6 +225,7 @@ export function createCore(host: HostEnv): CoreService {
   const visibility = () => visibilityOf(settings.get());
   /** The rule and indexing options from Settings (shared with every host). */
   const ruleOpts = () => syncOptions(settings.get());
+  /** Describe the parsing engine: languages available and unavailable. */
   const engineDescription = () => {
     const st = languageStatus();
     let v = '?';
@@ -230,7 +234,9 @@ export function createCore(host: HostEnv): CoreService {
     void v;
     return `${st.available.length} languages${Object.keys(st.failed).length ? ` (${Object.keys(st.failed).length} unavailable)` : ''}`;
   };
+  /** Send an event to the host's clients. */
   const send = (ch: string, payload: unknown) => host.emit(ch, payload);
+  /** Register a channel's handler in the table. */
   const handle = <A extends unknown[], R>(ch: string, fn: (...args: A) => R | Promise<R>) => {
     if (table.has(ch)) throw new Error(`Channel registered twice: ${ch}`);
     table.set(ch, (...args: unknown[]) => fn(...(args as A)));
@@ -303,6 +309,7 @@ export function createCore(host: HostEnv): CoreService {
     if (typeof repo !== 'string' || !fs.existsSync(repo) || !fs.statSync(repo).isDirectory()) throw new Error(`Not a folder: ${String(repo)}`);
     const o = (opts || {}) as IndexRequest;
     const s = settings.get();
+    /** Report indexing progress for this repository. */
     const onProgress = (message: string) => send(EVENTS.progress, { repo, message });
     /** Send an early view of the repository being indexed to the window: folders and files, then the graph before findings. */
     const onPartial = (index: CodeAtlasIndex, stage: 'files' | 'graph') => send(EVENTS.indexPartial, { repo, index, stage });
@@ -450,6 +457,7 @@ export function createCore(host: HostEnv): CoreService {
     return standardsOf(dir, base === 'ai' && l ? { snapshots: l.session.outDir } : { git: 'HEAD' });
   });
 
+  /** Plan test jobs for files in every repository behind a root key. */
   const planAll = (root: string, files: TestFile[]) => {
     const jobs: (PlannedJob & { _job: ReturnType<typeof planTests>[number]; _repo: string })[] = [];
     for (const [repoRoot, list] of roots.group(root, files)) {
@@ -466,6 +474,7 @@ export function createCore(host: HostEnv): CoreService {
   handle(CHANNELS.runTests, (root: unknown, files: unknown) => {
     const planned = planAll(String(root), Array.isArray(files) ? files as TestFile[] : []);
     const runId = ++runSeq;
+    /** Send a test-run event to the clients. */
     const ev = (e: TestEvent) => send(EVENTS.testEvent, e);
     const ctl = runJobs(planned.map((p) => p._job), {
       onStart: (i, j) => ev({ runId, type: 'start', job: i, display: j.display, cwd: planned[i].cwd }),
@@ -520,7 +529,9 @@ export function createCore(host: HostEnv): CoreService {
   const terms = new Map<number, TerminalSession>();
 
   // ---- AI provider token + OpenWiki CLI
+  /** The environment for AI child processes (provider, model, token); the token goes only into env. */
   const aiEnv = () => { const s = settings.get(); return ow.aiEnv({ provider: s.aiProvider, model: s.aiModel, baseUrl: s.aiBaseUrl }, secrets.get('aiToken')); };
+  /** Remove the AI token from text before it reaches a client. */
   const redact = (t: string) => ow.redact(t, [secrets.get('aiToken')]);
 
   handle(CHANNELS.setAiToken, (token: unknown) => {
@@ -609,6 +620,7 @@ export function createCore(host: HostEnv): CoreService {
     // Hide (or mark) what .gitignore and the other ignore files list, resolved in the repository that owns `rel`.
     try {
       const r = roots.resolve(String(root), (typeof rel === 'string' && rel) || '.');
+      /** The path of a listed entry relative to the repository. */
       const inner = (e: DirEntry) => (r.rel && r.rel !== '.' ? `${r.rel.replace(/\/+$/, '')}/${e.name}` : e.name);
       const ignored = await ignoredPaths(r.repoRoot, entries.map((e) => ({ rel: inner(e), dir: e.dir })));
       const other = v.hideOtherIgnored ? new OtherIgnores(r.repoRoot, v.ignoreFiles.length ? v.ignoreFiles : DEFAULT_IGNORE_FILES) : null;
@@ -639,9 +651,13 @@ export function createCore(host: HostEnv): CoreService {
   interface LiveChat { session: AgentSession; id: number; root: string; primed: boolean; history: ChatEntry[]; text: string; tools: Map<string, { name: string; args: string }> }
   const live = new Map<string, LiveChat>();
   let lastChat: string | null = null;
+  /** The folder for chats, sessions and model lists. */
   const aiBase = () => path.join(userData(), 'ai');
+  /** Append entries to a saved chat; a failed write never breaks the chat. */
   const record = (root: string, chat: string, entries: Omit<ChatEntry, 'at'>[]) => { try { appendChat(aiBase(), root, chat, entries); } catch { /* history is best effort */ } };
+  /** The chat an AI call targets: the given one, else the last started. */
   const chatOf = (chat: unknown): string | null => (typeof chat === 'string' && chat ? chat : lastChat);
+  /** The live session of a chat. */
   const liveOf = (chat: unknown): LiveChat | undefined => { const c = chatOf(chat); return c ? live.get(c) : undefined; };
   handle(CHANNELS.aiStart, async (root: unknown, mode: unknown, chat: unknown, model: unknown) => {
     const key = String(root || '');
@@ -656,6 +672,7 @@ export function createCore(host: HostEnv): CoreService {
     const base = aiBase();
     fs.mkdirSync(base, { recursive: true });
     const outDir = fs.mkdtempSync(path.join(base, `session-${id}-`));
+    /** Send an AI event for this session and chat to the clients. */
     const emit = (event: unknown) => send(EVENTS.aiEvent, { session: id, chat: chatId, event });
     const shown = new Set<string>();
     const engineLabel = s.aiEngine && s.aiEngine !== 'pi' && ENGINE_LABELS[s.aiEngine] ? ENGINE_LABELS[s.aiEngine] : undefined;
@@ -720,6 +737,7 @@ export function createCore(host: HostEnv): CoreService {
     record(key, chatId, [{ t: 'meta', mode: m, engine: engineLabel || 'Built-in assistant', model: wantModel, root: key }]);
     return { id, mode: m, cwd, workspace, engine: engineLabel, chat: chatId };
   });
+  /** The running session of a chat, or an error asking to start the agent. */
   const needAi = (chat?: unknown): LiveChat => { const l = liveOf(chat); if (!l || !l.session.running) throw new Error('Start the agent first.'); return l; };
   handle(CHANNELS.aiPrompt, (text: unknown, chat: unknown, display: unknown) => {
     const l = needAi(chat);
@@ -763,6 +781,7 @@ export function createCore(host: HostEnv): CoreService {
     let text = '';
     let done = false;
     let session: AgentSession | null = null;
+    /** End the query session once, with or without an error. */
     const finish = (err?: Error) => {
       if (done) return;
       done = true;
@@ -781,6 +800,7 @@ export function createCore(host: HostEnv): CoreService {
       },
     }).then((made) => { session = made; if (done) { made.stop(); return; } return made.start().then(() => made.prompt(prompt)); }).catch((e: Error) => finish(e));
   });
+  /** The draft text of a query submission. */
   const draftText = (q: unknown): string => {
     const d = (q || {}) as Record<string, string | undefined>;
     return d.rule ? `Rule (YAML):\n${d.rule}` : `Pattern${d.lang ? ` (${d.lang})` : ''}: ${d.pattern || ''}${d.rewrite ? `\nRewrite: ${d.rewrite}` : ''}`;
@@ -991,6 +1011,7 @@ export function createCore(host: HostEnv): CoreService {
         lang: typeof q.lang === 'string' && q.lang ? q.lang : undefined, rewrite: typeof q.rewrite === 'string' ? q.rewrite : undefined,
         paths, limit: Number(q.limit) || 500,
       }, { apply });
+      /** Prefix a repository-relative path with its workspace repository. */
       const P = (f: string) => (prefix ? `${prefix}/${f}` : f);
       merged.matches.push(...r.matches.map((m) => ({ ...m, file: P(m.file) })));
       merged.files += r.files; merged.scanned += r.scanned; merged.truncated = merged.truncated || r.truncated;
@@ -1035,12 +1056,14 @@ export function createCore(host: HostEnv): CoreService {
   disposers.push(() => setWatch(null));
 
   return {
+    /** Call a channel's handler with its arguments; an unknown channel is refused. */
     async invoke(channel: string, ...args: unknown[]): Promise<unknown> {
       const fn = table.get(channel);
       if (!fn) throw new Error(`Unknown channel: ${channel}`);
       return fn(...args);
     },
     channels: () => [...table.keys()],
+    /** Stop agent sessions, terminals and the watcher; each disposer runs once. */
     dispose(): void { for (const d of disposers.splice(0)) { try { d(); } catch { /* keep going */ } } },
   };
 }
