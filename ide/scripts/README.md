@@ -6,7 +6,7 @@ Node scripts (no dependencies beyond Node) that fetch, prepare, build, run and u
 | --- | --- |
 | `lib.mjs` | Shared paths (`IDE`, `ROOT`, `UP`, `PIN`), `run`, `log`, the Node 24 + pnpm tool environment, `copyDir` |
 | `fetch.mjs` | Shallow-clones the pinned tag into `ide/.upstream` and checks the commit |
-| `prepare.mjs` | Resets the checkout, installs dependencies, removes Copilot, overlays `product.json` / `product.overrides.json`, applies `ide/patches`, copies in the extension (localized by `l10n.mjs`), the engine and the icons (`--target web` builds native modules for the server's Node) |
+| `prepare.mjs` | Resets the checkout, installs dependencies, removes Copilot, overlays `product.json` / `product.overrides.json`, applies `ide/patches`, copies in the extension (localized by `l10n.mjs`, with the Codicon font for its webviews), the engine and the icons (`--target web` builds native modules for the server's Node) |
 | `build.mjs` | `gulp compile` of the client and every built-in extension |
 | `build-extension.mjs` | Compiles `ide/extensions/codeatlas` against upstream's `vscode.d.ts` |
 | `web.mjs` | Starts server-web (connection token from a file, upstream's test extensions disabled) |

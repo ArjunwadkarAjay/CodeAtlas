@@ -33,8 +33,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   check of uncommitted changes, the docs wiki and stale pages, the wiki brief, behaviour docs, AI context files
   with Update). Findings, Rules, Docs, Tests, Design and Proposals each have their own activity bar item and
   icon, as in the Electron app.
-- **IDE: Code Search.** Its own activity bar item: a pattern or YAML rule with language, scope and examples;
-  matches in a native tree; Replace every match through VS Code's refactor preview; the snippet lab (does it
+- **IDE: Code Search.** Its own activity bar item, laid out like VS Code's Search view: one box with toggles
+  (describe in words, YAML rule), Replace behind the chevron, files to include and language behind "…", help
+  and examples only when needed; results show their source line with the match highlighted; Replace All
+  through VS Code's refactor preview; the snippet lab (does it
   match?, syntax tree as a read-only document); Save as project rule; and Find Code by Description (Ctrl+Alt+F).
 - **IDE: Set Up This Repository walkthrough.** The app's setup flow as a VS Code walkthrough (inline docs, docs
   wiki and AI context, rules, tests and coverage, code search), offered once per workspace after its first index

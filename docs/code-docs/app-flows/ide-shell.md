@@ -116,16 +116,16 @@ Cockburn style, user-goal level. Short on purpose.
 - **Trigger:** "Show Code Search", or "Find Code by Description" (Ctrl+Alt+F)
 
 ### Main flow
-1. The developer types a pattern (or picks an example), optionally a language and a scope, and runs Search (Ctrl+Enter).
-2. The Matches tree lists each file and its matches with line, code and captures; a match opens its code.
-3. The developer opens "Replace every match", types a rewrite and runs Preview rewrite.
+1. The developer types a code shape in the one search box (or picks a "Try:" example) and presses Enter; "…" adds files to include and a language.
+2. The Results view lists each file and its results: the source line with the match highlighted, plus captures; a result opens its code.
+3. The developer opens Replace with the chevron beside the box, types the replacement and runs Replace All (Enter).
 4. VS Code's refactor preview lists every rewritten file; the developer applies it, reviews and saves the files.
 
 ### Alternative flows
-- **Rule mode:** the developer writes a YAML rule (kind, has / inside, not); a rule with `fix` previews that fix.
-- **Snippet lab:** "Does it match?" tests the query on a pasted snippet; "Syntax tree" opens the node kinds as a read-only document.
-- **Keep it:** "Save as project rule…" asks for an id, confirms, writes `codeatlas/rules/<id>.yml` and re-indexes, so its matches become findings.
-- **Describe it:** the developer describes the code in English; the AI engine writes, tests and explains the query (needs the AI engine).
+- **Rule mode:** the rule toggle in the box switches to a YAML rule (kind, has / inside, not; Ctrl+Enter searches); a rule with `fix` previews that fix.
+- **Snippet lab:** "Test on a snippet" (folded) — "Does it match?" tests the query on a pasted snippet; "Syntax tree" opens the node kinds as a read-only document.
+- **Keep it:** "Save as project rule…" (Results view title) asks for an id, confirms, writes `codeatlas/rules/<id>.yml` and re-indexes, so its matches become findings.
+- **Describe it:** the sparkle toggle in the box (or Ctrl+Alt+F) takes a description in words; the AI engine writes, tests and explains the query (needs the AI engine).
 - **Changed file:** a file edited since the search is skipped and named in a warning.
 
 ## Use case: Set up a repository

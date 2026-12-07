@@ -484,7 +484,8 @@
       {
         "command": "codeatlas.search.saveRule",
         "title": "Save Query as Project Rule…",
-        "category": "Code Atlas"
+        "category": "Code Atlas",
+        "icon": "$(save)"
       },
       {
         "command": "codeatlas.setup.open",
@@ -576,13 +577,13 @@
         {
           "type": "webview",
           "id": "codeatlas.search",
-          "name": "Query",
+          "name": "Search",
           "icon": "$(search-fuzzy)",
           "contextualTitle": "Code Search"
         },
         {
           "id": "codeatlas.searchResults",
-          "name": "Matches",
+          "name": "Results",
           "icon": "$(search-fuzzy)",
           "contextualTitle": "Code Search"
         }
@@ -796,7 +797,7 @@
         },
         {
           "command": "codeatlas.search.saveRule",
-          "when": "false"
+          "when": "codeatlas.searchHasResults"
         }
       ],
       "view/title": [
@@ -939,6 +940,11 @@
           "command": "codeatlas.search.clear",
           "when": "view == codeatlas.searchResults && codeatlas.searchHasResults",
           "group": "navigation@2"
+        },
+        {
+          "command": "codeatlas.search.saveRule",
+          "when": "view == codeatlas.searchResults && codeatlas.searchHasResults",
+          "group": "navigation@0"
         }
       ],
       "codeatlas.findings.groupBy": [
