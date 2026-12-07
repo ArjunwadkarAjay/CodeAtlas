@@ -7,7 +7,7 @@ Cockburn style, user-goal level. Short on purpose.
 ## Use case: Review and triage findings in the IDE
 
 - **Primary actor:** Developer
-- **Scope:** Code Atlas view container (Findings, Rules), Problems panel, status bar
+- **Scope:** the Findings and Rules activity bar items, Problems panel, status bar
 - **Level:** User goal
 - **Stakeholders and interests:** Maintainer wants only useful findings shown and the rule set to fit the project
 - **Preconditions:** A trusted folder is open in Code Atlas (desktop or browser)
@@ -16,7 +16,7 @@ Cockburn style, user-goal level. Short on purpose.
 **Main success scenario**
 
 1. The system syncs the index (window progress) and shows finding counts in the status bar.
-2. The developer opens the Code Atlas activity bar item: Findings grouped by rule, worst first.
+2. The developer opens the Findings activity bar item: Findings grouped by rule, worst first.
 3. The developer expands a group, opens a finding in the editor; the same findings show as squiggles and in Problems.
 4. The developer marks a finding Not useful (inline action or quick fix); it disappears and counts against its rule.
 5. In Rules, the developer turns a noisy rule off with its checkbox; the code is re-checked.
@@ -93,3 +93,18 @@ Cockburn style, user-goal level. Short on purpose.
 - 1a. The function has no docs: the Inspector says "No documentation".
 - 2a. No test reaches it: Run Affected Tests says so.
 
+## Use case: Check the docs of a change
+- **Actor:** developer
+- **Goal:** know which changed symbols need their docs updated before committing, and keep the AI context files current
+- **Scope:** the Docs activity bar item
+- **Trigger:** "Check Docs for Uncommitted Changes" (Docs view title, command palette)
+
+### Main flow
+1. The developer opens the Docs activity bar item (Ctrl+Alt+5): coverage, the most undocumented files, the docs wiki, the wiki brief, the behaviour docs and the AI context files.
+2. The developer runs the docs check: the changed symbols against git HEAD, grouped by verdict.
+3. The developer opens a "Docs to update" line, edits the docs and saves; running the check again moves it to "Docs updated".
+
+### Alternative flows
+- **AI context outdated:** the developer runs "Update AI Context Files", confirms, and the Code Atlas section of AGENTS.md (and the others that exist) is written.
+- **No wiki brief:** "Create the wiki brief…" writes the default `openwiki/INSTRUCTIONS.md` and opens it.
+- **Writing docs with AI:** comes with the Code Atlas chat (P7).

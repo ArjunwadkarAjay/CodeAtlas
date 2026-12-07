@@ -124,7 +124,9 @@
    "status": "todo"
   },
   "docs.aiContext": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.aiContext",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "docs.all": {
    "status": "todo"
@@ -133,13 +135,19 @@
    "status": "todo"
   },
   "docs.behaviourShow": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.behaviourShow",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "docs.brief": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.brief",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "docs.check": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.check",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "docs.missing": {
    "status": "todo"
@@ -577,7 +585,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "view.wiki": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.view.wiki",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "wikiChat": {
    "status": "todo"
@@ -612,10 +622,14 @@
    "status": "todo"
   },
   "ai:contextStatus": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Docs view: AI context files section (codeatlas.docs)",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "ai:contextWrite": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.aiContext",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "ai:engines": {
    "status": "todo"
@@ -686,7 +700,9 @@
    "to": "codeatlas.rules.discover"
   },
   "docs:check": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.check (Docs view)",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "editor:open": {
    "status": "todo"
@@ -889,19 +905,27 @@
    "status": "todo"
   },
   "wiki:behaviour": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Docs view: Behaviour docs section (codeatlas.docs)",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "wiki:brief": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Docs view: Wiki brief section (codeatlas.docs)",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "wiki:briefWrite": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.brief",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "wiki:docsForChanges": {
    "status": "todo"
   },
   "wiki:status": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Docs view: Docs wiki section (codeatlas.docs)",
+   "verifiedBy": "browser check; IDE e2e (P10)"
   },
   "workspace:list": {
    "status": "todo"

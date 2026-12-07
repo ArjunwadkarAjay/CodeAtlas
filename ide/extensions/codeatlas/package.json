@@ -331,7 +331,7 @@
         "command": "codeatlas.proposal.verify",
         "title": "Verify Proposal Against Standards (rules, design.yml)",
         "category": "Code Atlas",
-        "icon": "$(verified)"
+        "icon": "$(beaker)"
       },
       {
         "command": "codeatlas.proposal.save",
@@ -415,41 +415,126 @@
         "title": "Clear Impact and Highlights",
         "category": "Code Atlas",
         "icon": "$(clear-all)"
+      },
+      {
+        "command": "codeatlas.view.wiki",
+        "title": "Show Docs Wiki",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.docs.refresh",
+        "title": "Refresh Docs",
+        "category": "Code Atlas",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "codeatlas.docs.open",
+        "title": "Open Docs Item",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.docs.check",
+        "title": "Check Docs for Uncommitted Changes",
+        "category": "Code Atlas",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "codeatlas.docs.brief",
+        "title": "Create Wiki Brief (INSTRUCTIONS.md)",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.docs.aiContext",
+        "title": "Update AI Context Files (AGENTS.md)",
+        "category": "Code Atlas",
+        "icon": "$(hubot)"
+      },
+      {
+        "command": "codeatlas.docs.behaviourShow",
+        "title": "Show Behaviour Docs",
+        "category": "Code Atlas"
       }
     ],
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "codeatlas",
-          "title": "Code Atlas",
-          "icon": "media/atlas.svg"
+          "id": "codeatlas-findings",
+          "title": "Findings",
+          "icon": "$(issues)"
+        },
+        {
+          "id": "codeatlas-rules",
+          "title": "Rules",
+          "icon": "$(law)"
+        },
+        {
+          "id": "codeatlas-docs",
+          "title": "Docs",
+          "icon": "$(book)"
+        },
+        {
+          "id": "codeatlas-tests",
+          "title": "Tests",
+          "icon": "$(checklist)"
+        },
+        {
+          "id": "codeatlas-design",
+          "title": "Design",
+          "icon": "$(symbol-structure)"
+        },
+        {
+          "id": "codeatlas-proposals",
+          "title": "Proposals",
+          "icon": "$(git-pull-request)"
         }
       ]
     },
     "views": {
-      "codeatlas": [
+      "codeatlas-findings": [
         {
           "id": "codeatlas.findings",
           "name": "Findings",
-          "icon": "media/atlas.svg",
+          "icon": "$(issues)",
           "contextualTitle": "Code Atlas"
-        },
+        }
+      ],
+      "codeatlas-rules": [
         {
           "id": "codeatlas.rules",
           "name": "Rules",
-          "icon": "media/atlas.svg",
+          "icon": "$(law)",
           "contextualTitle": "Code Atlas"
-        },
+        }
+      ],
+      "codeatlas-docs": [
         {
-          "id": "codeatlas.proposals",
-          "name": "Proposals",
-          "icon": "media/atlas.svg",
+          "id": "codeatlas.docs",
+          "name": "Docs",
+          "icon": "$(book)",
           "contextualTitle": "Code Atlas"
-        },
+        }
+      ],
+      "codeatlas-tests": [
+        {
+          "id": "codeatlas.tests",
+          "name": "Tests",
+          "icon": "$(checklist)",
+          "contextualTitle": "Code Atlas"
+        }
+      ],
+      "codeatlas-design": [
         {
           "id": "codeatlas.design",
           "name": "Design",
-          "icon": "media/atlas.svg",
+          "icon": "$(symbol-structure)",
+          "contextualTitle": "Code Atlas"
+        }
+      ],
+      "codeatlas-proposals": [
+        {
+          "id": "codeatlas.proposals",
+          "name": "Proposals",
+          "icon": "$(git-pull-request)",
           "contextualTitle": "Code Atlas"
         }
       ],
@@ -457,14 +542,6 @@
         {
           "id": "codeatlas.inspector",
           "name": "Code Atlas Inspector",
-          "icon": "media/atlas.svg",
-          "contextualTitle": "Code Atlas"
-        }
-      ],
-      "test": [
-        {
-          "id": "codeatlas.tests",
-          "name": "Code Atlas Tests",
           "icon": "media/atlas.svg",
           "contextualTitle": "Code Atlas"
         }
@@ -500,6 +577,11 @@
         "view": "codeatlas.inspector",
         "contents": "Put the cursor in a file of the repository to inspect the symbol under it: docs, metrics, relations, findings and impact.",
         "when": "!codeatlas.inspecting"
+      },
+      {
+        "view": "codeatlas.docs",
+        "contents": "Docs coverage, the docs check and the docs wiki appear once the repository is indexed.\n[Index Repository](command:codeatlas.reindex)",
+        "when": "!codeatlas.hasIndex"
       }
     ],
     "submenus": [
@@ -642,6 +724,10 @@
         {
           "command": "codeatlas.inspector.reveal",
           "when": "false"
+        },
+        {
+          "command": "codeatlas.docs.open",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -759,6 +845,21 @@
           "command": "codeatlas.graph.clearHeat",
           "when": "view == codeatlas.inspector && codeatlas.inspecting",
           "group": "navigation@3"
+        },
+        {
+          "command": "codeatlas.docs.check",
+          "when": "view == codeatlas.docs",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeatlas.docs.refresh",
+          "when": "view == codeatlas.docs",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeatlas.docs.aiContext",
+          "when": "view == codeatlas.docs",
+          "group": "1_docs@1"
         }
       ],
       "codeatlas.findings.groupBy": [
@@ -869,6 +970,16 @@
           "command": "codeatlas.impact.runTests",
           "when": "view == codeatlas.inspector && viewItem == inspector.impact.done",
           "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.docs.check",
+          "when": "view == codeatlas.docs && viewItem == docs.check",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.docs.aiContext",
+          "when": "view == codeatlas.docs && viewItem == docs.context",
+          "group": "inline@1"
         }
       ],
       "editor/context": [
@@ -956,6 +1067,11 @@
         "command": "codeatlas.review.last",
         "key": "alt+shift+right",
         "when": "codeatlas.reviewing && focusedView == codeatlas.proposals"
+      },
+      {
+        "command": "codeatlas.view.wiki",
+        "key": "ctrl+alt+5",
+        "mac": "cmd+alt+5"
       }
     ],
     "configuration": {

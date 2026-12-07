@@ -6,8 +6,8 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Kind | Items | ide | native | dropped | todo |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 175 | 33 | 0 | 0 | 142 |
-| IPC channels and events | 97 | 25 | 0 | 0 | 72 |
+| Commands | 175 | 38 | 0 | 0 | 137 |
+| IPC channels and events | 97 | 32 | 0 | 0 | 65 |
 | Requirements (EARS) | 294 | 86 | 0 | 0 | 208 |
 | End-to-end checks | 38 | 0 | 0 | 0 | 38 |
 | Agent and MCP tools | 36 | 0 | 0 | 0 | 36 |
@@ -57,12 +57,12 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | design.show | Show Design View (Mod+Alt+G) | ide | codeatlas.design.show (Ctrl/Cmd+Alt+G) | tests/unit/parity.test.ts (contributed); browser check |
 | design.showConfig | Show Design Config (design.yml) | ide | codeatlas.design.showConfig | tests/unit/parity.test.ts (contributed); browser check |
 | docs.add | Document Selected Symbol (Mod+Alt+D) | todo |  |  |
-| docs.aiContext | Update AI Context Files (AGENTS.md) | todo |  |  |
+| docs.aiContext | Update AI Context Files (AGENTS.md) | ide | codeatlas.docs.aiContext | tests/unit/parity.test.ts (contributed); browser check |
 | docs.all | Document Everything Missing… | todo |  |  |
 | docs.behaviour | Write Behaviour Docs with AI | todo |  |  |
-| docs.behaviourShow | Show Behaviour Docs | todo |  |  |
-| docs.brief | Create Wiki Brief (INSTRUCTIONS.md) | todo |  |  |
-| docs.check | Check Docs for Uncommitted Changes | todo |  |  |
+| docs.behaviourShow | Show Behaviour Docs | ide | codeatlas.docs.behaviourShow | tests/unit/parity.test.ts (contributed); browser check |
+| docs.brief | Create Wiki Brief (INSTRUCTIONS.md) | ide | codeatlas.docs.brief | tests/unit/parity.test.ts (contributed); browser check |
+| docs.check | Check Docs for Uncommitted Changes | ide | codeatlas.docs.check | tests/unit/parity.test.ts (contributed); browser check |
 | docs.missing | Document Missing Under Selection | todo |  |  |
 | exportMerged | Export Merged View (JSON)… (Mod+E) | todo |  |  |
 | file.readOnly | Toggle Read-only Editor | todo |  |  |
@@ -188,7 +188,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | view.reset | Reset Graph View (Mod+Alt+0) | todo |  |  |
 | view.scm | Show Source Control (Mod+Alt+6) | todo |  |  |
 | view.tests | Show Tests | ide | codeatlas.view.tests | tests/unit/parity.test.ts (contributed); browser check |
-| view.wiki | Show Docs Wiki (Mod+Alt+5) | todo |  |  |
+| view.wiki | Show Docs Wiki (Mod+Alt+5) | ide | codeatlas.view.wiki | tests/unit/parity.test.ts (contributed); browser check |
 | wikiChat | Ask the Wiki | todo |  |  |
 | wikiInit | Generate Wiki | todo |  |  |
 | wikiUpdate | Update Wiki (Mod+Alt+U) | todo |  |  |
@@ -204,8 +204,8 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | ai:chatLoad | invoke aiChatLoad | todo |  |  |
 | ai:chatRename | invoke aiChatRename | todo |  |  |
 | ai:chats | invoke aiChats | todo |  |  |
-| ai:contextStatus | invoke aiContextStatus | todo |  |  |
-| ai:contextWrite | invoke aiContextWrite | todo |  |  |
+| ai:contextStatus | invoke aiContextStatus | ide | Docs view: AI context files section (codeatlas.docs) | browser check; IDE e2e (P10) |
+| ai:contextWrite | invoke aiContextWrite | ide | codeatlas.docs.aiContext | browser check; IDE e2e (P10) |
 | ai:engines | invoke aiEngines | todo |  |  |
 | ai:event | event aiEvent | todo |  |  |
 | ai:knownModels | invoke aiKnownModels | todo |  |  |
@@ -227,7 +227,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | discover:ask | invoke discoverAsk | todo |  |  |
 | discover:run | invoke discoverRun | ide | codeatlas.rules.discover |  |
 | discover:skip | invoke discoverSkip | ide | codeatlas.rules.discover |  |
-| docs:check | invoke docsCheck | todo |  |  |
+| docs:check | invoke docsCheck | ide | codeatlas.docs.check (Docs view) | browser check; IDE e2e (P10) |
 | editor:open | invoke openInEditor | todo |  |  |
 | file:delete | invoke fileDelete | todo |  |  |
 | file:saveJSON | invoke saveJSON | ide | codeatlas.proposal.save |  |
@@ -288,11 +288,11 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | theme:delete | invoke themeDelete | todo |  |  |
 | theme:import | invoke themeImport | todo |  |  |
 | theme:list | invoke themeList | todo |  |  |
-| wiki:behaviour | invoke behaviourStatus | todo |  |  |
-| wiki:brief | invoke wikiBrief | todo |  |  |
-| wiki:briefWrite | invoke wikiBriefWrite | todo |  |  |
+| wiki:behaviour | invoke behaviourStatus | ide | Docs view: Behaviour docs section (codeatlas.docs) | browser check; IDE e2e (P10) |
+| wiki:brief | invoke wikiBrief | ide | Docs view: Wiki brief section (codeatlas.docs) | browser check; IDE e2e (P10) |
+| wiki:briefWrite | invoke wikiBriefWrite | ide | codeatlas.docs.brief | browser check; IDE e2e (P10) |
 | wiki:docsForChanges | invoke docsForChanges | todo |  |  |
-| wiki:status | invoke wikiStatus | todo |  |  |
+| wiki:status | invoke wikiStatus | ide | Docs view: Docs wiki section (codeatlas.docs) | browser check; IDE e2e (P10) |
 | workspace:list | invoke listWorkspaces | todo |  |  |
 | workspace:open | invoke openWorkspace | todo |  |  |
 
