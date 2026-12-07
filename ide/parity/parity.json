@@ -1,0 +1,4516 @@
+{
+ "commands": {
+  "ai.auto": {
+   "status": "todo"
+  },
+  "ai.plan": {
+   "status": "todo"
+  },
+  "ai.stop": {
+   "status": "todo"
+  },
+  "appearance.accent": {
+   "status": "todo"
+  },
+  "appearance.density": {
+   "status": "todo"
+  },
+  "appearance.open": {
+   "status": "todo"
+  },
+  "appearance.scheme": {
+   "status": "todo"
+  },
+  "appearance.theme": {
+   "status": "todo"
+  },
+  "center.canvas": {
+   "status": "todo"
+  },
+  "center.districts": {
+   "status": "todo"
+  },
+  "center.flow": {
+   "status": "todo"
+  },
+  "center.graph": {
+   "status": "todo"
+  },
+  "center.lens": {
+   "status": "todo"
+  },
+  "center.lens.activity": {
+   "status": "todo"
+  },
+  "center.lens.coverage": {
+   "status": "todo"
+  },
+  "center.lens.cycles": {
+   "status": "todo"
+  },
+  "center.lens.docs": {
+   "status": "todo"
+  },
+  "center.lens.findings": {
+   "status": "todo"
+  },
+  "center.lens.hotspots": {
+   "status": "todo"
+  },
+  "center.lens.instability": {
+   "status": "todo"
+  },
+  "center.lens.none": {
+   "status": "todo"
+  },
+  "center.lens.risk": {
+   "status": "todo"
+  },
+  "center.next": {
+   "status": "todo"
+  },
+  "center.scope": {
+   "status": "todo"
+  },
+  "center.wheel": {
+   "status": "todo"
+  },
+  "design.adr": {
+   "status": "todo"
+  },
+  "design.config": {
+   "status": "todo"
+  },
+  "design.explain": {
+   "status": "todo"
+  },
+  "design.generate": {
+   "status": "todo"
+  },
+  "design.overlay.cycles": {
+   "status": "todo"
+  },
+  "design.overlay.hotspots": {
+   "status": "todo"
+  },
+  "design.overlay.instability": {
+   "status": "todo"
+  },
+  "design.overlay.layers": {
+   "status": "todo"
+  },
+  "design.overlay.off": {
+   "status": "todo"
+  },
+  "design.overlay.patterns": {
+   "status": "todo"
+  },
+  "design.refactor": {
+   "status": "todo"
+  },
+  "design.show": {
+   "status": "todo"
+  },
+  "design.showConfig": {
+   "status": "todo"
+  },
+  "docs.add": {
+   "status": "todo"
+  },
+  "docs.aiContext": {
+   "status": "todo"
+  },
+  "docs.all": {
+   "status": "todo"
+  },
+  "docs.behaviour": {
+   "status": "todo"
+  },
+  "docs.behaviourShow": {
+   "status": "todo"
+  },
+  "docs.brief": {
+   "status": "todo"
+  },
+  "docs.check": {
+   "status": "todo"
+  },
+  "docs.missing": {
+   "status": "todo"
+  },
+  "exportMerged": {
+   "status": "todo"
+  },
+  "file.readOnly": {
+   "status": "todo"
+  },
+  "file.revert": {
+   "status": "todo"
+  },
+  "file.save": {
+   "status": "todo"
+  },
+  "file.saveAll": {
+   "status": "todo"
+  },
+  "findings.baseline": {
+   "status": "todo"
+  },
+  "findings.clearSelection": {
+   "status": "todo"
+  },
+  "findings.fixOneByOne": {
+   "status": "todo"
+  },
+  "findings.fixSelection": {
+   "status": "todo"
+  },
+  "findings.fixShown": {
+   "status": "todo"
+  },
+  "findings.fixTogether": {
+   "status": "todo"
+  },
+  "findings.selectAll": {
+   "status": "todo"
+  },
+  "findings.showBaselined": {
+   "status": "todo"
+  },
+  "findings.stopQueue": {
+   "status": "todo"
+  },
+  "fit": {
+   "status": "todo"
+  },
+  "git.branch": {
+   "status": "todo"
+  },
+  "git.commit": {
+   "status": "todo"
+  },
+  "git.diff": {
+   "status": "todo"
+  },
+  "git.discard": {
+   "status": "todo"
+  },
+  "git.fetch": {
+   "status": "todo"
+  },
+  "git.history": {
+   "status": "todo"
+  },
+  "git.pull": {
+   "status": "todo"
+  },
+  "git.push": {
+   "status": "todo"
+  },
+  "git.stage": {
+   "status": "todo"
+  },
+  "git.switch": {
+   "status": "todo"
+  },
+  "git.unstage": {
+   "status": "todo"
+  },
+  "graph.box": {
+   "status": "todo"
+  },
+  "graph.boxesDefault": {
+   "status": "todo"
+  },
+  "graph.clearHeat": {
+   "status": "todo"
+  },
+  "graph.collapseAll": {
+   "status": "todo"
+  },
+  "graph.links": {
+   "status": "todo"
+  },
+  "graph.nameOnly": {
+   "status": "todo"
+  },
+  "graph.tests": {
+   "status": "todo"
+  },
+  "help": {
+   "status": "todo"
+  },
+  "home": {
+   "status": "todo"
+  },
+  "hover.toggle": {
+   "status": "todo"
+  },
+  "impact": {
+   "status": "todo"
+  },
+  "language": {
+   "status": "todo"
+  },
+  "layout.auto": {
+   "status": "todo"
+  },
+  "layout.circle": {
+   "status": "todo"
+  },
+  "layout.concentric": {
+   "status": "todo"
+  },
+  "layout.grid": {
+   "status": "todo"
+  },
+  "layout.layered": {
+   "status": "todo"
+  },
+  "linkWorkspace": {
+   "status": "todo"
+  },
+  "loadIndex": {
+   "status": "todo"
+  },
+  "loadProposal": {
+   "status": "todo"
+  },
+  "move.ai.bottom": {
+   "status": "todo"
+  },
+  "move.ai.center": {
+   "status": "todo"
+  },
+  "move.ai.right": {
+   "status": "todo"
+  },
+  "move.files.bottom": {
+   "status": "todo"
+  },
+  "move.files.center": {
+   "status": "todo"
+  },
+  "move.files.right": {
+   "status": "todo"
+  },
+  "move.inspector.bottom": {
+   "status": "todo"
+  },
+  "move.inspector.center": {
+   "status": "todo"
+  },
+  "move.inspector.right": {
+   "status": "todo"
+  },
+  "move.patterns.bottom": {
+   "status": "todo"
+  },
+  "move.patterns.center": {
+   "status": "todo"
+  },
+  "move.patterns.right": {
+   "status": "todo"
+  },
+  "nav.back": {
+   "status": "todo"
+  },
+  "nav.forward": {
+   "status": "todo"
+  },
+  "newTerminal": {
+   "status": "todo"
+  },
+  "openRepo": {
+   "status": "todo"
+  },
+  "palette": {
+   "status": "todo"
+  },
+  "project.menu": {
+   "status": "todo"
+  },
+  "proposal.apply": {
+   "status": "todo"
+  },
+  "proposal.load": {
+   "status": "todo"
+  },
+  "proposal.verify": {
+   "status": "todo"
+  },
+  "reindex": {
+   "status": "todo"
+  },
+  "resetLayout": {
+   "status": "todo"
+  },
+  "review.accept": {
+   "status": "todo"
+  },
+  "review.exit": {
+   "status": "todo"
+  },
+  "review.first": {
+   "status": "todo"
+  },
+  "review.last": {
+   "status": "todo"
+  },
+  "review.next": {
+   "status": "todo"
+  },
+  "review.prev": {
+   "status": "todo"
+  },
+  "review.reject": {
+   "status": "todo"
+  },
+  "rules.discover": {
+   "status": "todo"
+  },
+  "rules.new": {
+   "status": "todo"
+  },
+  "rules.show": {
+   "status": "todo"
+  },
+  "search": {
+   "status": "todo"
+  },
+  "search.describe": {
+   "status": "todo"
+  },
+  "set.ai": {
+   "status": "todo"
+  },
+  "set.autosync": {
+   "status": "todo"
+  },
+  "set.docs.auto": {
+   "status": "todo"
+  },
+  "set.docs.off": {
+   "status": "todo"
+  },
+  "set.docs.on": {
+   "status": "todo"
+  },
+  "set.docs.public": {
+   "status": "todo"
+  },
+  "set.gitignored": {
+   "status": "todo"
+  },
+  "set.hidden": {
+   "status": "todo"
+  },
+  "set.otherignored": {
+   "status": "todo"
+  },
+  "set.ws.auto": {
+   "status": "todo"
+  },
+  "set.ws.multi": {
+   "status": "todo"
+  },
+  "set.ws.single": {
+   "status": "todo"
+  },
+  "settings": {
+   "status": "todo"
+  },
+  "setup.open": {
+   "status": "todo"
+  },
+  "shortcuts": {
+   "status": "todo"
+  },
+  "standards.check": {
+   "status": "todo"
+  },
+  "sync": {
+   "status": "todo"
+  },
+  "tests.describe": {
+   "status": "todo"
+  },
+  "tests.discover": {
+   "status": "todo"
+  },
+  "tests.document": {
+   "status": "todo"
+  },
+  "tests.run": {
+   "status": "todo"
+  },
+  "tests.runAll": {
+   "status": "todo"
+  },
+  "tests.suggestAi": {
+   "status": "todo"
+  },
+  "tests.write": {
+   "status": "todo"
+  },
+  "toggleAI": {
+   "status": "todo"
+  },
+  "toggleBottom": {
+   "status": "todo"
+  },
+  "toggleFiles": {
+   "status": "todo"
+  },
+  "toggleInspector": {
+   "status": "todo"
+  },
+  "togglePatterns": {
+   "status": "todo"
+  },
+  "togglePlan": {
+   "status": "todo"
+  },
+  "toggleRight": {
+   "status": "todo"
+  },
+  "toggleSide": {
+   "status": "todo"
+  },
+  "toggleTerminal": {
+   "status": "todo"
+  },
+  "toggleTheme": {
+   "status": "todo"
+  },
+  "unloadProposal": {
+   "status": "todo"
+  },
+  "up": {
+   "status": "todo"
+  },
+  "view.explorer": {
+   "status": "todo"
+  },
+  "view.findings": {
+   "status": "todo"
+  },
+  "view.graph": {
+   "status": "todo"
+  },
+  "view.proposals": {
+   "status": "todo"
+  },
+  "view.reset": {
+   "status": "todo"
+  },
+  "view.scm": {
+   "status": "todo"
+  },
+  "view.tests": {
+   "status": "todo"
+  },
+  "view.wiki": {
+   "status": "todo"
+  },
+  "wikiChat": {
+   "status": "todo"
+  },
+  "wikiInit": {
+   "status": "todo"
+  },
+  "wikiUpdate": {
+   "status": "todo"
+  },
+  "wikiVisualize": {
+   "status": "todo"
+  }
+ },
+ "channels": {
+  "ai:abort": {
+   "status": "todo"
+  },
+  "ai:changes": {
+   "status": "todo"
+  },
+  "ai:chatDelete": {
+   "status": "todo"
+  },
+  "ai:chatLoad": {
+   "status": "todo"
+  },
+  "ai:chatRename": {
+   "status": "todo"
+  },
+  "ai:chats": {
+   "status": "todo"
+  },
+  "ai:contextStatus": {
+   "status": "todo"
+  },
+  "ai:contextWrite": {
+   "status": "todo"
+  },
+  "ai:engines": {
+   "status": "todo"
+  },
+  "ai:event": {
+   "status": "todo"
+  },
+  "ai:knownModels": {
+   "status": "todo"
+  },
+  "ai:linksGet": {
+   "status": "todo"
+  },
+  "ai:linksSave": {
+   "status": "todo"
+  },
+  "ai:models": {
+   "status": "todo"
+  },
+  "ai:prompt": {
+   "status": "todo"
+  },
+  "ai:revert": {
+   "status": "todo"
+  },
+  "ai:setModel": {
+   "status": "todo"
+  },
+  "ai:start": {
+   "status": "todo"
+  },
+  "ai:stop": {
+   "status": "todo"
+  },
+  "app:getState": {
+   "status": "todo"
+  },
+  "baseline:write": {
+   "status": "todo"
+  },
+  "design:configGet": {
+   "status": "todo"
+  },
+  "design:configSave": {
+   "status": "todo"
+  },
+  "design:configWrite": {
+   "status": "todo"
+  },
+  "design:generate": {
+   "status": "todo"
+  },
+  "discover:adopt": {
+   "status": "todo"
+  },
+  "discover:ask": {
+   "status": "todo"
+  },
+  "discover:run": {
+   "status": "todo"
+  },
+  "discover:skip": {
+   "status": "todo"
+  },
+  "docs:check": {
+   "status": "todo"
+  },
+  "editor:open": {
+   "status": "todo"
+  },
+  "file:delete": {
+   "status": "todo"
+  },
+  "file:saveJSON": {
+   "status": "todo"
+  },
+  "file:write": {
+   "status": "todo"
+  },
+  "finding:feedback": {
+   "status": "todo"
+  },
+  "fs:list": {
+   "status": "todo"
+  },
+  "git:op": {
+   "status": "todo"
+  },
+  "index:open": {
+   "status": "todo"
+  },
+  "index:partial": {
+   "status": "todo"
+  },
+  "index:progress": {
+   "status": "todo"
+  },
+  "index:updated": {
+   "status": "todo"
+  },
+  "menu:action": {
+   "status": "todo"
+  },
+  "openwiki:candidates": {
+   "status": "todo"
+  },
+  "openwiki:link": {
+   "status": "todo"
+  },
+  "openwiki:pages": {
+   "status": "todo"
+  },
+  "openwiki:run": {
+   "status": "todo"
+  },
+  "openwiki:status": {
+   "status": "todo"
+  },
+  "openwiki:unlink": {
+   "status": "todo"
+  },
+  "openwiki:workspace": {
+   "status": "todo"
+  },
+  "pattern:languages": {
+   "status": "todo"
+  },
+  "pattern:search": {
+   "status": "todo"
+  },
+  "pattern:test": {
+   "status": "todo"
+  },
+  "pattern:tree": {
+   "status": "todo"
+  },
+  "proposal:edits": {
+   "status": "todo"
+  },
+  "proposal:open": {
+   "status": "todo"
+  },
+  "proposal:verify": {
+   "status": "todo"
+  },
+  "query:ask": {
+   "status": "todo"
+  },
+  "query:explain": {
+   "status": "todo"
+  },
+  "repo:cached": {
+   "status": "todo"
+  },
+  "repo:choose": {
+   "status": "todo"
+  },
+  "repo:chooseFolders": {
+   "status": "todo"
+  },
+  "repo:index": {
+   "status": "todo"
+  },
+  "repo:indexPart": {
+   "status": "todo"
+  },
+  "rule:configSet": {
+   "status": "todo"
+  },
+  "rule:customize": {
+   "status": "todo"
+  },
+  "rule:delete": {
+   "status": "todo"
+  },
+  "rule:save": {
+   "status": "todo"
+  },
+  "rule:write": {
+   "status": "todo"
+  },
+  "rules:list": {
+   "status": "todo"
+  },
+  "secrets:aiToken": {
+   "status": "todo"
+  },
+  "settings:set": {
+   "status": "todo"
+  },
+  "source:read": {
+   "status": "todo"
+  },
+  "standards:check": {
+   "status": "todo"
+  },
+  "term:create": {
+   "status": "todo"
+  },
+  "term:data": {
+   "status": "todo"
+  },
+  "term:exit": {
+   "status": "todo"
+  },
+  "term:kill": {
+   "status": "todo"
+  },
+  "term:resize": {
+   "status": "todo"
+  },
+  "term:write": {
+   "status": "todo"
+  },
+  "tests:cancel": {
+   "status": "todo"
+  },
+  "tests:discover": {
+   "status": "todo"
+  },
+  "tests:discoverAsk": {
+   "status": "todo"
+  },
+  "tests:event": {
+   "status": "todo"
+  },
+  "tests:plan": {
+   "status": "todo"
+  },
+  "tests:report": {
+   "status": "todo"
+  },
+  "tests:run": {
+   "status": "todo"
+  },
+  "tests:skip": {
+   "status": "todo"
+  },
+  "theme:delete": {
+   "status": "todo"
+  },
+  "theme:import": {
+   "status": "todo"
+  },
+  "theme:list": {
+   "status": "todo"
+  },
+  "wiki:behaviour": {
+   "status": "todo"
+  },
+  "wiki:brief": {
+   "status": "todo"
+  },
+  "wiki:briefWrite": {
+   "status": "todo"
+  },
+  "wiki:docsForChanges": {
+   "status": "todo"
+  },
+  "wiki:status": {
+   "status": "todo"
+  },
+  "workspace:list": {
+   "status": "todo"
+  },
+  "workspace:open": {
+   "status": "todo"
+  }
+ },
+ "ears": {
+  "AIA-001": {
+   "status": "todo"
+  },
+  "AIA-002": {
+   "status": "todo"
+  },
+  "AIA-003": {
+   "status": "todo"
+  },
+  "AIA-004": {
+   "status": "todo"
+  },
+  "AIA-005": {
+   "status": "todo"
+  },
+  "AIA-006": {
+   "status": "todo"
+  },
+  "AIA-007": {
+   "status": "todo"
+  },
+  "AIA-008": {
+   "status": "todo"
+  },
+  "AIA-009": {
+   "status": "todo"
+  },
+  "AIA-010": {
+   "status": "todo"
+  },
+  "AIA-011": {
+   "status": "todo"
+  },
+  "AIA-012": {
+   "status": "todo"
+  },
+  "AIA-013": {
+   "status": "todo"
+  },
+  "AIA-014": {
+   "status": "todo"
+  },
+  "AIA-015": {
+   "status": "todo"
+  },
+  "AIA-016": {
+   "status": "todo"
+  },
+  "AIA-017": {
+   "status": "todo"
+  },
+  "AIA-018": {
+   "status": "todo"
+  },
+  "AIA-019": {
+   "status": "todo"
+  },
+  "AIA-020": {
+   "status": "todo"
+  },
+  "AIA-021": {
+   "status": "todo"
+  },
+  "AIA-022": {
+   "status": "todo"
+  },
+  "AIA-023": {
+   "status": "todo"
+  },
+  "AIA-024": {
+   "status": "todo"
+  },
+  "AIA-025": {
+   "status": "todo"
+  },
+  "AIA-026": {
+   "status": "todo"
+  },
+  "AIA-027": {
+   "status": "todo"
+  },
+  "AIA-028": {
+   "status": "todo"
+  },
+  "AIA-029": {
+   "status": "todo"
+  },
+  "AIA-030": {
+   "status": "todo"
+  },
+  "AIA-031": {
+   "status": "todo"
+  },
+  "AIA-032": {
+   "status": "todo"
+  },
+  "AIA-033": {
+   "status": "todo"
+  },
+  "AIA-034": {
+   "status": "todo"
+  },
+  "AIA-035": {
+   "status": "todo"
+  },
+  "AIA-036": {
+   "status": "todo"
+  },
+  "AIA-037": {
+   "status": "todo"
+  },
+  "DSG-001": {
+   "status": "todo"
+  },
+  "DSG-002": {
+   "status": "todo"
+  },
+  "DSG-003": {
+   "status": "todo"
+  },
+  "DSG-004": {
+   "status": "todo"
+  },
+  "DSG-005": {
+   "status": "todo"
+  },
+  "DSG-006": {
+   "status": "todo"
+  },
+  "DSG-007": {
+   "status": "todo"
+  },
+  "DSG-008": {
+   "status": "todo"
+  },
+  "DSG-009": {
+   "status": "todo"
+  },
+  "DSG-010": {
+   "status": "todo"
+  },
+  "DSG-011": {
+   "status": "todo"
+  },
+  "DSG-012": {
+   "status": "todo"
+  },
+  "DSG-013": {
+   "status": "todo"
+  },
+  "DSG-014": {
+   "status": "todo"
+  },
+  "DSG-015": {
+   "status": "todo"
+  },
+  "DSG-016": {
+   "status": "todo"
+  },
+  "DSG-017": {
+   "status": "todo"
+  },
+  "DSG-018": {
+   "status": "todo"
+  },
+  "DSG-019": {
+   "status": "todo"
+  },
+  "DSG-020": {
+   "status": "todo"
+  },
+  "DSG-021": {
+   "status": "todo"
+  },
+  "DSG-022": {
+   "status": "todo"
+  },
+  "DSG-023": {
+   "status": "todo"
+  },
+  "DSG-024": {
+   "status": "todo"
+  },
+  "DSG-025": {
+   "status": "todo"
+  },
+  "GRF-001": {
+   "status": "todo"
+  },
+  "GRF-002": {
+   "status": "todo"
+  },
+  "GRF-003": {
+   "status": "todo"
+  },
+  "GRF-004": {
+   "status": "todo"
+  },
+  "GRF-005": {
+   "status": "todo"
+  },
+  "GRF-006": {
+   "status": "todo"
+  },
+  "GRF-007": {
+   "status": "todo"
+  },
+  "GRF-008": {
+   "status": "todo"
+  },
+  "GRF-009": {
+   "status": "todo"
+  },
+  "GRF-010": {
+   "status": "todo"
+  },
+  "GRF-011": {
+   "status": "todo"
+  },
+  "GRF-012": {
+   "status": "todo"
+  },
+  "GRF-013": {
+   "status": "todo"
+  },
+  "GRF-014": {
+   "status": "todo"
+  },
+  "GRF-015": {
+   "status": "todo"
+  },
+  "GRF-016": {
+   "status": "todo"
+  },
+  "GRF-017": {
+   "status": "todo"
+  },
+  "GRF-018": {
+   "status": "todo"
+  },
+  "GRF-019": {
+   "status": "todo"
+  },
+  "GRF-020": {
+   "status": "todo"
+  },
+  "GRF-021": {
+   "status": "todo"
+  },
+  "GRF-022": {
+   "status": "todo"
+  },
+  "GRF-023": {
+   "status": "todo"
+  },
+  "GRF-024": {
+   "status": "todo"
+  },
+  "GRF-025": {
+   "status": "todo"
+  },
+  "GRF-026": {
+   "status": "todo"
+  },
+  "GRF-027": {
+   "status": "todo"
+  },
+  "GRF-028": {
+   "status": "todo"
+  },
+  "GRF-029": {
+   "status": "todo"
+  },
+  "GRF-030": {
+   "status": "todo"
+  },
+  "GRF-031": {
+   "status": "todo"
+  },
+  "IDX-001": {
+   "status": "todo"
+  },
+  "IDX-002": {
+   "status": "todo"
+  },
+  "IDX-003": {
+   "status": "todo"
+  },
+  "IDX-004": {
+   "status": "todo"
+  },
+  "IDX-005": {
+   "status": "todo"
+  },
+  "IDX-006": {
+   "status": "todo"
+  },
+  "IDX-007": {
+   "status": "todo"
+  },
+  "IDX-008": {
+   "status": "todo"
+  },
+  "IDX-009": {
+   "status": "todo"
+  },
+  "IDX-010": {
+   "status": "todo"
+  },
+  "IDX-011": {
+   "status": "todo"
+  },
+  "IDX-012": {
+   "status": "todo"
+  },
+  "IDX-013": {
+   "status": "todo"
+  },
+  "IDX-014": {
+   "status": "todo"
+  },
+  "IDX-015": {
+   "status": "todo"
+  },
+  "IDX-016": {
+   "status": "todo"
+  },
+  "IDX-017": {
+   "status": "todo"
+  },
+  "IDX-018": {
+   "status": "todo"
+  },
+  "IDX-019": {
+   "status": "todo"
+  },
+  "IDX-020": {
+   "status": "todo"
+  },
+  "IDX-021": {
+   "status": "todo"
+  },
+  "IDX-022": {
+   "status": "todo"
+  },
+  "IDX-023": {
+   "status": "todo"
+  },
+  "IDX-024": {
+   "status": "todo"
+  },
+  "IDX-025": {
+   "status": "todo"
+  },
+  "IDX-026": {
+   "status": "todo"
+  },
+  "IDX-027": {
+   "status": "todo"
+  },
+  "IDX-028": {
+   "status": "todo"
+  },
+  "IDX-029": {
+   "status": "todo"
+  },
+  "INS-001": {
+   "status": "todo"
+  },
+  "INS-002": {
+   "status": "todo"
+  },
+  "INS-003": {
+   "status": "todo"
+  },
+  "INS-004": {
+   "status": "todo"
+  },
+  "INS-005": {
+   "status": "todo"
+  },
+  "INS-006": {
+   "status": "todo"
+  },
+  "INS-007": {
+   "status": "todo"
+  },
+  "INS-008": {
+   "status": "todo"
+  },
+  "INS-009": {
+   "status": "todo"
+  },
+  "INS-010": {
+   "status": "todo"
+  },
+  "INS-011": {
+   "status": "todo"
+  },
+  "INS-012": {
+   "status": "todo"
+  },
+  "PAT-001": {
+   "status": "todo"
+  },
+  "PAT-002": {
+   "status": "todo"
+  },
+  "PAT-003": {
+   "status": "todo"
+  },
+  "PAT-004": {
+   "status": "todo"
+  },
+  "PAT-005": {
+   "status": "todo"
+  },
+  "PAT-006": {
+   "status": "todo"
+  },
+  "PAT-007": {
+   "status": "todo"
+  },
+  "PAT-008": {
+   "status": "todo"
+  },
+  "PAT-009": {
+   "status": "todo"
+  },
+  "PAT-010": {
+   "status": "todo"
+  },
+  "PRP-001": {
+   "status": "todo"
+  },
+  "PRP-002": {
+   "status": "todo"
+  },
+  "PRP-003": {
+   "status": "todo"
+  },
+  "PRP-004": {
+   "status": "todo"
+  },
+  "PRP-005": {
+   "status": "todo"
+  },
+  "PRP-006": {
+   "status": "todo"
+  },
+  "PRP-007": {
+   "status": "todo"
+  },
+  "PRP-008": {
+   "status": "todo"
+  },
+  "PRP-009": {
+   "status": "todo"
+  },
+  "PRP-010": {
+   "status": "todo"
+  },
+  "PRP-011": {
+   "status": "todo"
+  },
+  "PRP-012": {
+   "status": "todo"
+  },
+  "PRP-013": {
+   "status": "todo"
+  },
+  "PRP-014": {
+   "status": "todo"
+  },
+  "PRP-015": {
+   "status": "todo"
+  },
+  "PRP-016": {
+   "status": "todo"
+  },
+  "PRP-017": {
+   "status": "todo"
+  },
+  "PRP-018": {
+   "status": "todo"
+  },
+  "PRP-019": {
+   "status": "todo"
+  },
+  "PRP-020": {
+   "status": "todo"
+  },
+  "PRP-021": {
+   "status": "todo"
+  },
+  "PRP-022": {
+   "status": "todo"
+  },
+  "PRP-023": {
+   "status": "todo"
+  },
+  "PRP-024": {
+   "status": "todo"
+  },
+  "PRP-025": {
+   "status": "todo"
+  },
+  "PRP-026": {
+   "status": "todo"
+  },
+  "RUL-001": {
+   "status": "todo"
+  },
+  "RUL-002": {
+   "status": "todo"
+  },
+  "RUL-003": {
+   "status": "todo"
+  },
+  "RUL-004": {
+   "status": "todo"
+  },
+  "RUL-005": {
+   "status": "todo"
+  },
+  "RUL-006": {
+   "status": "todo"
+  },
+  "RUL-007": {
+   "status": "todo"
+  },
+  "RUL-008": {
+   "status": "todo"
+  },
+  "RUL-009": {
+   "status": "todo"
+  },
+  "RUL-010": {
+   "status": "todo"
+  },
+  "RUL-011": {
+   "status": "todo"
+  },
+  "RUL-012": {
+   "status": "todo"
+  },
+  "RUL-013": {
+   "status": "todo"
+  },
+  "RUL-014": {
+   "status": "todo"
+  },
+  "RUL-015": {
+   "status": "todo"
+  },
+  "RUL-016": {
+   "status": "todo"
+  },
+  "RUL-017": {
+   "status": "todo"
+  },
+  "RUL-018": {
+   "status": "todo"
+  },
+  "RUL-019": {
+   "status": "todo"
+  },
+  "RUL-020": {
+   "status": "todo"
+  },
+  "RUL-021": {
+   "status": "todo"
+  },
+  "RUL-022": {
+   "status": "todo"
+  },
+  "RUL-023": {
+   "status": "todo"
+  },
+  "RUL-024": {
+   "status": "todo"
+  },
+  "RUL-025": {
+   "status": "todo"
+  },
+  "RUL-026": {
+   "status": "todo"
+  },
+  "RUL-027": {
+   "status": "todo"
+  },
+  "RUL-028": {
+   "status": "todo"
+  },
+  "RUL-029": {
+   "status": "todo"
+  },
+  "RUL-030": {
+   "status": "todo"
+  },
+  "RUL-031": {
+   "status": "todo"
+  },
+  "RUL-032": {
+   "status": "todo"
+  },
+  "RUL-033": {
+   "status": "todo"
+  },
+  "RUL-034": {
+   "status": "todo"
+  },
+  "RUL-035": {
+   "status": "todo"
+  },
+  "RUL-036": {
+   "status": "todo"
+  },
+  "RUL-037": {
+   "status": "todo"
+  },
+  "RUL-038": {
+   "status": "todo"
+  },
+  "RUL-039": {
+   "status": "todo"
+  },
+  "RUL-040": {
+   "status": "todo"
+  },
+  "RUL-041": {
+   "status": "todo"
+  },
+  "RUL-042": {
+   "status": "todo"
+  },
+  "RUL-043": {
+   "status": "todo"
+  },
+  "RUL-044": {
+   "status": "todo"
+  },
+  "RUL-045": {
+   "status": "todo"
+  },
+  "RUL-046": {
+   "status": "todo"
+  },
+  "RUL-047": {
+   "status": "todo"
+  },
+  "RUL-048": {
+   "status": "todo"
+  },
+  "RUL-049": {
+   "status": "todo"
+  },
+  "SCM-001": {
+   "status": "todo"
+  },
+  "SCM-002": {
+   "status": "todo"
+  },
+  "SCM-003": {
+   "status": "todo"
+  },
+  "SCM-004": {
+   "status": "todo"
+  },
+  "SCM-005": {
+   "status": "todo"
+  },
+  "SCM-006": {
+   "status": "todo"
+  },
+  "SCM-007": {
+   "status": "todo"
+  },
+  "SCM-008": {
+   "status": "todo"
+  },
+  "SCM-009": {
+   "status": "todo"
+  },
+  "SCM-010": {
+   "status": "todo"
+  },
+  "TRM-001": {
+   "status": "todo"
+  },
+  "TRM-002": {
+   "status": "todo"
+  },
+  "TRM-003": {
+   "status": "todo"
+  },
+  "TRM-004": {
+   "status": "todo"
+  },
+  "TRM-005": {
+   "status": "todo"
+  },
+  "TRM-006": {
+   "status": "todo"
+  },
+  "TRM-007": {
+   "status": "todo"
+  },
+  "TRM-008": {
+   "status": "todo"
+  },
+  "TRM-009": {
+   "status": "todo"
+  },
+  "TRM-010": {
+   "status": "todo"
+  },
+  "TRM-011": {
+   "status": "todo"
+  },
+  "TRM-012": {
+   "status": "todo"
+  },
+  "TRM-013": {
+   "status": "todo"
+  },
+  "TRM-014": {
+   "status": "todo"
+  },
+  "TRM-015": {
+   "status": "todo"
+  },
+  "TST-001": {
+   "status": "todo"
+  },
+  "TST-002": {
+   "status": "todo"
+  },
+  "TST-003": {
+   "status": "todo"
+  },
+  "TST-004": {
+   "status": "todo"
+  },
+  "TST-005": {
+   "status": "todo"
+  },
+  "TST-006": {
+   "status": "todo"
+  },
+  "TST-007": {
+   "status": "todo"
+  },
+  "TST-008": {
+   "status": "todo"
+  },
+  "TST-009": {
+   "status": "todo"
+  },
+  "TST-010": {
+   "status": "todo"
+  },
+  "TST-011": {
+   "status": "todo"
+  },
+  "TST-012": {
+   "status": "todo"
+  },
+  "TST-013": {
+   "status": "todo"
+  },
+  "TST-014": {
+   "status": "todo"
+  },
+  "WBS-001": {
+   "status": "todo"
+  },
+  "WBS-002": {
+   "status": "todo"
+  },
+  "WBS-003": {
+   "status": "todo"
+  },
+  "WBS-004": {
+   "status": "todo"
+  },
+  "WBS-005": {
+   "status": "todo"
+  },
+  "WBS-006": {
+   "status": "todo"
+  },
+  "WBS-007": {
+   "status": "todo"
+  },
+  "WBS-008": {
+   "status": "todo"
+  },
+  "WBS-009": {
+   "status": "todo"
+  },
+  "WBS-010": {
+   "status": "todo"
+  },
+  "WBS-011": {
+   "status": "todo"
+  },
+  "WBS-012": {
+   "status": "todo"
+  },
+  "WBS-013": {
+   "status": "todo"
+  },
+  "WBS-014": {
+   "status": "todo"
+  },
+  "WBS-015": {
+   "status": "todo"
+  },
+  "WBS-016": {
+   "status": "todo"
+  },
+  "WBS-017": {
+   "status": "todo"
+  },
+  "WBS-018": {
+   "status": "todo"
+  },
+  "WBS-019": {
+   "status": "todo"
+  },
+  "WBS-020": {
+   "status": "todo"
+  },
+  "WBS-021": {
+   "status": "todo"
+  },
+  "WKI-001": {
+   "status": "todo"
+  },
+  "WKI-002": {
+   "status": "todo"
+  },
+  "WKI-003": {
+   "status": "todo"
+  },
+  "WKI-004": {
+   "status": "todo"
+  },
+  "WKI-005": {
+   "status": "todo"
+  },
+  "WKI-006": {
+   "status": "todo"
+  },
+  "WKI-007": {
+   "status": "todo"
+  },
+  "WKI-008": {
+   "status": "todo"
+  },
+  "WKI-009": {
+   "status": "todo"
+  },
+  "WKI-010": {
+   "status": "todo"
+  },
+  "WKI-011": {
+   "status": "todo"
+  },
+  "WKI-012": {
+   "status": "todo"
+  },
+  "WKI-013": {
+   "status": "todo"
+  },
+  "WKI-014": {
+   "status": "todo"
+  },
+  "WKI-015": {
+   "status": "todo"
+  }
+ },
+ "e2e": {
+  "AI agent (pi): plan, apply, revert, errors": {
+   "status": "todo"
+  },
+  "AI engines: a local CLI (ACP) runs the assistant, edits and code search": {
+   "status": "todo"
+  },
+  "Activity bar, side views, command palette": {
+   "status": "todo"
+  },
+  "Appearance: Graphite default, accent, density, system theme, colour schemes, languages": {
+   "status": "todo"
+  },
+  "Apply a proposal's code without AI: review, write, undo": {
+   "status": "todo"
+  },
+  "Behaviour docs: wiki brief, checklist, AI context files": {
+   "status": "todo"
+  },
+  "Describe a search in English (Code search)": {
+   "status": "todo"
+  },
+  "Design view: health, layers, overlays, edge descriptions": {
+   "status": "todo"
+  },
+  "Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml": {
+   "status": "todo"
+  },
+  "Docs check and Add documentation entry points": {
+   "status": "todo"
+  },
+  "Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard": {
+   "status": "todo"
+  },
+  "Findings and docs rules": {
+   "status": "todo"
+  },
+  "Findings list, selection and project rules": {
+   "status": "todo"
+  },
+  "Folder docs: hover summary, Add documentation, Document Everything order": {
+   "status": "todo"
+  },
+  "Graph navigation and filters": {
+   "status": "todo"
+  },
+  "Indexing: full tree, .gitignore, dotfiles": {
+   "status": "todo"
+  },
+  "Inspector, impact and tests": {
+   "status": "todo"
+  },
+  "Launch, logo, theme": {
+   "status": "todo"
+  },
+  "Layout restored after restart": {
+   "status": "todo"
+  },
+  "Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing": {
+   "status": "todo"
+  },
+  "Modern components: select, search popup, overflow, reset view, icons": {
+   "status": "todo"
+  },
+  "Movable panels and layout persistence": {
+   "status": "todo"
+  },
+  "OpenWiki and workspaces": {
+   "status": "todo"
+  },
+  "Parity snapshot: every command of the app is listed for the Code OSS shell": {
+   "status": "todo"
+  },
+  "Patterns (ast-grep)": {
+   "status": "todo"
+  },
+  "Proposal review stepper (seq) and hover cards": {
+   "status": "todo"
+  },
+  "Proposals: overlay, review, plan, unload": {
+   "status": "todo"
+  },
+  "Set up this repository: docs, wiki, rules, tests — step by step; Write tests with AI": {
+   "status": "todo"
+  },
+  "Settings dialog": {
+   "status": "todo"
+  },
+  "Settings tabs and native wording": {
+   "status": "todo"
+  },
+  "Terminal": {
+   "status": "todo"
+  },
+  "Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector": {
+   "status": "todo"
+  },
+  "Verify a proposal against the standards (rules, design.yml) and auto-approve what passes": {
+   "status": "todo"
+  },
+  "View bar, proposals end to end (Inspector review, compact views), Flow view": {
+   "status": "todo"
+  },
+  "Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom": {
+   "status": "todo"
+  },
+  "no console errors (empty)": {
+   "status": "todo"
+  },
+  "no console errors (relaunch)": {
+   "status": "todo"
+  },
+  "no console errors (repo)": {
+   "status": "todo"
+  }
+ },
+ "tools": {
+  "atlas_design": {
+   "status": "todo"
+  },
+  "atlas_discover": {
+   "status": "todo"
+  },
+  "atlas_doc_check": {
+   "status": "todo"
+  },
+  "atlas_findings": {
+   "status": "todo"
+  },
+  "atlas_grep": {
+   "status": "todo"
+  },
+  "atlas_guide": {
+   "status": "todo"
+  },
+  "atlas_history": {
+   "status": "todo"
+  },
+  "atlas_impact": {
+   "status": "todo"
+  },
+  "atlas_propose": {
+   "status": "todo"
+  },
+  "atlas_propose_links": {
+   "status": "todo"
+  },
+  "atlas_read": {
+   "status": "todo"
+  },
+  "atlas_rewrite": {
+   "status": "todo"
+  },
+  "atlas_rule_search": {
+   "status": "todo"
+  },
+  "atlas_rules": {
+   "status": "todo"
+  },
+  "atlas_run_tests": {
+   "status": "todo"
+  },
+  "atlas_search": {
+   "status": "todo"
+  },
+  "atlas_submit_design": {
+   "status": "todo"
+  },
+  "atlas_submit_query": {
+   "status": "todo"
+  },
+  "atlas_submit_rules": {
+   "status": "todo"
+  },
+  "atlas_submit_tests": {
+   "status": "todo"
+  },
+  "atlas_test_rule": {
+   "status": "todo"
+  },
+  "atlas_tests": {
+   "status": "todo"
+  },
+  "atlas_wiki": {
+   "status": "todo"
+  },
+  "codeatlas_design": {
+   "status": "todo"
+  },
+  "codeatlas_discover": {
+   "status": "todo"
+  },
+  "codeatlas_docs_check": {
+   "status": "todo"
+  },
+  "codeatlas_findings": {
+   "status": "todo"
+  },
+  "codeatlas_impact": {
+   "status": "todo"
+  },
+  "codeatlas_list_workspaces": {
+   "status": "todo"
+  },
+  "codeatlas_pattern_search": {
+   "status": "todo"
+  },
+  "codeatlas_read": {
+   "status": "todo"
+  },
+  "codeatlas_rule_search": {
+   "status": "todo"
+  },
+  "codeatlas_search": {
+   "status": "todo"
+  },
+  "codeatlas_syntax_tree": {
+   "status": "todo"
+  },
+  "codeatlas_test_rule": {
+   "status": "todo"
+  },
+  "codeatlas_wiki": {
+   "status": "todo"
+  }
+ },
+ "settings": {
+  "aiBaseUrl": {
+   "status": "todo"
+  },
+  "aiContextAuto": {
+   "status": "todo"
+  },
+  "aiEngine": {
+   "status": "todo"
+  },
+  "aiModel": {
+   "status": "todo"
+  },
+  "aiProvider": {
+   "status": "todo"
+  },
+  "appearance": {
+   "status": "todo"
+  },
+  "autoSync": {
+   "status": "todo"
+  },
+  "coverageFile": {
+   "status": "todo"
+  },
+  "docsAddMode": {
+   "status": "todo"
+  },
+  "docsRules": {
+   "status": "todo"
+  },
+  "docsSync": {
+   "status": "todo"
+  },
+  "editorCommand": {
+   "status": "todo"
+  },
+  "flowOnChat": {
+   "status": "todo"
+  },
+  "graphDepth": {
+   "status": "todo"
+  },
+  "graphLinkBudget": {
+   "status": "todo"
+  },
+  "hideDotfiles": {
+   "status": "todo"
+  },
+  "hideGitIgnored": {
+   "status": "todo"
+  },
+  "hideOtherIgnored": {
+   "status": "todo"
+  },
+  "impactDepth": {
+   "status": "todo"
+  },
+  "indexIgnore": {
+   "status": "todo"
+  },
+  "keybindings": {
+   "status": "todo"
+  },
+  "layout": {
+   "status": "todo"
+  },
+  "otherIgnoreFiles": {
+   "status": "todo"
+  },
+  "proposalCheck": {
+   "status": "todo"
+  },
+  "proposalFlow": {
+   "status": "todo"
+  },
+  "recentRepos": {
+   "status": "todo"
+  },
+  "rulesDir": {
+   "status": "todo"
+  },
+  "sarifFiles": {
+   "status": "todo"
+  },
+  "setupPrompt": {
+   "status": "todo"
+  },
+  "setupSeen": {
+   "status": "todo"
+  },
+  "standardsAfterAi": {
+   "status": "todo"
+  },
+  "terminalShell": {
+   "status": "todo"
+  },
+  "testCommand": {
+   "status": "todo"
+  },
+  "theme": {
+   "status": "todo"
+  },
+  "viewScope": {
+   "status": "todo"
+  },
+  "wikiBrief": {
+   "status": "todo"
+  },
+  "wikiSync": {
+   "status": "todo"
+  },
+  "workspaceMode": {
+   "status": "todo"
+  }
+ },
+ "strings": {
+  "1 level": {
+   "status": "todo"
+  },
+  "2 levels": {
+   "status": "todo"
+  },
+  "3 levels": {
+   "status": "todo"
+  },
+  "A full YAML rule, for what a pattern cannot say": {
+   "status": "todo"
+  },
+  "A piece of code with placeholders": {
+   "status": "todo"
+  },
+  "A project rule with the same id runs instead": {
+   "status": "todo"
+  },
+  "AI Assistant: Engine, Provider and Token…": {
+   "status": "todo"
+  },
+  "AI assistant": {
+   "status": "todo"
+  },
+  "AI buttons: Add documentation, Fix with AI": {
+   "status": "todo"
+  },
+  "AI context files": {
+   "status": "todo"
+  },
+  "AI context files updated": {
+   "status": "todo"
+  },
+  "AI working…": {
+   "status": "todo"
+  },
+  "AI: Agent Mode (edits files)": {
+   "status": "todo"
+  },
+  "AI: Propose Mode (reviewable proposal with code)": {
+   "status": "todo"
+  },
+  "API token": {
+   "status": "todo"
+  },
+  "About": {
+   "status": "todo"
+  },
+  "Accent colour": {
+   "status": "todo"
+  },
+  "Accept": {
+   "status": "todo"
+  },
+  "Accept Change and Go to Next": {
+   "status": "todo"
+  },
+  "Accept and go to the next (A)": {
+   "status": "todo"
+  },
+  "Active proposal": {
+   "status": "todo"
+  },
+  "Activity": {
+   "status": "todo"
+  },
+  "Activity bar": {
+   "status": "todo"
+  },
+  "Add inline docs to everything": {
+   "status": "todo"
+  },
+  "Add no brief; the wiki's default scope": {
+   "status": "todo"
+  },
+  "Add this test": {
+   "status": "todo"
+  },
+  "Add threshold helper": {
+   "status": "todo"
+  },
+  "After the assistant edits code": {
+   "status": "todo"
+  },
+  "After the assistant edits code: wiki and behaviour docs": {
+   "status": "todo"
+  },
+  "Agent: Stop": {
+   "status": "todo"
+  },
+  "All chats of this repository": {
+   "status": "todo"
+  },
+  "All relations": {
+   "status": "todo"
+  },
+  "Allowed dependencies:": {
+   "status": "todo"
+  },
+  "Always separate": {
+   "status": "todo"
+  },
+  "Analysis": {
+   "status": "todo"
+  },
+  "Answer": {
+   "status": "todo"
+  },
+  "Any rules this repository should follow?": {
+   "status": "todo"
+  },
+  "App flows (use cases)": {
+   "status": "todo"
+  },
+  "Appearance": {
+   "status": "todo"
+  },
+  "Appearance Settings": {
+   "status": "todo"
+  },
+  "Appearance: Accent Colour…": {
+   "status": "todo"
+  },
+  "Appearance: Density…": {
+   "status": "todo"
+  },
+  "Appearance: Import Colour Scheme…": {
+   "status": "todo"
+  },
+  "Appearance: Theme (Light / Dark / System)…": {
+   "status": "todo"
+  },
+  "Apply (no AI)": {
+   "status": "todo"
+  },
+  "Apply Proposal (its code, no AI)…": {
+   "status": "todo"
+  },
+  "Apply accepted changes… (no AI)": {
+   "status": "todo"
+  },
+  "Apply changes…": {
+   "status": "todo"
+  },
+  "Arabic": {
+   "status": "todo"
+  },
+  "Architecture health": {
+   "status": "todo"
+  },
+  "Ask": {
+   "status": "todo"
+  },
+  "Ask a question or describe a change…": {
+   "status": "todo"
+  },
+  "Ask about this code": {
+   "status": "todo"
+  },
+  "Ask the Wiki": {
+   "status": "todo"
+  },
+  "Ask the assistant to fix this finding": {
+   "status": "todo"
+  },
+  "Ask the assistant to write this documentation": {
+   "status": "todo"
+  },
+  "Ask the wiki…": {
+   "status": "todo"
+  },
+  "Auto": {
+   "status": "todo"
+  },
+  "Auto-detect": {
+   "status": "todo"
+  },
+  "Back": {
+   "status": "todo"
+  },
+  "Base URL": {
+   "status": "todo"
+  },
+  "Baseline Current Findings (Show Only New Ones)": {
+   "status": "todo"
+  },
+  "Behaviour docs": {
+   "status": "todo"
+  },
+  "Behaviour the docs promise": {
+   "status": "todo"
+  },
+  "Bottom Panel": {
+   "status": "todo"
+  },
+  "Bottom panel": {
+   "status": "todo"
+  },
+  "Boxes": {
+   "status": "todo"
+  },
+  "Breadcrumb": {
+   "status": "todo"
+  },
+  "Browse Wiki as a Site": {
+   "status": "todo"
+  },
+  "Browse as a site": {
+   "status": "todo"
+  },
+  "Bug-prone code": {
+   "status": "todo"
+  },
+  "Built-in assistant (API key)": {
+   "status": "todo"
+  },
+  "Bundled": {
+   "status": "todo"
+  },
+  "Bundled agent with the provider and token below": {
+   "status": "todo"
+  },
+  "Business logic": {
+   "status": "todo"
+  },
+  "By category": {
+   "status": "todo"
+  },
+  "By file": {
+   "status": "todo"
+  },
+  "By layer": {
+   "status": "todo"
+  },
+  "By module": {
+   "status": "todo"
+  },
+  "By problem": {
+   "status": "todo"
+  },
+  "C4 level 1 (context)": {
+   "status": "todo"
+  },
+  "C4 level 2 (containers)": {
+   "status": "todo"
+  },
+  "Callables": {
+   "status": "todo"
+  },
+  "Called by": {
+   "status": "todo"
+  },
+  "Calls": {
+   "status": "todo"
+  },
+  "Calls too many other functions": {
+   "status": "todo"
+  },
+  "Calm, distinct colours for kinds and relations": {
+   "status": "todo"
+  },
+  "Cancel": {
+   "status": "todo"
+  },
+  "Canvas": {
+   "status": "todo"
+  },
+  "Category": {
+   "status": "todo"
+  },
+  "Center": {
+   "status": "todo"
+  },
+  "Center (next to the graph)": {
+   "status": "todo"
+  },
+  "Change": {
+   "status": "todo"
+  },
+  "Change Display Language…": {
+   "status": "todo"
+  },
+  "Change first": {
+   "status": "todo"
+  },
+  "Change first: the edits will show here as a proposal.": {
+   "status": "todo"
+  },
+  "Change together": {
+   "status": "todo"
+  },
+  "Changes": {
+   "status": "todo"
+  },
+  "Changes apply right away.": {
+   "status": "todo"
+  },
+  "Changes apply when you save.": {
+   "status": "todo"
+  },
+  "Changes by the assistant": {
+   "status": "todo"
+  },
+  "Changes together without a dependency": {
+   "status": "todo"
+  },
+  "Chats": {
+   "status": "todo"
+  },
+  "Check Docs for Uncommitted Changes": {
+   "status": "todo"
+  },
+  "Check Uncommitted Changes Against Standards": {
+   "status": "todo"
+  },
+  "Check and ask me": {
+   "status": "todo"
+  },
+  "Check and fix": {
+   "status": "todo"
+  },
+  "Check and fix automatically": {
+   "status": "todo"
+  },
+  "Check and tell me": {
+   "status": "todo"
+  },
+  "Check docs": {
+   "status": "todo"
+  },
+  "Check docs for my changes": {
+   "status": "todo"
+  },
+  "Check standards": {
+   "status": "todo"
+  },
+  "Chinese (Simplified)": {
+   "status": "todo"
+  },
+  "Circle": {
+   "status": "todo"
+  },
+  "Clear": {
+   "status": "todo"
+  },
+  "Clear Findings Selection": {
+   "status": "todo"
+  },
+  "Clear Impact and Highlights": {
+   "status": "todo"
+  },
+  "Clear the selection": {
+   "status": "todo"
+  },
+  "Click a node to inspect it.": {
+   "status": "todo"
+  },
+  "Close": {
+   "status": "todo"
+  },
+  "Close (set up later)": {
+   "status": "todo"
+  },
+  "Close panel": {
+   "status": "todo"
+  },
+  "Close the history": {
+   "status": "todo"
+  },
+  "Closed": {
+   "status": "todo"
+  },
+  "Code Atlas behaviour docs": {
+   "status": "todo"
+  },
+  "Code Search": {
+   "status": "todo"
+  },
+  "Code graph": {
+   "status": "todo"
+  },
+  "Code health": {
+   "status": "todo"
+  },
+  "Code search": {
+   "status": "todo"
+  },
+  "Collapse All Boxes": {
+   "status": "todo"
+  },
+  "Colour scheme": {
+   "status": "todo"
+  },
+  "Colour scheme “{name}” imported": {
+   "status": "todo"
+  },
+  "Colour the graph by": {
+   "status": "todo"
+  },
+  "Comfortable": {
+   "status": "todo"
+  },
+  "Comma-separated names, read in every folder.": {
+   "status": "todo"
+  },
+  "Command palette": {
+   "status": "todo"
+  },
+  "Commit": {
+   "status": "todo"
+  },
+  "Commit (Ctrl/Cmd+Enter in the message)": {
+   "status": "todo"
+  },
+  "Commits that changed this file": {
+   "status": "todo"
+  },
+  "Compact": {
+   "status": "todo"
+  },
+  "Compact fits more rows on screen.": {
+   "status": "todo"
+  },
+  "Compare": {
+   "status": "todo"
+  },
+  "Compare with the last commit": {
+   "status": "todo"
+  },
+  "Complex code without tests": {
+   "status": "todo"
+  },
+  "Concentric": {
+   "status": "todo"
+  },
+  "Concrete and widely used (hard to change)": {
+   "status": "todo"
+  },
+  "Confidence": {
+   "status": "todo"
+  },
+  "Config": {
+   "status": "todo"
+  },
+  "Consumes from": {
+   "status": "todo"
+  },
+  "Continue": {
+   "status": "todo"
+  },
+  "Control flow": {
+   "status": "todo"
+  },
+  "Copied code": {
+   "status": "todo"
+  },
+  "Coupling": {
+   "status": "todo"
+  },
+  "Coverage": {
+   "status": "todo"
+  },
+  "Coverage report": {
+   "status": "todo"
+  },
+  "Create": {
+   "status": "todo"
+  },
+  "Create Wiki Brief (INSTRUCTIONS.md)": {
+   "status": "todo"
+  },
+  "Cross-service": {
+   "status": "todo"
+  },
+  "Ctrl/Cmd+Enter": {
+   "status": "todo"
+  },
+  "Custom colour": {
+   "status": "todo"
+  },
+  "Custom colour (hex)": {
+   "status": "todo"
+  },
+  "Cycles": {
+   "status": "todo"
+  },
+  "Dark": {
+   "status": "todo"
+  },
+  "Dark theme only": {
+   "status": "todo"
+  },
+  "Data": {
+   "status": "todo"
+  },
+  "Decorated by": {
+   "status": "todo"
+  },
+  "Decorates": {
+   "status": "todo"
+  },
+  "Default (neutral)": {
+   "status": "todo"
+  },
+  "Default design.yml (what applies without one)": {
+   "status": "todo"
+  },
+  "Default impact depth": {
+   "status": "todo"
+  },
+  "Delete": {
+   "status": "todo"
+  },
+  "Delete the colour scheme “{name}”?": {
+   "status": "todo"
+  },
+  "Delete this chat and stop its assistant": {
+   "status": "todo"
+  },
+  "Density": {
+   "status": "todo"
+  },
+  "Depended on by": {
+   "status": "todo"
+  },
+  "Depends on": {
+   "status": "todo"
+  },
+  "Describe Test Cases with AI": {
+   "status": "todo"
+  },
+  "Describe a Test to Write…": {
+   "status": "todo"
+  },
+  "Describe the change": {
+   "status": "todo"
+  },
+  "Describe the current query in plain English": {
+   "status": "todo"
+  },
+  "Design": {
+   "status": "todo"
+  },
+  "Design config (design.yml)": {
+   "status": "todo"
+  },
+  "Diff layout": {
+   "status": "todo"
+  },
+  "Discard all changes": {
+   "status": "todo"
+  },
+  "Discover Rules and Limits…": {
+   "status": "todo"
+  },
+  "Discover Tests (suggested scenarios)": {
+   "status": "todo"
+  },
+  "Display language": {
+   "status": "todo"
+  },
+  "Districts": {
+   "status": "todo"
+  },
+  "Docs": {
+   "status": "todo"
+  },
+  "Docs are in step with the code.": {
+   "status": "todo"
+  },
+  "Docs check": {
+   "status": "todo"
+  },
+  "Docs view": {
+   "status": "todo"
+  },
+  "Docs wiki": {
+   "status": "todo"
+  },
+  "Docs: not checked": {
+   "status": "todo"
+  },
+  "Document": {
+   "status": "todo"
+  },
+  "Document Everything Missing…": {
+   "status": "todo"
+  },
+  "Document Missing Under Selection": {
+   "status": "todo"
+  },
+  "Document Selected Symbol": {
+   "status": "todo"
+  },
+  "Document the selection": {
+   "status": "todo"
+  },
+  "Documentation": {
+   "status": "todo"
+  },
+  "Documentation in two layers:": {
+   "status": "todo"
+  },
+  "Documentation rules": {
+   "status": "todo"
+  },
+  "Documenting everything": {
+   "status": "todo"
+  },
+  "Does it match?": {
+   "status": "todo"
+  },
+  "Does not flag:": {
+   "status": "todo"
+  },
+  "Done": {
+   "status": "todo"
+  },
+  "Draft ADR for Selection": {
+   "status": "todo"
+  },
+  "Draft an architecture decision record with AI": {
+   "status": "todo"
+  },
+  "Drag to resize": {
+   "status": "todo"
+  },
+  "Draw a change proposal to review before applying": {
+   "status": "todo"
+  },
+  "Edit": {
+   "status": "todo"
+  },
+  "Editor": {
+   "status": "todo"
+  },
+  "Editor & terminal": {
+   "status": "todo"
+  },
+  "Editor command": {
+   "status": "todo"
+  },
+  "Engine": {
+   "status": "todo"
+  },
+  "Entry points": {
+   "status": "todo"
+  },
+  "Every domain covered": {
+   "status": "todo"
+  },
+  "Every file here is tested.": {
+   "status": "todo"
+  },
+  "Every file, class, function, method and folder": {
+   "status": "todo"
+  },
+  "Every test, module by module": {
+   "status": "todo"
+  },
+  "Everything": {
+   "status": "todo"
+  },
+  "Everything; public API only above 5,000 files": {
+   "status": "todo"
+  },
+  "Exit Review Mode": {
+   "status": "todo"
+  },
+  "Expand / Collapse Selected Box": {
+   "status": "todo"
+  },
+  "Explain": {
+   "status": "todo"
+  },
+  "Explain Design of Selection": {
+   "status": "todo"
+  },
+  "Explorer": {
+   "status": "todo"
+  },
+  "Export Merged View (JSON)…": {
+   "status": "todo"
+  },
+  "Export current…": {
+   "status": "todo"
+  },
+  "Export merged view": {
+   "status": "todo"
+  },
+  "Extended by": {
+   "status": "todo"
+  },
+  "Extends": {
+   "status": "todo"
+  },
+  "Extra": {
+   "status": "todo"
+  },
+  "Extra rules folder": {
+   "status": "todo"
+  },
+  "Fetch all remotes": {
+   "status": "todo"
+  },
+  "File": {
+   "status": "todo"
+  },
+  "Files": {
+   "status": "todo"
+  },
+  "Files in a dependency cycle": {
+   "status": "todo"
+  },
+  "Files view": {
+   "status": "todo"
+  },
+  "Fill gaps ({n})": {
+   "status": "todo"
+  },
+  "Filter findings": {
+   "status": "todo"
+  },
+  "Filter findings…": {
+   "status": "todo"
+  },
+  "Filter rules": {
+   "status": "todo"
+  },
+  "Filter rules…": {
+   "status": "todo"
+  },
+  "Filter tests by file, name or description…": {
+   "status": "todo"
+  },
+  "Find Code by Description…": {
+   "status": "todo"
+  },
+  "Finding rules and limits that fit this codebase…": {
+   "status": "todo"
+  },
+  "Findings": {
+   "status": "todo"
+  },
+  "Findings — rules and missing docs": {
+   "status": "todo"
+  },
+  "First Change": {
+   "status": "todo"
+  },
+  "Fit Graph to Window": {
+   "status": "todo"
+  },
+  "Fix Findings of Selection with AI": {
+   "status": "todo"
+  },
+  "Fix Selected Findings One by One": {
+   "status": "todo"
+  },
+  "Fix Selected Findings Together": {
+   "status": "todo"
+  },
+  "Fix Shown Findings with AI…": {
+   "status": "todo"
+  },
+  "Fix all shown with AI…": {
+   "status": "todo"
+  },
+  "Fix every shown finding with AI…": {
+   "status": "todo"
+  },
+  "Fix this finding with AI": {
+   "status": "todo"
+  },
+  "Flags nothing today; it keeps new code this way.": {
+   "status": "todo"
+  },
+  "Flags:": {
+   "status": "todo"
+  },
+  "Flow": {
+   "status": "todo"
+  },
+  "Focus": {
+   "status": "todo"
+  },
+  "Folder without a README": {
+   "status": "todo"
+  },
+  "Folders & projects": {
+   "status": "todo"
+  },
+  "Folders in a dependency cycle": {
+   "status": "todo"
+  },
+  "Folders with several projects": {
+   "status": "todo"
+  },
+  "Forbidden dependency": {
+   "status": "todo"
+  },
+  "Forward": {
+   "status": "todo"
+  },
+  "French": {
+   "status": "todo"
+  },
+  "From": {
+   "status": "todo"
+  },
+  "From the assistant": {
+   "status": "todo"
+  },
+  "Full code of the change": {
+   "status": "todo"
+  },
+  "Full repository": {
+   "status": "todo"
+  },
+  "Generate": {
+   "status": "todo"
+  },
+  "Generate Wiki": {
+   "status": "todo"
+  },
+  "Generate design.yml with AI…": {
+   "status": "todo"
+  },
+  "German": {
+   "status": "todo"
+  },
+  "Git": {
+   "status": "todo"
+  },
+  "Git: Commit": {
+   "status": "todo"
+  },
+  "Git: Create Branch…": {
+   "status": "todo"
+  },
+  "Git: Diff File with HEAD": {
+   "status": "todo"
+  },
+  "Git: Discard File Changes": {
+   "status": "todo"
+  },
+  "Git: Fetch": {
+   "status": "todo"
+  },
+  "Git: File History": {
+   "status": "todo"
+  },
+  "Git: Pull": {
+   "status": "todo"
+  },
+  "Git: Push": {
+   "status": "todo"
+  },
+  "Git: Stage File": {
+   "status": "todo"
+  },
+  "Git: Switch Branch…": {
+   "status": "todo"
+  },
+  "Git: Unstage File": {
+   "status": "todo"
+  },
+  "Go": {
+   "status": "todo"
+  },
+  "Go Back": {
+   "status": "todo"
+  },
+  "Go Forward": {
+   "status": "todo"
+  },
+  "Go to Symbol, File or Route…": {
+   "status": "todo"
+  },
+  "Graph": {
+   "status": "todo"
+  },
+  "Graph and proposal colours": {
+   "status": "todo"
+  },
+  "Graph filters": {
+   "status": "todo"
+  },
+  "Graph layout": {
+   "status": "todo"
+  },
+  "Graph view": {
+   "status": "todo"
+  },
+  "Graph: max links when opening boxes": {
+   "status": "todo"
+  },
+  "Graph: open boxes": {
+   "status": "todo"
+  },
+  "Grid": {
+   "status": "todo"
+  },
+  "Group findings": {
+   "status": "todo"
+  },
+  "Grows fast with input (estimated Big-O)": {
+   "status": "todo"
+  },
+  "Halstead measures": {
+   "status": "todo"
+  },
+  "Hard to understand (cognitive complexity)": {
+   "status": "todo"
+  },
+  "Health": {
+   "status": "todo"
+  },
+  "Health limits on this codebase": {
+   "status": "todo"
+  },
+  "Help": {
+   "status": "todo"
+  },
+  "Hide dotfiles": {
+   "status": "todo"
+  },
+  "Hide files ignored by git": {
+   "status": "todo"
+  },
+  "Hide files in other ignore files": {
+   "status": "todo"
+  },
+  "Hide side bar": {
+   "status": "todo"
+  },
+  "Hide side bar (Ctrl/Cmd+B)": {
+   "status": "todo"
+  },
+  "High fan-out": {
+   "status": "todo"
+  },
+  "Hindi": {
+   "status": "todo"
+  },
+  "Hints": {
+   "status": "todo"
+  },
+  "History": {
+   "status": "todo"
+  },
+  "Hotspot: complex and changed often": {
+   "status": "todo"
+  },
+  "Hotspots": {
+   "status": "todo"
+  },
+  "How changes are made": {
+   "status": "todo"
+  },
+  "How many hops impact analysis follows.": {
+   "status": "todo"
+  },
+  "How sure the evidence is": {
+   "status": "todo"
+  },
+  "ISO/IEC 25010 maintainability": {
+   "status": "todo"
+  },
+  "Ignored paths": {
+   "status": "todo"
+  },
+  "Ignored.": {
+   "status": "todo"
+  },
+  "Impact Analysis of Selected Node": {
+   "status": "todo"
+  },
+  "Impact analysis": {
+   "status": "todo"
+  },
+  "Implement": {
+   "status": "todo"
+  },
+  "Implement with AI": {
+   "status": "todo"
+  },
+  "Implemented by": {
+   "status": "todo"
+  },
+  "Implements": {
+   "status": "todo"
+  },
+  "Import scheme…": {
+   "status": "todo"
+  },
+  "Imported by": {
+   "status": "todo"
+  },
+  "Imports": {
+   "status": "todo"
+  },
+  "In progress": {
+   "status": "todo"
+  },
+  "Index cache": {
+   "status": "todo"
+  },
+  "Index each project separately and link them": {
+   "status": "todo"
+  },
+  "Index every sub-project on its own": {
+   "status": "todo"
+  },
+  "Index the folder as a single project": {
+   "status": "todo"
+  },
+  "Indexing & rules": {
+   "status": "todo"
+  },
+  "Indexing…": {
+   "status": "todo"
+  },
+  "Indonesian": {
+   "status": "todo"
+  },
+  "Informational findings (docs rules use this)": {
+   "status": "todo"
+  },
+  "Injected into": {
+   "status": "todo"
+  },
+  "Injects": {
+   "status": "todo"
+  },
+  "Inline docs": {
+   "status": "todo"
+  },
+  "Inspector": {
+   "status": "todo"
+  },
+  "Instability": {
+   "status": "todo"
+  },
+  "Instantiated by": {
+   "status": "todo"
+  },
+  "Instantiates": {
+   "status": "todo"
+  },
+  "Intended architecture": {
+   "status": "todo"
+  },
+  "Intended architecture:": {
+   "status": "todo"
+  },
+  "Japanese": {
+   "status": "todo"
+  },
+  "Jump to the latest message": {
+   "status": "todo"
+  },
+  "Keep AI context files up to date": {
+   "status": "todo"
+  },
+  "Keep the code as it is": {
+   "status": "todo"
+  },
+  "Keep the index in sync": {
+   "status": "todo"
+  },
+  "Kept up to date automatically when the repository opens.": {
+   "status": "todo"
+  },
+  "Keyboard Shortcuts": {
+   "status": "todo"
+  },
+  "Keyboard shortcuts": {
+   "status": "todo"
+  },
+  "Kill terminal": {
+   "status": "todo"
+  },
+  "Kinds": {
+   "status": "todo"
+  },
+  "Korean": {
+   "status": "todo"
+  },
+  "Language": {
+   "status": "todo"
+  },
+  "Languages": {
+   "status": "todo"
+  },
+  "Large class": {
+   "status": "todo"
+  },
+  "Large classes": {
+   "status": "todo"
+  },
+  "Large file": {
+   "status": "todo"
+  },
+  "Large files": {
+   "status": "todo"
+  },
+  "Last Change": {
+   "status": "todo"
+  },
+  "Layer": {
+   "status": "todo"
+  },
+  "Layer rule broken": {
+   "status": "todo"
+  },
+  "Layer skipped": {
+   "status": "todo"
+  },
+  "Layered": {
+   "status": "todo"
+  },
+  "Layered ↓": {
+   "status": "todo"
+  },
+  "Layers": {
+   "status": "todo"
+  },
+  "Layout": {
+   "status": "todo"
+  },
+  "Leave it out of the prompt": {
+   "status": "todo"
+  },
+  "Leave review mode": {
+   "status": "todo"
+  },
+  "Legend (hover to peek, click to pin)": {
+   "status": "todo"
+  },
+  "Lens": {
+   "status": "todo"
+  },
+  "Lens: Choose…": {
+   "status": "todo"
+  },
+  "Level by level": {
+   "status": "todo"
+  },
+  "Light": {
+   "status": "todo"
+  },
+  "Light and dark": {
+   "status": "todo"
+  },
+  "Light theme only": {
+   "status": "todo"
+  },
+  "Limit to these paths or folders": {
+   "status": "todo"
+  },
+  "Limits": {
+   "status": "todo"
+  },
+  "Link": {
+   "status": "todo"
+  },
+  "Link Repositories…": {
+   "status": "todo"
+  },
+  "Link repositories": {
+   "status": "todo"
+  },
+  "Link repositories into a workspace…": {
+   "status": "todo"
+  },
+  "Links": {
+   "status": "todo"
+  },
+  "Links per level": {
+   "status": "todo"
+  },
+  "Load Index File…": {
+   "status": "todo"
+  },
+  "Load Proposal…": {
+   "status": "todo"
+  },
+  "Load a proposal to review its changes.": {
+   "status": "todo"
+  },
+  "Load a saved Code Atlas index JSON": {
+   "status": "todo"
+  },
+  "Load index…": {
+   "status": "todo"
+  },
+  "Load proposal…": {
+   "status": "todo"
+  },
+  "Load proposal… (Ctrl/Cmd+P)": {
+   "status": "todo"
+  },
+  "Loading the rule…": {
+   "status": "todo"
+  },
+  "Loading…": {
+   "status": "todo"
+  },
+  "Local": {
+   "status": "todo"
+  },
+  "Long function": {
+   "status": "todo"
+  },
+  "Long functions": {
+   "status": "todo"
+  },
+  "Long parameter lists": {
+   "status": "todo"
+  },
+  "Low maintainability index": {
+   "status": "todo"
+  },
+  "Many paths (cyclomatic complexity)": {
+   "status": "todo"
+  },
+  "Mark as false positive": {
+   "status": "todo"
+  },
+  "Mark each change passes / fails; you accept": {
+   "status": "todo"
+  },
+  "Maximize / restore": {
+   "status": "todo"
+  },
+  "Meets your standards": {
+   "status": "todo"
+  },
+  "Meets your standards (rules and design.yml)": {
+   "status": "todo"
+  },
+  "Member of": {
+   "status": "todo"
+  },
+  "Members": {
+   "status": "todo"
+  },
+  "Metadata": {
+   "status": "todo"
+  },
+  "Microservices and polyrepo checkouts.": {
+   "status": "todo"
+  },
+  "Missing documentation": {
+   "status": "todo"
+  },
+  "Model": {
+   "status": "todo"
+  },
+  "Modules": {
+   "status": "todo"
+  },
+  "More filters": {
+   "status": "todo"
+  },
+  "More filters (by rule) and graph badges": {
+   "status": "todo"
+  },
+  "Most depended on": {
+   "status": "todo"
+  },
+  "Most undocumented": {
+   "status": "todo"
+  },
+  "Move to": {
+   "status": "todo"
+  },
+  "Needs attention": {
+   "status": "todo"
+  },
+  "Needs you": {
+   "status": "todo"
+  },
+  "Never used": {
+   "status": "todo"
+  },
+  "New Project Rule…": {
+   "status": "todo"
+  },
+  "New Terminal": {
+   "status": "todo"
+  },
+  "New chat (the others keep running)": {
+   "status": "todo"
+  },
+  "New project rule (YAML)": {
+   "status": "todo"
+  },
+  "New terminal": {
+   "status": "todo"
+  },
+  "Next Change": {
+   "status": "todo"
+  },
+  "Next stage": {
+   "status": "todo"
+  },
+  "No changes to test.": {
+   "status": "todo"
+  },
+  "No changes.": {
+   "status": "todo"
+  },
+  "No classes with methods.": {
+   "status": "todo"
+  },
+  "No commits touch this file yet.": {
+   "status": "todo"
+  },
+  "No common patterns recognised.": {
+   "status": "todo"
+  },
+  "No copies found.": {
+   "status": "todo"
+  },
+  "No dependencies in or out of this folder.": {
+   "status": "todo"
+  },
+  "No description yet.": {
+   "status": "todo"
+  },
+  "No design rules yet.": {
+   "status": "todo"
+  },
+  "No design.yml yet": {
+   "status": "todo"
+  },
+  "No docs cite the changed files.": {
+   "status": "todo"
+  },
+  "No documentation findings": {
+   "status": "todo"
+  },
+  "No documentation — click to add": {
+   "status": "todo"
+  },
+  "No index loaded": {
+   "status": "todo"
+  },
+  "No layers defined yet.": {
+   "status": "todo"
+  },
+  "No matching commands": {
+   "status": "todo"
+  },
+  "No project open": {
+   "status": "todo"
+  },
+  "No proposal": {
+   "status": "todo"
+  },
+  "No proposal selected": {
+   "status": "todo"
+  },
+  "No proposal yet.": {
+   "status": "todo"
+  },
+  "No resolved relations.": {
+   "status": "todo"
+  },
+  "No test imports or calls this file.": {
+   "status": "todo"
+  },
+  "No wiki yet": {
+   "status": "todo"
+  },
+  "None": {
+   "status": "todo"
+  },
+  "Not a git repository.": {
+   "status": "todo"
+  },
+  "Not described (design.yml ▸ description).": {
+   "status": "todo"
+  },
+  "Not imported: {error}": {
+   "status": "todo"
+  },
+  "Not started": {
+   "status": "todo"
+  },
+  "Not tested:": {
+   "status": "todo"
+  },
+  "Not verified against your standards yet": {
+   "status": "todo"
+  },
+  "Nothing changed yet.": {
+   "status": "todo"
+  },
+  "Nothing to commit.": {
+   "status": "todo"
+  },
+  "Nothing yet — open a repository.": {
+   "status": "todo"
+  },
+  "Off": {
+   "status": "todo"
+  },
+  "Old and new lines in one column": {
+   "status": "todo"
+  },
+  "Old on the left, new on the right": {
+   "status": "todo"
+  },
+  "One project": {
+   "status": "todo"
+  },
+  "Only in (optional): web/lib services": {
+   "status": "todo"
+  },
+  "Open Repository or Folder…": {
+   "status": "todo"
+  },
+  "Open Settings": {
+   "status": "todo"
+  },
+  "Open a project": {
+   "status": "todo"
+  },
+  "Open a repository": {
+   "status": "todo"
+  },
+  "Open a repository to see its rules.": {
+   "status": "todo"
+  },
+  "Open a repository to see its tests.": {
+   "status": "todo"
+  },
+  "Open file": {
+   "status": "todo"
+  },
+  "Open in the file viewer": {
+   "status": "todo"
+  },
+  "Open in your editor": {
+   "status": "todo"
+  },
+  "Open it": {
+   "status": "todo"
+  },
+  "Open it in the editor": {
+   "status": "todo"
+  },
+  "Open it in the graph (drill in)": {
+   "status": "todo"
+  },
+  "Open repository…": {
+   "status": "todo"
+  },
+  "Open sample project": {
+   "status": "todo"
+  },
+  "Open the whole file in the file viewer": {
+   "status": "todo"
+  },
+  "Open this chat": {
+   "status": "todo"
+  },
+  "Open this location": {
+   "status": "todo"
+  },
+  "Open-source components": {
+   "status": "todo"
+  },
+  "Other analyzers": {
+   "status": "todo"
+  },
+  "Other analyzers (SARIF)": {
+   "status": "todo"
+  },
+  "Other ignore files": {
+   "status": "todo"
+  },
+  "Overridden by": {
+   "status": "todo"
+  },
+  "Overrides": {
+   "status": "todo"
+  },
+  "Overview": {
+   "status": "todo"
+  },
+  "Overwrite": {
+   "status": "todo"
+  },
+  "Paste a few lines of code:": {
+   "status": "todo"
+  },
+  "Pattern": {
+   "status": "todo"
+  },
+  "Patterns": {
+   "status": "todo"
+  },
+  "Plan": {
+   "status": "todo"
+  },
+  "Plan first (wait for my review)": {
+   "status": "todo"
+  },
+  "Plan ready — implementing without waiting": {
+   "status": "todo"
+  },
+  "Plan ready — waiting for your review": {
+   "status": "todo"
+  },
+  "Plan, then implement": {
+   "status": "todo"
+  },
+  "Platform": {
+   "status": "todo"
+  },
+  "Portuguese (Brazil)": {
+   "status": "todo"
+  },
+  "Preferences": {
+   "status": "todo"
+  },
+  "Press the new key combination": {
+   "status": "todo"
+  },
+  "Preview changes": {
+   "status": "todo"
+  },
+  "Preview the replacement as diffs, file by file": {
+   "status": "todo"
+  },
+  "Previous Change": {
+   "status": "todo"
+  },
+  "Previous stage": {
+   "status": "todo"
+  },
+  "Primary": {
+   "status": "todo"
+  },
+  "Project": {
+   "status": "todo"
+  },
+  "Project — open, re-index, recent and workspaces": {
+   "status": "todo"
+  },
+  "Project: Open Project Menu": {
+   "status": "todo"
+  },
+  "Proposal Format": {
+   "status": "todo"
+  },
+  "Proposal format": {
+   "status": "todo"
+  },
+  "Proposals": {
+   "status": "todo"
+  },
+  "Proposals — load, review, plan, export": {
+   "status": "todo"
+  },
+  "Propose it first": {
+   "status": "todo"
+  },
+  "Propose with AI": {
+   "status": "todo"
+  },
+  "Proposed changes": {
+   "status": "todo"
+  },
+  "Provider": {
+   "status": "todo"
+  },
+  "Public API only": {
+   "status": "todo"
+  },
+  "Publishes to": {
+   "status": "todo"
+  },
+  "Pull (fast-forward only)": {
+   "status": "todo"
+  },
+  "Re-exported by": {
+   "status": "todo"
+  },
+  "Re-exports": {
+   "status": "todo"
+  },
+  "Re-index": {
+   "status": "todo"
+  },
+  "Re-index (run the rules again)": {
+   "status": "todo"
+  },
+  "Re-index the current repository (Ctrl/Cmd+R)": {
+   "status": "todo"
+  },
+  "Re-index to measure code health (Ctrl/Cmd+R).": {
+   "status": "todo"
+  },
+  "Read by": {
+   "status": "todo"
+  },
+  "Read the tests again": {
+   "status": "todo"
+  },
+  "Reads": {
+   "status": "todo"
+  },
+  "Ready to commit — review the changes in Source control": {
+   "status": "todo"
+  },
+  "Reason (optional) — it helps improve the rule": {
+   "status": "todo"
+  },
+  "Rebuild the merged graph (re-sync every repo)": {
+   "status": "todo"
+  },
+  "Recent": {
+   "status": "todo"
+  },
+  "Recent & workspaces": {
+   "status": "todo"
+  },
+  "Recent chats": {
+   "status": "todo"
+  },
+  "Recent commits": {
+   "status": "todo"
+  },
+  "Refine": {
+   "status": "todo"
+  },
+  "Refresh": {
+   "status": "todo"
+  },
+  "Reject": {
+   "status": "todo"
+  },
+  "Reject (hides it from the merged view)": {
+   "status": "todo"
+  },
+  "Reject Change and Go to Next": {
+   "status": "todo"
+  },
+  "Reject and go to the next (X)": {
+   "status": "todo"
+  },
+  "Relations": {
+   "status": "todo"
+  },
+  "Reload from disk (discard mine)": {
+   "status": "todo"
+  },
+  "Remote": {
+   "status": "todo"
+  },
+  "Remove all custom keybindings": {
+   "status": "todo"
+  },
+  "Remove saved token": {
+   "status": "todo"
+  },
+  "Remove the keybinding": {
+   "status": "todo"
+  },
+  "Rename": {
+   "status": "todo"
+  },
+  "Rendered by": {
+   "status": "todo"
+  },
+  "Renders": {
+   "status": "todo"
+  },
+  "Replace every match": {
+   "status": "todo"
+  },
+  "Requirements (EARS)": {
+   "status": "todo"
+  },
+  "Requirements nothing verifies": {
+   "status": "todo"
+  },
+  "Reset Boxes to the Default Depth": {
+   "status": "todo"
+  },
+  "Reset Graph View": {
+   "status": "todo"
+  },
+  "Reset Layout": {
+   "status": "todo"
+  },
+  "Reset all": {
+   "status": "todo"
+  },
+  "Reset to default": {
+   "status": "todo"
+  },
+  "Resolve in the editor, then stage.": {
+   "status": "todo"
+  },
+  "Restore the files as they were before Apply": {
+   "status": "todo"
+  },
+  "Revert File (discard unsaved changes)": {
+   "status": "todo"
+  },
+  "Revert: discard unsaved changes": {
+   "status": "todo"
+  },
+  "Review": {
+   "status": "todo"
+  },
+  "Review order": {
+   "status": "todo"
+  },
+  "Review the edits as a proposal built from them": {
+   "status": "todo"
+  },
+  "Rewrite with AI": {
+   "status": "todo"
+  },
+  "Right Panel": {
+   "status": "todo"
+  },
+  "Right panel": {
+   "status": "todo"
+  },
+  "Risk": {
+   "status": "todo"
+  },
+  "Risky to change (CRAP)": {
+   "status": "todo"
+  },
+  "Rule": {
+   "status": "todo"
+  },
+  "Rule (YAML)": {
+   "status": "todo"
+  },
+  "Rule definition (YAML)": {
+   "status": "todo"
+  },
+  "Rule errors": {
+   "status": "todo"
+  },
+  "Rule warnings": {
+   "status": "todo"
+  },
+  "Rules": {
+   "status": "todo"
+  },
+  "Run All Tests with AI": {
+   "status": "todo"
+  },
+  "Run Tests with AI (what my changes affect)": {
+   "status": "todo"
+  },
+  "Run tests with AI": {
+   "status": "todo"
+  },
+  "Run the tests your changes affect.": {
+   "status": "todo"
+  },
+  "Running…": {
+   "status": "todo"
+  },
+  "Russian": {
+   "status": "todo"
+  },
+  "Save": {
+   "status": "todo"
+  },
+  "Save (Ctrl/Cmd+S)": {
+   "status": "todo"
+  },
+  "Save All Files": {
+   "status": "todo"
+  },
+  "Save File": {
+   "status": "todo"
+  },
+  "Save as project rule…": {
+   "status": "todo"
+  },
+  "Save rule": {
+   "status": "todo"
+  },
+  "Save the merged graph (code + proposals) as JSON": {
+   "status": "todo"
+  },
+  "Saved {path}": {
+   "status": "todo"
+  },
+  "Say what to find": {
+   "status": "todo"
+  },
+  "Search": {
+   "status": "todo"
+  },
+  "Search chats": {
+   "status": "todo"
+  },
+  "Search chats…": {
+   "status": "todo"
+  },
+  "Search symbols": {
+   "status": "todo"
+  },
+  "Secondary": {
+   "status": "todo"
+  },
+  "Security": {
+   "status": "todo"
+  },
+  "Select (Shift-click selects a range)": {
+   "status": "todo"
+  },
+  "Select All Shown Findings": {
+   "status": "todo"
+  },
+  "Select a file to view it.": {
+   "status": "todo"
+  },
+  "Select all": {
+   "status": "todo"
+  },
+  "Select every finding in this group": {
+   "status": "todo"
+  },
+  "Select finding": {
+   "status": "todo"
+  },
+  "Select group": {
+   "status": "todo"
+  },
+  "Selected": {
+   "status": "todo"
+  },
+  "Send": {
+   "status": "todo"
+  },
+  "Send (Ctrl/Cmd+Enter)": {
+   "status": "todo"
+  },
+  "Set Up Repository… (docs, wiki, rules, tests)": {
+   "status": "todo"
+  },
+  "Set up": {
+   "status": "todo"
+  },
+  "Set up the AI context files": {
+   "status": "todo"
+  },
+  "Set up this repository": {
+   "status": "todo"
+  },
+  "Set up this repository…": {
+   "status": "todo"
+  },
+  "Settings": {
+   "status": "todo"
+  },
+  "Settings (Ctrl/Cmd+,)": {
+   "status": "todo"
+  },
+  "Settings folder": {
+   "status": "todo"
+  },
+  "Settings sections": {
+   "status": "todo"
+  },
+  "Several candidates — drawn as dashed grey edges": {
+   "status": "todo"
+  },
+  "Severity": {
+   "status": "todo"
+  },
+  "Show / Hide Name-Only Links Over the Limit": {
+   "status": "todo"
+  },
+  "Show All Commands": {
+   "status": "todo"
+  },
+  "Show Behaviour Docs": {
+   "status": "todo"
+  },
+  "Show Design Config (design.yml)": {
+   "status": "todo"
+  },
+  "Show Design View": {
+   "status": "todo"
+  },
+  "Show Docs Wiki": {
+   "status": "todo"
+  },
+  "Show Files (explorer)": {
+   "status": "todo"
+  },
+  "Show Findings": {
+   "status": "todo"
+  },
+  "Show Graph Filters": {
+   "status": "todo"
+  },
+  "Show Project Rules": {
+   "status": "todo"
+  },
+  "Show Proposals": {
+   "status": "todo"
+  },
+  "Show Source Control": {
+   "status": "todo"
+  },
+  "Show Tests": {
+   "status": "todo"
+  },
+  "Show a Docs check after each run": {
+   "status": "todo"
+  },
+  "Show as proposal": {
+   "status": "todo"
+  },
+  "Show in the graph": {
+   "status": "todo"
+  },
+  "Show it in the graph": {
+   "status": "todo"
+  },
+  "Show it on the graph": {
+   "status": "todo"
+  },
+  "Show it on the graph and open it": {
+   "status": "todo"
+  },
+  "Show plan": {
+   "status": "todo"
+  },
+  "Show tests": {
+   "status": "todo"
+  },
+  "Show the Flow view when a chat starts": {
+   "status": "todo"
+  },
+  "Show the chat this queue runs in": {
+   "status": "todo"
+  },
+  "Show the new findings with Fix / Ignore": {
+   "status": "todo"
+  },
+  "Show the plan document of the active proposal": {
+   "status": "todo"
+  },
+  "Show the rule's suggested fix": {
+   "status": "todo"
+  },
+  "Show the source here": {
+   "status": "todo"
+  },
+  "Show them in the chat with Update them / Ignore": {
+   "status": "todo"
+  },
+  "Shown but not indexed": {
+   "status": "todo"
+  },
+  "Size": {
+   "status": "todo"
+  },
+  "Source control": {
+   "status": "todo"
+  },
+  "Spanish": {
+   "status": "todo"
+  },
+  "Stack": {
+   "status": "todo"
+  },
+  "Stage": {
+   "status": "todo"
+  },
+  "Stage all": {
+   "status": "todo"
+  },
+  "Standards": {
+   "status": "todo"
+  },
+  "Standards: not checked": {
+   "status": "todo"
+  },
+  "Start (change first)": {
+   "status": "todo"
+  },
+  "Start (plan first)": {
+   "status": "todo"
+  },
+  "Start from:": {
+   "status": "todo"
+  },
+  "Starting…": {
+   "status": "todo"
+  },
+  "Step:": {
+   "status": "todo"
+  },
+  "Steps": {
+   "status": "todo"
+  },
+  "Stop Fix Queue": {
+   "status": "todo"
+  },
+  "Stop the queue": {
+   "status": "todo"
+  },
+  "Stop this chat's assistant": {
+   "status": "todo"
+  },
+  "Stop this finding and go on with the next": {
+   "status": "todo"
+  },
+  "Stopped with an error": {
+   "status": "todo"
+  },
+  "Strongest only": {
+   "status": "todo"
+  },
+  "Structure": {
+   "status": "todo"
+  },
+  "Suggest Refactoring for Selection": {
+   "status": "todo"
+  },
+  "Suggest Test Scenarios with AI": {
+   "status": "todo"
+  },
+  "Suggest design.yml from the Structure…": {
+   "status": "todo"
+  },
+  "Suggested": {
+   "status": "todo"
+  },
+  "Suggested fix": {
+   "status": "todo"
+  },
+  "Switch": {
+   "status": "todo"
+  },
+  "Switch branch": {
+   "status": "todo"
+  },
+  "Switch or create a branch": {
+   "status": "todo"
+  },
+  "Sync Index (rebuild if changed)": {
+   "status": "todo"
+  },
+  "Syntax tree": {
+   "status": "todo"
+  },
+  "System": {
+   "status": "todo"
+  },
+  "Tell me": {
+   "status": "todo"
+  },
+  "Terminal": {
+   "status": "todo"
+  },
+  "Terminal in this folder": {
+   "status": "todo"
+  },
+  "Terminal shell": {
+   "status": "todo"
+  },
+  "Terms": {
+   "status": "todo"
+  },
+  "Test": {
+   "status": "todo"
+  },
+  "Test command": {
+   "status": "todo"
+  },
+  "Test files": {
+   "status": "todo"
+  },
+  "Tested by": {
+   "status": "todo"
+  },
+  "Tests": {
+   "status": "todo"
+  },
+  "Tests & coverage": {
+   "status": "todo"
+  },
+  "Tests view": {
+   "status": "todo"
+  },
+  "The assistant writes the tests for it right away": {
+   "status": "todo"
+  },
+  "The limit in effect (design.yml or the default)": {
+   "status": "todo"
+  },
+  "The model service the built-in assistant calls.": {
+   "status": "todo"
+  },
+  "The proposal has the code for this change": {
+   "status": "todo"
+  },
+  "The providers you signed in to in OpenCode": {
+   "status": "todo"
+  },
+  "The same chat updates them right away": {
+   "status": "todo"
+  },
+  "The tests of the selected file or folder": {
+   "status": "todo"
+  },
+  "Theme": {
+   "status": "todo"
+  },
+  "These use the AI assistant.": {
+   "status": "todo"
+  },
+  "Thrown by": {
+   "status": "todo"
+  },
+  "Throws": {
+   "status": "todo"
+  },
+  "Toggle AI Agent": {
+   "status": "todo"
+  },
+  "Toggle Auto Sync on File Changes": {
+   "status": "todo"
+  },
+  "Toggle Bottom Panel": {
+   "status": "todo"
+  },
+  "Toggle Code Search": {
+   "status": "todo"
+  },
+  "Toggle Editor Panel": {
+   "status": "todo"
+  },
+  "Toggle Hide Dotfiles": {
+   "status": "todo"
+  },
+  "Toggle Hide Files in Other Ignore Files": {
+   "status": "todo"
+  },
+  "Toggle Hide Git-Ignored Files": {
+   "status": "todo"
+  },
+  "Toggle Hover Cards": {
+   "status": "todo"
+  },
+  "Toggle Inspector": {
+   "status": "todo"
+  },
+  "Toggle Light / Dark Theme": {
+   "status": "todo"
+  },
+  "Toggle Plan Document": {
+   "status": "todo"
+  },
+  "Toggle Read-only Editor": {
+   "status": "todo"
+  },
+  "Toggle Right Panel": {
+   "status": "todo"
+  },
+  "Toggle Show Baselined and Dismissed Findings": {
+   "status": "todo"
+  },
+  "Toggle Show Tests": {
+   "status": "todo"
+  },
+  "Toggle Side Bar": {
+   "status": "todo"
+  },
+  "Toggle Strongest / All Links": {
+   "status": "todo"
+  },
+  "Toggle Terminal": {
+   "status": "todo"
+  },
+  "Toggle bottom panel (Ctrl/Cmd+J)": {
+   "status": "todo"
+  },
+  "Toggle light / dark (Ctrl/Cmd+Shift+L)": {
+   "status": "todo"
+  },
+  "Toggle side bar (Ctrl/Cmd+B)": {
+   "status": "todo"
+  },
+  "Toggle theme": {
+   "status": "todo"
+  },
+  "Too many parameters": {
+   "status": "todo"
+  },
+  "Top Level (Home)": {
+   "status": "todo"
+  },
+  "Top level": {
+   "status": "todo"
+  },
+  "Try a pattern on a snippet": {
+   "status": "todo"
+  },
+  "Turkish": {
+   "status": "todo"
+  },
+  "Type used by": {
+   "status": "todo"
+  },
+  "Types": {
+   "status": "todo"
+  },
+  "Types & inheritance": {
+   "status": "todo"
+  },
+  "Understand": {
+   "status": "todo"
+  },
+  "Unload Active Proposal": {
+   "status": "todo"
+  },
+  "Unload proposal": {
+   "status": "todo"
+  },
+  "Unsaved changes": {
+   "status": "todo"
+  },
+  "Unstage": {
+   "status": "todo"
+  },
+  "Unstage all": {
+   "status": "todo"
+  },
+  "Untested files, most complex first": {
+   "status": "todo"
+  },
+  "Up One Level": {
+   "status": "todo"
+  },
+  "Update AI Context Files (AGENTS.md)": {
+   "status": "todo"
+  },
+  "Update AI context files": {
+   "status": "todo"
+  },
+  "Update Wiki": {
+   "status": "todo"
+  },
+  "Update now": {
+   "status": "todo"
+  },
+  "Update them": {
+   "status": "todo"
+  },
+  "Update wiki": {
+   "status": "todo"
+  },
+  "Updated {files} (Code Atlas section)": {
+   "status": "todo"
+  },
+  "Use this prompt": {
+   "status": "todo"
+  },
+  "Used by": {
+   "status": "todo"
+  },
+  "Uses": {
+   "status": "todo"
+  },
+  "Uses types": {
+   "status": "todo"
+  },
+  "Values": {
+   "status": "todo"
+  },
+  "Verify": {
+   "status": "todo"
+  },
+  "Verify and auto-approve what passes": {
+   "status": "todo"
+  },
+  "Verifying against the rules and design.yml…": {
+   "status": "todo"
+  },
+  "Version": {
+   "status": "todo"
+  },
+  "View": {
+   "status": "todo"
+  },
+  "View the change side by side": {
+   "status": "todo"
+  },
+  "View: Next View": {
+   "status": "todo"
+  },
+  "Views and lens": {
+   "status": "todo"
+  },
+  "Views: scope": {
+   "status": "todo"
+  },
+  "Wait after the plan: review it, then apply or implement": {
+   "status": "todo"
+  },
+  "Waiting for your answers": {
+   "status": "todo"
+  },
+  "Wheel": {
+   "status": "todo"
+  },
+  "Why it matters": {
+   "status": "todo"
+  },
+  "Wiki": {
+   "status": "todo"
+  },
+  "Wiki brief": {
+   "status": "todo"
+  },
+  "Wiki default": {
+   "status": "todo"
+  },
+  "Wiki pages and behaviour docs that cite the changed files.": {
+   "status": "todo"
+  },
+  "Working": {
+   "status": "todo"
+  },
+  "Workspaces": {
+   "status": "todo"
+  },
+  "Write": {
+   "status": "todo"
+  },
+  "Write Behaviour Docs with AI": {
+   "status": "todo"
+  },
+  "Write Tests with AI (untested code)": {
+   "status": "todo"
+  },
+  "Write behaviour docs": {
+   "status": "todo"
+  },
+  "Write behaviour docs with AI": {
+   "status": "todo"
+  },
+  "Write it now": {
+   "status": "todo"
+  },
+  "Write only the missing docs of the selection": {
+   "status": "todo"
+  },
+  "Write the behaviour docs": {
+   "status": "todo"
+  },
+  "Write the query": {
+   "status": "todo"
+  },
+  "Write the query from this description (Enter)": {
+   "status": "todo"
+  },
+  "Write this doc with AI": {
+   "status": "todo"
+  },
+  "Writes": {
+   "status": "todo"
+  },
+  "Writing docs uses the AI assistant.": {
+   "status": "todo"
+  },
+  "Written by": {
+   "status": "todo"
+  },
+  "Your Claude Code login (Claude plan or API key)": {
+   "status": "todo"
+  },
+  "Your answers (or \"use the defaults\")": {
+   "status": "todo"
+  },
+  "Your turn": {
+   "status": "todo"
+  },
+  "Zoom in": {
+   "status": "todo"
+  },
+  "Zoom out": {
+   "status": "todo"
+  },
+  "ambiguous: several candidates": {
+   "status": "todo"
+  },
+  "click: inspect · double-click: open": {
+   "status": "todo"
+  },
+  "cross-service link": {
+   "status": "todo"
+  },
+  "docs wiki": {
+   "status": "todo"
+  },
+  "far from the main sequence": {
+   "status": "todo"
+  },
+  "inline docs": {
+   "status": "todo"
+  },
+  "next change": {
+   "status": "todo"
+  },
+  "no upstream": {
+   "status": "todo"
+  },
+  "paste a code snippet": {
+   "status": "todo"
+  },
+  "paste to set or replace": {
+   "status": "todo"
+  },
+  "pi with its own login and models (no key here)": {
+   "status": "todo"
+  },
+  "proposed add": {
+   "status": "todo"
+  },
+  "proposed addition (thick)": {
+   "status": "todo"
+  },
+  "proposed modify": {
+   "status": "todo"
+  },
+  "proposed remove": {
+   "status": "todo"
+  },
+  "recently used": {
+   "status": "todo"
+  },
+  "resolved link (typed or unique)": {
+   "status": "todo"
+  },
+  "stages done": {
+   "status": "todo"
+  },
+  "test code (dashed border)": {
+   "status": "todo"
+  },
+  "{done}/{total} complete": {
+   "status": "todo"
+  }
+ }
+}

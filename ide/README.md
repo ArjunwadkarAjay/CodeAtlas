@@ -9,6 +9,7 @@ The Code Atlas IDE built on Code OSS (the MIT source of VS Code). Upstream is fe
 | `product.overlay.json` | Top-level `product.json` keys Code Atlas replaces: names and ids, Open VSX gallery, `defaultChatAgent` → Code Atlas |
 | `patches/` | Numbered upstream patches (budget 5); each starts with why it exists |
 | `extensions/codeatlas/` | The built-in Code Atlas extension: chat participant, views, commands, graph webview |
+| `parity/`, `PARITY.md` | Every Electron feature mapped to the IDE (`parity.json`), the command snapshot, and the generated report |
 | `scripts/` | `fetch`, `prepare`, `build`, `web`, `upgrade`, `build-extension` |
 | `.upstream/` | The fetched checkout (gitignored) |
 
@@ -40,4 +41,4 @@ Linux build prerequisites (as for VS Code): `build-essential g++ libx11-dev libx
 3. `npm run ide:upgrade -- <tag> --write`, delete `ide/.upstream`, then fetch, prepare, build and test.
 
 ## Depends on / used by
-Depends on the root build (`dist/node`, `dist/web`) and `src/core`. Next: the parity map to the Electron app (`parity/`), the browser e2e suite (`test/`, `npm run ide:test`) and its CI job.
+Depends on the root build (`dist/node`, `dist/web`) and `src/core`. Next: the browser e2e suite (`test/`, `npm run ide:test`) and its CI job.
