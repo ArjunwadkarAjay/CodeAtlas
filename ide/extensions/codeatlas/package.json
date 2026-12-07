@@ -382,6 +382,39 @@
         "command": "codeatlas.review.exit",
         "title": "Exit Review Mode",
         "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.view.inspector",
+        "title": "Show Inspector",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.inspector.open",
+        "title": "Open Location",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.inspector.reveal",
+        "title": "Inspect Node",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.impact",
+        "title": "Impact Analysis of Selected Node",
+        "category": "Code Atlas",
+        "icon": "$(flame)"
+      },
+      {
+        "command": "codeatlas.impact.runTests",
+        "title": "Run Affected Tests",
+        "category": "Code Atlas",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "codeatlas.graph.clearHeat",
+        "title": "Clear Impact and Highlights",
+        "category": "Code Atlas",
+        "icon": "$(clear-all)"
       }
     ],
     "viewsContainers": {
@@ -414,14 +447,24 @@
           "contextualTitle": "Code Atlas"
         },
         {
-          "id": "codeatlas.tests",
-          "name": "Tests",
-          "icon": "media/atlas.svg",
-          "contextualTitle": "Code Atlas"
-        },
-        {
           "id": "codeatlas.design",
           "name": "Design",
+          "icon": "media/atlas.svg",
+          "contextualTitle": "Code Atlas"
+        }
+      ],
+      "explorer": [
+        {
+          "id": "codeatlas.inspector",
+          "name": "Code Atlas Inspector",
+          "icon": "media/atlas.svg",
+          "contextualTitle": "Code Atlas"
+        }
+      ],
+      "test": [
+        {
+          "id": "codeatlas.tests",
+          "name": "Code Atlas Tests",
           "icon": "media/atlas.svg",
           "contextualTitle": "Code Atlas"
         }
@@ -452,6 +495,11 @@
         "view": "codeatlas.proposals",
         "contents": "A proposal is a reviewable change plan: the agent writes one in Propose mode, or load one from a file.\n[Load Proposal](command:codeatlas.loadProposal)",
         "when": "!codeatlas.hasProposals"
+      },
+      {
+        "view": "codeatlas.inspector",
+        "contents": "Put the cursor in a file of the repository to inspect the symbol under it: docs, metrics, relations, findings and impact.",
+        "when": "!codeatlas.inspecting"
       }
     ],
     "submenus": [
@@ -586,6 +634,14 @@
         {
           "command": "codeatlas.review.exit",
           "when": "codeatlas.reviewing"
+        },
+        {
+          "command": "codeatlas.inspector.open",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.inspector.reveal",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -688,6 +744,21 @@
           "command": "codeatlas.review.exit",
           "when": "view == codeatlas.proposals && codeatlas.reviewing",
           "group": "1_review@1"
+        },
+        {
+          "command": "codeatlas.impact",
+          "when": "view == codeatlas.inspector && codeatlas.inspecting",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeatlas.impact.runTests",
+          "when": "view == codeatlas.inspector && codeatlas.inspecting",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeatlas.graph.clearHeat",
+          "when": "view == codeatlas.inspector && codeatlas.inspecting",
+          "group": "navigation@3"
         }
       ],
       "codeatlas.findings.groupBy": [
@@ -793,6 +864,18 @@
           "command": "codeatlas.unloadProposal",
           "when": "view == codeatlas.proposals && viewItem == proposal",
           "group": "9_unload@1"
+        },
+        {
+          "command": "codeatlas.impact.runTests",
+          "when": "view == codeatlas.inspector && viewItem == inspector.impact.done",
+          "group": "inline@1"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "codeatlas.impact",
+          "when": "codeatlas.hasIndex && resourceScheme == file",
+          "group": "codeatlas@1"
         }
       ]
     },

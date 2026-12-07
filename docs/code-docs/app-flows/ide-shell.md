@@ -74,3 +74,22 @@ Cockburn style, user-goal level. Short on purpose.
 - 5a. A file changed since the proposal was read: it is skipped and named as a conflict.
 - 5b. A change has no code: it is counted as needing the AI (the chat bridge implements it).
 
+## Use case: Understand a symbol before changing it
+
+- **Primary actor:** Developer
+- **Scope:** Editor, Code Atlas Inspector (Explorer), Testing view
+- **Level:** User goal
+- **Preconditions:** The repository is indexed
+- **Trigger:** The developer puts the cursor in a function
+
+**Main success scenario**
+
+1. The Inspector shows the function: signature, location, docs, metrics, what it uses and what uses it, its findings.
+2. The developer runs Impact Analysis: the risk, the dependent files and the tests that reach it are listed.
+3. The developer runs the affected tests; they run in the Testing view.
+
+**Extensions**
+
+- 1a. The function has no docs: the Inspector says "No documentation".
+- 2a. No test reaches it: Run Affected Tests says so.
+

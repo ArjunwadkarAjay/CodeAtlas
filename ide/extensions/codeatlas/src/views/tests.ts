@@ -34,8 +34,11 @@ function fillTests(ctl: vscode.TestController, store: AtlasStore, report: TestRe
 /** The test file of an item (its own id, or its parent's). */
 const fileOf = (t: vscode.TestItem) => (t.parent ? t.parent.id : t.id);
 
-/** Register the test controller, its run and coverage profiles, and the Tests tree. */
-export function registerTests(ctx: vscode.ExtensionContext, store: AtlasStore): void {
+/** What other views use of the tests: run test files (e.g. the tests an impact reaches). */
+export interface TestsApi { runFiles(files: string[]): Promise<void> }
+
+/** Register the test controller, its run and coverage profiles, and the Tests tree; returns the API other views use to run test files. */
+export function registerTests(ctx: vscode.ExtensionContext, store: AtlasStore): TestsApi {
   const ctl = vscode.tests.createTestController('codeatlas', 'Code Atlas');
   let report: TestReport | null = null;
   /** Reload the test report after the index changed. */
@@ -111,7 +114,7 @@ export function registerTests(ctx: vscode.ExtensionContext, store: AtlasStore): 
     } catch (e) { tr.appendOutput(`\r\n${e instanceof Error ? e.message : String(e)}\r\n`); }
     finally { sub.dispose(); tr.end(); }
   };
-  ctl.createRunProfile('Run', vscode.TestRunProfileKind.Run, (r, t) => run(r, t, false), true);
+  const runProfile = ctl.createRunProfile('Run', vscode.TestRunProfileKind.Run, (r, t) => run(r, t, false), true);
   ctl.createRunProfile('Run, then Load Coverage Report', vscode.TestRunProfileKind.Coverage, (r, t) => run(r, t, true), true);
 
   const tree = new TestsTree(store, () => report);
@@ -128,6 +131,15 @@ export function registerTests(ctx: vscode.ExtensionContext, store: AtlasStore): 
   cmd('codeatlas.tests.resetSkipped', async () => { if (!store.root) return; await store.core.call('testsSkip', store.root, [], true); await tree.discover(); });
   cmd('codeatlas.tests.open', (file: string, line?: number) => vscode.window.showTextDocument(store.uri(file), line ? { selection: new vscode.Range(line - 1, 0, line - 1, 0) } : {}));
   void load();
+  return {
+    runFiles: async (files) => {
+      if (!report) await load();
+      const items = files.map((f) => ctl.items.get(f)).filter((t): t is vscode.TestItem => !!t);
+      if (!items.length) { void vscode.window.showInformationMessage('Code Atlas: no test files to run.'); return; }
+      const cts = new vscode.CancellationTokenSource();
+      try { await run(new vscode.TestRunRequest(items, undefined, runProfile), cts.token, false); } finally { cts.dispose(); }
+    },
+  };
 }
 
 /** Every test item, depth first. */

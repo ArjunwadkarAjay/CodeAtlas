@@ -27,6 +27,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   change's page beside its code, verify the accepted code against the standards, and apply it through VS Code's
   refactor preview (only the changed lines; files changed since they were read are skipped).
 - `siteOf` and the new `narrowEdit` live in `src/shared/applycode.ts`, shared by the app and the IDE.
+- **IDE: Inspector.** In the Explorer, the symbol under the cursor with its docs, metrics, relations, findings,
+  layer and coupling, and on request its impact with Run Affected Tests.
 
 ### Changed
 - **License:** changed from MIT to Apache-2.0 (`LICENSE`, `package.json`, `package-lock.json`; docs-site

@@ -261,7 +261,9 @@
    "status": "todo"
   },
   "impact": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.impact (Inspector title, editor context menu)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "language": {
    "status": "todo"
@@ -1341,7 +1343,9 @@
    "verifiedBy": "indexperf.test"
   },
   "INS-001": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.inspector (follows the cursor: kind, location, signature, docs, relations both ways)",
+   "verifiedBy": "e2e: Inspector"
   },
   "INS-002": {
    "status": "todo"
@@ -1350,10 +1354,14 @@
    "status": "todo"
   },
   "INS-004": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared impact, unchanged)",
+   "verifiedBy": "graph.test"
   },
   "INS-005": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.impact.runTests (Testing view Run profile: detected runner, never proposal content)",
+   "verifiedBy": "runtime.test; e2e: Inspector"
   },
   "INS-006": {
    "status": "todo"

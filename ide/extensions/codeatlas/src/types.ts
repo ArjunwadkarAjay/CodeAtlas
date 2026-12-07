@@ -132,3 +132,21 @@ export interface ProposalEdits {
 }
 /** The findings a proposal's code adds against the standards (StandardsIpc). */
 export interface Standards { findings: (Finding & { changes?: string[] })[]; files: number; rules: number; errors: string[] }
+
+/** The engine's graph model (src/shared/model.ts Model), narrowed. */
+export interface Model {
+  nodes: Map<string, IndexNode>;
+  out: Map<string, IndexEdge[]>;
+  in: Map<string, IndexEdge[]>;
+  /** The node with an id. */
+  get(id: string): IndexNode | undefined;
+  /** The ids of a node's children (the top level for null). */
+  childrenOf(id: string | null | undefined): string[];
+}
+/** What an impact analysis reached (src/shared/impact.ts ImpactResult), narrowed. */
+export interface ImpactResult {
+  impacted: { id: string; depth: number; relation: string | null }[];
+  files: { path: string; depth: number; symbols: number; test: boolean }[];
+  tests: { path: string; tests: string[]; depth: number }[];
+  risk: { score: number; level: 'low' | 'medium' | 'high' };
+}

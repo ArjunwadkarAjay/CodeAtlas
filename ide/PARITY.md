@@ -6,9 +6,9 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Kind | Items | ide | native | dropped | todo |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 175 | 32 | 0 | 0 | 143 |
+| Commands | 175 | 33 | 0 | 0 | 142 |
 | IPC channels and events | 97 | 25 | 0 | 0 | 72 |
-| Requirements (EARS) | 294 | 83 | 0 | 0 | 211 |
+| Requirements (EARS) | 294 | 86 | 0 | 0 | 208 |
 | End-to-end checks | 38 | 0 | 0 | 0 | 38 |
 | Agent and MCP tools | 36 | 0 | 0 | 0 | 36 |
 | Settings | 38 | 29 | 9 | 0 | 0 |
@@ -100,7 +100,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | help | Proposal Format | todo |  |  |
 | home | Top Level (Home) (Alt+Home) | todo |  |  |
 | hover.toggle | Toggle Hover Cards | todo |  |  |
-| impact | Impact Analysis of Selected Node (Mod+Alt+I) | todo |  |  |
+| impact | Impact Analysis of Selected Node (Mod+Alt+I) | ide | codeatlas.impact (Inspector title, editor context menu) | tests/unit/parity.test.ts (contributed); browser check |
 | language | Change Display Language… | todo |  |  |
 | layout.auto | Layout: Auto | todo |  |  |
 | layout.circle | Layout: Circle | todo |  |  |
@@ -422,11 +422,11 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | IDX-027 | When the user opens a folder or file whose symbols are not loaded yet, the system shall load its chunk at once and show it. | todo |  |  |
 | IDX-028 | When only rules, rules.yml or design.yml changed and the files are the same, the system shall reuse the stored graph and re-run only the rules, the links and the design analysis, giving the same findings as a full index. | ide | engine (shared core service, unchanged) | indexperf.test |
 | IDX-029 | When the watcher names changed paths, the system shall patch the last listing with them (edited, new and deleted files and folders; a new folder is walked) and keep the parse and scan caches in memory between syncs, writing them in the background. | ide | engine (shared core service, unchanged) | indexperf.test |
-| INS-001 | When a node is selected, the system shall show its kind, location, signature, parsed docstring, relations in and out, ambiguous candidates and findings, and bring the Inspector forward. | todo |  |  |
+| INS-001 | When a node is selected, the system shall show its kind, location, signature, parsed docstring, relations in and out, ambiguous candidates and findings, and bring the Inspector forward. | ide | codeatlas.inspector (follows the cursor: kind, location, signature, docs, relations both ways) | e2e: Inspector |
 | INS-002 | When the selected node's file is cited by an OpenWiki page, the system shall list those pages in a Wiki section. | todo |  |  |
 | INS-003 | When the user runs impact analysis, the system shall list dependents by depth, affected files, risk and the tests to run, and paint heat on the graph. | todo |  |  |
-| INS-004 | Where "follow ambiguous" is on, the system shall also follow ambiguous links and count them. | todo |  |  |
-| INS-005 | When the user runs affected tests, the system shall plan commands from test paths and settings (never from proposal content) and stream output. | todo |  |  |
+| INS-004 | Where "follow ambiguous" is on, the system shall also follow ambiguous links and count them. | ide | engine (shared impact, unchanged) | graph.test |
+| INS-005 | When the user runs affected tests, the system shall plan commands from test paths and settings (never from proposal content) and stream output. | ide | codeatlas.impact.runTests (Testing view Run profile: detected runner, never proposal content) | runtime.test; e2e: Inspector |
 | INS-006 | When "View file" is used, the system shall open the file in the viewer with the symbol's lines highlighted. | todo |  |  |
 | INS-007 | When impact was started from a proposal that is no longer active, the system shall clear its heat. | todo |  |  |
 | INS-008 | When a folder, package or repository is selected or hovered, the system shall show its documentation summary and source, or "No documentation — click to add". | todo |  |  |
