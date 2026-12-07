@@ -1,0 +1,21 @@
+# EARS — IDE Shell (Code OSS)
+
+Code Atlas on Code OSS (ADR 0043): the built-in extension that contributes Code Atlas to VS Code's native workbench, and the scripts that build the shell. The Electron app's own requirements stay in the other files; `ide/PARITY.md` maps each of them to the IDE, so this file is left out of that map.
+
+EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …"; **State-driven** "While …"; **Unwanted** "If … then …"; **Optional** "Where …". Code: `ide/extensions/codeatlas/src/*`, `ide/scripts/*`, `ide/patches/*`.
+
+| ID | EARS type | Requirement | Verified by |
+| --- | --- | --- | --- |
+| IDE-001 | Ubiquitous | The shell shall be built from the pinned Code OSS tag without editing upstream in place: a product overlay, at most five numbered patches each stating why, and copied-in Code Atlas files. | ide-scripts.test |
+| IDE-002 | Ubiquitous | VS Code's chat view shall answer through the Code Atlas participant and model only, with no GitHub Copilot extension, sign-in or setup. | browser check (P2); IDE e2e (P10) |
+| IDE-003 | Event-driven | When a trusted workspace folder opens, the system shall sync its index through the engine (nothing is rebuilt when nothing changed), show progress in the window, and reload when the engine reports a new index. | browser check; IDE e2e (P10) |
+| IDE-004 | Ubiquitous | The status bar shall show the index state: indexing with its progress, the error and warning counts of the shown findings with a tooltip (nodes, relations, hidden findings, Sync, Re-index), or the failure (click to re-index). | browser check; IDE e2e (P10) |
+| IDE-005 | Ubiquitous | The Findings view shall group findings by rule (plain-language title), file, category or severity, worst first, with a count badge, checkboxes to select findings or whole groups, and a welcome view when the repository is not indexed. | browser check; IDE e2e (P10) |
+| IDE-006 | Ubiquitous | Shown findings shall also be diagnostics (source "Code Atlas", code = rule id) in the Problems panel and the editor, with quick fixes: Not useful, False positive (with an optional reason) and About the rule. | browser check; IDE e2e (P10) |
+| IDE-007 | State-driven | While "Show baselined and dismissed" is off, baselined, not useful and false-positive findings shall be left out of the tree, the badge, the status bar and the diagnostics, and the view shall say how many are hidden. | browser check; IDE e2e (P10) |
+| IDE-008 | Event-driven | When the developer baselines findings (all, or the rules of the selection), the system shall ask first, record them in `codeatlas/baseline.json` through the engine and re-check. | browser check; IDE e2e (P10) |
+| IDE-009 | Ubiquitous | The Rules view shall list Project, Bundled, Extra and Analysis rules by topic with severity, matches, fixed / dismissed counts and a noise warning (over 10 % dismissed from 5 events); a checkbox turns a rule on or off and actions set its severity, customize a bundled rule, delete a project rule and open its YAML (others read-only). Changes go to `codeatlas/rules.yml` or `codeatlas/rules/` and re-check the code. | browser check; IDE e2e (P10) |
+| IDE-010 | Event-driven | When the developer runs Discover Rules and Limits, the system shall list the suggestions in a multi-select quick pick, adopt the picked ones through the engine, re-check, and offer to skip the rest (remembered in user data). | browser check; IDE e2e (P10) |
+| IDE-011 | Ubiquitous | Every engine setting shall be a `codeatlas.*` VS Code setting generated from `AppSettings` (type, allowed values, default, description) and mirrored into the engine, except those VS Code itself provides (theme, layout, keybindings, terminal, editor, recent folders, first-run setup). | parity.test: settings generated; contributions.mjs --check |
+| IDE-012 | Ubiquitous | Every Electron command, channel, requirement, e2e spec, agent tool, setting and UI string shall have an entry in `ide/parity/parity.json` (ide, native, dropped with a reason, or todo), and every Code Atlas id an entry names shall be contributed by the extension. | parity.test |
+| IDE-013 | Unwanted | The AI token shall live only in VS Code's SecretStorage and the engine's child-process environment, never in settings, argv, logs or a webview. | core-host.ts review; security review |

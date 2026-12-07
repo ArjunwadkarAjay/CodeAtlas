@@ -19,7 +19,7 @@ export interface CoreService {
   dispose(): void;
 }
 
-/** A running engine: the service, its channel names, and the event bus. */
+/** A running engine: the service, its channel and event names, the event bus, and a loader for its compiled modules (lib). */
 export interface Core {
   service: CoreService;
   /** Channel names, from src/shared/ipc.ts CHANNELS. */
@@ -32,26 +32,26 @@ export interface Core {
   call<T = any>(key: string, ...args: unknown[]): Promise<T>;
   /** The engine folder (rules, skills, schema, dist). */
   dir: string;
+  /** Load a compiled engine module, e.g. lib('shared/aggregate.js') (shared logic is reused, never copied). */
+  lib<T = any>(rel: string): T;
   version: string;
 }
 
-/** Settings keys mirrored from VS Code configuration into the engine's settings (same names as AppSettings). */
-export const MIRRORED_SETTINGS = [
-  'rulesDir', 'docsRules', 'hideDotfiles', 'hideGitIgnored', 'hideOtherIgnored', 'otherIgnoreFiles', 'indexIgnore',
-  'coverageFile', 'sarifFiles', 'workspaceMode', 'autoSync', 'testCommand', 'impactDepth', 'aiEngine', 'aiProvider',
-  'aiModel', 'aiBaseUrl', 'docsSync', 'wikiSync', 'wikiBrief', 'standardsAfterAi', 'proposalCheck', 'proposalFlow',
-  'docsAddMode', 'aiContextAuto', 'graphDepth', 'graphLinkBudget', 'viewScope', 'flowOnChat',
-] as const;
+/** The settings keys mirrored into the engine: every `codeatlas.*` setting the manifest contributes (generated from AppSettings by ide/scripts/contributions.mjs). */
+export function mirroredKeys(ctx: vscode.ExtensionContext): string[] {
+  const conf = (ctx.extension.packageJSON as { contributes?: { configuration?: { properties?: Record<string, unknown> } } }).contributes?.configuration?.properties || {};
+  return Object.keys(conf).filter((k) => k.startsWith('codeatlas.')).map((k) => k.slice('codeatlas.'.length));
+}
 
-/** Copy the `codeatlas.*` configuration into the engine's settings (only keys the user or default sets). */
-function mirrorSettings(settings: { set(p: Record<string, unknown>): unknown }): void {
+/** Copy the `codeatlas.*` configuration into the engine's settings. */
+function mirrorSettings(keys: string[], settings: { set(p: Record<string, unknown>): unknown }): void {
   const c = vscode.workspace.getConfiguration('codeatlas');
   const patch: Record<string, unknown> = {};
-  for (const k of MIRRORED_SETTINGS) { const v = c.get(k); if (v !== undefined && v !== null) patch[k] = v; }
+  for (const k of keys) { const v = c.get(k); if (v !== undefined && v !== null) patch[k] = v; }
   settings.set(patch);
 }
 
-/** Start the engine for this window. */
+/** Start the engine for this window: settings mirrored from every contributed `codeatlas.*` key, the token from SecretStorage, VS Code dialogs and an event bus. */
 export async function startCore(ctx: vscode.ExtensionContext): Promise<Core> {
   const dir = path.join(ctx.extensionPath, 'core');
   /** Load a compiled engine module from the copy in core/. */
@@ -63,8 +63,9 @@ export async function startCore(ctx: vscode.ExtensionContext): Promise<Core> {
   const data = ctx.globalStorageUri.fsPath;
   fs.mkdirSync(data, { recursive: true });
   const settings = new Settings(data);
-  mirrorSettings(settings);
-  ctx.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('codeatlas')) mirrorSettings(settings); }));
+  const keys = mirroredKeys(ctx);
+  mirrorSettings(keys, settings);
+  ctx.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('codeatlas')) mirrorSettings(keys, settings); }));
 
   // The AI token lives in SecretStorage; the engine reads it synchronously, so keep a copy in memory.
   let token = (await ctx.secrets.get('codeatlas.aiToken')) || null;
@@ -98,7 +99,7 @@ export async function startCore(ctx: vscode.ExtensionContext): Promise<Core> {
   });
   ctx.subscriptions.push({ dispose: () => service.dispose() });
   return {
-    service, CH: CHANNELS, EV: EVENTS, dir, version,
+    service, CH: CHANNELS, EV: EVENTS, dir, version, lib: req,
     on: (event, fn) => bus.event((e) => { if (e.channel === event) fn(e.payload); }),
     call: (key, ...args) => {
       const ch = CHANNELS[key];

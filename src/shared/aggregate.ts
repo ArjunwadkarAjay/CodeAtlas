@@ -300,6 +300,24 @@ export interface FindingBadge { total: number; docs: number; error: number; warn
 /** 'docs' for missing-docs rules, otherwise the rule's category or 'rules'. */
 export const findingCategory = (f: Finding): string => f.category || 'rules';
 
+/** Titles of the checks Code Atlas computes itself (their findings have no YAML rule). */
+export const BUILTIN_TITLES: Record<string, string> = {
+  'design-cycle': 'Files in a dependency cycle', 'design-folder-cycle': 'Folders in a dependency cycle', 'design-layer': 'Layer rule broken', 'design-forbidden': 'Forbidden dependency', 'design-layer-skip': 'Layer skipped', 'health-dead-code': 'Never used',
+  'design-long-function': 'Long function', 'design-many-params': 'Too many parameters', 'design-large-class': 'Large class', 'design-large-file': 'Large file',
+  'design-high-fan-out': 'Calls too many other functions', 'design-zone-of-pain': 'Concrete and widely used (hard to change)',
+  'health-complexity': 'Many paths (cyclomatic complexity)', 'health-cognitive': 'Hard to understand (cognitive complexity)', 'health-crap': 'Risky to change (CRAP)',
+  'health-maintainability': 'Low maintainability index', 'health-big-o': 'Grows fast with input (estimated Big-O)', 'health-duplicate': 'Copied code',
+  'health-hotspot': 'Hotspot: complex and changed often', 'health-change-coupling': 'Changes together without a dependency',
+  'docs-folder-missing': 'Folder without a README', 'docs-missing': 'Missing documentation',
+};
+
+/** A rule's short title: the built-in title, or its message without the matched code ($VARS become …), or its id. */
+export function ruleTitleOf(id: string, message: string): string {
+  if (BUILTIN_TITLES[id]) return BUILTIN_TITLES[id];
+  const t = message.replace(/\s*[:—–-]\s*`?\$[A-Z_]+`?.*$/, '').replace(/\$[A-Z_]+/g, '…').replace(/`/g, '').trim();
+  return t || id;
+}
+
 /** Apply severity, category and rule filters to findings. Baselined and dismissed findings are hidden unless showBaselined. */
 export function filterFindings(findings: Finding[] | undefined, f?: FindingFilters): Finding[] {
   const ff = f || {};

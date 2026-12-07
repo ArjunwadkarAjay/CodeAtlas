@@ -73,6 +73,7 @@ export interface AppSettings {
   testCommand: string;
   /** called as: <editor> -g file:line */
   editorCommand: string;
+  /** impact: how many levels of callers and dependents are followed */
   impactDepth: number;
   /** graph: how many levels of inner contents are drawn inside each box (0 = boxes only) */
   graphDepth: number;
@@ -92,10 +93,11 @@ export interface AppSettings {
   workspaceMode: WorkspaceModeSetting;
   /** keep the opened repository's index in sync while files change */
   autoSync: boolean;
-  /** AI provider for OpenWiki and the pi agent (OpenWiki provider id; '' = OpenWiki's own config) */
   /** which agent runs the AI features: the built-in one (API key) or a local CLI with its own login */
   aiEngine: 'pi' | 'pi-cli' | 'claude' | 'gemini' | 'opencode';
+  /** AI provider for OpenWiki and the pi agent (OpenWiki provider id; '' = OpenWiki's own config) */
   aiProvider: string;
+  /** default model of the AI engine ('' = the engine's own default) */
   aiModel: string;
   /** optional base URL (required for openai-compatible) */
   aiBaseUrl: string;

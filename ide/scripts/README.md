@@ -11,6 +11,7 @@ Node scripts (no dependencies beyond Node) that fetch, prepare, build, run and u
 | `build-extension.mjs` | Compiles `ide/extensions/codeatlas` against upstream's `vscode.d.ts` |
 | `web.mjs` | Starts server-web (connection token from a file, upstream's test extensions disabled) |
 | `parity.mjs` | Collects every item of the Electron app (commands, channels, EARS rows, e2e specs, tools, settings, strings), checks `parity/parity.json`, and with `--write` adds new items as todo and regenerates `ide/PARITY.md` |
+| `contributions.mjs` | Generates the extension's `codeatlas.*` settings from the engine's `AppSettings` (types, allowed values, defaults, doc comments) into its `package.json`; `--check` fails when they are out of date |
 | `upgrade.mjs` | Checks every patch against another tag; `--write` pins it |
 
 ## Depends on / used by

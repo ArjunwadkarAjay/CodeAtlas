@@ -7,7 +7,7 @@
 - **Renderer** (`src/renderer`): sandboxed page, `contextIsolation`, strict CSP; graph, panels, palette. No Node.
 - **Child processes:** `ast-grep` CLI (scan), `git` (ignore checks, status), `openwiki`, `pi` (with `src/pi/extension.ts` loaded), test runners, shells. All spawned without a shell, with argument arrays.
 - **CLI** (`src/cli`): `codeatlas` and an MCP server, sharing the main-process modules (no Electron).
-- **Code OSS shell** (`ide/`, ADR 0043): Code OSS 1.149 fetched into `ide/.upstream` (never committed) plus a `product.json` overlay, at most five numbered patches, and the built-in extension `ide/extensions/codeatlas`, which runs a copy of the engine through the core service in the extension host (server side in the browser). VS Code's chat view hosts the `@codeatlas` default participant.
+- **Code OSS shell** (`ide/`, ADR 0043): Code OSS 1.149 fetched into `ide/.upstream` (never committed) plus a `product.json` overlay, at most five numbered patches, and the built-in extension `ide/extensions/codeatlas`, which runs a copy of the engine through the core service in the extension host (server side in the browser). VS Code's chat view hosts the `@codeatlas` default participant. Its native views (Findings, Rules, status bar) read the index through an `AtlasStore` (`ide/extensions/codeatlas/src/store.ts`) and change things only through core channels.
 
 ## Data flow
 1. Folder → `listTree` (git/ignore) → per-file facts (ast-grep) → resolver → `buildIndex` → scan rules → `attachScan` → `codeatlas.index/v1`.

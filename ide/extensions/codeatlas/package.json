@@ -57,6 +57,668 @@
         "vendor": "codeatlas",
         "displayName": "Code Atlas"
       }
-    ]
+    ],
+    "commands": [
+      {
+        "command": "codeatlas.reindex",
+        "title": "Re-index",
+        "category": "Code Atlas",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "codeatlas.sync",
+        "title": "Sync Index (rebuild if changed)",
+        "category": "Code Atlas",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "codeatlas.set.autosync",
+        "title": "Toggle Auto Sync on File Changes",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.set.docs.auto",
+        "title": "Docs Rules: auto (public API only in large repositories)",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.set.docs.on",
+        "title": "Docs Rules: every symbol",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.set.docs.public",
+        "title": "Docs Rules: public API only",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.set.docs.off",
+        "title": "Docs Rules: off",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.view.findings",
+        "title": "Show Findings",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.findings.open",
+        "title": "Open Finding",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.findings.groupBy.rule",
+        "title": "Group Findings by Rule",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.findings.groupBy.file",
+        "title": "Group Findings by File",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.findings.groupBy.category",
+        "title": "Group Findings by Category",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.findings.groupBy.severity",
+        "title": "Group Findings by Severity",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.findings.showBaselined",
+        "title": "Show Baselined and Dismissed Findings",
+        "category": "Code Atlas",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "codeatlas.findings.hideBaselined",
+        "title": "Hide Baselined and Dismissed Findings",
+        "category": "Code Atlas",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "codeatlas.findings.selectAll",
+        "title": "Select All Shown Findings",
+        "category": "Code Atlas",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "codeatlas.findings.clearSelection",
+        "title": "Clear Findings Selection",
+        "category": "Code Atlas",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "codeatlas.findings.baseline",
+        "title": "Baseline Current Findings (Show Only New Ones)",
+        "category": "Code Atlas",
+        "icon": "$(archive)"
+      },
+      {
+        "command": "codeatlas.findings.dismiss",
+        "title": "Not Useful: Hide This Finding",
+        "category": "Code Atlas",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "codeatlas.findings.restore",
+        "title": "Bring Back This Finding",
+        "category": "Code Atlas",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "codeatlas.findings.falsePositive",
+        "title": "False Positive: the Code Is Right Here…",
+        "category": "Code Atlas",
+        "icon": "$(close)"
+      },
+      {
+        "command": "codeatlas.findings.aboutRule",
+        "title": "About This Rule",
+        "category": "Code Atlas",
+        "icon": "$(info)"
+      },
+      {
+        "command": "codeatlas.rules.show",
+        "title": "Show Project Rules",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.rules.refresh",
+        "title": "Refresh Rules",
+        "category": "Code Atlas",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "codeatlas.rules.showOff",
+        "title": "Show Rules That Are Off",
+        "category": "Code Atlas",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "codeatlas.rules.hideOff",
+        "title": "Hide Rules That Are Off",
+        "category": "Code Atlas",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "codeatlas.rules.open",
+        "title": "Open Rule",
+        "category": "Code Atlas",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "codeatlas.rules.enable",
+        "title": "Turn Rule On",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.rules.disable",
+        "title": "Turn Rule Off",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.rules.severity",
+        "title": "Set Rule Severity…",
+        "category": "Code Atlas",
+        "icon": "$(symbol-enum)"
+      },
+      {
+        "command": "codeatlas.rules.customize",
+        "title": "Customize Rule in This Project",
+        "category": "Code Atlas",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "codeatlas.rules.delete",
+        "title": "Delete Project Rule",
+        "category": "Code Atlas",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "codeatlas.rules.discover",
+        "title": "Discover Rules and Limits…",
+        "category": "Code Atlas",
+        "icon": "$(sparkle)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "codeatlas",
+          "title": "Code Atlas",
+          "icon": "media/atlas.svg"
+        }
+      ]
+    },
+    "views": {
+      "codeatlas": [
+        {
+          "id": "codeatlas.findings",
+          "name": "Findings",
+          "icon": "media/atlas.svg",
+          "contextualTitle": "Code Atlas"
+        },
+        {
+          "id": "codeatlas.rules",
+          "name": "Rules",
+          "icon": "media/atlas.svg",
+          "contextualTitle": "Code Atlas"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "codeatlas.findings",
+        "contents": "Open a folder to map its code.\n[Open Folder](command:workbench.action.files.openFolder)",
+        "when": "workbenchState == empty"
+      },
+      {
+        "view": "codeatlas.findings",
+        "contents": "This repository is not indexed yet.\n[Index Repository](command:codeatlas.reindex)",
+        "when": "workbenchState != empty && !codeatlas.hasIndex"
+      }
+    ],
+    "submenus": [
+      {
+        "id": "codeatlas.findings.groupBy",
+        "label": "Group By",
+        "icon": "$(list-tree)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "codeatlas.findings.open",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.findings.dismiss",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.findings.restore",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.findings.falsePositive",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.findings.aboutRule",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.rules.open",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.rules.enable",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.rules.disable",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.rules.severity",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.rules.customize",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.rules.delete",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.findings.showBaselined",
+          "when": "!codeatlas.showHiddenFindings"
+        },
+        {
+          "command": "codeatlas.findings.hideBaselined",
+          "when": "codeatlas.showHiddenFindings"
+        },
+        {
+          "command": "codeatlas.rules.showOff",
+          "when": "!codeatlas.rulesShowOff"
+        },
+        {
+          "command": "codeatlas.rules.hideOff",
+          "when": "codeatlas.rulesShowOff"
+        }
+      ],
+      "view/title": [
+        {
+          "submenu": "codeatlas.findings.groupBy",
+          "when": "view == codeatlas.findings",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeatlas.findings.showBaselined",
+          "when": "view == codeatlas.findings && !codeatlas.showHiddenFindings",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeatlas.findings.hideBaselined",
+          "when": "view == codeatlas.findings && codeatlas.showHiddenFindings",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeatlas.reindex",
+          "when": "view == codeatlas.findings",
+          "group": "navigation@3"
+        },
+        {
+          "command": "codeatlas.findings.selectAll",
+          "when": "view == codeatlas.findings",
+          "group": "1_select@1"
+        },
+        {
+          "command": "codeatlas.findings.clearSelection",
+          "when": "view == codeatlas.findings && codeatlas.findingsSelected",
+          "group": "1_select@2"
+        },
+        {
+          "command": "codeatlas.findings.baseline",
+          "when": "view == codeatlas.findings && codeatlas.hasIndex",
+          "group": "2_baseline@1"
+        },
+        {
+          "command": "codeatlas.sync",
+          "when": "view == codeatlas.findings",
+          "group": "3_index@1"
+        },
+        {
+          "command": "codeatlas.rules.discover",
+          "when": "view == codeatlas.rules",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeatlas.rules.showOff",
+          "when": "view == codeatlas.rules && !codeatlas.rulesShowOff",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeatlas.rules.hideOff",
+          "when": "view == codeatlas.rules && codeatlas.rulesShowOff",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeatlas.rules.refresh",
+          "when": "view == codeatlas.rules",
+          "group": "navigation@3"
+        }
+      ],
+      "codeatlas.findings.groupBy": [
+        {
+          "command": "codeatlas.findings.groupBy.rule",
+          "group": "1@1"
+        },
+        {
+          "command": "codeatlas.findings.groupBy.file",
+          "group": "1@2"
+        },
+        {
+          "command": "codeatlas.findings.groupBy.category",
+          "group": "1@3"
+        },
+        {
+          "command": "codeatlas.findings.groupBy.severity",
+          "group": "1@4"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "codeatlas.findings.dismiss",
+          "when": "view == codeatlas.findings && viewItem == finding",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.findings.falsePositive",
+          "when": "view == codeatlas.findings && viewItem == finding",
+          "group": "inline@2"
+        },
+        {
+          "command": "codeatlas.findings.restore",
+          "when": "view == codeatlas.findings && viewItem == finding.hidden",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.findings.aboutRule",
+          "when": "view == codeatlas.findings && viewItem =~ /^finding|^findingGroup.rule$/",
+          "group": "inline@3"
+        },
+        {
+          "command": "codeatlas.rules.severity",
+          "when": "view == codeatlas.rules && viewItem =~ /^rule\\./",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.rules.customize",
+          "when": "view == codeatlas.rules && viewItem =~ /customizable/",
+          "group": "inline@2"
+        },
+        {
+          "command": "codeatlas.rules.delete",
+          "when": "view == codeatlas.rules && viewItem == rule.project",
+          "group": "9_delete@1"
+        },
+        {
+          "command": "codeatlas.rules.open",
+          "when": "view == codeatlas.rules && viewItem =~ /^rule\\./",
+          "group": "1_open@1"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "codeatlas.view.findings",
+        "key": "ctrl+alt+3",
+        "mac": "cmd+alt+3"
+      },
+      {
+        "command": "codeatlas.rules.show",
+        "key": "ctrl+alt+y",
+        "mac": "cmd+alt+y"
+      }
+    ],
+    "configuration": {
+      "title": "Code Atlas",
+      "properties": {
+        "codeatlas.rulesDir": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Extra language-pack / rule directory (in addition to bundled and <repo>/codeatlas/rules).",
+          "order": 0
+        },
+        "codeatlas.docsRules": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "on",
+            "public",
+            "off"
+          ],
+          "default": "auto",
+          "markdownDescription": "Missing-docs rules: every symbol, public API only, or off.",
+          "order": 1
+        },
+        "codeatlas.hideDotfiles": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Hide dotfiles / dot-folders (default: shown).",
+          "order": 2
+        },
+        "codeatlas.hideGitIgnored": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Hide files ignored by git (default: shown, listed but not parsed).",
+          "order": 3
+        },
+        "codeatlas.hideOtherIgnored": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Hide files listed in other ignore files (default: shown).",
+          "order": 4
+        },
+        "codeatlas.otherIgnoreFiles": {
+          "type": "string",
+          "default": ".ignore, .dockerignore",
+          "markdownDescription": "The other ignore files, comma separated (e.g. .ignore, .dockerignore).",
+          "order": 5
+        },
+        "codeatlas.indexIgnore": {
+          "type": "string",
+          "default": "node_modules/, vendor/, third_party/, bower_components/, dist/, build/, out/, target/, coverage/, .next/, __generated__/, *.min.js, *.min.css, *.map, *.bundle.js, *.lock, package-lock.json, pnpm-lock.yaml, go.sum, *_pb2.py, *_pb2_grpc.py, *.pb.go, *.generated.*",
+          "markdownDescription": "Shown but not indexed: vendored, generated, minified code (gitignore patterns, comma separated).",
+          "order": 6
+        },
+        "codeatlas.coverageFile": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Coverage report for CRAP and coverage (relative to the repository); '' = the newest in the usual places.",
+          "order": 7
+        },
+        "codeatlas.graphDepth": {
+          "type": "number",
+          "default": 1,
+          "markdownDescription": "Graph: how many levels of inner contents are drawn inside each box (0 = boxes only).",
+          "order": 8
+        },
+        "codeatlas.graphLinkBudget": {
+          "type": "number",
+          "default": 150,
+          "markdownDescription": "Graph: boxes opened by default open only while the level keeps at most this many links (0 = no limit); boxes opened by hand always open.",
+          "order": 9
+        },
+        "codeatlas.viewScope": {
+          "type": "string",
+          "enum": [
+            "level",
+            "full"
+          ],
+          "default": "level",
+          "markdownDescription": "Every view (Graph, Canvas, Wheel, Districts): follow the breadcrumb level by level, or show the full repository.",
+          "order": 10
+        },
+        "codeatlas.sarifFiles": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "SARIF reports of other analyzers (comma separated, relative); '' = every *.sarif in the usual folders.",
+          "order": 11
+        },
+        "codeatlas.docsSync": {
+          "type": "string",
+          "enum": [
+            "off",
+            "notify",
+            "autofix"
+          ],
+          "default": "notify",
+          "markdownDescription": "After AI edits: check docs of changed code and notify, fix or do nothing.",
+          "order": 12
+        },
+        "codeatlas.docsAddMode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "plan"
+          ],
+          "default": "auto",
+          "markdownDescription": "What the Add documentation button does.",
+          "order": 13
+        },
+        "codeatlas.wikiBrief": {
+          "type": "string",
+          "enum": [
+            "behaviour",
+            "plain"
+          ],
+          "default": "behaviour",
+          "markdownDescription": "The wiki brief (openwiki/INSTRUCTIONS.md) Generate adds when there is none: the Code Atlas behaviour docs, or none (the wiki's own default).",
+          "order": 14
+        },
+        "codeatlas.wikiSync": {
+          "type": "string",
+          "enum": [
+            "off",
+            "notify",
+            "autofix"
+          ],
+          "default": "notify",
+          "markdownDescription": "After AI edits: wiki pages and behaviour docs that cite the changed files — tell, update them in the same chat, or do nothing.",
+          "order": 15
+        },
+        "codeatlas.aiContextAuto": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Keep the AI context files (the Code Atlas section of AGENTS.md and the instruction files that exist) up to date when a repository opens.",
+          "order": 16
+        },
+        "codeatlas.proposalFlow": {
+          "type": "string",
+          "enum": [
+            "plan-first",
+            "plan-continue",
+            "change-first"
+          ],
+          "default": "plan-first",
+          "markdownDescription": "Proposals: plan first (the AI proposes, you review, then apply) or change first (the AI edits; the edits show as a proposal to review).",
+          "order": 17
+        },
+        "codeatlas.flowOnChat": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show the Flow view (AI SDLC) in the centre when an AI chat starts.",
+          "order": 18
+        },
+        "codeatlas.standardsAfterAi": {
+          "type": "string",
+          "enum": [
+            "off",
+            "ask",
+            "autofix"
+          ],
+          "default": "ask",
+          "markdownDescription": "After AI edits: check the changes against the project's standards (rules, design.yml) and ask before fixing, fix right away, or do nothing.",
+          "order": 19
+        },
+        "codeatlas.proposalCheck": {
+          "type": "string",
+          "enum": [
+            "off",
+            "verify",
+            "verify-approve"
+          ],
+          "default": "verify",
+          "markdownDescription": "Proposals: verify each change against the standards when loaded, and accept the changes that pass.",
+          "order": 20
+        },
+        "codeatlas.testCommand": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Override, e.g. \"npm test -- {files}\"; empty = auto-detect.",
+          "order": 21
+        },
+        "codeatlas.impactDepth": {
+          "type": "number",
+          "default": 3,
+          "markdownDescription": "Impact: how many levels of callers and dependents are followed.",
+          "order": 22
+        },
+        "codeatlas.workspaceMode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "single",
+            "multi"
+          ],
+          "default": "auto",
+          "markdownDescription": "Auto | single | multi (index sub-projects separately and link them).",
+          "order": 23
+        },
+        "codeatlas.autoSync": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Keep the opened repository's index in sync while files change.",
+          "order": 24
+        },
+        "codeatlas.aiEngine": {
+          "type": "string",
+          "enum": [
+            "pi",
+            "pi-cli",
+            "claude",
+            "gemini",
+            "opencode"
+          ],
+          "default": "pi",
+          "markdownDescription": "Which agent runs the AI features: the built-in one (API key) or a local CLI with its own login.",
+          "order": 25
+        },
+        "codeatlas.aiProvider": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "AI provider for OpenWiki and the pi agent (OpenWiki provider id; '' = OpenWiki's own config).",
+          "order": 26
+        },
+        "codeatlas.aiModel": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Default model of the AI engine ('' = the engine's own default).",
+          "order": 27
+        },
+        "codeatlas.aiBaseUrl": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Optional base URL (required for openai-compatible).",
+          "order": 28
+        }
+      }
+    }
   }
 }

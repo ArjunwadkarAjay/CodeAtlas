@@ -19,6 +19,7 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Terminal & Files | Integrated terminals (backend chain), the file explorer and the Monaco editor (explicit save, conflict check). | `src/main/terminal.ts`, `src/renderer/js/{dock,editor}.ts`, ipc `fileWrite` | [ears/terminal-files.md](ears/terminal-files.md) | [app-flows/terminal-files.md](app-flows/terminal-files.md) |
 | Source Control | VS Code-like git: status, stage / unstage, discard, commit, branches, fetch / pull / push, diffs, file history, explorer letters and editor change marks. | `src/main/git.ts`, `src/renderer/js/scm.ts` | [ears/source-control.md](ears/source-control.md) | [app-flows/source-control.md](app-flows/source-control.md) |
 | Workbench, Settings & Security | Activity bar, panels, layout persistence, command palette, keybindings, settings, token storage, IPC security. | `src/renderer/js/{workbench,commands,layout}.ts`, `src/main/{settings,secrets,ipc,main}.ts`, `src/preload/preload.ts` | [ears/workbench-settings.md](ears/workbench-settings.md) | [app-flows/workbench-settings.md](app-flows/workbench-settings.md) |
+| IDE Shell | Code Atlas on Code OSS: the built-in extension (native Findings, Rules, chat participant, model, status bar, settings) and the scripts that build the shell from pinned upstream. | `ide/extensions/codeatlas/src/*`, `ide/scripts/*`, `ide/patches/*` | [ears/ide-shell.md](ears/ide-shell.md) | [app-flows/ide-shell.md](app-flows/ide-shell.md) |
 
 ## Terms used in the repository
 

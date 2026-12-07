@@ -13,7 +13,7 @@
 import * as falsepos from './falsepos.js';
 import { $, $$, h, css, plural, toast, errText } from './util.js';
 import { state, actions } from './context.js';
-import { filterFindings, findingCategory } from '../../shared/aggregate.js';
+import { filterFindings, findingCategory, ruleTitleOf } from '../../shared/aggregate.js';
 import type { Finding, RuleSummary } from '../../shared/types.js';
 import * as dock from './dock.js';
 import * as ai from './ai.js';
@@ -44,26 +44,13 @@ export function sevIcon(s: string): SVGElement {
   return icon(name, `sev-ico s-${s}`);
 }
 
-/** Titles of the checks Code Atlas computes itself (their findings have no YAML rule). */
-const BUILTIN_TITLES: Record<string, string> = {
-  'design-cycle': 'Files in a dependency cycle', 'design-folder-cycle': 'Folders in a dependency cycle', 'design-layer': 'Layer rule broken', 'design-forbidden': 'Forbidden dependency', 'design-layer-skip': 'Layer skipped', 'health-dead-code': 'Never used',
-  'design-long-function': 'Long function', 'design-many-params': 'Too many parameters', 'design-large-class': 'Large class', 'design-large-file': 'Large file',
-  'design-high-fan-out': 'Calls too many other functions', 'design-zone-of-pain': 'Concrete and widely used (hard to change)',
-  'health-complexity': 'Many paths (cyclomatic complexity)', 'health-cognitive': 'Hard to understand (cognitive complexity)', 'health-crap': 'Risky to change (CRAP)',
-  'health-maintainability': 'Low maintainability index', 'health-big-o': 'Grows fast with input (estimated Big-O)', 'health-duplicate': 'Copied code',
-  'health-hotspot': 'Hotspot: complex and changed often', 'health-change-coupling': 'Changes together without a dependency',
-  'docs-folder-missing': 'Folder without a README', 'docs-missing': 'Missing documentation',
-};
 
 /** The rule summary of a rule id. */
 export const ruleOf = (id: string): RuleSummary | undefined => ((state.base && state.base.rules) || []).find((r) => r.id === id);
 
-/** A rule's plain-language title: its message without placeholders ("Missing doc comment: $NAME" → "Missing doc comment"). */
+/** A rule's plain-language title (shared ruleTitleOf, with the open index's rule message): its message without placeholders ("Missing doc comment: $NAME" → "Missing doc comment"). */
 export function ruleTitle(id: string, message?: string): string {
-  if (BUILTIN_TITLES[id]) return BUILTIN_TITLES[id];
-  const msg = message != null ? message : (ruleOf(id) || { message: '' }).message || '';
-  const t = msg.replace(/\s*[:—–-]\s*`?\$[A-Z_]+`?.*$/, '').replace(/\$[A-Z_]+/g, '…').replace(/`/g, '').trim();
-  return t || id;
+  return ruleTitleOf(id, message != null ? message : (ruleOf(id) || { message: '' }).message || '');
 }
 
 /** How the findings list is grouped. */

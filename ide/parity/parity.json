@@ -154,10 +154,14 @@
    "status": "todo"
   },
   "findings.baseline": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.baseline",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "findings.clearSelection": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.clearSelection",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "findings.fixOneByOne": {
    "status": "todo"
@@ -172,10 +176,14 @@
    "status": "todo"
   },
   "findings.selectAll": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.selectAll",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "findings.showBaselined": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.showBaselined, codeatlas.findings.hideBaselined",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "findings.stopQueue": {
    "status": "todo"
@@ -340,7 +348,9 @@
    "status": "todo"
   },
   "reindex": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.reindex",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "resetLayout": {
    "status": "todo"
@@ -367,13 +377,17 @@
    "status": "todo"
   },
   "rules.discover": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.discover (Rules view title; quick pick to adopt and skip)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "rules.new": {
    "status": "todo"
   },
   "rules.show": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.show (Ctrl/Cmd+Alt+Y)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "search": {
    "status": "todo"
@@ -385,19 +399,29 @@
    "status": "todo"
   },
   "set.autosync": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.set.autosync",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "set.docs.auto": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.set.docs.auto",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "set.docs.off": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.set.docs.off",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "set.docs.on": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.set.docs.on",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "set.docs.public": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.set.docs.public",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "set.gitignored": {
    "status": "todo"
@@ -430,7 +454,9 @@
    "status": "todo"
   },
   "sync": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.sync",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "tests.describe": {
    "status": "todo"
@@ -493,7 +519,9 @@
    "status": "todo"
   },
   "view.findings": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.view.findings (Ctrl/Cmd+Alt+3)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "view.graph": {
    "status": "todo"
@@ -588,7 +616,8 @@
    "status": "todo"
   },
   "baseline:write": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.baseline"
   },
   "design:configGet": {
    "status": "todo"
@@ -603,16 +632,19 @@
    "status": "todo"
   },
   "discover:adopt": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.discover"
   },
   "discover:ask": {
    "status": "todo"
   },
   "discover:run": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.discover"
   },
   "discover:skip": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.discover"
   },
   "docs:check": {
    "status": "todo"
@@ -630,7 +662,8 @@
    "status": "todo"
   },
   "finding:feedback": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.dismiss, restore, falsePositive"
   },
   "fs:list": {
    "status": "todo"
@@ -645,10 +678,12 @@
    "status": "todo"
   },
   "index:progress": {
-   "status": "todo"
+   "status": "ide",
+   "to": "AtlasStore (window progress, status bar)"
   },
   "index:updated": {
-   "status": "todo"
+   "status": "ide",
+   "to": "AtlasStore.reload"
   },
   "menu:action": {
    "status": "todo"
@@ -702,7 +737,8 @@
    "status": "todo"
   },
   "repo:cached": {
-   "status": "todo"
+   "status": "ide",
+   "to": "AtlasStore.reload (codeatlas.findings, codeatlas.rules)"
   },
   "repo:choose": {
    "status": "todo"
@@ -711,19 +747,23 @@
    "status": "todo"
   },
   "repo:index": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.reindex / AtlasStore.build"
   },
   "repo:indexPart": {
    "status": "todo"
   },
   "rule:configSet": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules (checkbox), codeatlas.rules.severity"
   },
   "rule:customize": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.customize"
   },
   "rule:delete": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.delete"
   },
   "rule:save": {
    "status": "todo"
@@ -732,13 +772,15 @@
    "status": "todo"
   },
   "rules:list": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules"
   },
   "secrets:aiToken": {
    "status": "todo"
   },
   "settings:set": {
-   "status": "todo"
+   "status": "ide",
+   "to": "core-host.ts mirrors codeatlas.* configuration"
   },
   "source:read": {
    "status": "todo"
@@ -1100,79 +1142,114 @@
    "status": "todo"
   },
   "IDX-001": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "rules.test: listTree …; e2e: Indexing"
   },
   "IDX-002": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "rules.test: tracked files matched by .gitignore"
   },
   "IDX-003": {
    "status": "todo"
   },
   "IDX-004": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "rules.test: symlinked roots"
   },
   "IDX-005": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "astgrep.test: cache reuse"
   },
   "IDX-006": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "astgrep.test: resolver tiers"
   },
   "IDX-007": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "links.test; e2e: Graph"
   },
   "IDX-008": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "openwiki.test: index store"
   },
   "IDX-009": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "build.test"
   },
   "IDX-010": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "openwiki.test: index store writes nothing"
   },
   "IDX-011": {
    "status": "todo"
   },
   "IDX-012": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "rules.test; e2e: Indexing"
   },
   "IDX-013": {
    "status": "todo"
   },
   "IDX-014": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "indexperf.test"
   },
   "IDX-015": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "indexperf.test"
   },
   "IDX-016": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "rules.test; standards.test"
   },
   "IDX-017": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "indexperf.test"
   },
   "IDX-018": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)"
   },
   "IDX-019": {
    "status": "todo"
   },
   "IDX-020": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "openwiki.test (store)"
   },
   "IDX-021": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)"
   },
   "IDX-022": {
    "status": "todo"
   },
   "IDX-023": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "e2e: Lazy loading"
   },
   "IDX-024": {
    "status": "todo"
   },
   "IDX-025": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)"
   },
   "IDX-026": {
    "status": "todo"
@@ -1181,10 +1258,14 @@
    "status": "todo"
   },
   "IDX-028": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "indexperf.test"
   },
   "IDX-029": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "indexperf.test"
   },
   "INS-001": {
    "status": "todo"
@@ -1331,43 +1412,67 @@
    "status": "todo"
   },
   "RUL-001": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "rules.test"
   },
   "RUL-002": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "astgrep.test: sanitizeRule"
   },
   "RUL-003": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "rules.test: a broken rule"
   },
   "RUL-004": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "rules.test: indexing attaches findings"
   },
   "RUL-005": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "rules.test: docs rules"
   },
   "RUL-006": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "rules.test; e2e: Findings"
   },
   "RUL-007": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "rules.test"
   },
   "RUL-008": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "rules.test: fallback"
   },
   "RUL-009": {
    "status": "todo"
   },
   "RUL-010": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "astgrep.test"
   },
   "RUL-011": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "dirdoc.test"
   },
   "RUL-012": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "dirdoc.test; e2e: Folder docs"
   },
   "RUL-013": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "docscheck.test; e2e: Docs check"
   },
   "RUL-014": {
    "status": "todo"
@@ -1376,10 +1481,14 @@
    "status": "todo"
   },
   "RUL-016": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "ruleset.test"
   },
   "RUL-017": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "ruleset.test"
   },
   "RUL-018": {
    "status": "todo"
@@ -1394,10 +1503,14 @@
    "status": "todo"
   },
   "RUL-022": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "ruleset.test; e2e: Findings list"
   },
   "RUL-023": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "ruleset.test"
   },
   "RUL-024": {
    "status": "todo"
@@ -1412,40 +1525,60 @@
    "status": "todo"
   },
   "RUL-028": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "health.test"
   },
   "RUL-029": {
    "status": "todo"
   },
   "RUL-030": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "discover.test"
   },
   "RUL-031": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.discover (adopt)",
+   "verifiedBy": "discover.test; e2e: Discover"
   },
   "RUL-032": {
    "status": "todo"
   },
   "RUL-033": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "discover.test"
   },
   "RUL-034": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "discover.test"
   },
   "RUL-035": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "discover.test"
   },
   "RUL-036": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "discover.test"
   },
   "RUL-037": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "discover.test"
   },
   "RUL-038": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "discover.test"
   },
   "RUL-039": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "discover.test"
   },
   "RUL-040": {
    "status": "todo"
@@ -1454,28 +1587,40 @@
    "status": "todo"
   },
   "RUL-042": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "discover.test; e2e: AI engines"
   },
   "RUL-043": {
    "status": "todo"
   },
   "RUL-044": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "rules:check; discover.test"
   },
   "RUL-045": {
    "status": "todo"
   },
   "RUL-046": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings hides baselined findings (codeatlas.findings.showBaselined)",
+   "verifiedBy": "discover.test; e2e: Discover"
   },
   "RUL-047": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.baseline (modal confirmation)",
+   "verifiedBy": "discover.test; e2e: Discover"
   },
   "RUL-048": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.dismiss; codeatlas.rules shows fixed / dismissed counts and noise",
+   "verifiedBy": "discover.test; e2e: Discover"
   },
   "RUL-049": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas CLI (same engine)",
+   "verifiedBy": "manual: CLI"
   },
   "SCM-001": {
    "status": "todo"
@@ -1931,118 +2076,185 @@
  },
  "settings": {
   "aiBaseUrl": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.aiBaseUrl",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "aiContextAuto": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.aiContextAuto",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "aiEngine": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.aiEngine",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "aiModel": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.aiModel",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "aiProvider": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.aiProvider",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "appearance": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.colorTheme, window.zoomLevel, workbench.tree.indent, locale (Configure Display Language)"
   },
   "autoSync": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.autoSync",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "coverageFile": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.coverageFile",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "docsAddMode": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docsAddMode",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "docsRules": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docsRules",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "docsSync": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docsSync",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "editorCommand": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in editor (files open in VS Code)"
   },
   "flowOnChat": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.flowOnChat",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "graphDepth": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.graphDepth",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "graphLinkBudget": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.graphLinkBudget",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "hideDotfiles": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.hideDotfiles",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "hideGitIgnored": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.hideGitIgnored",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "hideOtherIgnored": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.hideOtherIgnored",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "impactDepth": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.impactDepth",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "indexIgnore": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.indexIgnore",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "keybindings": {
-   "status": "todo"
+   "status": "native",
+   "to": "Preferences: Keyboard Shortcuts"
   },
   "layout": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code layout (views move and persist natively)"
   },
   "otherIgnoreFiles": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.otherIgnoreFiles",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "proposalCheck": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposalCheck",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "proposalFlow": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposalFlow",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "recentRepos": {
-   "status": "todo"
+   "status": "native",
+   "to": "File: Open Recent"
   },
   "rulesDir": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rulesDir",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "sarifFiles": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.sarifFiles",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "setupPrompt": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Code Atlas walkthrough (Help: Welcome)"
   },
   "setupSeen": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Code Atlas walkthrough (Help: Welcome)"
   },
   "standardsAfterAi": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.standardsAfterAi",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "terminalShell": {
-   "status": "todo"
+   "status": "native",
+   "to": "terminal.integrated.defaultProfile.*"
   },
   "testCommand": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.testCommand",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "theme": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.colorTheme"
   },
   "viewScope": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.viewScope",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "wikiBrief": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.wikiBrief",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "wikiSync": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.wikiSync",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   },
   "workspaceMode": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.workspaceMode",
+   "verifiedBy": "ide/scripts/contributions.mjs --check (generated from AppSettings)"
   }
  },
  "strings": {

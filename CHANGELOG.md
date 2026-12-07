@@ -13,6 +13,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
   `product.json` overlay, three numbered patches and the built-in Code Atlas extension. GitHub Copilot is
   removed. VS Code's chat view answers as `@codeatlas`, and the browser build serves webviews itself
   (`npm run ide:fetch`, `ide:prepare`, `ide:build`, `ide:web`, `ide:upgrade`).
+- **IDE: Findings and Rules, natively.** A Code Atlas activity bar view container with Findings (group by
+  rule, file, category or severity; checkboxes; Not useful, False positive, About the rule; Baseline; show
+  hidden) and Rules (on/off checkboxes, severity, customize, delete, read-only YAML, fixed / dismissed counts
+  and noise, Discover). Findings are also diagnostics in Problems and the editor, with quick fixes. A status
+  bar item shows the index state. Every engine setting is a `codeatlas.*` VS Code setting, generated from
+  `AppSettings` by `ide/scripts/contributions.mjs`. `ide/PARITY.md` tracks each Electron feature in the IDE.
 
 ### Changed
 - **License:** changed from MIT to Apache-2.0 (`LICENSE`, `package.json`, `package-lock.json`; docs-site

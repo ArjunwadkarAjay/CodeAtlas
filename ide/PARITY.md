@@ -6,12 +6,12 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Kind | Items | ide | native | dropped | todo |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 175 | 0 | 0 | 0 | 175 |
-| IPC channels and events | 97 | 0 | 0 | 0 | 97 |
-| Requirements (EARS) | 294 | 0 | 0 | 0 | 294 |
+| Commands | 175 | 14 | 0 | 0 | 161 |
+| IPC channels and events | 97 | 14 | 0 | 0 | 83 |
+| Requirements (EARS) | 294 | 53 | 0 | 0 | 241 |
 | End-to-end checks | 38 | 0 | 0 | 0 | 38 |
 | Agent and MCP tools | 36 | 0 | 0 | 0 | 36 |
-| Settings | 38 | 0 | 0 | 0 | 38 |
+| Settings | 38 | 29 | 9 | 0 | 0 |
 | UI strings | 822 | 0 | 0 | 0 | 822 |
 
 ## Commands
@@ -69,14 +69,14 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | file.revert | Revert File (discard unsaved changes) | todo |  |  |
 | file.save | Save File (Mod+S) | todo |  |  |
 | file.saveAll | Save All Files (Mod+Alt+S) | todo |  |  |
-| findings.baseline | Baseline Current Findings (Show Only New Ones) | todo |  |  |
-| findings.clearSelection | Clear Findings Selection | todo |  |  |
+| findings.baseline | Baseline Current Findings (Show Only New Ones) | ide | codeatlas.findings.baseline | tests/unit/parity.test.ts (contributed); browser check |
+| findings.clearSelection | Clear Findings Selection | ide | codeatlas.findings.clearSelection | tests/unit/parity.test.ts (contributed); browser check |
 | findings.fixOneByOne | Fix Selected Findings One by One (Mod+Alt+Shift+X) | todo |  |  |
 | findings.fixSelection | Fix Findings of Selection with AI | todo |  |  |
 | findings.fixShown | Fix Shown Findings with AI… | todo |  |  |
 | findings.fixTogether | Fix Selected Findings Together (Mod+Alt+X) | todo |  |  |
-| findings.selectAll | Select All Shown Findings | todo |  |  |
-| findings.showBaselined | Toggle Show Baselined and Dismissed Findings | todo |  |  |
+| findings.selectAll | Select All Shown Findings | ide | codeatlas.findings.selectAll | tests/unit/parity.test.ts (contributed); browser check |
+| findings.showBaselined | Toggle Show Baselined and Dismissed Findings | ide | codeatlas.findings.showBaselined, codeatlas.findings.hideBaselined | tests/unit/parity.test.ts (contributed); browser check |
 | findings.stopQueue | Stop Fix Queue | todo |  |  |
 | fit | Fit Graph to Window (Mod+0) | todo |  |  |
 | git.branch | Git: Create Branch… | todo |  |  |
@@ -131,7 +131,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | proposal.apply | Apply Proposal (its code, no AI)… (Mod+Alt+Enter) | todo |  |  |
 | proposal.load | Load Proposal… | todo |  |  |
 | proposal.verify | Verify Proposal Against Standards (rules, design.yml) (Mod+Alt+V) | todo |  |  |
-| reindex | Re-index (Mod+R) | todo |  |  |
+| reindex | Re-index (Mod+R) | ide | codeatlas.reindex | tests/unit/parity.test.ts (contributed); browser check |
 | resetLayout | Reset Layout | todo |  |  |
 | review.accept | Accept Change and Go to Next (A) | todo |  |  |
 | review.exit | Exit Review Mode | todo |  |  |
@@ -140,17 +140,17 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | review.next | Next Change (Alt+ArrowRight, ]) | todo |  |  |
 | review.prev | Previous Change (Alt+ArrowLeft, [) | todo |  |  |
 | review.reject | Reject Change and Go to Next (X) | todo |  |  |
-| rules.discover | Discover Rules and Limits… (Mod+Alt+R) | todo |  |  |
+| rules.discover | Discover Rules and Limits… (Mod+Alt+R) | ide | codeatlas.rules.discover (Rules view title; quick pick to adopt and skip) | tests/unit/parity.test.ts (contributed); browser check |
 | rules.new | New Project Rule… | todo |  |  |
-| rules.show | Show Project Rules (Mod+Alt+Y) | todo |  |  |
+| rules.show | Show Project Rules (Mod+Alt+Y) | ide | codeatlas.rules.show (Ctrl/Cmd+Alt+Y) | tests/unit/parity.test.ts (contributed); browser check |
 | search | Go to Symbol, File or Route… (Mod+P, Mod+K, /) | todo |  |  |
 | search.describe | Find Code by Description… (Mod+Alt+F) | todo |  |  |
 | set.ai | AI Assistant: Engine, Provider and Token… | todo |  |  |
-| set.autosync | Toggle Auto Sync on File Changes | todo |  |  |
-| set.docs.auto | Docs Rules: auto (public API only in large repositories) | todo |  |  |
-| set.docs.off | Docs Rules: off | todo |  |  |
-| set.docs.on | Docs Rules: every symbol | todo |  |  |
-| set.docs.public | Docs Rules: public API only | todo |  |  |
+| set.autosync | Toggle Auto Sync on File Changes | ide | codeatlas.set.autosync | tests/unit/parity.test.ts (contributed); browser check |
+| set.docs.auto | Docs Rules: auto (public API only in large repositories) | ide | codeatlas.set.docs.auto | tests/unit/parity.test.ts (contributed); browser check |
+| set.docs.off | Docs Rules: off | ide | codeatlas.set.docs.off | tests/unit/parity.test.ts (contributed); browser check |
+| set.docs.on | Docs Rules: every symbol | ide | codeatlas.set.docs.on | tests/unit/parity.test.ts (contributed); browser check |
+| set.docs.public | Docs Rules: public API only | ide | codeatlas.set.docs.public | tests/unit/parity.test.ts (contributed); browser check |
 | set.gitignored | Toggle Hide Git-Ignored Files | todo |  |  |
 | set.hidden | Toggle Hide Dotfiles | todo |  |  |
 | set.otherignored | Toggle Hide Files in Other Ignore Files | todo |  |  |
@@ -161,7 +161,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | setup.open | Set Up Repository… (docs, wiki, rules, tests) | todo |  |  |
 | shortcuts | Keyboard Shortcuts (Mod+Alt+K) | todo |  |  |
 | standards.check | Check Uncommitted Changes Against Standards (Mod+Alt+C) | todo |  |  |
-| sync | Sync Index (rebuild if changed) (Mod+Shift+S) | todo |  |  |
+| sync | Sync Index (rebuild if changed) (Mod+Shift+S) | ide | codeatlas.sync | tests/unit/parity.test.ts (contributed); browser check |
 | tests.describe | Describe a Test to Write… | todo |  |  |
 | tests.discover | Discover Tests (suggested scenarios) | todo |  |  |
 | tests.document | Describe Test Cases with AI | todo |  |  |
@@ -182,7 +182,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | unloadProposal | Unload Active Proposal | todo |  |  |
 | up | Up One Level (Backspace) | todo |  |  |
 | view.explorer | Show Files (explorer) (Mod+Shift+E) | todo |  |  |
-| view.findings | Show Findings (Mod+Alt+3) | todo |  |  |
+| view.findings | Show Findings (Mod+Alt+3) | ide | codeatlas.view.findings (Ctrl/Cmd+Alt+3) | tests/unit/parity.test.ts (contributed); browser check |
 | view.graph | Show Graph Filters (Mod+Alt+2) | todo |  |  |
 | view.proposals | Show Proposals (Mod+Alt+4) | todo |  |  |
 | view.reset | Reset Graph View (Mod+Alt+0) | todo |  |  |
@@ -218,27 +218,27 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | ai:start | invoke aiStart | todo |  |  |
 | ai:stop | invoke aiStop | todo |  |  |
 | app:getState | invoke getState | todo |  |  |
-| baseline:write | invoke baselineWrite | todo |  |  |
+| baseline:write | invoke baselineWrite | ide | codeatlas.findings.baseline |  |
 | design:configGet | invoke designConfigGet | todo |  |  |
 | design:configSave | invoke designConfigSave | todo |  |  |
 | design:configWrite | invoke designConfigWrite | todo |  |  |
 | design:generate | invoke designGenerate | todo |  |  |
-| discover:adopt | invoke discoverAdopt | todo |  |  |
+| discover:adopt | invoke discoverAdopt | ide | codeatlas.rules.discover |  |
 | discover:ask | invoke discoverAsk | todo |  |  |
-| discover:run | invoke discoverRun | todo |  |  |
-| discover:skip | invoke discoverSkip | todo |  |  |
+| discover:run | invoke discoverRun | ide | codeatlas.rules.discover |  |
+| discover:skip | invoke discoverSkip | ide | codeatlas.rules.discover |  |
 | docs:check | invoke docsCheck | todo |  |  |
 | editor:open | invoke openInEditor | todo |  |  |
 | file:delete | invoke fileDelete | todo |  |  |
 | file:saveJSON | invoke saveJSON | todo |  |  |
 | file:write | invoke fileWrite | todo |  |  |
-| finding:feedback | invoke findingFeedback | todo |  |  |
+| finding:feedback | invoke findingFeedback | ide | codeatlas.findings.dismiss, restore, falsePositive |  |
 | fs:list | invoke listDir | todo |  |  |
 | git:op | invoke gitOp | todo |  |  |
 | index:open | invoke openIndexFile | todo |  |  |
 | index:partial | event indexPartial | todo |  |  |
-| index:progress | event progress | todo |  |  |
-| index:updated | event indexUpdated | todo |  |  |
+| index:progress | event progress | ide | AtlasStore (window progress, status bar) |  |
+| index:updated | event indexUpdated | ide | AtlasStore.reload |  |
 | menu:action | event menu | todo |  |  |
 | openwiki:candidates | invoke wikiCandidates | todo |  |  |
 | openwiki:link | invoke wikiLink | todo |  |  |
@@ -256,19 +256,19 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | proposal:verify | invoke proposalVerify | todo |  |  |
 | query:ask | invoke queryAsk | todo |  |  |
 | query:explain | invoke queryExplain | todo |  |  |
-| repo:cached | invoke loadCachedIndex | todo |  |  |
+| repo:cached | invoke loadCachedIndex | ide | AtlasStore.reload (codeatlas.findings, codeatlas.rules) |  |
 | repo:choose | invoke chooseRepo | todo |  |  |
 | repo:chooseFolders | invoke chooseFolders | todo |  |  |
-| repo:index | invoke indexRepo | todo |  |  |
+| repo:index | invoke indexRepo | ide | codeatlas.reindex / AtlasStore.build |  |
 | repo:indexPart | invoke indexPart | todo |  |  |
-| rule:configSet | invoke ruleConfigSet | todo |  |  |
-| rule:customize | invoke ruleCustomize | todo |  |  |
-| rule:delete | invoke ruleDelete | todo |  |  |
+| rule:configSet | invoke ruleConfigSet | ide | codeatlas.rules (checkbox), codeatlas.rules.severity |  |
+| rule:customize | invoke ruleCustomize | ide | codeatlas.rules.customize |  |
+| rule:delete | invoke ruleDelete | ide | codeatlas.rules.delete |  |
 | rule:save | invoke ruleSave | todo |  |  |
 | rule:write | invoke ruleWrite | todo |  |  |
-| rules:list | invoke rulesList | todo |  |  |
+| rules:list | invoke rulesList | ide | codeatlas.rules |  |
 | secrets:aiToken | invoke setAiToken | todo |  |  |
-| settings:set | invoke setSettings | todo |  |  |
+| settings:set | invoke setSettings | ide | core-host.ts mirrors codeatlas.* configuration |  |
 | source:read | invoke readSource | todo |  |  |
 | standards:check | invoke standardsCheck | todo |  |  |
 | term:create | invoke termCreate | todo |  |  |
@@ -393,35 +393,35 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | GRF-029 | While the level is a file or a class (level by level), Canvas, Wheel and Districts shall show its symbols (functions, classes, types) and the calls and type uses between them, grouped by kind; double-clicking a unit with contents drills into it, like the Graph. | todo |  |  |
 | GRF-030 | When the developer zooms with the + / − buttons while a box is selected, the system shall zoom around that box (bringing it into view first), not the middle of the window. | todo |  |  |
 | GRF-031 | Open boxes and their neighbours shall never overlap: the nested layout measures what it drew (titles, labels, badges) and lays out again with those sizes when they are larger than estimated. | todo |  |  |
-| IDX-001 | The system shall index every file and folder that `.gitignore` does not match, including empty folders and non-source files, and skip only `.git`. | todo |  |  |
-| IDX-002 | The system shall hide files matched by `.gitignore`, `.git/info/exclude` or the global excludes even when they are tracked by git. | todo |  |  |
+| IDX-001 | The system shall index every file and folder that `.gitignore` does not match, including empty folders and non-source files, and skip only `.git`. | ide | engine (shared core service, unchanged) | rules.test: listTree …; e2e: Indexing |
+| IDX-002 | The system shall hide files matched by `.gitignore`, `.git/info/exclude` or the global excludes even when they are tracked by git. | ide | engine (shared core service, unchanged) | rules.test: tracked files matched by .gitignore |
 | IDX-003 | While "Show hidden files" is off, the system shall leave dotfiles and dot-folders out of the index, graph and explorer. | todo |  |  |
-| IDX-004 | When the opened path is reached through a symlink or differs in case, the system shall still apply ignore rules (real paths). | todo |  |  |
-| IDX-005 | When a file is unchanged since the last run, the system shall reuse its cached facts instead of re-parsing it. | todo |  |  |
-| IDX-006 | The system shall resolve each reference with a confidence tier (local, scoped, import, unique, ambiguous) and shall not link ambiguous matches as certain. | todo |  |  |
-| IDX-007 | When a folder contains several projects, the system shall index each separately and merge them, linking HTTP calls, topics and packages on unique matches only. | todo |  |  |
-| IDX-008 | When git HEAD, the working tree status, the generator version, the workspace mode, the docs mode and the hidden-files setting are unchanged, `sync` shall do nothing. | todo |  |  |
-| IDX-009 | If a file has no grammar or exceeds 2 MB, the system shall list it as a node without parsing it. | todo |  |  |
-| IDX-010 | The system shall write nothing into the indexed repository; the index and cache live in the user cache directory. | todo |  |  |
+| IDX-004 | When the opened path is reached through a symlink or differs in case, the system shall still apply ignore rules (real paths). | ide | engine (shared core service, unchanged) | rules.test: symlinked roots |
+| IDX-005 | When a file is unchanged since the last run, the system shall reuse its cached facts instead of re-parsing it. | ide | engine (shared core service, unchanged) | astgrep.test: cache reuse |
+| IDX-006 | The system shall resolve each reference with a confidence tier (local, scoped, import, unique, ambiguous) and shall not link ambiguous matches as certain. | ide | engine (shared core service, unchanged) | astgrep.test: resolver tiers |
+| IDX-007 | When a folder contains several projects, the system shall index each separately and merge them, linking HTTP calls, topics and packages on unique matches only. | ide | engine (shared core service, unchanged) | links.test; e2e: Graph |
+| IDX-008 | When git HEAD, the working tree status, the generator version, the workspace mode, the docs mode and the hidden-files setting are unchanged, `sync` shall do nothing. | ide | engine (shared core service, unchanged) | openwiki.test: index store |
+| IDX-009 | If a file has no grammar or exceeds 2 MB, the system shall list it as a node without parsing it. | ide | engine (shared core service, unchanged) | build.test |
+| IDX-010 | The system shall write nothing into the indexed repository; the index and cache live in the user cache directory. | ide | engine (shared core service, unchanged) | openwiki.test: index store writes nothing |
 | IDX-011 | By default the system shall show every file and folder except `.git`; git-ignored files are listed but not parsed and git-ignored folders are not expanded in the graph. | todo |  |  |
-| IDX-012 | Where the user turns on "Hide files ignored by git", "Hide files in other ignore files" (named in Settings, default `.ignore`, `.dockerignore`) or "Hide dotfiles", the system shall leave those out and re-index on request. | todo |  |  |
+| IDX-012 | Where the user turns on "Hide files ignored by git", "Hide files in other ignore files" (named in Settings, default `.ignore`, `.dockerignore`) or "Hide dotfiles", the system shall leave those out and re-index on request. | ide | engine (shared core service, unchanged) | rules.test; e2e: Indexing |
 | IDX-013 | The indexer shall record the time of each phase (tree, parse, resolve, build, scan, design, links, save) and the total in `meta.timings`, log them slowest first, and show the total in the status bar with the phases in its tooltip. | todo |  |  |
-| IDX-014 | When at least 400 files need parsing, the system shall parse them on worker threads (cores − 1, at most 8), giving the same index as one thread; if a worker cannot start it shall parse on one thread and say so. | todo |  |  |
-| IDX-015 | Non-relative imports (aliases, Python dotted modules, Java / Go paths) shall resolve through a path-suffix index, and member-name candidates shall be computed once per name, so resolving stays near-linear in the number of files. | todo |  |  |
-| IDX-016 | When the rules are the same as at the last scan, the system shall run the rules only on files whose size or mtime changed and keep the cached results of the others; the scan shall run in parallel with parsing. | todo |  |  |
-| IDX-017 | Paths matching the index-ignore setting (default: vendored, generated and minified code, lockfiles) and design.yml `ignore` shall be listed but not parsed or scanned, folders not expanded, and their changes shall not trigger a sync; files over 1 MB shall not be parsed. | todo |  |  |
-| IDX-018 | Where documentation rules are Auto (the default), the system shall cover every symbol, or the public API only in a repository of more than 5,000 files, and say so. | todo |  |  |
+| IDX-014 | When at least 400 files need parsing, the system shall parse them on worker threads (cores − 1, at most 8), giving the same index as one thread; if a worker cannot start it shall parse on one thread and say so. | ide | engine (shared core service, unchanged) | indexperf.test |
+| IDX-015 | Non-relative imports (aliases, Python dotted modules, Java / Go paths) shall resolve through a path-suffix index, and member-name candidates shall be computed once per name, so resolving stays near-linear in the number of files. | ide | engine (shared core service, unchanged) | indexperf.test |
+| IDX-016 | When the rules are the same as at the last scan, the system shall run the rules only on files whose size or mtime changed and keep the cached results of the others; the scan shall run in parallel with parsing. | ide | engine (shared core service, unchanged) | rules.test; standards.test |
+| IDX-017 | Paths matching the index-ignore setting (default: vendored, generated and minified code, lockfiles) and design.yml `ignore` shall be listed but not parsed or scanned, folders not expanded, and their changes shall not trigger a sync; files over 1 MB shall not be parsed. | ide | engine (shared core service, unchanged) | indexperf.test |
+| IDX-018 | Where documentation rules are Auto (the default), the system shall cover every symbol, or the public API only in a repository of more than 5,000 files, and say so. | ide | engine (shared core service, unchanged) |  |
 | IDX-019 | When a repository is opened for the first time, the system shall show its folders and files as soon as they are listed and replace them with the full index when it is ready. | todo |  |  |
-| IDX-020 | The stored index shall be gzip-compressed (plain JSON from older versions and exported files still load), and a first index shall reuse a parse cache that is present, matching files by content hash. | todo |  |  |
-| IDX-021 | Where a team shares a parse cache (`codeatlas cache export` in CI, `cache import` locally), the next index shall parse only the files that differ from it. | todo |  |  |
+| IDX-020 | The stored index shall be gzip-compressed (plain JSON from older versions and exported files still load), and a first index shall reuse a parse cache that is present, matching files by content hash. | ide | engine (shared core service, unchanged) | openwiki.test (store) |
+| IDX-021 | Where a team shares a parse cache (`codeatlas cache export` in CI, `cache import` locally), the next index shall parse only the files that differ from it. | ide | engine (shared core service, unchanged) |  |
 | IDX-022 | The stored index shall be two gzip parts — the graph (nodes, edges, meta) and its findings and design report — and the window shall load them lazily: it decompresses the graph and draws it, then attaches the findings and design report when they arrive; while a reload of the same repository is under way the previous findings stay shown. | todo |  |  |
-| IDX-023 | When a repository is opened, the system shall sync its stored index (nothing is re-indexed when nothing changed); Re-index shall rebuild it reusing the parse cache. | todo |  |  |
+| IDX-023 | When a repository is opened, the system shall sync its stored index (nothing is re-indexed when nothing changed); Re-index shall rebuild it reusing the parse cache. | ide | engine (shared core service, unchanged) | e2e: Lazy loading |
 | IDX-024 | When a repository is indexed for the first time, the system shall show its folders and files as soon as they are listed, then its graph once symbols and links are resolved (before the rules and design analysis finish), then the full index. | todo |  |  |
-| IDX-025 | When the file watcher names the changed files and all of them are files listed before, the system shall reuse the last listing and check only those files instead of walking the tree. | todo |  |  |
+| IDX-025 | When the file watcher names the changed files and all of them are files listed before, the system shall reuse the last listing and check only those files instead of walking the tree. | ide | engine (shared core service, unchanged) |  |
 | IDX-026 | The stored graph shall be per folder: an outline (folders, packages, files and their rolled-up file relations) and one symbol chunk per top-level folder (large folders split by sub-folder); the window shall draw the outline, load the chunk of the folder being looked at first, then the others, then findings and the design report. | todo |  |  |
 | IDX-027 | When the user opens a folder or file whose symbols are not loaded yet, the system shall load its chunk at once and show it. | todo |  |  |
-| IDX-028 | When only rules, rules.yml or design.yml changed and the files are the same, the system shall reuse the stored graph and re-run only the rules, the links and the design analysis, giving the same findings as a full index. | todo |  |  |
-| IDX-029 | When the watcher names changed paths, the system shall patch the last listing with them (edited, new and deleted files and folders; a new folder is walked) and keep the parse and scan caches in memory between syncs, writing them in the background. | todo |  |  |
+| IDX-028 | When only rules, rules.yml or design.yml changed and the files are the same, the system shall reuse the stored graph and re-run only the rules, the links and the design analysis, giving the same findings as a full index. | ide | engine (shared core service, unchanged) | indexperf.test |
+| IDX-029 | When the watcher names changed paths, the system shall patch the last listing with them (edited, new and deleted files and folders; a new folder is walked) and keep the parse and scan caches in memory between syncs, writing them in the background. | ide | engine (shared core service, unchanged) | indexperf.test |
 | INS-001 | When a node is selected, the system shall show its kind, location, signature, parsed docstring, relations in and out, ambiguous candidates and findings, and bring the Inspector forward. | todo |  |  |
 | INS-002 | When the selected node's file is cited by an OpenWiki page, the system shall list those pages in a Wiki section. | todo |  |  |
 | INS-003 | When the user runs impact analysis, the system shall list dependents by depth, affected files, risk and the tests to run, and paint heat on the graph. | todo |  |  |
@@ -470,55 +470,55 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | PRP-024 | Where "How changes are made" is Plan first (the default), after the assistant's proposal the chat shall wait for the user (loop strip "Plan — waiting for your review · Your turn") and offer Review changes, Apply (no AI) and Implement with AI; Implement with AI shall continue in the same chat (Agent mode). | todo |  |  |
 | PRP-025 | Where "How changes are made" is Plan, then implement, after a Propose-mode proposal the same chat shall implement the accepted changes in Agent mode as soon as the planning turn settles, without waiting; a proposal from the implementing turn shall not start another round. | todo |  |  |
 | PRP-026 | A new chat shall start in Propose mode, or in Agent mode where "How changes are made" is Change first. | todo |  |  |
-| RUL-001 | The system shall load rules from bundled `rules/links`, `rules/docs` and `rules/design`, the extra rules directory, `sgconfig.yml` and `<repo>/codeatlas/rules`; later sources win on duplicate ids (a project rule replaces a bundled one). | todo |  |  |
-| RUL-002 | The system shall expand `languages:` rules per grammar and drop branches whose node kinds the grammar lacks. | todo |  |  |
-| RUL-003 | If a rule cannot be parsed, the system shall report it and continue with the other rules. | todo |  |  |
-| RUL-004 | The system shall attach each finding to the innermost enclosing node of its file, preferring the named symbol for docs findings. | todo |  |  |
-| RUL-005 | While docs mode is "public", the system shall flag only public API (Go exported, Python non-underscore, Rust pub, no private/protected). | todo |  |  |
-| RUL-006 | While docs mode is "off", the system shall produce no docs findings. | todo |  |  |
-| RUL-007 | The system shall never report missing docs in test code. | todo |  |  |
-| RUL-008 | For languages without docs rules, the system shall derive missing-docs findings from the docstring extractor. | todo |  |  |
+| RUL-001 | The system shall load rules from bundled `rules/links`, `rules/docs` and `rules/design`, the extra rules directory, `sgconfig.yml` and `<repo>/codeatlas/rules`; later sources win on duplicate ids (a project rule replaces a bundled one). | ide | engine (shared core service, unchanged) | rules.test |
+| RUL-002 | The system shall expand `languages:` rules per grammar and drop branches whose node kinds the grammar lacks. | ide | engine (shared core service, unchanged) | astgrep.test: sanitizeRule |
+| RUL-003 | If a rule cannot be parsed, the system shall report it and continue with the other rules. | ide | engine (shared core service, unchanged) | rules.test: a broken rule |
+| RUL-004 | The system shall attach each finding to the innermost enclosing node of its file, preferring the named symbol for docs findings. | ide | engine (shared core service, unchanged) | rules.test: indexing attaches findings |
+| RUL-005 | While docs mode is "public", the system shall flag only public API (Go exported, Python non-underscore, Rust pub, no private/protected). | ide | engine (shared core service, unchanged) | rules.test: docs rules |
+| RUL-006 | While docs mode is "off", the system shall produce no docs findings. | ide | engine (shared core service, unchanged) | rules.test; e2e: Findings |
+| RUL-007 | The system shall never report missing docs in test code. | ide | engine (shared core service, unchanged) | rules.test |
+| RUL-008 | For languages without docs rules, the system shall derive missing-docs findings from the docstring extractor. | ide | engine (shared core service, unchanged) | rules.test: fallback |
 | RUL-009 | When a rule has a `fix`, the system shall show it as a diff preview on the finding. | todo |  |  |
-| RUL-010 | When a relation rule matches, the system shall add an edge with resolution `rule:<id>`. | todo |  |  |
-| RUL-011 | The system shall resolve a folder's documentation from its README, else the language's package doc (Go `doc.go`, Java `package-info.java`, Python `__init__.py`, Rust `mod.rs`/`lib.rs`, TS/JS `index.*`, Scala `package.scala`), and attach it to the `dir`, `package` and `repository` node with its source. | todo |  |  |
-| RUL-012 | While docs mode is "on", the system shall report `docs-folder-missing` for every folder with source files and no folder docs; in "public" mode only top-level source folders; in "off" mode none; never dotfolders, test, generated or vendored folders. | todo |  |  |
-| RUL-013 | When code changes, the system shall compare each changed symbol's signature, logic fingerprint and doc against its base (AI-edit snapshots or git HEAD) and report docs-required, docs-updated, no-logic-change or removed. | todo |  |  |
+| RUL-010 | When a relation rule matches, the system shall add an edge with resolution `rule:<id>`. | ide | engine (shared core service, unchanged) | astgrep.test |
+| RUL-011 | The system shall resolve a folder's documentation from its README, else the language's package doc (Go `doc.go`, Java `package-info.java`, Python `__init__.py`, Rust `mod.rs`/`lib.rs`, TS/JS `index.*`, Scala `package.scala`), and attach it to the `dir`, `package` and `repository` node with its source. | ide | engine (shared core service, unchanged) | dirdoc.test |
+| RUL-012 | While docs mode is "on", the system shall report `docs-folder-missing` for every folder with source files and no folder docs; in "public" mode only top-level source folders; in "off" mode none; never dotfolders, test, generated or vendored folders. | ide | engine (shared core service, unchanged) | dirdoc.test; e2e: Folder docs |
+| RUL-013 | When code changes, the system shall compare each changed symbol's signature, logic fingerprint and doc against its base (AI-edit snapshots or git HEAD) and report docs-required, docs-updated, no-logic-change or removed. | ide | engine (shared core service, unchanged) | docscheck.test; e2e: Docs check |
 | RUL-014 | The system shall show docs coverage by level (repositories, folders, files, symbols) in the status bar. | todo |  |  |
 | RUL-015 | When the user chooses "Fix with AI" on a finding, "Fix with AI" / "Fix all with AI" on a node, "Fix shown findings with AI…" in Findings or the palette commands, the system shall send those findings (rule, message, why, location, suggested fix; docs excluded) to the AI engine, which edits (reviewable, revertible) or proposes first per Settings, runs affected tests and re-checks the findings. | todo |  |  |
-| RUL-016 | When a bundled rule, a project rule (`codeatlas/rules/`), `codeatlas/rules.yml`, `codeatlas/design.yml`, an extra rules folder or the app's indexing code changes, the system shall re-index on the next sync even if no source file changed, and say why (rules changed / app updated). | todo |  |  |
-| RUL-017 | Every bundled finding rule shall carry `examples.bad` and `examples.good`; `npm run rules:check` shall fail when a rule does not flag its bad example or flags its good one. | todo |  |  |
+| RUL-016 | When a bundled rule, a project rule (`codeatlas/rules/`), `codeatlas/rules.yml`, `codeatlas/design.yml`, an extra rules folder or the app's indexing code changes, the system shall re-index on the next sync even if no source file changed, and say why (rules changed / app updated). | ide | engine (shared core service, unchanged) | ruleset.test |
+| RUL-017 | Every bundled finding rule shall carry `examples.bad` and `examples.good`; `npm run rules:check` shall fail when a rule does not flag its bad example or flags its good one. | ide | engine (shared core service, unchanged) | ruleset.test |
 | RUL-018 | The Findings view shall show the total, the count per category, and "Rules ran: N (M with matches)", and explain an empty result. | todo |  |  |
 | RUL-019 | When the user groups findings (category, rule, file) and checks findings or groups, the system shall show a selection bar with Fix together, Fix one by one, Add docs (for docs findings) and Clear. | todo |  |  |
 | RUL-020 | When the user chooses "Fix one by one", the system shall work through the selection in one chat, one turn per finding, re-index after each and mark it fixed / not fixed / skipped, with Skip and Stop, also while another chat is shown. | todo |  |  |
 | RUL-021 | When the user expands a finding, the system shall show the rule behind it: origin (Default, Project, Extra folder, Built-in check), file, message, note, YAML, examples and matches, with Customize, Edit, Refine with AI, Turn off/on and a severity choice. | todo |  |  |
-| RUL-022 | A project rule with the id of a default rule shall replace it; `codeatlas/rules.yml` `disabled` shall drop a rule's findings (YAML rules and built-in checks) and `severity` shall override its severity, per project (each sub-project uses its own `codeatlas/`). | todo |  |  |
-| RUL-023 | If an edited or AI-refined rule does not parse or does not run on the project, the system shall refuse to save it and show why; nothing is written without the user's confirmation. | todo |  |  |
+| RUL-022 | A project rule with the id of a default rule shall replace it; `codeatlas/rules.yml` `disabled` shall drop a rule's findings (YAML rules and built-in checks) and `severity` shall override its severity, per project (each sub-project uses its own `codeatlas/`). | ide | engine (shared core service, unchanged) | ruleset.test; e2e: Findings list |
+| RUL-023 | If an edited or AI-refined rule does not parse or does not run on the project, the system shall refuse to save it and show why; nothing is written without the user's confirmation. | ide | engine (shared core service, unchanged) | ruleset.test |
 | RUL-024 | The CLI (`codeatlas rules [id]`) and the agent tool `atlas_rules` shall list the same rule set with origins, overrides and disabled state. | todo |  |  |
 | RUL-025 | The Findings view shall show counts by severity and category pills (both filter the list and the graph), a search box, and by default one group per kind of problem with a plain-language title, its count, Fix with AI and About this rule; rows show only what is specific (symbol, file:line). | todo |  |  |
 | RUL-026 | The Rules tab shall show four groups — Project (written for this repository by the developer or the assistant, adopted, customized copies, the extra rules folder), Bundled (shipped rules and enabled standards packs), Analysis (computed checks tuned in design.yml) and Other analyzers (SARIF, only when present) — plus Suggested; inside a group, rules sit in folded topics (Docs, Design, Health, Security…; open while searching or when there is one); a project rule that replaces a bundled one has a "replaces bundled" badge, and rules turned off or replaced are hidden until "Show off rules". Each rule has an on / off switch, its severity and open a detail with why it matters, the rule, Customize / Edit / Refine with AI / Turn off / severity and its YAML. | todo |  |  |
 | RUL-027 | When the user runs Check Uncommitted Changes Against Standards, the system shall show the rule findings the uncommitted changes add (vs git HEAD) with a Fix that starts a task chat. | todo |  |  |
-| RUL-028 | When SARIF 2.1.0 reports of other analyzers are found (Settings, or *.sarif in the repository root, codeatlas/reports, reports, build/reports), the system shall show their results as findings of category "Other analyzers" on the innermost symbol, with rule ids `<tool>:<rule>` that rules.yml can disable or re-grade; it shall not run the analyzers. | todo |  |  |
+| RUL-028 | When SARIF 2.1.0 reports of other analyzers are found (Settings, or *.sarif in the repository root, codeatlas/reports, reports, build/reports), the system shall show their results as findings of category "Other analyzers" on the innermost symbol, with rule ids `<tool>:<rule>` that rules.yml can disable or re-grade; it shall not run the analyzers. | ide | engine (shared core service, unchanged) | health.test |
 | RUL-029 | When the developer runs "Discover Rules and Limits…" (Mod+Alt+R, Findings ▸ Rules ▸ Suggested, or Design ▸ Config ▸ Discover limits), the system shall show the stack profile (languages with files, frameworks, test runners, linters, docstring style) and suggestions with evidence, computed on the stored index without re-parsing, and shall write nothing. | todo |  |  |
-| RUL-030 | For each health limit with at least 30 measured items, the system shall report the share of code (lines) per risk band, the share within the common limit, plain and line-weighted percentiles, and suggest: tightening to the code's 98th percentile when that is at most 70 % of the common limit; or, when fewer than 90 % meet the common limit, a gate at the 95th percentile for new code with the common limit kept as the target. | todo |  |  |
-| RUL-031 | When the developer adopts suggestions, the system shall ask once, listing them, then write `codeatlas/design.yml` (thresholds, reasons, targets; comments and other keys kept) and re-index. | todo |  |  |
+| RUL-030 | For each health limit with at least 30 measured items, the system shall report the share of code (lines) per risk band, the share within the common limit, plain and line-weighted percentiles, and suggest: tightening to the code's 98th percentile when that is at most 70 % of the common limit; or, when fewer than 90 % meet the common limit, a gate at the 95th percentile for new code with the common limit kept as the target. | ide | engine (shared core service, unchanged) | discover.test |
+| RUL-031 | When the developer adopts suggestions, the system shall ask once, listing them, then write `codeatlas/design.yml` (thresholds, reasons, targets; comments and other keys kept) and re-index. | ide | codeatlas.rules.discover (adopt) | discover.test; e2e: Discover |
 | RUL-032 | When the developer skips a suggestion, the system shall hide it in later runs for that repository (remembered in user data, not the repository) until "Show skipped" resets it. | todo |  |  |
-| RUL-033 | The system shall suggest a naming convention (per rule language and functions, methods or types) only when at least 20 names exist and at least 95 % share one style; for TypeScript / JavaScript function names it shall not when the project has React components. The rule flags names not in that style. | todo |  |  |
-| RUL-034 | The system shall suggest "callers of X also call Y" only with at least 20 callers of X, at least 95 % of them calling Y, Y called at least 5× more often by them than by other functions and by at most 10 % of all functions, neither calling the other, and at least one caller without Y. | todo |  |  |
-| RUL-035 | When design.yml has no layers, the system shall suggest layers from the folders that hold most of the code (tests, examples, docs and tools left out) when the import and type-resolved dependencies between them form no cycle and at least 98 % go one way, with `allow` listing only the dependencies the code has. | todo |  |  |
-| RUL-036 | When a rule is saved (project rule editor, Refine with AI, or adopting a suggestion), the system shall refuse it if it does not flag its `examples.bad` or flags its `examples.good`. Discovered rules carry generated examples and are shown only when they pass. | todo |  |  |
-| RUL-037 | Discovery shall read the project's docs (README, CONTRIBUTING, AGENTS.md, CLAUDE.md, SECURITY, style guides, docs/, ADRs, .github; examples, tests, vendored code and changelogs left out) and its docs wiki pages, and collect normative statements (must / shall / should / never / always / do not / only through), EARS requirement rows and ADR decisions, with the code they name. | todo |  |  |
-| RUL-038 | A statement that one folder or file must not import / depend on / use another shall be suggested as a design.yml `forbid:` entry, citing the statement, with today's breaking dependencies as the preview and a note when design.yml `allow` permits it; other "must" statements (guardrail files and decisions first) shall be listed as stated but not enforced. Without a wiki the list says how to add one. | todo |  |  |
-| RUL-039 | Discovery shall read up to 2,000 non-merge commits of the last 12 months (one `git log`, no shell) and report the dominant message shape when at least 20 commits exist and 90 % share it (Conventional Commits, ticket prefix, "Area: summary", imperative), fixes, reverts and the files fixes touch most. | todo |  |  |
+| RUL-033 | The system shall suggest a naming convention (per rule language and functions, methods or types) only when at least 20 names exist and at least 95 % share one style; for TypeScript / JavaScript function names it shall not when the project has React components. The rule flags names not in that style. | ide | engine (shared core service, unchanged) | discover.test |
+| RUL-034 | The system shall suggest "callers of X also call Y" only with at least 20 callers of X, at least 95 % of them calling Y, Y called at least 5× more often by them than by other functions and by at most 10 % of all functions, neither calling the other, and at least one caller without Y. | ide | engine (shared core service, unchanged) | discover.test |
+| RUL-035 | When design.yml has no layers, the system shall suggest layers from the folders that hold most of the code (tests, examples, docs and tools left out) when the import and type-resolved dependencies between them form no cycle and at least 98 % go one way, with `allow` listing only the dependencies the code has. | ide | engine (shared core service, unchanged) | discover.test |
+| RUL-036 | When a rule is saved (project rule editor, Refine with AI, or adopting a suggestion), the system shall refuse it if it does not flag its `examples.bad` or flags its `examples.good`. Discovered rules carry generated examples and are shown only when they pass. | ide | engine (shared core service, unchanged) | discover.test |
+| RUL-037 | Discovery shall read the project's docs (README, CONTRIBUTING, AGENTS.md, CLAUDE.md, SECURITY, style guides, docs/, ADRs, .github; examples, tests, vendored code and changelogs left out) and its docs wiki pages, and collect normative statements (must / shall / should / never / always / do not / only through), EARS requirement rows and ADR decisions, with the code they name. | ide | engine (shared core service, unchanged) | discover.test |
+| RUL-038 | A statement that one folder or file must not import / depend on / use another shall be suggested as a design.yml `forbid:` entry, citing the statement, with today's breaking dependencies as the preview and a note when design.yml `allow` permits it; other "must" statements (guardrail files and decisions first) shall be listed as stated but not enforced. Without a wiki the list says how to add one. | ide | engine (shared core service, unchanged) | discover.test |
+| RUL-039 | Discovery shall read up to 2,000 non-merge commits of the last 12 months (one `git log`, no shell) and report the dominant message shape when at least 20 commits exist and 90 % share it (Conventional Commits, ticket prefix, "Area: summary", imperative), fixes, reverts and the files fixes touch most. | ide | engine (shared core service, unchanged) | discover.test |
 | RUL-040 | When a commit-message convention is adopted (codeatlas/rules.yml `commitMessage`), committing from Source control with a message that does not fit shall ask before committing; it never blocks. | todo |  |  |
 | RUL-041 | When the developer asks the assistant in Discover ("Ask the assistant", or "Write a rule with the assistant" on a stated rule), the system shall run a read-only session (any engine) that may read the discovery result, the fix history and the code, and submits rules with `atlas_submit_rules`. | todo |  |  |
-| RUL-042 | A submitted rule shall be accepted only when it parses, has `examples.bad` and `examples.good`, flags the first and not the second, runs on the repository, and (unless marked new code only) flags at most 50 places or 5 % of the files; every rejection shall be returned to the assistant with the reason. | todo |  |  |
+| RUL-042 | A submitted rule shall be accepted only when it parses, has `examples.bad` and `examples.good`, flags the first and not the second, runs on the repository, and (unless marked new code only) flags at most 50 places or 5 % of the files; every rejection shall be returned to the assistant with the reason. | ide | engine (shared core service, unchanged) | discover.test; e2e: AI engines |
 | RUL-043 | Accepted rules shall be listed as suggestions "Written by the assistant" with why, where they come from (doc line, fix history or the stack) and what they flag today; nothing is written until the developer adopts one. | todo |  |  |
-| RUL-044 | Standards packs (`rules/standards/<pack>`) shall run only when the project lists them in `codeatlas/rules.yml` `enable`; every rule in them shall carry its CWE ids (and OWASP Top 10:2025 categories) and pass its own examples in `npm run rules:check`. | todo |  |  |
+| RUL-044 | Standards packs (`rules/standards/<pack>`) shall run only when the project lists them in `codeatlas/rules.yml` `enable`; every rule in them shall carry its CWE ids (and OWASP Top 10:2025 categories) and pass its own examples in `npm run rules:check`. | ide | engine (shared core service, unchanged) | rules:check; discover.test |
 | RUL-045 | When discovery runs, the system shall suggest each pack the project has not turned on that has rules for its languages, previewed by a scan of the repository (rules, CWE / OWASP coverage, what it flags today, and analyzers it may overlap); adopting it adds the pack to `enable`. | todo |  |  |
-| RUL-046 | Every finding shall carry a fingerprint (rule, file, enclosing symbol name, normalized text of its line), so it keeps its identity when lines above it move. Findings listed in `codeatlas/baseline.json` shall be marked baselined and hidden from the list, counts and graph badges until "Show baselined / dismissed". | todo |  |  |
-| RUL-047 | When the developer adopts a suggestion for new code only, the system shall, after re-indexing, record what its rules flag today in `codeatlas/baseline.json` and re-check; "Baseline Current Findings" shall record every current finding after confirmation. The baseline is written only on these actions. | todo |  |  |
-| RUL-048 | When the developer marks a finding "Not useful", the system shall hide it and count it against its rule (user data, not the repository); findings that disappear between two indexes while their file remains shall count as fixed. The Rules tab shall show each rule's fixed and dismissed counts and, from 5 events, its noise rate, warning above 10 %. | todo |  |  |
-| RUL-049 | `codeatlas discover [folder]` shall sync the index and print the discovery result (markdown, or `--json`) without writing anything; `codeatlas discover --check [--commits N]` shall exit 1 when one of the last N commit messages does not follow `codeatlas/rules.yml` `commitMessage`. The MCP tool `codeatlas_discover` and the agent tool `atlas_discover` return the same result. | todo |  |  |
+| RUL-046 | Every finding shall carry a fingerprint (rule, file, enclosing symbol name, normalized text of its line), so it keeps its identity when lines above it move. Findings listed in `codeatlas/baseline.json` shall be marked baselined and hidden from the list, counts and graph badges until "Show baselined / dismissed". | ide | codeatlas.findings hides baselined findings (codeatlas.findings.showBaselined) | discover.test; e2e: Discover |
+| RUL-047 | When the developer adopts a suggestion for new code only, the system shall, after re-indexing, record what its rules flag today in `codeatlas/baseline.json` and re-check; "Baseline Current Findings" shall record every current finding after confirmation. The baseline is written only on these actions. | ide | codeatlas.findings.baseline (modal confirmation) | discover.test; e2e: Discover |
+| RUL-048 | When the developer marks a finding "Not useful", the system shall hide it and count it against its rule (user data, not the repository); findings that disappear between two indexes while their file remains shall count as fixed. The Rules tab shall show each rule's fixed and dismissed counts and, from 5 events, its noise rate, warning above 10 %. | ide | codeatlas.findings.dismiss; codeatlas.rules shows fixed / dismissed counts and noise | discover.test; e2e: Discover |
+| RUL-049 | `codeatlas discover [folder]` shall sync the index and print the discovery result (markdown, or `--json`) without writing anything; `codeatlas discover --check [--commits N]` shall exit 1 when one of the last N commit messages does not follow `codeatlas/rules.yml` `commitMessage`. The MCP tool `codeatlas_discover` and the agent tool `atlas_discover` return the same result. | ide | codeatlas CLI (same engine) | manual: CLI |
 | SCM-001 | The Source Control view shall show the branch with ahead / behind counts, merge conflicts, staged changes and unstaged changes (untracked included) of the opened folder, with paths relative to it. | todo |  |  |
 | SCM-002 | When the user stages, unstages or stages / unstages all, the system shall update the git index and the lists. | todo |  |  |
 | SCM-003 | When the user discards changes, the system shall ask first, then restore tracked files from HEAD and delete new files. | todo |  |  |
@@ -683,44 +683,44 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Item | Electron | Status | In the IDE | Verified by |
 | --- | --- | --- | --- | --- |
-| aiBaseUrl | setting | todo |  |  |
-| aiContextAuto | setting | todo |  |  |
-| aiEngine | setting | todo |  |  |
-| aiModel | setting | todo |  |  |
-| aiProvider | setting | todo |  |  |
-| appearance | setting | todo |  |  |
-| autoSync | setting | todo |  |  |
-| coverageFile | setting | todo |  |  |
-| docsAddMode | setting | todo |  |  |
-| docsRules | setting | todo |  |  |
-| docsSync | setting | todo |  |  |
-| editorCommand | setting | todo |  |  |
-| flowOnChat | setting | todo |  |  |
-| graphDepth | setting | todo |  |  |
-| graphLinkBudget | setting | todo |  |  |
-| hideDotfiles | setting | todo |  |  |
-| hideGitIgnored | setting | todo |  |  |
-| hideOtherIgnored | setting | todo |  |  |
-| impactDepth | setting | todo |  |  |
-| indexIgnore | setting | todo |  |  |
-| keybindings | setting | todo |  |  |
-| layout | setting | todo |  |  |
-| otherIgnoreFiles | setting | todo |  |  |
-| proposalCheck | setting | todo |  |  |
-| proposalFlow | setting | todo |  |  |
-| recentRepos | setting | todo |  |  |
-| rulesDir | setting | todo |  |  |
-| sarifFiles | setting | todo |  |  |
-| setupPrompt | setting | todo |  |  |
-| setupSeen | setting | todo |  |  |
-| standardsAfterAi | setting | todo |  |  |
-| terminalShell | setting | todo |  |  |
-| testCommand | setting | todo |  |  |
-| theme | setting | todo |  |  |
-| viewScope | setting | todo |  |  |
-| wikiBrief | setting | todo |  |  |
-| wikiSync | setting | todo |  |  |
-| workspaceMode | setting | todo |  |  |
+| aiBaseUrl | setting | ide | codeatlas.aiBaseUrl | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| aiContextAuto | setting | ide | codeatlas.aiContextAuto | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| aiEngine | setting | ide | codeatlas.aiEngine | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| aiModel | setting | ide | codeatlas.aiModel | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| aiProvider | setting | ide | codeatlas.aiProvider | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| appearance | setting | native | workbench.colorTheme, window.zoomLevel, workbench.tree.indent, locale (Configure Display Language) |  |
+| autoSync | setting | ide | codeatlas.autoSync | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| coverageFile | setting | ide | codeatlas.coverageFile | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| docsAddMode | setting | ide | codeatlas.docsAddMode | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| docsRules | setting | ide | codeatlas.docsRules | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| docsSync | setting | ide | codeatlas.docsSync | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| editorCommand | setting | native | the built-in editor (files open in VS Code) |  |
+| flowOnChat | setting | ide | codeatlas.flowOnChat | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| graphDepth | setting | ide | codeatlas.graphDepth | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| graphLinkBudget | setting | ide | codeatlas.graphLinkBudget | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| hideDotfiles | setting | ide | codeatlas.hideDotfiles | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| hideGitIgnored | setting | ide | codeatlas.hideGitIgnored | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| hideOtherIgnored | setting | ide | codeatlas.hideOtherIgnored | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| impactDepth | setting | ide | codeatlas.impactDepth | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| indexIgnore | setting | ide | codeatlas.indexIgnore | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| keybindings | setting | native | Preferences: Keyboard Shortcuts |  |
+| layout | setting | native | VS Code layout (views move and persist natively) |  |
+| otherIgnoreFiles | setting | ide | codeatlas.otherIgnoreFiles | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| proposalCheck | setting | ide | codeatlas.proposalCheck | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| proposalFlow | setting | ide | codeatlas.proposalFlow | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| recentRepos | setting | native | File: Open Recent |  |
+| rulesDir | setting | ide | codeatlas.rulesDir | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| sarifFiles | setting | ide | codeatlas.sarifFiles | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| setupPrompt | setting | native | the Code Atlas walkthrough (Help: Welcome) |  |
+| setupSeen | setting | native | the Code Atlas walkthrough (Help: Welcome) |  |
+| standardsAfterAi | setting | ide | codeatlas.standardsAfterAi | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| terminalShell | setting | native | terminal.integrated.defaultProfile.* |  |
+| testCommand | setting | ide | codeatlas.testCommand | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| theme | setting | native | workbench.colorTheme |  |
+| viewScope | setting | ide | codeatlas.viewScope | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| wikiBrief | setting | ide | codeatlas.wikiBrief | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| wikiSync | setting | ide | codeatlas.wikiSync | ide/scripts/contributions.mjs --check (generated from AppSettings) |
+| workspaceMode | setting | ide | codeatlas.workspaceMode | ide/scripts/contributions.mjs --check (generated from AppSettings) |
 
 ## UI strings
 

@@ -42,7 +42,7 @@ test('every item of the Electron app has an entry in the parity map', async () =
   assert.deepEqual(r.invalid, [], 'ide/native entries need "to", dropped entries need "why"');
 });
 
-test('every "ide" entry names something the Code Atlas extension contributes', async () => {
+test('every Code Atlas id an "ide" entry names is contributed by the extension', async () => {
   const { readMap } = await load();
   const map = readMap();
   const ids = contributedIds();
@@ -50,9 +50,10 @@ test('every "ide" entry names something the Code Atlas extension contributes', a
   for (const [kind, entries] of Object.entries(map) as [string, Record<string, { status: string; to?: string }>][]) {
     for (const [id, e] of Object.entries(entries)) {
       if (e.status !== 'ide') continue;
-      // "to" may list several ids ("a, b") or describe a contribution in words after the id
-      const first = String(e.to).split(/[,\s]/)[0];
-      if (/^codeatlas[.-]|^atlas_/.test(first) && !ids.has(first)) wrong.push(`${kind}: ${id} → ${first}`);
+      // "to" may list several ids ("a, b; c") and describe them in words: every Code Atlas id it names must exist
+      for (const word of String(e.to).split(/[,;\s()]+/)) {
+        if (/^codeatlas\.[\w.-]+$|^atlas_\w+$/.test(word) && !ids.has(word)) wrong.push(`${kind}: ${id} → ${word}`);
+      }
     }
   }
   assert.deepEqual(wrong, []);
@@ -61,4 +62,23 @@ test('every "ide" entry names something the Code Atlas extension contributes', a
 test('ide/PARITY.md is generated from the current map', async () => {
   const { sources, readMap, render, REPORT_FILE } = await load();
   assert.equal(fs.readFileSync(REPORT_FILE, 'utf8'), render(sources(), readMap()), 'run "node ide/scripts/parity.mjs --write"');
+});
+
+test('the extension settings are generated from the engine settings (ide/scripts/contributions.mjs)', async () => {
+  const { configuration, MANIFEST, NATIVE_SETTINGS } = await import(path.join(IDE, 'scripts', 'contributions.mjs')) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const pkg = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
+  assert.deepEqual(pkg.contributes.configuration, configuration(), 'run "node ide/scripts/contributions.mjs"');
+  // every engine setting is either contributed or provided by VS Code itself
+  const { DEFAULTS } = require(path.join(ROOT, 'dist', 'node', 'main', 'settings.js')); // eslint-disable-line @typescript-eslint/no-require-imports
+  for (const k of Object.keys(DEFAULTS)) assert.ok(`codeatlas.${k}` in pkg.contributes.configuration.properties || k in NATIVE_SETTINGS, k);
+});
+
+test('every command a menu or keybinding of the extension names is contributed', () => {
+  const c = JSON.parse(fs.readFileSync(path.join(IDE, 'extensions', 'codeatlas', 'package.json'), 'utf8')).contributes;
+  const commands = new Set((c.commands || []).map((x: { command: string }) => x.command));
+  const submenus = new Set((c.submenus || []).map((x: { id: string }) => x.id));
+  const named: string[] = [];
+  for (const list of Object.values(c.menus || {}) as { command?: string; submenu?: string }[][]) for (const m of list) { if (m.command) named.push(m.command); else assert.ok(submenus.has(m.submenu!), `submenu ${m.submenu}`); }
+  for (const k of c.keybindings || []) named.push(k.command);
+  assert.deepEqual(named.filter((n) => !commands.has(n)), []);
 });
