@@ -1,0 +1,320 @@
+/*
+ * Proposals, natively: reviewable change plans loaded from files (and, with
+ * the chat bridge, from the agent). A tree lists each proposal's plan steps
+ * and changes in review order with their decision; Accept / Reject step
+ * through the changes (A, X, [ and ] while reviewing), each shown as a
+ * read-only markdown page (rationale and code) beside the code it touches.
+ * Verify checks the accepted code against the project's standards. Apply
+ * turns the accepted code into a WorkspaceEdit (hash-checked against the
+ * files the engine read) shown in VS Code's refactor preview; nothing is
+ * written until the developer confirms there, and edited files stay unsaved.
+ */
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as vscode from 'vscode';
+import type { AtlasStore } from '../store';
+import type { Proposal, ProposalChange, ProposalEdits, Standards } from '../types';
+
+/** The URI scheme of the read-only proposal pages (plan, change, verification). */
+export const PROPOSAL_SCHEME = 'codeatlas-proposal';
+
+/** The engine's shared proposal helpers (src/shared/proposal.ts, applycode.ts). */
+interface ProposalModule { validate(p: unknown): { errors: string[]; warnings: string[] }; normalize(p: unknown): Proposal; orderedChanges(p: Pick<Proposal, 'changes'>): ProposalChange[]; describe(c: ProposalChange): string }
+/** siteOf from src/shared/applycode.ts. */
+interface ApplyModule {
+  /** The smallest range two texts differ in, and its replacement. */
+  narrowEdit(before: string, after: string): { start: { line: number; ch: number }; end: { line: number; ch: number }; text: string };
+  /** Where a change's code goes. */
+  siteOf(c: ProposalChange, nodeOf: (id: string) => { kind: string; path?: string; line?: number; endLine?: number } | undefined): { file?: string; line?: number; endLine?: number } }
+
+/** A decision on a change. */
+type Decision = 'accepted' | 'rejected';
+/** A tree node: a proposal, a plan step, or a change. */
+type Node = { kind: 'proposal'; p: Proposal } | { kind: 'step'; p: Proposal; step: { id: string; title?: string; detail?: string }; changes: ProposalChange[] } | { kind: 'change'; p: Proposal; c: ProposalChange };
+
+/** A node id's short name: the symbol after "::", else the file name. */
+const short = (id = '') => (id.includes('::') ? id.slice(id.indexOf('::') + 2) : id.split('/').pop() || id);
+/** The file part of a node id. */
+const fileOfId = (id = '') => id.split('::')[0];
+/** A change in plain words for the tree: what happens to which symbol, and in which file. */
+export function changeLabel(c: ProposalChange): { label: string; file: string } {
+  const id = c.target || c.node?.id || c.edge?.from || '';
+  switch (c.op) {
+    case 'add_node': return { label: `Add ${c.node?.kind ? `${c.node.kind} ` : ''}${c.node?.name || short(c.node?.id)}`, file: fileOfId(c.node?.id) };
+    case 'modify_node': return { label: `Change ${short(id)}`, file: fileOfId(id) };
+    case 'remove_node': return { label: `Remove ${short(id)}`, file: fileOfId(id) };
+    case 'move_node': return { label: `Move ${short(id)} to ${short(c.new_parent)}`, file: fileOfId(id) };
+    case 'add_edge': return { label: `${short(c.edge?.from)} ${c.edge?.relation || 'calls'} ${short(c.edge?.to)}`, file: fileOfId(c.edge?.from) };
+    case 'remove_edge': return { label: `${short(c.edge?.from)} no longer ${c.edge?.relation || 'calls'} ${short(c.edge?.to)}`, file: fileOfId(c.edge?.from) };
+    default: return { label: c.op, file: fileOfId(id) };
+  }
+}
+
+/** SHA-1 of a file's bytes (the same hash the engine's edits carry). */
+const sha1 = (b: Buffer | string) => crypto.createHash('sha1').update(b).digest('hex');
+
+/** Loaded proposals, review decisions and the review position; persisted per workspace. */
+class Proposals implements vscode.TreeDataProvider<Node>, vscode.TextDocumentContentProvider {
+  list: Proposal[];
+  review: Record<string, Decision>;
+  /** The change being reviewed: proposal id and change id. */
+  current: { p: string; c: string } | null = null;
+  private readonly changed = new vscode.EventEmitter<Node | undefined>();
+  readonly onDidChangeTreeData = this.changed.event;
+  private readonly docChanged = new vscode.EventEmitter<vscode.Uri>();
+  readonly onDidChange = this.docChanged.event;
+  /** Verification results by proposal id, shown on its verify page. */
+  readonly verified = new Map<string, Standards>();
+
+  /** Restore the proposals and decisions of this workspace. */
+  constructor(private readonly ctx: vscode.ExtensionContext, readonly store: AtlasStore) {
+    this.list = ctx.workspaceState.get<Proposal[]>('codeatlas.proposals') || [];
+    this.review = ctx.workspaceState.get<Record<string, Decision>>('codeatlas.review') || {};
+  }
+
+  /** The shared proposal helpers. */
+  lib(): ProposalModule { return this.store.core.lib<ProposalModule>('shared/proposal.js'); }
+
+  /** Save the state, redraw the tree and the open pages. */
+  save(): void {
+    void this.ctx.workspaceState.update('codeatlas.proposals', this.list);
+    void this.ctx.workspaceState.update('codeatlas.review', this.review);
+    void vscode.commands.executeCommand('setContext', 'codeatlas.hasProposals', this.list.length > 0);
+    this.changed.fire(undefined);
+    for (const p of this.list) this.docChanged.fire(vscode.Uri.from({ scheme: PROPOSAL_SCHEME, path: `/${p.id}/plan.md` }));
+  }
+
+  /** A change's decision (the review, else the proposal's own). */
+  decision(p: Proposal, c: ProposalChange): Decision | undefined { return this.review[`${p.id}/${c.id}`] || c.review; }
+
+  /** Every change of every proposal in review order. */
+  steps(): { p: Proposal; c: ProposalChange }[] { return this.list.flatMap((p) => this.lib().orderedChanges(p).map((c) => ({ p, c }))); }
+
+  /** The accepted (not rejected) changes of a proposal, in review order: what Apply writes and Verify checks. */
+  accepted(p: Proposal): ProposalChange[] { return this.lib().orderedChanges(p).filter((c) => this.decision(p, c) !== 'rejected'); }
+
+  /** The proposal with an id, or the one being reviewed, or the only one. */
+  pick(id?: string): Proposal | undefined { return this.list.find((p) => p.id === (id || this.current?.p)) || (this.list.length === 1 ? this.list[0] : undefined); }
+
+  /** Proposals at the top; then plan steps (when the plan has them) or changes. */
+  getChildren(n?: Node): Node[] {
+    if (!n) return this.list.map((p) => ({ kind: 'proposal', p }));
+    if (n.kind === 'proposal') {
+      const ordered = this.lib().orderedChanges(n.p);
+      const steps = n.p.plan.steps || [];
+      if (!steps.length) return ordered.map((c) => ({ kind: 'change', p: n.p, c }));
+      /** The changes of a plan step (by the change's step or the step's change list). */
+      const inStep = (s: { id: string; changes?: string[] }) => ordered.filter((c) => c.step === s.id || (s.changes || []).includes(c.id));
+      const rest = ordered.filter((c) => !steps.some((s) => inStep(s).includes(c)));
+      return [...steps.map((s) => ({ kind: 'step' as const, p: n.p, step: s, changes: inStep(s) })), ...rest.map((c) => ({ kind: 'change' as const, p: n.p, c }))];
+    }
+    if (n.kind === 'step') return n.changes.map((c) => ({ kind: 'change', p: n.p, c }));
+    return [];
+  }
+
+  /** A proposal (title, counts), a step, or a change (what it does, its decision; opens it). */
+  getTreeItem(n: Node): vscode.TreeItem {
+    if (n.kind === 'proposal') {
+      const t = new vscode.TreeItem(n.p.title, vscode.TreeItemCollapsibleState.Expanded);
+      const acc = n.p.changes.filter((c) => this.decision(n.p, c) === 'accepted').length, rej = n.p.changes.filter((c) => this.decision(n.p, c) === 'rejected').length;
+      t.id = `p:${n.p.id}`; t.description = `${n.p.changes.length} changes · ${acc} accepted · ${rej} rejected`;
+      t.iconPath = new vscode.ThemeIcon('git-pull-request'); t.contextValue = 'proposal';
+      t.command = { command: 'codeatlas.proposal.show', title: 'Show Plan', arguments: [n.p.id] };
+      return t;
+    }
+    if (n.kind === 'step') {
+      const t = new vscode.TreeItem(n.step.title || n.step.id, vscode.TreeItemCollapsibleState.Expanded);
+      t.id = `s:${n.p.id}/${n.step.id}`; t.tooltip = n.step.detail; t.description = `${n.changes.length}`; t.iconPath = new vscode.ThemeIcon('list-ordered');
+      return t;
+    }
+    const d = this.decision(n.p, n.c);
+    const what = changeLabel(n.c);
+    const t = new vscode.TreeItem(what.label, vscode.TreeItemCollapsibleState.None);
+    t.id = `c:${n.p.id}/${n.c.id}`;
+    t.description = `${n.c.seq ? `#${n.c.seq} · ` : ''}${what.file}${d ? ` · ${d}` : ''}`;
+    t.tooltip = new vscode.MarkdownString().appendText(`${this.lib().describe(n.c)}\n\n${n.c.rationale || ''}`);
+    t.iconPath = new vscode.ThemeIcon(d === 'accepted' ? 'check' : d === 'rejected' ? 'close' : this.current && this.current.p === n.p.id && this.current.c === n.c.id ? 'arrow-right' : 'circle-outline');
+    t.contextValue = `change${d ? `.${d}` : ''}`;
+    t.command = { command: 'codeatlas.review.open', title: 'Review', arguments: [n.p.id, n.c.id] };
+    return t;
+  }
+
+  /** The read-only pages: /<proposal>/plan.md, /<proposal>/<change>.md and /<proposal>/verify.md. */
+  provideTextDocumentContent(uri: vscode.Uri): string {
+    const [pid, page] = decodeURIComponent(uri.path).replace(/^\//, '').split('/');
+    const p = this.list.find((x) => x.id === pid);
+    if (!p) return '# Proposal not loaded\n';
+    /** A fenced code block (inner fences broken so they cannot close it). */
+    const fence = (lang: string, text: string) => `\n\`\`\`${lang}\n${text.replace(/```/g, '``​`')}\n\`\`\`\n`;
+    /** One change in markdown: what, why, where, and its code. */
+    const changeMd = (c: ProposalChange) => {
+      const d = this.decision(p, c);
+      let md = `### ${c.seq ? `${c.seq}. ` : ''}${changeLabel(c).label}\n\n\`${this.lib().describe(c)}\` · \`${c.op}\` · \`${c.id}\`${d ? ` · **${d}**` : ''}\n\n${c.rationale || ''}\n`;
+      if (c.code?.diff) md += fence('diff', c.code.diff);
+      else {
+        if (c.code?.before) md += `\nBefore:\n${fence(c.code.language || '', c.code.before)}`;
+        if (c.code?.after) md += `\nAfter:\n${fence(c.code.language || '', c.code.after)}`;
+      }
+      return md;
+    };
+    if (page === 'verify.md') {
+      const r = this.verified.get(p.id);
+      if (!r) return `# Verify "${p.title}"\n\nNot verified yet.\n`;
+      return `# Verify "${p.title}"\n\n${r.files} file(s) checked against ${r.rules} rule(s).${r.errors.length ? `\n\nErrors: ${r.errors.join('; ')}` : ''}\n\n` +
+        (r.findings.length ? r.findings.map((f) => `- **${f.rule}** (${f.severity}) ${f.file}:${f.line} — ${f.message}${f.changes?.length ? ` _(changes ${f.changes.join(', ')})_` : ''}`).join('\n') : 'The accepted code adds no findings.') + '\n';
+    }
+    if (page === 'plan.md') {
+      const steps = (p.plan.steps || []).map((s) => `- **${s.title || s.id}**${s.detail ? ` — ${s.detail}` : ''}`).join('\n');
+      /** A plan section: a paragraph or a list. */
+      const sec = (title: string, v: unknown) => (Array.isArray(v) && v.length ? `## ${title}\n\n${v.map((x) => `- ${String(x)}`).join('\n')}\n\n` : typeof v === 'string' && v ? `## ${title}\n\n${v}\n\n` : '');
+      const extra = sec('Motivation', p.plan.motivation) + sec('Approach', p.plan.approach) + sec('Risks', p.plan.risks) + sec('Testing', p.plan.testing) + sec('Open questions', p.plan.open_questions);
+      return `# ${p.title}\n\n${p.author ? `by ${p.author} · ` : ''}${p.changes.length} changes${p.status ? ` · ${p.status}` : ''}\n\n${p.plan.summary || ''}\n\n${extra}${steps ? `## Plan\n\n${steps}\n\n` : ''}## Changes\n\n${this.lib().orderedChanges(p).map(changeMd).join('\n')}`;
+    }
+    const c = p.changes.find((x) => `${x.id}.md` === page);
+    return c ? `# ${p.title}\n\n${changeMd(c)}` : '# Change not found\n';
+  }
+}
+
+/** Register the Proposals view, its pages and the proposal and review commands. */
+export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStore): void {
+  const pr = new Proposals(ctx, store);
+  const view = vscode.window.createTreeView('codeatlas.proposals', { treeDataProvider: pr, showCollapseAll: true });
+  ctx.subscriptions.push(view, vscode.workspace.registerTextDocumentContentProvider(PROPOSAL_SCHEME, pr));
+  void vscode.commands.executeCommand('setContext', 'codeatlas.hasProposals', pr.list.length > 0);
+  /** Register one command. */
+  const cmd = (id: string, fn: (...a: any[]) => unknown) => ctx.subscriptions.push(vscode.commands.registerCommand(id, fn)); // eslint-disable-line @typescript-eslint/no-explicit-any
+  /** Show an error from the engine. */
+  const fail = (e: unknown) => void vscode.window.showErrorMessage(`Code Atlas: ${e instanceof Error ? e.message : String(e)}`);
+  /** A page of a proposal. */
+  const page = (pid: string, name: string) => vscode.Uri.from({ scheme: PROPOSAL_SCHEME, path: `/${pid}/${name}` });
+  /** Open a page as a read-only markdown document (beside the code when reviewing). */
+  const preview = async (uri: vscode.Uri, side = false) => {
+    const doc = await vscode.languages.setTextDocumentLanguage(await vscode.workspace.openTextDocument(uri), 'markdown');
+    await vscode.window.showTextDocument(doc, { viewColumn: side ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active, preview: true, preserveFocus: side });
+  };
+  /** The proposal behind a command argument (a tree node or an id). */
+  const proposalOf = (x: unknown) => pr.pick(typeof x === 'string' ? x : (x as { p?: { id: string } })?.p?.id);
+  /** Index nodes by id (for where a change's code goes). */
+  const nodeOf = () => { const m = new Map((store.index?.nodes || []).map((n) => [n.id, n])); return (id: string) => m.get(id) as { kind: string; path?: string; line?: number; endLine?: number } | undefined; };
+  /** The changes as the engine's applier takes them. */
+  const codeChanges = (changes: ProposalChange[]) => {
+    const at = nodeOf(); const lib = store.core.lib<ApplyModule>('shared/applycode.js');
+    return changes.map((c) => ({ id: c.id, op: c.op, seq: c.seq, title: c.rationale, code: c.code, site: lib.siteOf(c, at) }));
+  };
+
+  /** Review one change: mark it current, open its code and its page beside it. */
+  const open = async (pid: string, cid: string) => {
+    const p = pr.list.find((x) => x.id === pid); const c = p?.changes.find((x) => x.id === cid);
+    if (!p || !c) return;
+    pr.current = { p: pid, c: cid };
+    void vscode.commands.executeCommand('setContext', 'codeatlas.reviewing', true);
+    pr.save();
+    const site = store.core.lib<ApplyModule>('shared/applycode.js').siteOf(c, nodeOf());
+    if (site.file && store.root && fs.existsSync(store.uri(site.file).fsPath)) {
+      const l = Math.max(0, (site.line || 1) - 1);
+      await vscode.window.showTextDocument(store.uri(site.file), { selection: new vscode.Range(l, 0, l, 0), preview: true, viewColumn: vscode.ViewColumn.One });
+    }
+    await preview(page(pid, `${cid}.md`), true);
+  };
+  /** Move through the changes of every proposal in review order (+1, −1, or to the first / last). */
+  const step = (by: number | 'first' | 'last') => {
+    const all = pr.steps(); if (!all.length) return;
+    const i = pr.current ? all.findIndex((s) => s.p.id === pr.current!.p && s.c.id === pr.current!.c) : -1;
+    const j = by === 'first' ? 0 : by === 'last' ? all.length - 1 : Math.min(all.length - 1, Math.max(0, i + by));
+    return open(all[j].p.id, all[j].c.id);
+  };
+  /** Decide the current (or given) change and go to the next. */
+  const decide = (d: Decision, x?: unknown) => {
+    const n = x as { kind?: string; p?: Proposal; c?: ProposalChange } | undefined;
+    const target = n && n.kind === 'change' && n.p && n.c ? { p: n.p.id, c: n.c.id } : pr.current;
+    if (!target) return;
+    pr.review[`${target.p}/${target.c}`] = d;
+    pr.current = target;
+    pr.save();
+    return step(1);
+  };
+
+  cmd('codeatlas.view.proposals', () => vscode.commands.executeCommand('codeatlas.proposals.focus'));
+  /** Load proposal files: validate, normalize, replace one with the same id. */
+  const load = async () => {
+    const uris = await vscode.window.showOpenDialog({ title: 'Load proposal', canSelectMany: true, filters: { Proposal: ['json'] } });
+    if (!uris) return;
+    for (const u of uris) {
+      try {
+        const data = JSON.parse(Buffer.from(await vscode.workspace.fs.readFile(u)).toString('utf8')) as unknown;
+        const v = pr.lib().validate(data);
+        if (v.errors.length) { void vscode.window.showErrorMessage(`${u.path.split('/').pop()}: not a valid proposal — ${v.errors.slice(0, 3).join('; ')}`); continue; }
+        const p = pr.lib().normalize(data);
+        pr.list = [...pr.list.filter((x) => x.id !== p.id), p];
+        if (v.warnings.length) void vscode.window.showWarningMessage(`${p.title}: ${v.warnings.slice(0, 3).join('; ')}`);
+      } catch (e) { fail(e); }
+    }
+    pr.save();
+    await vscode.commands.executeCommand('codeatlas.proposals.focus');
+  };
+  cmd('codeatlas.loadProposal', load);
+  cmd('codeatlas.proposal.load', load);
+  cmd('codeatlas.unloadProposal', async (x?: unknown) => {
+    const p = proposalOf(x) || (pr.list.length ? await vscode.window.showQuickPick(pr.list.map((q) => ({ label: q.title, p: q })), { title: 'Unload proposal' }).then((r) => r?.p) : undefined);
+    if (!p) return;
+    pr.list = pr.list.filter((q) => q.id !== p.id);
+    for (const k of Object.keys(pr.review)) if (k.startsWith(`${p.id}/`)) delete pr.review[k];
+    if (pr.current?.p === p.id) { pr.current = null; void vscode.commands.executeCommand('setContext', 'codeatlas.reviewing', false); }
+    pr.save();
+  });
+  cmd('codeatlas.proposal.show', (x?: unknown) => { const p = proposalOf(x); if (p) return preview(page(p.id, 'plan.md')); });
+  cmd('codeatlas.review.open', (pid: string, cid: string) => open(pid, cid));
+  cmd('codeatlas.review.accept', (x?: unknown) => decide('accepted', x));
+  cmd('codeatlas.review.reject', (x?: unknown) => decide('rejected', x));
+  cmd('codeatlas.review.next', () => step(1));
+  cmd('codeatlas.review.prev', () => step(-1));
+  cmd('codeatlas.review.first', () => step('first'));
+  cmd('codeatlas.review.last', () => step('last'));
+  cmd('codeatlas.review.exit', () => { pr.current = null; void vscode.commands.executeCommand('setContext', 'codeatlas.reviewing', false); pr.save(); });
+  cmd('codeatlas.proposal.save', async (x?: unknown) => {
+    const p = proposalOf(x); if (!p) return;
+    const out = { ...p, changes: p.changes.map((c) => ({ ...c, review: pr.decision(p, c) })) };
+    try { const f = await store.core.call<string | null>('saveJSON', `${p.id}.json`, out); if (f) vscode.window.setStatusBarMessage(`Saved ${f}`, 3000); } catch (e) { fail(e); }
+  });
+  cmd('codeatlas.proposal.verify', async (x?: unknown) => {
+    const p = proposalOf(x); if (!p || !store.root) { void vscode.window.showWarningMessage('Code Atlas: load a proposal first.'); return; }
+    try {
+      const r = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Verifying "${p.title}" against the standards…` },
+        () => store.core.call<Standards>('proposalVerify', store.root, codeChanges(pr.accepted(p))));
+      pr.verified.set(p.id, r); pr.save();
+      await preview(page(p.id, 'verify.md'), true);
+    } catch (e) { fail(e); }
+  });
+  cmd('codeatlas.proposal.apply', async (x?: unknown) => {
+    const p = proposalOf(x); if (!p || !store.root) { void vscode.window.showWarningMessage('Code Atlas: load a proposal first.'); return; }
+    const changes = pr.accepted(p);
+    if (!changes.length) { void vscode.window.showWarningMessage('Every change is rejected.'); return; }
+    let res: ProposalEdits;
+    try { res = await store.core.call<ProposalEdits>('proposalEdits', store.root, codeChanges(changes)); } catch (e) { fail(e); return; }
+    const we = new vscode.WorkspaceEdit();
+    const conflicts: string[] = [];
+    for (const e of res.edits) {
+      const uri = store.uri(e.path);
+      const meta = { label: `${e.path} (+${e.added} −${e.removed})`, description: e.changes.join(', '), needsConfirmation: true };
+      if (e.original == null) {
+        if (fs.existsSync(uri.fsPath)) { conflicts.push(`${e.path}: created since the proposal was read`); continue; }
+        we.createFile(uri, { contents: Buffer.from(e.updated, 'utf8') }, meta);
+        continue;
+      }
+      // the file must still be what the engine read: on disk and in any open editor
+      const open = vscode.workspace.textDocuments.find((d) => d.uri.fsPath === uri.fsPath);
+      if (open?.isDirty || !fs.existsSync(uri.fsPath) || sha1(fs.readFileSync(uri.fsPath)) !== e.hash) { conflicts.push(`${e.path}: changed since it was read`); continue; }
+      // only the changed lines, so the refactor preview shows the change itself
+      const n = store.core.lib<ApplyModule>('shared/applycode.js').narrowEdit(e.original, e.updated);
+      we.replace(uri, new vscode.Range(n.start.line, n.start.ch, n.end.line, n.end.ch), n.text, meta);
+    }
+    /** How many changes have an outcome. */
+    const count = (s: string) => res.outcomes.filter((o) => o.status === s).length;
+    const summary = `${count('applied')} change(s) apply, ${count('already')} already in the code, ${count('conflict') + conflicts.length} conflict(s), ${count('needs-ai')} need the AI.`;
+    if (!we.size) { void vscode.window.showWarningMessage(`Nothing to apply. ${summary}${conflicts.length ? ` ${conflicts.join('; ')}` : ''}`); return; }
+    // the refactor preview lists every file; nothing changes until the developer applies it there
+    const ok = await vscode.workspace.applyEdit(we, { isRefactoring: true });
+    if (ok) void vscode.window.showInformationMessage(`Applied "${p.title}": ${summary} Review and save the edited files.`);
+    if (conflicts.length) void vscode.window.showWarningMessage(`Skipped: ${conflicts.join('; ')}`);
+  });
+}

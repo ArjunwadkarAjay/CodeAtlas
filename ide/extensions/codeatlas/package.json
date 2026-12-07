@@ -292,6 +292,96 @@
         "title": "Suggest design.yml from the Structure…",
         "category": "Code Atlas",
         "icon": "$(lightbulb)"
+      },
+      {
+        "command": "codeatlas.view.proposals",
+        "title": "Show Proposals",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.loadProposal",
+        "title": "Load Proposal…",
+        "category": "Code Atlas",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "codeatlas.proposal.load",
+        "title": "Load Proposal…",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.unloadProposal",
+        "title": "Unload Active Proposal",
+        "category": "Code Atlas",
+        "icon": "$(close-all)"
+      },
+      {
+        "command": "codeatlas.proposal.show",
+        "title": "Show Proposal Plan",
+        "category": "Code Atlas",
+        "icon": "$(book)"
+      },
+      {
+        "command": "codeatlas.proposal.apply",
+        "title": "Apply Proposal (its code, no AI)…",
+        "category": "Code Atlas",
+        "icon": "$(play)"
+      },
+      {
+        "command": "codeatlas.proposal.verify",
+        "title": "Verify Proposal Against Standards (rules, design.yml)",
+        "category": "Code Atlas",
+        "icon": "$(verified)"
+      },
+      {
+        "command": "codeatlas.proposal.save",
+        "title": "Save Reviewed Proposal…",
+        "category": "Code Atlas",
+        "icon": "$(save)"
+      },
+      {
+        "command": "codeatlas.review.open",
+        "title": "Review Change",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.review.accept",
+        "title": "Accept Change and Go to Next",
+        "category": "Code Atlas",
+        "icon": "$(check)"
+      },
+      {
+        "command": "codeatlas.review.reject",
+        "title": "Reject Change and Go to Next",
+        "category": "Code Atlas",
+        "icon": "$(close)"
+      },
+      {
+        "command": "codeatlas.review.next",
+        "title": "Next Change",
+        "category": "Code Atlas",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "codeatlas.review.prev",
+        "title": "Previous Change",
+        "category": "Code Atlas",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "codeatlas.review.first",
+        "title": "First Change",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.review.last",
+        "title": "Last Change",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.review.exit",
+        "title": "Exit Review Mode",
+        "category": "Code Atlas"
       }
     ],
     "viewsContainers": {
@@ -314,6 +404,12 @@
         {
           "id": "codeatlas.rules",
           "name": "Rules",
+          "icon": "media/atlas.svg",
+          "contextualTitle": "Code Atlas"
+        },
+        {
+          "id": "codeatlas.proposals",
+          "name": "Proposals",
           "icon": "media/atlas.svg",
           "contextualTitle": "Code Atlas"
         },
@@ -351,6 +447,11 @@
         "view": "codeatlas.design",
         "contents": "The design analysis appears once the repository is indexed.\n[Index Repository](command:codeatlas.reindex)",
         "when": "!codeatlas.hasIndex"
+      },
+      {
+        "view": "codeatlas.proposals",
+        "contents": "A proposal is a reviewable change plan: the agent writes one in Propose mode, or load one from a file.\n[Load Proposal](command:codeatlas.loadProposal)",
+        "when": "!codeatlas.hasProposals"
       }
     ],
     "submenus": [
@@ -433,6 +534,58 @@
         {
           "command": "codeatlas.design.reveal",
           "when": "false"
+        },
+        {
+          "command": "codeatlas.review.open",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.unloadProposal",
+          "when": "codeatlas.hasProposals"
+        },
+        {
+          "command": "codeatlas.proposal.show",
+          "when": "codeatlas.hasProposals"
+        },
+        {
+          "command": "codeatlas.proposal.apply",
+          "when": "codeatlas.hasProposals"
+        },
+        {
+          "command": "codeatlas.proposal.verify",
+          "when": "codeatlas.hasProposals"
+        },
+        {
+          "command": "codeatlas.proposal.save",
+          "when": "codeatlas.hasProposals"
+        },
+        {
+          "command": "codeatlas.review.next",
+          "when": "codeatlas.hasProposals"
+        },
+        {
+          "command": "codeatlas.review.prev",
+          "when": "codeatlas.hasProposals"
+        },
+        {
+          "command": "codeatlas.review.first",
+          "when": "codeatlas.hasProposals"
+        },
+        {
+          "command": "codeatlas.review.last",
+          "when": "codeatlas.hasProposals"
+        },
+        {
+          "command": "codeatlas.review.accept",
+          "when": "codeatlas.reviewing"
+        },
+        {
+          "command": "codeatlas.review.reject",
+          "when": "codeatlas.reviewing"
+        },
+        {
+          "command": "codeatlas.review.exit",
+          "when": "codeatlas.reviewing"
         }
       ],
       "view/title": [
@@ -515,6 +668,26 @@
           "command": "codeatlas.design.showConfig",
           "when": "view == codeatlas.design",
           "group": "navigation@2"
+        },
+        {
+          "command": "codeatlas.loadProposal",
+          "when": "view == codeatlas.proposals",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeatlas.review.prev",
+          "when": "view == codeatlas.proposals && codeatlas.hasProposals",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeatlas.review.next",
+          "when": "view == codeatlas.proposals && codeatlas.hasProposals",
+          "group": "navigation@3"
+        },
+        {
+          "command": "codeatlas.review.exit",
+          "when": "view == codeatlas.proposals && codeatlas.reviewing",
+          "group": "1_review@1"
         }
       ],
       "codeatlas.findings.groupBy": [
@@ -585,6 +758,41 @@
           "command": "codeatlas.tests.discover",
           "when": "view == codeatlas.tests && viewItem == testsSuggested",
           "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.review.accept",
+          "when": "view == codeatlas.proposals && viewItem =~ /^change/",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.review.reject",
+          "when": "view == codeatlas.proposals && viewItem =~ /^change/",
+          "group": "inline@2"
+        },
+        {
+          "command": "codeatlas.proposal.verify",
+          "when": "view == codeatlas.proposals && viewItem == proposal",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.proposal.apply",
+          "when": "view == codeatlas.proposals && viewItem == proposal",
+          "group": "inline@2"
+        },
+        {
+          "command": "codeatlas.proposal.show",
+          "when": "view == codeatlas.proposals && viewItem == proposal",
+          "group": "1_proposal@1"
+        },
+        {
+          "command": "codeatlas.proposal.save",
+          "when": "view == codeatlas.proposals && viewItem == proposal",
+          "group": "1_proposal@2"
+        },
+        {
+          "command": "codeatlas.unloadProposal",
+          "when": "view == codeatlas.proposals && viewItem == proposal",
+          "group": "9_unload@1"
         }
       ]
     },
@@ -603,6 +811,68 @@
         "command": "codeatlas.design.show",
         "key": "ctrl+alt+g",
         "mac": "cmd+alt+g"
+      },
+      {
+        "command": "codeatlas.view.proposals",
+        "key": "ctrl+alt+4",
+        "mac": "cmd+alt+4"
+      },
+      {
+        "command": "codeatlas.loadProposal",
+        "key": "ctrl+alt+o",
+        "mac": "cmd+alt+o"
+      },
+      {
+        "command": "codeatlas.proposal.apply",
+        "key": "ctrl+alt+enter",
+        "mac": "cmd+alt+enter",
+        "when": "codeatlas.hasProposals"
+      },
+      {
+        "command": "codeatlas.proposal.verify",
+        "key": "ctrl+alt+v",
+        "mac": "cmd+alt+v",
+        "when": "codeatlas.hasProposals"
+      },
+      {
+        "command": "codeatlas.review.accept",
+        "key": "a",
+        "when": "codeatlas.reviewing && focusedView == codeatlas.proposals"
+      },
+      {
+        "command": "codeatlas.review.reject",
+        "key": "x",
+        "when": "codeatlas.reviewing && focusedView == codeatlas.proposals"
+      },
+      {
+        "command": "codeatlas.review.next",
+        "key": "]",
+        "when": "codeatlas.reviewing && focusedView == codeatlas.proposals"
+      },
+      {
+        "command": "codeatlas.review.prev",
+        "key": "[",
+        "when": "codeatlas.reviewing && focusedView == codeatlas.proposals"
+      },
+      {
+        "command": "codeatlas.review.next",
+        "key": "alt+right",
+        "when": "codeatlas.reviewing && focusedView == codeatlas.proposals"
+      },
+      {
+        "command": "codeatlas.review.prev",
+        "key": "alt+left",
+        "when": "codeatlas.reviewing && focusedView == codeatlas.proposals"
+      },
+      {
+        "command": "codeatlas.review.first",
+        "key": "alt+shift+left",
+        "when": "codeatlas.reviewing && focusedView == codeatlas.proposals"
+      },
+      {
+        "command": "codeatlas.review.last",
+        "key": "alt+shift+right",
+        "when": "codeatlas.reviewing && focusedView == codeatlas.proposals"
       }
     ],
     "configuration": {

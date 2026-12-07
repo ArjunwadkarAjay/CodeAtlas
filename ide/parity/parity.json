@@ -288,7 +288,9 @@
    "status": "todo"
   },
   "loadProposal": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.loadProposal (Ctrl/Cmd+Alt+O)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "move.ai.bottom": {
    "status": "todo"
@@ -345,13 +347,19 @@
    "status": "todo"
   },
   "proposal.apply": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.apply (Ctrl/Cmd+Alt+Enter; refactor preview)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "proposal.load": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.load",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "proposal.verify": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.verify (Ctrl/Cmd+Alt+V)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "reindex": {
    "status": "ide",
@@ -362,25 +370,39 @@
    "status": "todo"
   },
   "review.accept": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.review.accept (A in Proposals)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "review.exit": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.review.exit",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "review.first": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.review.first",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "review.last": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.review.last",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "review.next": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.review.next (Alt+Right, ])",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "review.prev": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.review.prev (Alt+Left, [)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "review.reject": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.review.reject (X in Proposals)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "rules.discover": {
    "status": "ide",
@@ -518,7 +540,9 @@
    "status": "todo"
   },
   "unloadProposal": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.unloadProposal",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "up": {
    "status": "todo"
@@ -535,7 +559,9 @@
    "status": "todo"
   },
   "view.proposals": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.view.proposals (Ctrl/Cmd+Alt+4)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "view.reset": {
    "status": "todo"
@@ -667,7 +693,8 @@
    "status": "todo"
   },
   "file:saveJSON": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.save"
   },
   "file:write": {
    "status": "todo"
@@ -733,13 +760,16 @@
    "status": "todo"
   },
   "proposal:edits": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.apply (WorkspaceEdit, hash-checked)"
   },
   "proposal:open": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.loadProposal (VS Code open dialog, read in the extension host)"
   },
   "proposal:verify": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.verify"
   },
   "query:ask": {
    "status": "todo"
@@ -1377,7 +1407,9 @@
    "status": "todo"
   },
   "PRP-001": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.loadProposal (shared validate / normalize)",
+   "verifiedBy": "graph.test: validate; e2e: Proposals"
   },
   "PRP-002": {
    "status": "todo"
@@ -1386,37 +1418,52 @@
    "status": "todo"
   },
   "PRP-004": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.show (plan page: summary, motivation, approach, steps, risks, testing, changes)",
+   "verifiedBy": "e2e: Proposals"
   },
   "PRP-005": {
    "status": "todo"
   },
   "PRP-006": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.save"
   },
   "PRP-007": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared core service, unchanged)",
+   "verifiedBy": "runtime.test"
   },
   "PRP-008": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposals (shared orderedChanges)",
+   "verifiedBy": "review.test: orderedChanges; e2e: Proposal review stepper"
   },
   "PRP-009": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared normalize / validate)",
+   "verifiedBy": "review.test: normalize, validate"
   },
   "PRP-010": {
    "status": "todo"
   },
   "PRP-011": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.review.next, codeatlas.review.prev, codeatlas.review.first, codeatlas.review.last",
+   "verifiedBy": "e2e: Proposal review stepper"
   },
   "PRP-012": {
    "status": "todo"
   },
   "PRP-013": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.review.accept, codeatlas.review.reject (A, X, inline ✓ / ✕)",
+   "verifiedBy": "e2e: Proposal review stepper"
   },
   "PRP-014": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposals (review order, #seq, current marked)",
+   "verifiedBy": "e2e: Proposal review stepper"
   },
   "PRP-015": {
    "status": "todo"
@@ -1431,10 +1478,14 @@
    "status": "todo"
   },
   "PRP-019": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared normalize)",
+   "verifiedBy": "unit: changeview; e2e: View bar, proposals end to end"
   },
   "PRP-020": {
-   "status": "todo"
+   "status": "ide",
+   "to": "engine (shared canonicalChange)",
+   "verifiedBy": "unit: changeview; e2e: View bar, proposals end to end"
   },
   "PRP-021": {
    "status": "todo"

@@ -110,3 +110,25 @@ export interface DesignReport {
 export interface HealthReport { score: number; grade: string; parts: { id: string; label: string; lost: number; max: number; value: string; note: string }[] }
 /** A project's design config (DesignConfigIpc). */
 export interface DesignConfig { project: string; file: string; text: string | null; defaults: string; errors: string[] }
+
+/** A change of a proposal (src/shared/types.ts ProposalChange), narrowed. */
+export interface ProposalChange {
+  id: string; op: string; step?: string; seq?: number; rationale?: string;
+  node?: { id?: string; kind?: string; name?: string; parent?: string | null; path?: string };
+  target?: string; new_parent?: string; edge?: { from?: string; to?: string; relation?: string };
+  code?: { language?: string; before?: string; after?: string; diff?: string };
+  review?: 'accepted' | 'rejected';
+}
+/** A change proposal (src/shared/types.ts Proposal), narrowed. */
+export interface Proposal {
+  format: string; id: string; title: string; author?: string; created?: string; status?: string;
+  plan: { summary?: string; steps?: { id: string; title?: string; detail?: string; changes?: string[] }[]; [k: string]: unknown };
+  changes: ProposalChange[];
+}
+/** File edits of a proposal and what happened to each change (ProposalEditsIpc). */
+export interface ProposalEdits {
+  edits: { path: string; original: string | null; updated: string; changes: string[]; hash: string; writtenHash: string; added: number; removed: number }[];
+  outcomes: { id: string; status: 'applied' | 'already' | 'conflict' | 'needs-ai' | 'no-code'; reason?: string; files: string[] }[];
+}
+/** The findings a proposal's code adds against the standards (StandardsIpc). */
+export interface Standards { findings: (Finding & { changes?: string[] })[]; files: number; rules: number; errors: string[] }

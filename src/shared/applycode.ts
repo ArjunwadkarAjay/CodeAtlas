@@ -32,6 +32,28 @@ export interface CodeChange {
   site?: ChangeSite;
 }
 
+/** Kinds of symbol a new member is inserted into (rather than at the end of the file). */
+const CLASSLIKE = new Set(['class', 'struct', 'interface', 'trait', 'enum', 'object', 'impl', 'module', 'record', 'protocol']);
+
+/** The fields of a proposal change siteOf reads. */
+export interface SiteChange { op: string; target?: string; node?: { id?: string; parent?: string | null }; edge?: { from?: string } }
+/** The fields of an index node siteOf reads. */
+export interface SiteNode { kind: string; path?: string; line?: number; endLine?: number }
+
+/** Where a change's code goes, from the index: its file, line range and (for a new member) its parent class. */
+export function siteOf(c: SiteChange, nodeOf: (id: string) => SiteNode | undefined): ChangeSite {
+  const id = c.target || (c.node && c.node.id) || (c.edge && c.edge.from) || '';
+  const n = nodeOf(id);
+  const file = (n && n.path) || id.split('::')[0] || undefined;
+  const site: ChangeSite = { file, line: n && n.line, endLine: n && n.endLine };
+  if (c.op === 'add_node') {
+    const parentId = (c.node && c.node.parent) || (id.includes('::') && id.lastIndexOf('.') > id.indexOf('::') ? id.slice(0, id.lastIndexOf('.')) : '');
+    const p = parentId ? nodeOf(parentId) : undefined;
+    if (p && CLASSLIKE.has(p.kind) && p.line && p.endLine) site.parent = { kind: p.kind, line: p.line, endLine: p.endLine };
+  }
+  return site;
+}
+
 /** What happened to one change. */
 export interface ChangeOutcome { id: string; status: 'applied' | 'already' | 'conflict' | 'needs-ai' | 'no-code'; reason?: string; files: string[] }
 
@@ -231,4 +253,22 @@ export function changeCounts(a: string | null, b: string): { added: number; remo
   let j = 0;
   while (j < x.length - i && j < y.length - i && x[x.length - 1 - j] === y[y.length - 1 - j]) j++;
   return { added: a == null ? y.length : y.length - i - j, removed: a == null ? 0 : x.length - i - j };
+}
+
+/**
+ * The smallest whole-line range two texts differ in (their common first and last lines kept), and the
+ * text that replaces it: replacing `start`..`end` (0-based line and column) of `before` with `text`
+ * gives `after`. Lets an editor show a proposal's change itself instead of a whole-file replace.
+ */
+export function narrowEdit(before: string, after: string): { start: { line: number; ch: number }; end: { line: number; ch: number }; text: string } {
+  const a = before.split('\n'), b = after.split('\n');
+  let s = 0;
+  while (s < a.length - 1 && s < b.length - 1 && a[s] === b[s]) s++;
+  let ea = a.length, eb = b.length;
+  while (ea - 1 > s && eb - 1 > s && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
+  if (ea === a.length) {
+    // the change reaches the end of the text: replace up to its very end (no newline is added or lost)
+    return { start: { line: s, ch: 0 }, end: { line: a.length - 1, ch: a[a.length - 1].length }, text: b.slice(s).join('\n') };
+  }
+  return { start: { line: s, ch: 0 }, end: { line: ea, ch: 0 }, text: b.slice(s, eb).map((l) => `${l}\n`).join('') };
 }

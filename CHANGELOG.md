@@ -23,6 +23,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   runner (live output, pass / fail, cancel, and a coverage profile that loads the repository's coverage
   report); a Tests view (overview, suggested tests, layers, modules); and a Design view (score, health, cycles,
   layer violations, hotspots, patterns, layers) with design.yml opened or suggested as an unsaved file.
+- **IDE: Proposals.** Load proposal files, review their changes in order (A / X, [ ], Alt+arrows) with each
+  change's page beside its code, verify the accepted code against the standards, and apply it through VS Code's
+  refactor preview (only the changed lines; files changed since they were read are skipped).
+- `siteOf` and the new `narrowEdit` live in `src/shared/applycode.ts`, shared by the app and the IDE.
 
 ### Changed
 - **License:** changed from MIT to Apache-2.0 (`LICENSE`, `package.json`, `package-lock.json`; docs-site

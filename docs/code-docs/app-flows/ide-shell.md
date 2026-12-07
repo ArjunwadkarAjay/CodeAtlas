@@ -52,3 +52,25 @@ Cockburn style, user-goal level. Short on purpose.
 - 2a. No runner is detected: the files are skipped and the output says to set `codeatlas.testCommand`.
 - 4a. No design.yml: "Suggest design.yml" opens a suggestion as an unsaved file; Save writes it and re-checks.
 
+## Use case: Review and apply a proposal
+
+- **Primary actor:** Developer
+- **Scope:** Proposals view, editor, refactor preview
+- **Level:** User goal
+- **Preconditions:** The repository is indexed; a proposal file exists (or the agent wrote one)
+- **Trigger:** The developer loads a proposal
+
+**Main success scenario**
+
+1. The system validates the proposal and lists its plan steps and changes in review order.
+2. The developer steps through the changes; each opens its code with the change's page beside it.
+3. The developer accepts or rejects each change (A / X).
+4. The developer verifies the proposal: the findings its accepted code would add are listed.
+5. The developer applies it: the refactor preview shows each file's changed lines; the developer applies and saves.
+
+**Extensions**
+
+- 1a. The proposal is invalid: it is not loaded and its errors are shown.
+- 5a. A file changed since the proposal was read: it is skipped and named as a conflict.
+- 5b. A change has no code: it is counted as needing the AI (the chat bridge implements it).
+

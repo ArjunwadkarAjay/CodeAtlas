@@ -6,9 +6,9 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Kind | Items | ide | native | dropped | todo |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 175 | 19 | 0 | 0 | 156 |
-| IPC channels and events | 97 | 21 | 0 | 0 | 76 |
-| Requirements (EARS) | 294 | 72 | 0 | 0 | 222 |
+| Commands | 175 | 32 | 0 | 0 | 143 |
+| IPC channels and events | 97 | 25 | 0 | 0 | 72 |
+| Requirements (EARS) | 294 | 83 | 0 | 0 | 211 |
 | End-to-end checks | 38 | 0 | 0 | 0 | 38 |
 | Agent and MCP tools | 36 | 0 | 0 | 0 | 36 |
 | Settings | 38 | 29 | 9 | 0 | 0 |
@@ -109,7 +109,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | layout.layered | Layout: Layered | todo |  |  |
 | linkWorkspace | Link Repositories… | todo |  |  |
 | loadIndex | Load Index File… | todo |  |  |
-| loadProposal | Load Proposal… (Mod+Alt+O) | todo |  |  |
+| loadProposal | Load Proposal… (Mod+Alt+O) | ide | codeatlas.loadProposal (Ctrl/Cmd+Alt+O) | tests/unit/parity.test.ts (contributed); browser check |
 | move.ai.bottom | Move AI to Bottom Panel | todo |  |  |
 | move.ai.center | Move AI to Center | todo |  |  |
 | move.ai.right | Move AI to Right Panel | todo |  |  |
@@ -128,18 +128,18 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | openRepo | Open Repository or Folder… (Mod+O) | todo |  |  |
 | palette | Show All Commands (Mod+Shift+P) | todo |  |  |
 | project.menu | Project: Open Project Menu | todo |  |  |
-| proposal.apply | Apply Proposal (its code, no AI)… (Mod+Alt+Enter) | todo |  |  |
-| proposal.load | Load Proposal… | todo |  |  |
-| proposal.verify | Verify Proposal Against Standards (rules, design.yml) (Mod+Alt+V) | todo |  |  |
+| proposal.apply | Apply Proposal (its code, no AI)… (Mod+Alt+Enter) | ide | codeatlas.proposal.apply (Ctrl/Cmd+Alt+Enter; refactor preview) | tests/unit/parity.test.ts (contributed); browser check |
+| proposal.load | Load Proposal… | ide | codeatlas.proposal.load | tests/unit/parity.test.ts (contributed); browser check |
+| proposal.verify | Verify Proposal Against Standards (rules, design.yml) (Mod+Alt+V) | ide | codeatlas.proposal.verify (Ctrl/Cmd+Alt+V) | tests/unit/parity.test.ts (contributed); browser check |
 | reindex | Re-index (Mod+R) | ide | codeatlas.reindex | tests/unit/parity.test.ts (contributed); browser check |
 | resetLayout | Reset Layout | todo |  |  |
-| review.accept | Accept Change and Go to Next (A) | todo |  |  |
-| review.exit | Exit Review Mode | todo |  |  |
-| review.first | First Change (Alt+Shift+ArrowLeft) | todo |  |  |
-| review.last | Last Change (Alt+Shift+ArrowRight) | todo |  |  |
-| review.next | Next Change (Alt+ArrowRight, ]) | todo |  |  |
-| review.prev | Previous Change (Alt+ArrowLeft, [) | todo |  |  |
-| review.reject | Reject Change and Go to Next (X) | todo |  |  |
+| review.accept | Accept Change and Go to Next (A) | ide | codeatlas.review.accept (A in Proposals) | tests/unit/parity.test.ts (contributed); browser check |
+| review.exit | Exit Review Mode | ide | codeatlas.review.exit | tests/unit/parity.test.ts (contributed); browser check |
+| review.first | First Change (Alt+Shift+ArrowLeft) | ide | codeatlas.review.first | tests/unit/parity.test.ts (contributed); browser check |
+| review.last | Last Change (Alt+Shift+ArrowRight) | ide | codeatlas.review.last | tests/unit/parity.test.ts (contributed); browser check |
+| review.next | Next Change (Alt+ArrowRight, ]) | ide | codeatlas.review.next (Alt+Right, ]) | tests/unit/parity.test.ts (contributed); browser check |
+| review.prev | Previous Change (Alt+ArrowLeft, [) | ide | codeatlas.review.prev (Alt+Left, [) | tests/unit/parity.test.ts (contributed); browser check |
+| review.reject | Reject Change and Go to Next (X) | ide | codeatlas.review.reject (X in Proposals) | tests/unit/parity.test.ts (contributed); browser check |
 | rules.discover | Discover Rules and Limits… (Mod+Alt+R) | ide | codeatlas.rules.discover (Rules view title; quick pick to adopt and skip) | tests/unit/parity.test.ts (contributed); browser check |
 | rules.new | New Project Rule… | todo |  |  |
 | rules.show | Show Project Rules (Mod+Alt+Y) | ide | codeatlas.rules.show (Ctrl/Cmd+Alt+Y) | tests/unit/parity.test.ts (contributed); browser check |
@@ -179,12 +179,12 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | toggleSide | Toggle Side Bar (Mod+B) | todo |  |  |
 | toggleTerminal | Toggle Terminal (Mod+`) | todo |  |  |
 | toggleTheme | Toggle Light / Dark Theme (Mod+Shift+L) | todo |  |  |
-| unloadProposal | Unload Active Proposal | todo |  |  |
+| unloadProposal | Unload Active Proposal | ide | codeatlas.unloadProposal | tests/unit/parity.test.ts (contributed); browser check |
 | up | Up One Level (Backspace) | todo |  |  |
 | view.explorer | Show Files (explorer) (Mod+Shift+E) | todo |  |  |
 | view.findings | Show Findings (Mod+Alt+3) | ide | codeatlas.view.findings (Ctrl/Cmd+Alt+3) | tests/unit/parity.test.ts (contributed); browser check |
 | view.graph | Show Graph Filters (Mod+Alt+2) | todo |  |  |
-| view.proposals | Show Proposals (Mod+Alt+4) | todo |  |  |
+| view.proposals | Show Proposals (Mod+Alt+4) | ide | codeatlas.view.proposals (Ctrl/Cmd+Alt+4) | tests/unit/parity.test.ts (contributed); browser check |
 | view.reset | Reset Graph View (Mod+Alt+0) | todo |  |  |
 | view.scm | Show Source Control (Mod+Alt+6) | todo |  |  |
 | view.tests | Show Tests | ide | codeatlas.view.tests | tests/unit/parity.test.ts (contributed); browser check |
@@ -230,7 +230,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | docs:check | invoke docsCheck | todo |  |  |
 | editor:open | invoke openInEditor | todo |  |  |
 | file:delete | invoke fileDelete | todo |  |  |
-| file:saveJSON | invoke saveJSON | todo |  |  |
+| file:saveJSON | invoke saveJSON | ide | codeatlas.proposal.save |  |
 | file:write | invoke fileWrite | todo |  |  |
 | finding:feedback | invoke findingFeedback | ide | codeatlas.findings.dismiss, restore, falsePositive |  |
 | fs:list | invoke listDir | todo |  |  |
@@ -251,9 +251,9 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | pattern:search | invoke patternSearch | todo |  |  |
 | pattern:test | invoke patternTest | todo |  |  |
 | pattern:tree | invoke syntaxTree | todo |  |  |
-| proposal:edits | invoke proposalEdits | todo |  |  |
-| proposal:open | invoke openProposalFiles | todo |  |  |
-| proposal:verify | invoke proposalVerify | todo |  |  |
+| proposal:edits | invoke proposalEdits | ide | codeatlas.proposal.apply (WorkspaceEdit, hash-checked) |  |
+| proposal:open | invoke openProposalFiles | ide | codeatlas.loadProposal (VS Code open dialog, read in the extension host) |  |
+| proposal:verify | invoke proposalVerify | ide | codeatlas.proposal.verify |  |
 | query:ask | invoke queryAsk | todo |  |  |
 | query:explain | invoke queryExplain | todo |  |  |
 | repo:cached | invoke loadCachedIndex | ide | AtlasStore.reload (codeatlas.findings, codeatlas.rules) |  |
@@ -444,26 +444,26 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | PAT-008 | While no AI provider is configured, the system shall disable the description box and link to Settings ▸ AI assistant; manual editing is unchanged. | todo |  |  |
 | PAT-009 | When the user chooses "Save as project rule…" and confirms, the system shall write `codeatlas/rules/<id>.yml` (never overwriting); without confirmation it shall write nothing. | todo |  |  |
 | PAT-010 | When the user selects Refine or Explain, the system shall change the current query from a follow-up description, or describe it in plain English. | todo |  |  |
-| PRP-001 | When a proposal is loaded, the system shall validate it and reject structurally invalid ones with errors. | todo |  |  |
+| PRP-001 | When a proposal is loaded, the system shall validate it and reject structurally invalid ones with errors. | ide | codeatlas.loadProposal (shared validate / normalize) | graph.test: validate; e2e: Proposals |
 | PRP-002 | The system shall draw proposed nodes and edges as added, removed or modified overlays on top of the unmodified graph. | todo |  |  |
 | PRP-003 | When a change is rejected in review, the system shall hide it from the merged view. | todo |  |  |
-| PRP-004 | When the plan document is opened, the system shall show what, why, how, steps, risks and testing. | todo |  |  |
+| PRP-004 | When the plan document is opened, the system shall show what, why, how, steps, risks and testing. | ide | codeatlas.proposal.show (plan page: summary, motivation, approach, steps, risks, testing, changes) | e2e: Proposals |
 | PRP-005 | When the active proposal is unloaded or switched, the system shall remove its status colours, changed badges, impact heat and review state. | todo |  |  |
-| PRP-006 | When the user saves a reviewed proposal, the system shall write review decisions into the file. | todo |  |  |
-| PRP-007 | The system shall treat proposal content as data: never as test commands or shell input. | todo |  |  |
-| PRP-008 | Where a change has a positive integer `seq`, the system shall order changes by `seq` ascending, unnumbered ones after the numbered ones in file order, ties in file order. | todo |  |  |
-| PRP-009 | The system shall give every loaded change a stable review number and warn (not reject) on duplicate or invalid `seq` values. | todo |  |  |
+| PRP-006 | When the user saves a reviewed proposal, the system shall write review decisions into the file. | ide | codeatlas.proposal.save |  |
+| PRP-007 | The system shall treat proposal content as data: never as test commands or shell input. | ide | engine (shared core service, unchanged) | runtime.test |
+| PRP-008 | Where a change has a positive integer `seq`, the system shall order changes by `seq` ascending, unnumbered ones after the numbered ones in file order, ties in file order. | ide | codeatlas.proposals (shared orderedChanges) | review.test: orderedChanges; e2e: Proposal review stepper |
+| PRP-009 | The system shall give every loaded change a stable review number and warn (not reject) on duplicate or invalid `seq` values. | ide | engine (shared normalize / validate) | review.test: normalize, validate |
 | PRP-010 | When a proposal is loaded or selected, the system shall start the review at the first change in review order and show a review bar with position, title, accept, reject and exit. | todo |  |  |
-| PRP-011 | When the user presses Alt+→ / ] (next), Alt+← / [ (previous), Alt+Shift+← / → (first, last), the system shall move to that change, select its node, show it in the Inspector and frame it; at the ends it shall stay put. | todo |  |  |
+| PRP-011 | When the user presses Alt+→ / ] (next), Alt+← / [ (previous), Alt+Shift+← / → (first, last), the system shall move to that change, select its node, show it in the Inspector and frame it; at the ends it shall stay put. | ide | codeatlas.review.next, codeatlas.review.prev, codeatlas.review.first, codeatlas.review.last | e2e: Proposal review stepper |
 | PRP-012 | When the current change is an edge, the system shall open the lowest container holding both ends and fit the view to both. | todo |  |  |
-| PRP-013 | When the user presses A or X (or the ✓ / ✕ buttons), the system shall accept or reject the current change and advance to the next. | todo |  |  |
-| PRP-014 | The system shall list changes in review order with `#seq` badges and mark the current one. | todo |  |  |
+| PRP-013 | When the user presses A or X (or the ✓ / ✕ buttons), the system shall accept or reject the current change and advance to the next. | ide | codeatlas.review.accept, codeatlas.review.reject (A, X, inline ✓ / ✕) | e2e: Proposal review stepper |
+| PRP-014 | The system shall list changes in review order with `#seq` badges and mark the current one. | ide | codeatlas.proposals (review order, #seq, current marked) | e2e: Proposal review stepper |
 | PRP-015 | The Proposals view shall show the active proposal as a card: picker, summary, review progress (accepted / rejected / to review), how many changes carry code, Apply and the plan; each change row shall show its order, operation, target, reason and icon Accept / Reject; the title bar shall offer Load, Plan and Apply. | todo |  |  |
 | PRP-016 | When a proposal is loaded (Settings ▸ Standards ▸ Proposals is not Off) or the user chooses Verify, the system shall apply its non-rejected changes' code to a scratch copy, run the project's rules on the files as they would be, run the design analysis (design.yml) on the graph with and without the proposal, and mark each change pass, fail (with the findings it adds, grouped by rule) or not checked (no code); nothing is written to the repository. | todo |  |  |
 | PRP-017 | When verification finishes and Proposals is set to Verify and auto-approve, the system shall accept the changes that pass and have no review decision, and leave the others for the user. | todo |  |  |
 | PRP-018 | When the user chooses Revise with AI on a failed verification, the system shall start a new Propose chat that asks for a revised proposal without those findings. | todo |  |  |
-| PRP-019 | If a proposal's changes carry objects, arrays or nulls where ids, docs or code are expected, or miss a target, the system shall coerce what it can and show a warning for the rest, and never stop loading or stepping through the proposal. | todo |  |  |
-| PRP-020 | A change's op may be written as `<verb>_<category>` (add / update / delete / move with a node kind or a relation, e.g. `add_function`, `delete_method`, `add_calls`); the system shall map it to the stored ops and label every change that way (`+ add function quote`). | todo |  |  |
+| PRP-019 | If a proposal's changes carry objects, arrays or nulls where ids, docs or code are expected, or miss a target, the system shall coerce what it can and show a warning for the rest, and never stop loading or stepping through the proposal. | ide | engine (shared normalize) | unit: changeview; e2e: View bar, proposals end to end |
+| PRP-020 | A change's op may be written as `<verb>_<category>` (add / update / delete / move with a node kind or a relation, e.g. `add_function`, `delete_method`, `add_calls`); the system shall map it to the stored ops and label every change that way (`+ add function quote`). | ide | engine (shared canonicalChange) | unit: changeview; e2e: View bar, proposals end to end |
 | PRP-021 | When the reviewer steps to a change, the system shall show it in the Inspector (label, code shape, why, verification, the changed code, Accept / Reject / Previous / Next) above the node's usual Inspector sections (as on a click), select and highlight it (both ends of a link) on the graph and fit the view to it. | todo |  |  |
 | PRP-022 | The Proposals view, the chat and the Flow view shall show a proposal as a compact file-tree diff (+ new, - removed, ~ changed, → links) instead of prose. | todo |  |  |
 | PRP-023 | Where "How changes are made" is Change first, after the assistant edits code the system shall build a proposal from the changes (add / update / delete per symbol, new links) and show it for review; "Show as proposal" does it on demand. | todo |  |  |

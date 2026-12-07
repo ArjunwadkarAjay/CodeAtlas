@@ -9,6 +9,7 @@
 import { h, toast, errText, plural } from './util.js';
 import { state, actions, aiReady, type LoadedProposal } from './context.js';
 import { orderedChanges } from '../../shared/proposal.js';
+import { siteOf as sharedSiteOf } from '../../shared/applycode.js';
 import { icon, iconButton } from './icons.js';
 import * as dock from './dock.js';
 import type { ProposalChange } from '../../shared/types.js';
@@ -17,22 +18,11 @@ import type { CodeChangeIpc, ProposalEditsIpc } from '../../shared/ipc.js';
 /** Hands changes that need the AI to the AI tab (set by ai.ts). */
 export const hooks: { implementWithAi: (p: LoadedProposal, ids: string[], applied: string[]) => void } = { implementWithAi: () => undefined };
 
-const CLASSLIKE = new Set(['class', 'struct', 'interface', 'trait', 'enum', 'object', 'impl', 'module', 'record', 'protocol']);
-
-/** Where a change's code goes: its file, line range and (for a new member) its parent class (also used by the verification). */
+/** Where a change's code goes: its file, line range and (for a new member) its parent class (shared siteOf over the open index and model; also used by the verification). */
 export function siteOf(c: ProposalChange): CodeChangeIpc['site'] {
   const model = state.model;
-  const id = c.target || (c.node && c.node.id) || (c.edge && c.edge.from) || '';
   const base = state.base ? new Map(state.base.nodes.map((n) => [n.id, n])) : new Map();
-  const n = base.get(id) || (model && model.get(id));
-  const file = (n && n.path) || id.split('::')[0] || undefined;
-  const site: NonNullable<CodeChangeIpc['site']> = { file, line: n && n.line, endLine: n && n.endLine };
-  if (c.op === 'add_node') {
-    const parentId = (c.node && c.node.parent) || (id.includes('::') && id.lastIndexOf('.') > id.indexOf('::') ? id.slice(0, id.lastIndexOf('.')) : '');
-    const p = parentId ? base.get(parentId) : undefined;
-    if (p && CLASSLIKE.has(p.kind) && p.line && p.endLine) site.parent = { kind: p.kind, line: p.line, endLine: p.endLine };
-  }
-  return site;
+  return sharedSiteOf(c, (id) => base.get(id) || (model && model.get(id)) || undefined);
 }
 
 /** The accepted changes of a proposal (not rejected), in review order (what Apply writes and Verify checks). */

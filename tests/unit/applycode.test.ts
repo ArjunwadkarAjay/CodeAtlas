@@ -1,7 +1,7 @@
 /* Applying a proposal's own code without AI (src/shared/applycode.ts). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeEdits, parseDiff, applyHunks, replaceSnippet, changeCounts } from '../../src/shared/applycode.js';
+import { computeEdits, parseDiff, applyHunks, replaceSnippet, changeCounts, narrowEdit, siteOf } from '../../src/shared/applycode.js';
 
 const files: Record<string, string> = {
   'src/price.ts': 'export const TAX = 0.2;\n\nexport function total(n: number) {\n  return n * (1 + TAX);\n}\n\nexport class Cart {\n  items: number[] = [];\n  add(n: number) { this.items.push(n); }\n}\n',
@@ -74,4 +74,41 @@ test('a diff that ends with a newline does not need a blank line after the chang
   const { edits, outcomes } = computeEdits([{ id: 'x', op: 'modify_node', code: { diff: '--- a/f.ts\n+++ b/f.ts\n@@ -2,1 +2,1 @@\n-b\n+B\n' } }], (p) => (p === 'f.ts' ? text : null));
   assert.equal(outcomes[0].status, 'applied');
   assert.equal(edits[0].updated, 'a\nB\nc\n');
+});
+
+/** Apply a narrowEdit result to a text (line / column positions, as an editor would). */
+function applyNarrow(before: string, e: ReturnType<typeof narrowEdit>): string {
+  const lines = before.split('\n');
+  /** Offset of a line / column position in `before`. */
+  const off = (p: { line: number; ch: number }) => lines.slice(0, p.line).reduce((n, l) => n + l.length + 1, 0) + p.ch;
+  return before.slice(0, off(e.start)) + e.text + before.slice(off(e.end));
+}
+
+test('narrowEdit replaces only the changed lines and rebuilds the new text exactly', () => {
+  const cases: [string, string][] = [
+    ['a\nb\nc\n', 'a\nB\nc\n'],
+    ['a\nb\nc\n', 'a\nb\nc\nd\n'],
+    ['a\nb\nc', 'a\nb\nc\nd'],
+    ['a\nb\nc', 'a\nb'],
+    ['x\n', 'x\n'],
+    ['', 'new file\n'],
+    ['a\nb\n', ''],
+    ['a\nb\na\nb\n', 'a\nb\nX\na\nb\n'],
+    ['line1\nline2\nline3\n', 'line0\nline1\nline2\nline3\n'],
+  ];
+  for (const [a, b] of cases) assert.equal(applyNarrow(a, narrowEdit(a, b)), b, JSON.stringify([a, b]));
+  const e = narrowEdit('a\nb\nc\nd\n', 'a\nb\nX\nd\n');
+  assert.deepEqual(e, { start: { line: 2, ch: 0 }, end: { line: 3, ch: 0 }, text: 'X\n' });
+});
+
+test('siteOf finds the file and lines of a change, and the parent class of a new member', () => {
+  const nodes: Record<string, { kind: string; path?: string; line?: number; endLine?: number }> = {
+    'web/lib/cart.ts::Cart': { kind: 'class', path: 'web/lib/cart.ts', line: 10, endLine: 40 },
+    'web/lib/cart.ts::Cart.add': { kind: 'method', path: 'web/lib/cart.ts', line: 12, endLine: 20 },
+  };
+  /** Look a node up in the fixture. */
+  const at = (id: string) => nodes[id];
+  assert.deepEqual(siteOf({ op: 'modify_node', target: 'web/lib/cart.ts::Cart.add' }, at), { file: 'web/lib/cart.ts', line: 12, endLine: 20 });
+  assert.deepEqual(siteOf({ op: 'add_node', node: { id: 'web/lib/cart.ts::Cart.clear' } }, at), { file: 'web/lib/cart.ts', line: undefined, endLine: undefined, parent: { kind: 'class', line: 10, endLine: 40 } });
+  assert.deepEqual(siteOf({ op: 'add_node', node: { id: 'web/lib/new.ts::helper' } }, at), { file: 'web/lib/new.ts', line: undefined, endLine: undefined });
 });
