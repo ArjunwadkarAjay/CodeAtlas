@@ -14,7 +14,16 @@ import * as fs from 'fs';
 import * as vscode from 'vscode';
 import type { AtlasStore } from '../store';
 
-/** What other views use: post to the graph, reveal a node, and show proposals on it. */
+/** The scheme of the "What this link means" page. */
+const LINK_SCHEME = 'codeatlas-link';
+/** A link picked on the graph: its drawn ends, relation and the underlying relations. */
+interface LinkPick { from: string; to: string; relation: string; edges: { from: string; to: string; relation: string; line?: number }[] }
+/** The engine's graph model as the link page uses it (src/shared/model.ts). */
+interface LinkLib { createModel(index: unknown): { get(id: string): { name: string; path?: string } | undefined } }
+/** The plain-words description of one relation (src/shared/aggregate.ts describeEdge). */
+interface DescribeLib { describeEdge(model: unknown, e: unknown, code?: string): { sentence: string; purpose?: string; context?: string; evidence?: string; certainty: string } }
+
+/** What other views use: post to the graph, reveal a node, show proposals on it and focus a change under review. */
 export interface GraphApi {
   /** Post a message to the graph page, when it is open. */
   post(msg: unknown): void;
@@ -24,6 +33,8 @@ export interface GraphApi {
   isOpen(): boolean;
   /** Show proposals on the graph (applied over the index under the review decisions); kept and sent again with every index. */
   proposals(shown: { proposals: unknown[]; review: Record<string, string> }): void;
+  /** Open the graph (if needed) and show a change under review: its node, or the lowest container holding both ends of a link, highlighted and fitted. */
+  focusChange(ends: string[], edge: boolean): Promise<void>;
 }
 
 /** The views of the graph panel (Flow comes with the Code Atlas chat). */
@@ -67,7 +78,7 @@ body{display:flex;flex-direction:column}
 /** The hash of the one <style> element cytoscape injects (its container's tap highlight), allowed by the page's CSP. */
 const CYTOSCAPE_STYLE = 'sha256-pgvDUBa4IjFA2yuSJ2cqcyxmNYJMborsd0ORcRv9vw8=';
 
-/** Open, restore and drive the graph panel; register the graph commands. The shown proposals and the finding filters are sent again with every index, and a node picked on the graph drives the Inspector. */
+/** Open, restore and drive the graph panel; register the graph commands. The shown proposals and the finding filters are sent again with every index, a node picked on the graph drives the Inspector, and a picked link opens "What this link means" beside it. */
 export function registerGraph(ctx: vscode.ExtensionContext, store: AtlasStore): GraphApi {
   let panel: vscode.WebviewPanel | null = null;
   let ready = false;
@@ -113,7 +124,40 @@ export function registerGraph(ctx: vscode.ExtensionContext, store: AtlasStore): 
 </body></html>`;
   };
 
-  /** Wire a panel (new or restored after a reload): its page, and its messages (ready, open, select, overlay warnings, commands). */
+  // "What this link means": each underlying relation of a picked link in words (no AI)
+  const linkPage = vscode.Uri.from({ scheme: LINK_SCHEME, path: '/link.md' });
+  let linkText = '';
+  const linkChanged = new vscode.EventEmitter<vscode.Uri>();
+  ctx.subscriptions.push(linkChanged, vscode.workspace.registerTextDocumentContentProvider(LINK_SCHEME, { onDidChange: linkChanged.event, provideTextDocumentContent: () => linkText }));
+  /** Describe a link picked on the graph: each relation's sentence from both ends' docs, the code at its line and its certainty, as a page beside the graph. */
+  const showLink = async (pick: LinkPick) => {
+    if (!store.index) return;
+    const lib = store.core.lib<LinkLib>('shared/model.js');
+    const desc = store.core.lib<DescribeLib>('shared/aggregate.js');
+    const model = lib.createModel(store.index);
+    /** A node's name (its id when unknown). */
+    const name = (id: string) => model.get(id)?.name || id;
+    const all = store.index.edges as unknown as { from: string; to: string; relation: string; line?: number }[];
+    /** The code at a relation's line (files read once). */
+    const files = new Map<string, string[]>();
+    /** The trimmed code at a line of a file in the repository (each file read once). */
+    const codeAt = (path: string | undefined, line: number | undefined) => {
+      if (!path || !line) return undefined;
+      if (!files.has(path)) { try { files.set(path, fs.readFileSync(store.uri(path).fsPath, 'utf8').split('\n')); } catch { files.set(path, []); } }
+      return files.get(path)![line - 1]?.trim() || undefined;
+    };
+    const rows = pick.edges.map((p) => {
+      const e = all.find((x) => x.from === p.from && x.to === p.to && x.relation === p.relation && (x.line ?? null) === (p.line ?? null)) || all.find((x) => x.from === p.from && x.to === p.to && x.relation === p.relation);
+      if (!e) return '';
+      const d = desc.describeEdge(model, e, codeAt(model.get(e.from)?.path, e.line));
+      return `- **${d.sentence}**${d.purpose ? ` ${d.purpose}` : ''}\n${d.context ? `  ${d.context}\n` : ''}${d.evidence ? `  \`${d.evidence.replace(/`/g, "'")}\`\n` : ''}  _${d.certainty}_ · ${e.from}${e.line ? `:${e.line}` : ''}`;
+    }).filter(Boolean);
+    linkText = `# ${name(pick.from)} → ${name(pick.to)}\n\n${pick.relation.replace(/_/g, ' ')} · ${rows.length} relation(s)\n\n## What this link means\n\n${rows.join('\n') || '_No relation found in the index._'}\n`;
+    linkChanged.fire(linkPage);
+    await vscode.commands.executeCommand('markdown.showPreviewToSide', linkPage);
+  };
+
+  /** Wire a panel (new or restored after a reload): its page, and its messages (ready, open, select, a picked link, overlay warnings, commands). */
   const attach = (p: vscode.WebviewPanel) => {
     panel = p; ready = false;
     p.iconPath = vscode.Uri.joinPath(ctx.extensionUri, 'media', 'atlas.svg');
@@ -128,6 +172,8 @@ export function registerGraph(ctx: vscode.ExtensionContext, store: AtlasStore): 
         const end = m.endLine ? m.endLine - 1 : line;
         // beside the graph; a single click keeps the focus in the graph (the Inspector follows the cursor)
         await vscode.window.showTextDocument(store.uri(m.path), { viewColumn: vscode.ViewColumn.Beside, preview: m.type === 'select', preserveFocus: m.type === 'select', selection: new vscode.Range(line, 0, m.type === 'open' ? line : end, 0) });
+      } else if (m.type === 'link') {
+        await showLink(m as unknown as LinkPick);
       } else if (m.type === 'overlay') {
         const w = (m as unknown as { warnings?: { proposal: string; change?: string; message: string }[] }).warnings || [];
         if (w.length) vscode.window.setStatusBarMessage(`Code Atlas: ${w.length} proposal change(s) could not be placed on the graph — ${w.slice(0, 2).map((x) => x.message).join('; ')}`, 8000);
@@ -188,6 +234,7 @@ export function registerGraph(ctx: vscode.ExtensionContext, store: AtlasStore): 
   return {
     post: (msg) => { if (panel) post(msg); },
     reveal: async (id) => { await open(); post({ type: 'command', name: 'reveal', arg: id }); },
+    focusChange: async (ends, edge) => { await open(); post({ type: 'command', name: 'focusChange', arg: { ends, edge } }); },
     isOpen: () => !!panel,
     proposals: (x) => { shown = { type: 'proposals', ...x }; if (panel) post(shown); },
   };

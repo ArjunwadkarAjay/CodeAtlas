@@ -31,7 +31,7 @@ import * as applyview from './applyview.js';
 import * as verifyview from './verifyview.js';
 import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
-import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt, writeTestsPrompt, runTestsPrompt, replyLanguage, behaviourDocsPrompt, wikiSyncPrompt, BEHAVIOUR_CONTEXT, clarifyFirstPrompt, suggestLinksPrompt, mixedFixPrompt, findingStillThere, DOC_RULES } from '../../shared/prompts.js';
+import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt, writeTestsPrompt, runTestsPrompt, replyLanguage, behaviourDocsPrompt, wikiSyncPrompt, BEHAVIOUR_CONTEXT, clarifyFirstPrompt, suggestLinksPrompt, mixedFixPrompt, findingStillThere, DOC_RULES, implementPrompt, docGapPhases, docBatchSize, docBatchPrompt, type DocPhase } from '../../shared/prompts.js';
 import * as falsepos from './falsepos.js';
 import * as testsView from './tests.js';
 import { designDelta, configOf } from '../../shared/verify.js';
@@ -415,9 +415,8 @@ async function implementHere(p: LoadedProposal): Promise<void> {
   await ask(implementText(p, accepted), 'auto', { quiet: true });
 }
 
-/** The prompt that implements accepted changes of a reviewed proposal. */
-const implementText = (p: LoadedProposal, accepted: LoadedProposal['changes'], applied?: string[]): string =>
-  `Implement these accepted changes of the reviewed proposal exactly (code snippets are guidance; keep the codebase compiling and tests passing):${applied && applied.length ? `\n\nThese changes of the same proposal are already applied in the files (do not redo them): ${applied.join(', ')}.` : ''}\n\n${JSON.stringify({ id: p.id, title: p.title, plan: p.plan, changes: accepted }, null, 2)}`;
+/** The prompt that implements accepted changes of a reviewed proposal (the shared implementPrompt). */
+const implementText = (p: LoadedProposal, accepted: LoadedProposal['changes'], applied?: string[]): string => implementPrompt(p, accepted, applied);
 
 /** The default mode of a new chat from Settings ▸ Standards ▸ How changes are made (change first → Agent, otherwise Propose). */
 const defaultMode = (): AiMode => (state.settings && state.settings.proposalFlow === 'change-first' ? 'auto' : 'plan');
@@ -598,21 +597,16 @@ function updateDocs(items: DocsCheckItemIpc[]): void {
   void ask(`Update the documentation of these changed symbols so it matches the code (read each first). ${DOC_RULES} Run atlas_doc_check when done.\n\n${list}`, 'auto', { quiet: true });
 }
 
-/** Missing-docs findings by level, in the order they are worked through. */
-function docGaps(): { phase: 'folders' | 'files' | 'symbols'; findings: Finding[] }[] {
+/** Missing-docs findings by level, in the order they are worked through (the shared docGapPhases). */
+function docGaps(): { phase: DocPhase; findings: Finding[] }[] {
   const model = state.model;
-  const list = ((state.base && state.base.findings) || []).filter((f) => f.category === 'docs' && f.node && model && model.get(f.node));
-  const kind = (f: Finding) => model!.get(f.node!)!.kind;
-  const folders = list.filter((f) => ['dir', 'package', 'repository'].includes(kind(f)));
-  const files = list.filter((f) => kind(f) === 'file');
-  const symbols = list.filter((f) => !['dir', 'package', 'repository', 'file'].includes(kind(f)));
-  return [{ phase: 'folders' as const, findings: folders }, { phase: 'files' as const, findings: files }, { phase: 'symbols' as const, findings: symbols }].filter((g) => g.findings.length);
+  return docGapPhases((state.base && state.base.findings) || [], (id) => (model ? model.get(id)?.kind : undefined));
 }
 
 /** A promise that resolves when the assistant next settles. */
 const waitSettled = (): Promise<void> => new Promise((res) => { settleWaiter = res; });
 
-/** Command: write every missing doc — folders first, then files, then symbols — in Agent mode, batch by batch, in its own chat that keeps working while another chat is shown. */
+/** Command: write every missing doc — folders first, then files, then symbols (the shared docGapPhases / docBatchPrompt) — in Agent mode, batch by batch, in its own chat that keeps working while another chat is shown. */
 export async function documentEverything(): Promise<void> {
   if (everythingRunning) { toast('Already running — use Stop in the AI tab'); return; }
   if (!state.root) { toast('Open a repository first', 'error'); return; }
@@ -639,12 +633,11 @@ export async function documentEverything(): Promise<void> {
         const g = docGaps().find((x) => x.phase === phase);
         if (!g) break;
         const before = g.findings.length;
-        const batch = g.findings.slice(0, phase === 'symbols' ? 15 : 8);
+        const batch = g.findings.slice(0, docBatchSize(phase));
         lines.get(phase)!.textContent = `${phase}: ${before} left…`;
-        const list = batch.map((f) => `- ${f.file}:${f.line} ${f.message}${f.node ? ` [${f.node}]` : ''}`).join('\n');
         const done = chat ? new Promise<void>((res) => chatWaiters.set(chat, res)) : waitSettled();
         pendingLabel = `Document ${phase}: ${batch.length} of ${before}`;
-        await ask(`Write the missing documentation for these ${phase} (${phase === 'folders' ? "a README.md per folder, from the folder's real contents" : phase === 'files' ? 'a file header comment: purpose, main exports, dependencies' : 'docstrings in the language convention'}). Read each with atlas_read first. ${DOC_RULES} Then run atlas_findings category=docs and atlas_doc_check.\n\n${list}`, 'auto', { quiet: true, chat });
+        await ask(docBatchPrompt(phase, batch), 'auto', { quiet: true, chat });
         await done;
         await actions.reindex();
         const after = (docGaps().find((x) => x.phase === phase) || { findings: [] }).findings.length;

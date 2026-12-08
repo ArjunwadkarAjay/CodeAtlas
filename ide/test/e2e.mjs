@@ -94,7 +94,7 @@ function report() {
   ].join('\n');
 }
 
-/** The whole suite. */
+/** The whole suite: the sample repository, the fake LLMs, the scripted ACP agent, the IDE server and the remote server, then each check. */
 async function main() {
   if (!fs.existsSync(path.join(UP, 'extensions', 'codeatlas', 'package.json'))) throw new Error('No prepared shell: run npm run ide:fetch && npm run ide:prepare && npm run ide:build first.');
   const { startFakeLlm } = require(path.join(ROOT, 'dist/test/tests/fixtures/fake-llm.js'));
@@ -133,7 +133,13 @@ async function main() {
   fs.writeFileSync(path.join(serveDir, 'serve.yml'), 'webhooks:\n  github: { labels: [codeatlas] }\n');
   const hookSecret = crypto.randomBytes(16).toString('hex');
 
-  const env = { ...process.env, CODEATLAS_CACHE_DIR: path.join(tmp, 'cache') };
+  // A local CLI engine over ACP: the scripted fake agent plans through Code Atlas's MCP tools, then writes a file.
+  const acpScript = path.join(tmp, 'acp-script.json');
+  const acpProposal = { id: 'acp-p', title: 'ACP proposal', plan: { summary: 's', steps: [{ id: 's1', title: 't', changes: ['c1'] }] }, changes: [{ id: 'c1', op: 'modify_node', step: 's1', target: 'web/lib/money.ts::formatMoney', patch: { doc: 'x' }, rationale: 'r' }] };
+  fs.writeFileSync(acpScript, JSON.stringify([
+    [{ mcp: { name: 'atlas_search', arguments: { query: 'formatMoney' } } }, { mcp: { name: 'atlas_propose', arguments: { proposal: JSON.stringify(acpProposal) } } }, { say: 'Proposed via ACP.' }],
+  ]));
+  const env = { ...process.env, CODEATLAS_CACHE_DIR: path.join(tmp, 'cache'), CODEATLAS_ACP_CLAUDE: path.join(ROOT, 'dist/test/tests/fixtures/fake-acp.js'), FAKE_ACP_SCRIPT: acpScript };
   start(process.execPath, [path.join(ROOT, 'ide/scripts/web.mjs'), '--no-token', '--port', String(PORT), '--folder', work, '--server-data-dir', path.join(tmp, 'srvdata'), '--', '--disable-workspace-trust'], { cwd: ROOT, env }, path.join(tmp, 'web.log'));
   const serveLog = path.join(tmp, 'serve.log');
   const serve = start(process.execPath, [path.join(ROOT, 'dist/node/cli/codeatlas.js'), 'serve', '--root', serverRepo, '--port', String(SERVE_PORT), '--webhooks'], { cwd: ROOT, env: { ...env, CODEATLAS_SERVE_DIR: serveDir, CODEATLAS_CACHE_DIR: path.join(tmp, 'serve-cache'), CODEATLAS_GITHUB_WEBHOOK_SECRET: hookSecret } }, serveLog);
@@ -254,6 +260,47 @@ async function main() {
       return r.slice(0, 2).join(' · ').replace(/\s+/g, ' ');
     });
 
+    await check(page, 'Findings: category filter, then clear', async () => {
+      await run('Code Atlas: Show Findings', 1500);
+      const before = (await rows('codeatlas-findings')).length;
+      await run('Code Atlas: Filter Findings by Category…', 800);
+      // the first category after "All"
+      await page.locator('.quick-input-list .monaco-list-row').nth(1).click(); await page.waitForTimeout(1500);
+      const filtered = await until('filtered rows', async () => { const r = await rows('codeatlas-findings'); return r.length ? r : null; });
+      await run('Code Atlas: Clear Findings Filters', 1500);
+      const after = (await rows('codeatlas-findings')).length;
+      if (after !== before) throw new Error(`clearing the filter shows ${after} rows, not ${before}`);
+      return `${before} rows → ${filtered.length} filtered (${filtered[0].replace(/\s+/g, ' ').slice(0, 40)}) → ${after}`;
+    });
+
+    await check(page, 'Design tabs and the Config tab', async () => {
+      await run('Code Atlas: Show Design View', 1500);
+      const r = (await rows('codeatlas-design')).map((x) => x.replace(/\s+/g, ' '));
+      for (const t of ['Overview', 'Layers & cycles', 'Hotspots & patterns', 'Config']) if (!r.some((x) => x.includes(t))) throw new Error(`no ${t} tab: ${r.slice(0, 6).join(' | ')}`);
+      await page.locator('[id="workbench.view.extension.codeatlas-design"] .monaco-list-row:has-text("Config")').first().click(); await page.waitForTimeout(1200);
+      const cfg = await until('the Config rows', async () => (await rows('codeatlas-design')).find((x) => /design\.yml/.test(x)), 15000);
+      return `4 tabs; Config: ${cfg.replace(/\s+/g, ' ').slice(0, 60)}`;
+    });
+
+    await check(page, 'Workspaces view: link repositories', async () => {
+      await run('Code Atlas: Show Docs Wiki', 1500);
+      const pane = page.locator('[id="workbench.view.extension.codeatlas-docs"] .pane-header:has-text("Workspaces")');
+      if (!(await pane.count())) throw new Error('no Workspaces view in the Docs container');
+      await run('Code Atlas: Link Repositories…', 1200);
+      const prompt = await until('the workspace name input', async () => { const t = await page.locator('.quick-input-widget').innerText().catch(() => ''); return /workspace|name/i.test(t) ? t : null; }, 10000);
+      await page.keyboard.press('Escape');
+      return `Workspaces view; ${prompt.split('\n').filter(Boolean)[0]}`;
+    });
+
+    await check(page, 'Discover rules and limits: suggestions in Rules', async () => {
+      await run('Code Atlas: Discover Rules and Limits…', 1500);
+      const s = await until('the Suggested group', async () => (await rows('codeatlas-rules')).find((x) => /Suggested/.test(x)), 120000);
+      const pick = await page.locator('.quick-input-list').innerText().catch(() => '');
+      if (!/pack/.test(pick)) throw new Error('no standards pack suggested');
+      await page.keyboard.press('Escape'); await page.waitForTimeout(800);
+      return s.replace(/\s+/g, ' ').trim();
+    });
+
     await check(page, 'Code Search: pattern search with results', async () => {
       await run('Code Atlas: Show Code Search', 3000);
       const fr = await frameWith('#q');
@@ -261,6 +308,13 @@ async function main() {
       await fr.click('#run');
       const summary = await until('search results', async () => (await rows('codeatlas-search')).find((r) => /\d+ match/.test(r)), 30000);
       return summary.trim();
+    });
+
+    await check(page, 'Describe a search in English (Code search)', async () => {
+      await run('Code Atlas: Find Code by Description…', 1500);
+      const fr = await frameWith('#q');
+      const mode = await until('the describe mode', async () => { const m = await fr.evaluate(() => { const a = document.activeElement; return a ? (a.getAttribute('placeholder') || a.id || '') : ''; }); return m || null; }, 10000);
+      return `describe box: ${mode.slice(0, 60)}`;
     });
 
     await check(page, 'Source Control is native', async () => {
@@ -320,11 +374,39 @@ async function main() {
     });
 
     await check(page, 'AI actions open the chat with the request', async () => {
-      await run('Code Atlas: Describe a Test to Write…', 1500);
-      const input = page.locator('.interactive-input-part .monaco-editor').first();
-      const text = await until('the request in the chat input', async () => { const t = await input.innerText(); return /\/tests/.test(t) ? t : null; }, 10000);
-      await input.click(); await page.keyboard.press('Control+a'); await page.keyboard.press('Delete');
-      return text.replace(/\s+/g, ' ').trim();
+      // Describe a test in plain words, then Suggest scenarios: the chat gets the request with its full instruction
+      await run('Code Atlas: Describe a Test to Write…', 800);
+      await page.keyboard.type('free shipping applies only over 50'); await page.keyboard.press('Enter'); await page.waitForTimeout(600);
+      await page.locator('.quick-input-list .monaco-list-row:has-text("Suggest scenarios")').first().click();
+      const text = await until('the request in the chat', async () => { const t = await page.locator('.interactive-session').first().innerText().catch(() => ''); return /Suggest scenarios: free shipping/.test(t) ? t : null; }, 30000);
+      return (text.split('\n').find((l) => /Suggest scenarios/.test(l)) || '').trim();
+    });
+
+    await check(page, 'Document Everything Missing: batches in one chat, then stop', async () => {
+      await run('Code Atlas: Document Everything Missing…', 1200);
+      await page.locator('.monaco-dialog-box .monaco-button:has-text("Document everything")').first().click();
+      await until('the docs progress', async () => /Documenting everything/.test(await page.locator('.notifications-toasts').innerText().catch(() => '')), 30000);
+      const cancel = page.locator('.notifications-toasts .monaco-button:has-text("Cancel")').first();
+      if (await cancel.count()) await cancel.click().catch(() => undefined);
+      const end = await until('the summary', async () => { const t = await page.locator('.notifications-toasts').innerText().catch(() => ''); return /Stopped|Finished|documented/.test(t) ? t : null; }, 240000);
+      return end.split('\n').find((l) => /Stopped|Finished|documented/.test(l)).slice(0, 120);
+    });
+
+    await check(page, 'AI engines: a local CLI (ACP) runs the assistant, edits and code search', async () => {
+      const settingsFile = path.join(work, '.vscode', 'settings.json');
+      const saved = fs.readFileSync(settingsFile, 'utf8');
+      fs.writeFileSync(settingsFile, JSON.stringify({ ...JSON.parse(saved), 'codeatlas.aiEngine': 'claude' })); await page.waitForTimeout(2500);
+      try {
+        await run('Chat: New Chat', 1500);
+        await send('/propose document formatMoney');
+        await until('the ACP proposal', async () => (await page.locator('.interactive-session').first().innerText().catch(() => '')).includes('ACP proposal'), 120000);
+        // the agent restarts in Agent mode (a new ACP process plays its script from the start)
+        fs.writeFileSync(acpScript, JSON.stringify([[{ write: { path: 'web/lib/ACP_NOTES.md', content: '# ACP notes\n' } }, { say: 'Wrote the ACP notes.' }]]));
+        await send('/agent write the ACP notes');
+        await until('the ACP edit', async () => fs.existsSync(path.join(work, 'web/lib/ACP_NOTES.md')), 120000);
+        await page.waitForSelector('.interactive-response .monaco-button:has-text("Show changes")', { timeout: 60000 });
+        return 'claude (ACP): proposal through the MCP tools, then web/lib/ACP_NOTES.md written';
+      } finally { fs.writeFileSync(settingsFile, saved); await page.waitForTimeout(2000); }
     });
 
     await check(page, 'MCP server for VS Code clients', async () => {

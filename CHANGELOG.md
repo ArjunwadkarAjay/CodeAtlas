@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **IDE: the app's feature gaps closed (part 2).** The chat follows "How changes are made" (plan first waits
+  with Apply / Implement with AI; plan, then implement goes on in Agent mode; change first shows the edits as a
+  proposal), shows a proposal as a file-tree diff, runs the standards card (Fix as per standards / Ignore, or up
+  to 2 automatic rounds) and offers tests for changed code once. A missing or signed-out CLI offers the built-in
+  engine. Reviewing a proposal shows each change on the graph (both ends of a link) and in the Inspector; verify
+  auto-approves passing changes and offers Revise with AI; Apply offers Undo and Implement the rest with AI. A link
+  picked on the graph opens "What this link means". Document Everything Missing runs folder, file and symbol
+  batches in one chat; Describe a Test to Write offers Write tests or Suggest scenarios. The IDE e2e suite has 30
+  checks (findings filters, Design tabs, Workspaces, Discover, describe a search, Document Everything, ACP engine).
 - **IDE: the app's feature gaps closed (part 1).** The graph shows loaded proposals (overlay colours, badges,
   Show on Graph, Export Merged Index) and the index skeleton while a first index is built; Load Index File and a
   Workspaces view (open, rebuild, use for the agent, link repositories, AI-suggested links, visualize the wiki).

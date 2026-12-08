@@ -183,7 +183,7 @@ export class RulesTree implements vscode.TreeDataProvider<Node> {
   }
 }
 
-/** Register the Rules view, the read-only rule documents and the rules commands (discover, adopt or skip a suggestion, ask the assistant, refine with AI, commit with the convention). Labels are translated with vscode.l10n. */
+/** Register the Rules view, the read-only rule documents and the rules commands (discover, shown in the Rules view, adopt or skip a suggestion, ask the assistant, refine with AI, commit with the convention). Labels are translated with vscode.l10n. */
 export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): RulesTree {
   const tree = new RulesTree(store);
   const view = vscode.window.createTreeView('codeatlas.rules', { treeDataProvider: tree, showCollapseAll: true, manageCheckboxStateManually: true });
@@ -330,6 +330,7 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
       const res = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Code Atlas: discovering rules and limits…' },
         () => store.core.call<{ candidates: Candidate[]; skipped: number; notes: string[] }>('discoverRun', store.root, ''));
       tree.suggested = res.candidates; tree.refresh();
+      await vscode.commands.executeCommand('codeatlas.rules.focus');
       if (!res.candidates.length) { void vscode.window.showInformationMessage(`No new rules or limits to suggest${res.skipped ? ` (${res.skipped} skipped before)` : ''}.`); return; }
       const picks = await vscode.window.showQuickPick(res.candidates.map((c) => ({
         label: c.title, description: `${c.kind} · ${c.severity}${c.preview ? ` · flags ${c.preview.matches} today` : ''}`, detail: c.why, id: c.id,

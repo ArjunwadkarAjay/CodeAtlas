@@ -11,13 +11,21 @@ import { agentScope, type AtlasStore } from '../store';
 import type { FindingsTree } from '../views/findings';
 import type { Finding } from '../types';
 
-/** The shared prompts the queue sends (src/shared/prompts.ts). */
+/** The shared prompts the queue and Document Everything send (src/shared/prompts.ts). */
 interface PromptsModule {
   /** The fix prompt for code findings and missing docs. */
   mixedFixPrompt(items: Finding[]): string;
   /** Is a finding from before a fix still among the findings? */
   findingStillThere(f: Finding, findings: Finding[]): boolean;
+  /** Missing-docs findings by level (folders, files, symbols). */
+  docGapPhases(findings: Finding[], kindOf: (id: string) => string | undefined): { phase: DocPhase; findings: Finding[] }[];
+  /** How many gaps of a level one turn takes. */
+  docBatchSize(phase: DocPhase): number;
+  /** The prompt of one Document Everything turn. */
+  docBatchPrompt(phase: DocPhase, batch: Finding[]): string;
 }
+/** A level of Document Everything. */
+type DocPhase = 'folders' | 'files' | 'symbols';
 
 /** What happened to one finding of the queue. */
 type Outcome = 'fixed' | 'not fixed' | 'skipped' | 'error';
@@ -28,10 +36,12 @@ const QUEUE_SCHEME = 'codeatlas-queue';
 /** The running queue: its findings, position, outcomes, chat, and the stop / skip requests. */
 interface Queue { items: Finding[]; i: number; results: Outcome[]; chat: string; stop: boolean; skip: boolean }
 
-/** Register Fix One by One, Stop, Skip and the results page. */
+/** Register Fix One by One, Stop, Skip and the results page, and Document Everything Missing (folders, then files, then symbols, batch by batch in one Agent chat; re-indexed after each batch; stops when nothing is missing, after two batches without progress or on Cancel). */
 export function registerQueue(ctx: vscode.ExtensionContext, store: AtlasStore, findings: FindingsTree): void {
   let queue: Queue | null = null;
   let last: Queue | null = null;
+  /** Whether Document Everything is running (one at a time, not beside a fix queue). */
+  let docsRunning = false;
   const page = vscode.Uri.from({ scheme: QUEUE_SCHEME, path: '/fix-one-by-one.md' });
   const pageChanged = new vscode.EventEmitter<vscode.Uri>();
   const skipItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
@@ -102,6 +112,54 @@ export function registerQueue(ctx: vscode.ExtensionContext, store: AtlasStore, f
         if (pick === vscode.l10n.t('Show changes')) await vscode.commands.executeCommand('codeatlas.chat.showChanges', q.chat);
         else if (pick) await showPage();
       }
+    }),
+    vscode.commands.registerCommand('codeatlas.docs.all', async () => {
+      if (queue || docsRunning) { void vscode.window.showWarningMessage(vscode.l10n.t('A fix queue is already running: Stop it first.')); return; }
+      const root = store.root;
+      if (!root || !store.index) return;
+      const lib = store.core.lib<PromptsModule>('shared/prompts.js');
+      /** The gaps by level in the index as it is now. */
+      const gaps = () => { const kinds = new Map((store.index?.nodes || []).map((n) => [n.id, n.kind])); return lib.docGapPhases(store.allFindings(), (id) => kinds.get(id)); };
+      const total = gaps().reduce((n, g) => n + g.findings.length, 0);
+      if (!total) { void vscode.window.showInformationMessage(vscode.l10n.t('Everything is documented.')); return; }
+      const go = vscode.l10n.t('Document everything');
+      if (await vscode.window.showInformationMessage(vscode.l10n.t('Ask the assistant to write {0} missing docs (folders, then files, then symbols)? Files are edited; every change can be reviewed and reverted.', total), { modal: true }, go) !== go) return;
+      const chat = `docs-${Date.now().toString(36)}`;
+      const left: Record<DocPhase, string> = { folders: '', files: '', symbols: '' };
+      let stop = false;
+      docsRunning = true;
+      try {
+        await store.core.call('aiStart', agentScope.key || root, 'auto', chat, undefined, 'user');
+        await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Documenting everything'), cancellable: true }, async (progress, token) => {
+          token.onCancellationRequested(() => { stop = true; void store.core.call('aiAbort', chat).catch(() => undefined); });
+          for (const phase of ['folders', 'files', 'symbols'] as const) {
+            let stalled = 0;
+            // batch by batch: re-index after each, stop when nothing is missing, after two turns without progress, or on Cancel
+            for (let round = 0; round < 40 && !stop; round++) {
+              const g = gaps().find((x) => x.phase === phase);
+              if (!g) break;
+              const before = g.findings.length;
+              const batch = g.findings.slice(0, lib.docBatchSize(phase));
+              progress.report({ message: vscode.l10n.t('{0}: {1} left…', phase, before) });
+              const done = settled(chat);
+              await store.core.call('aiPrompt', lib.docBatchPrompt(phase, batch), chat, `Document ${phase}: ${batch.length} of ${before}`);
+              await done;
+              await store.build({ sync: true }).catch(() => undefined);
+              const after = (gaps().find((x) => x.phase === phase) || { findings: [] }).findings.length;
+              stalled = after >= before ? stalled + 1 : 0;
+              if (stalled >= 2) { left[phase] = vscode.l10n.t('no progress, {0} left', after); break; }
+            }
+            const n = (gaps().find((x) => x.phase === phase) || { findings: [] }).findings.length;
+            if (!left[phase]) left[phase] = n ? vscode.l10n.t('{0} left', n) : vscode.l10n.t('done');
+            if (stop) break;
+          }
+        });
+      } catch (e) { void vscode.window.showErrorMessage(`Code Atlas: ${e instanceof Error ? e.message : String(e)}`); }
+      finally { docsRunning = false; }
+      const rest = gaps().reduce((n, g) => n + g.findings.length, 0);
+      const summary = `${stop ? vscode.l10n.t('Stopped.') + ' ' : ''}${rest ? vscode.l10n.t('Finished with {0} docs findings left', rest) : vscode.l10n.t('Everything is documented.')} (${(['folders', 'files', 'symbols'] as const).map((p) => `${p}: ${left[p] || '—'}`).join(' · ')})`;
+      const pick = await vscode.window.showInformationMessage(summary, vscode.l10n.t('Show changes'));
+      if (pick) await vscode.commands.executeCommand('codeatlas.chat.showChanges', chat);
     }),
     vscode.commands.registerCommand('codeatlas.findings.stopQueue', () => { if (!queue) return; queue.stop = true; void store.core.call('aiAbort', queue.chat).catch(() => undefined); render(); }),
     vscode.commands.registerCommand('codeatlas.findings.skipQueue', () => { if (!queue) return; queue.skip = true; void store.core.call('aiAbort', queue.chat).catch(() => undefined); }),

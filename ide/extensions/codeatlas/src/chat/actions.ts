@@ -12,6 +12,7 @@ import * as vscode from 'vscode';
 import type { AtlasStore } from '../store';
 import { findingKey, type FindingsTree } from '../views/findings';
 import type { Finding } from '../types';
+import { sendToChat } from './send';
 
 /** What a chat request is about: the editor's selection (or the cursor's line), or nothing. */
 type Scope = 'selection' | 'file' | 'none';
@@ -23,7 +24,6 @@ export interface ChatAction { id: string; query: string; scope: Scope; partial?:
 export const CHAT_ACTIONS: ChatAction[] = [
   { id: 'docs.add', query: '/docs the symbol at the cursor', scope: 'selection' },
   { id: 'docs.missing', query: '/docs everything missing in the selected code', scope: 'selection' },
-  { id: 'docs.all', query: '/docs everything missing in this repository, largest gaps first', scope: 'none' },
   { id: 'docs.behaviour', query: 'Write the behaviour docs of this repository (openwiki/behaviour: business, terms, C4, EARS, app flows) as the codeatlas-behaviour skill describes, from the code and the existing docs.', scope: 'none', mode: 'agent' },
   { id: 'design.explain', query: '/design explain the design of the selected code: its layer, what it depends on and what depends on it, and the principles it follows or breaks', scope: 'selection' },
   { id: 'design.refactor', query: '/design suggest the refactorings of the selected code that help the design most', scope: 'selection' },
@@ -31,7 +31,6 @@ export const CHAT_ACTIONS: ChatAction[] = [
   { id: 'design.generate', query: '/design write codeatlas/design.yml for this repository: its layers from top to bottom, the allowed dependencies and the limits, explaining each choice', scope: 'none' },
   { id: 'findings.fixSelection', query: '/fix the findings of the selected code', scope: 'selection' },
   { id: 'tests.write', query: '/tests', scope: 'file' },
-  { id: 'tests.describe', query: '/tests ', scope: 'file', partial: true },
   { id: 'tests.document', query: 'Describe the test cases of this file: for each, what it checks and why, as a doc comment above it; change no test code.', scope: 'file', mode: 'agent' },
   { id: 'tests.suggestAi', query: '/propose suggest the test scenarios this code is missing (happy path, edge cases, errors), each with the behaviour it checks', scope: 'file' },
   { id: 'tests.run', query: 'Run the tests affected by my uncommitted changes (atlas_impact, then the test command detected for this repository) and explain any failure.', scope: 'none', mode: 'agent' },
@@ -77,11 +76,25 @@ export function ruleTemplate(id: string, language: string): string {
   ].join('\n');
 }
 
-/** Register the AI actions, Fix Shown / Checked Findings, Check Standards and New Project Rule. */
+/** Register the AI actions (each opens the chat with its request), Describe a Test to Write (Write tests or Suggest scenarios, sent with their full instruction), the findings fixes, the standards check, New Project Rule and the AI setup. */
 export function registerActions(ctx: vscode.ExtensionContext, store: AtlasStore, findings: FindingsTree): void {
   /** Register one command. */
   const cmd = (id: string, fn: () => unknown) => ctx.subscriptions.push(vscode.commands.registerCommand(id, fn));
   for (const a of CHAT_ACTIONS) cmd(`codeatlas.${a.id}`, () => openChat(a));
+  // Describe a test in plain words: the assistant writes it (tests skill), or suggests scenarios to pick
+  cmd('codeatlas.tests.describe', async () => {
+    const focus = await vscode.window.showInputBox({ title: vscode.l10n.t('Describe what to test'), prompt: vscode.l10n.t('In plain words, e.g. "free shipping applies only over $50, including the boundary"'), ignoreFocusOut: true });
+    if (!focus?.trim()) return;
+    const write = vscode.l10n.t('Write tests'), suggest = vscode.l10n.t('Suggest scenarios');
+    const pick = await vscode.window.showQuickPick([{ label: write, detail: vscode.l10n.t('The assistant writes the tests, following the tests skill') }, { label: suggest, detail: vscode.l10n.t('The assistant suggests scenarios to pick from') }], { title: focus });
+    if (!pick) return;
+    /** The shared prompts that write tests for a described focus, or suggest scenarios for it (src/shared/prompts.ts). */
+    const lib = store.core.lib<{ writeTestsPrompt(files: string[], o: { focus?: string }): string; testScenariosPrompt(focus: string): string }>('shared/prompts.js');
+    const ed = vscode.window.activeTextEditor;
+    const files = ed && ed.document.uri.scheme === 'file' ? [vscode.workspace.asRelativePath(ed.document.uri, false)] : [];
+    if (pick.label === write) await sendToChat(`${write}: ${focus}`, lib.writeTestsPrompt(files, { focus }), 'auto');
+    else await sendToChat(`${suggest}: ${focus}`, lib.testScenariosPrompt(focus), 'plan');
+  });
 
   /** Ask the chat to fix a list of findings (their files and lines go into the request). */
   const fixFindings = async (items: Finding[], together: boolean) => {

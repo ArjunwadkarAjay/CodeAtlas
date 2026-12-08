@@ -163,3 +163,33 @@ export function findingStillThere(f: FixFinding, findings: FixFinding[]): boolea
   return findings.some((g) => g.rule === f.rule && g.file === f.file
     && ((f.node && g.node === f.node && (!f.text || g.text === f.text)) || (!!f.text && g.text === f.text) || (!f.node && !f.text && g.line === f.line)));
 }
+
+/** Implement the accepted changes of a reviewed proposal (Agent mode), naming the changes already applied so they are not redone. */
+export function implementPrompt(p: { id: string; title: string; plan?: unknown }, accepted: unknown[], applied?: string[]): string {
+  return `Implement these accepted changes of the reviewed proposal exactly (code snippets are guidance; keep the codebase compiling and tests passing):${applied && applied.length ? `\n\nThese changes of the same proposal are already applied in the files (do not redo them): ${applied.join(', ')}.` : ''}\n\n${JSON.stringify({ id: p.id, title: p.title, plan: p.plan, changes: accepted }, null, 2)}`;
+}
+
+/** A level of Document Everything: folders first, then files, then symbols. */
+export type DocPhase = 'folders' | 'files' | 'symbols';
+/** A missing-docs finding as the docs loop uses it. */
+export interface DocGap { category?: string; node?: string; file: string; line: number; message: string }
+
+/** Missing-docs findings by level, in the order Document Everything works through them (findings whose node is unknown are left out). */
+export function docGapPhases<T extends DocGap>(findings: T[], kindOf: (id: string) => string | undefined): { phase: DocPhase; findings: T[] }[] {
+  const list = findings.filter((f) => f.category === 'docs' && f.node && kindOf(f.node));
+  /** The kind of a gap's node. */
+  const kind = (f: T) => kindOf(f.node!)!;
+  const folders = list.filter((f) => ['dir', 'package', 'repository'].includes(kind(f)));
+  const files = list.filter((f) => kind(f) === 'file');
+  const symbols = list.filter((f) => !['dir', 'package', 'repository', 'file'].includes(kind(f)));
+  return [{ phase: 'folders' as const, findings: folders }, { phase: 'files' as const, findings: files }, { phase: 'symbols' as const, findings: symbols }].filter((g) => g.findings.length);
+}
+
+/** How many gaps of a level one Document Everything turn takes. */
+export const docBatchSize = (phase: DocPhase): number => (phase === 'symbols' ? 15 : 8);
+
+/** One Document Everything turn: write the docs of a batch of one level (README per folder, file headers, or docstrings). */
+export function docBatchPrompt(phase: DocPhase, batch: DocGap[]): string {
+  const list = batch.map((f) => `- ${f.file}:${f.line} ${f.message}${f.node ? ` [${f.node}]` : ''}`).join('\n');
+  return `Write the missing documentation for these ${phase} (${phase === 'folders' ? "a README.md per folder, from the folder's real contents" : phase === 'files' ? 'a file header comment: purpose, main exports, dependencies' : 'docstrings in the language convention'}). Read each with atlas_read first. ${DOC_RULES} Then run atlas_findings category=docs and atlas_doc_check.\n\n${list}`;
+}

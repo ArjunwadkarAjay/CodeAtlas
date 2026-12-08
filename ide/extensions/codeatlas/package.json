@@ -1235,6 +1235,52 @@
         "command": "codeatlas.design.defaults",
         "title": "Show the Default design.yml",
         "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.chat.applyProposal",
+        "title": "Apply the Chat Proposal (no AI)",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.chat.implementProposal",
+        "title": "Implement the Chat Proposal with AI",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.chat.fixStandards",
+        "title": "Fix the Chat Edits as per Standards",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.chat.ignoreStandards",
+        "title": "Ignore the Standards Findings of the Chat Edits",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.chat.addTests",
+        "title": "Add Tests for the Chat Changes",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.chat.showAsProposal",
+        "title": "Show the Chat Changes as a Proposal",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.proposal.add",
+        "title": "Add a Proposal",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.proposal.implement",
+        "title": "Implement Proposal with AI",
+        "category": "Code Atlas",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "codeatlas.chat.useBuiltIn",
+        "title": "Use the Built-in AI Engine (API key)",
+        "category": "Code Atlas"
       }
     ],
     "viewsContainers": {
@@ -1697,6 +1743,38 @@
         {
           "command": "codeatlas.scm.commit",
           "when": "codeatlas.commitConvention"
+        },
+        {
+          "command": "codeatlas.chat.applyProposal",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.chat.implementProposal",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.chat.fixStandards",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.chat.ignoreStandards",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.chat.addTests",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.chat.showAsProposal",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.proposal.add",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.proposal.implement",
+          "when": "codeatlas.hasProposals"
         }
       ],
       "view/title": [
@@ -2219,6 +2297,11 @@
           "command": "codeatlas.rules.discover",
           "when": "view == codeatlas.rules && viewItem == rulesSuggested",
           "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.proposal.implement",
+          "when": "view == codeatlas.proposals && viewItem == proposal",
+          "group": "inline@3"
         }
       ],
       "editor/context": [

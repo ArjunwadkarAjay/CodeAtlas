@@ -171,6 +171,29 @@ function reveal(id: string, record = true): void {
   graph.center(id);
 }
 
+/** Show the change being reviewed: for a link, open the lowest container holding both ends; highlight the change's node (or both ends) and fit the view to them. */
+function focusChange(c: { ends: string[]; edge: boolean }): void {
+  const model = state.model;
+  if (!model) return;
+  const ends = c.ends.filter((x) => !!model.get(x));
+  if (!ends.length) return;
+  if (views.current() !== 'graph') views.setView('graph');
+  if (c.edge && ends.length > 1) {
+    const a = model.ancestors(ends[0]), b = model.ancestors(ends[1]);
+    let lca = '';
+    for (let k = 0; k < Math.min(a.length, b.length) && a[k] === b[k]; k++) lca = a[k];
+    state.container = lca;
+  } else {
+    const n = model.get(ends[0])!;
+    state.container = n.parent && model.get(n.parent) ? n.parent : '';
+  }
+  state.selected = ends[0];
+  renderLevel(false);
+  state.highlight = new Set(ends);
+  applyHeat();
+  graph.fitTo([...new Set(ends.map((id) => graph.boxOf(model, id)).filter((x): x is string => !!x))]);
+}
+
 /** Open a box in place, or close an open one (zoom and pan stay). */
 function toggleBox(id: string): void {
   const cy = graph.instance();
@@ -254,7 +277,7 @@ function watchSize(): void {
   }).observe(el);
 }
 
-/** Run a command of the extension (views, lenses, layouts, zoom, navigation, display options, finding filters). `links` without an argument toggles strongest / all; `box` opens or closes the selected box. */
+/** Run a command of the extension (views, lenses, layouts, zoom, navigation, display options, finding filters, the change under review). `links` without an argument toggles strongest / all; `box` opens or closes the selected box. */
 function command(name: string, arg?: unknown): void {
   /** Zoom the current view by a factor. */
   const zoom = (f: number) => (views.current() === 'graph' ? graph.zoomBy(f) : views.zoomBy(f));
@@ -284,6 +307,7 @@ function command(name: string, arg?: unknown): void {
     case 'filters': { const f = $('#filters'); f.hidden = arg === undefined ? !f.hidden : !arg; syncToolbar(); break; }
     case 'designOverlay': overlays.set(arg as overlays.Overlay); renderLevel(true); break;
     case 'reveal': reveal(String(arg)); break;
+    case 'focusChange': focusChange(arg as { ends: string[]; edge: boolean }); break;
     case 'findingFilters': { const f = arg as { hiddenSeverities?: string[]; hiddenCategories?: string[] }; state.filters.hiddenSeverities = new Set(f.hiddenSeverities || []); state.filters.hiddenCategories = new Set(f.hiddenCategories || []); renderLevel(true); break; }
     case 'clearHeat': state.impact = null; state.highlight = null; applyHeat(); break;
   }
@@ -331,7 +355,7 @@ function syncTheme(): void {
   graph.restyle();
 }
 
-/** Start: build the page, hook the graph and views, follow the theme, and ask for the index; proposals sent by the extension are applied over it. */
+/** Start: build the page, hook the graph and views (a picked link goes to the extension to be described), follow the theme, and ask for the index; proposals sent by the extension are applied over it. */
 function boot(): void {
   buildPage();
   state.layout = saved.layout || 'auto';
@@ -341,7 +365,12 @@ function boot(): void {
   graph.init($('#cy'), {
     onSelect: (id) => select(id),
     onOpen: (id) => { if (state.model && state.model.hasChildren(id)) openContainer(id); else vscode.postMessage({ type: 'open', ...where(id) }); },
-    onEdge: () => undefined,
+    // a link picked on the graph: the extension describes each underlying relation in words (both ends' docs, the code at the line, certainty)
+    onEdge: (link) => {
+      const model = state.model; if (!model) return;
+      const under = model.edges.filter((e) => e.relation === link.relation && graph.boxOf(model, e.from) === link.from && graph.boxOf(model, e.to) === link.to).slice(0, 120);
+      vscode.postMessage({ type: 'link', from: link.from, to: link.to, relation: link.relation, edges: under.map((e) => ({ from: e.from, to: e.to, relation: e.relation, line: e.line })) });
+    },
     onToggle: (id) => toggleBox(id),
     onHover: (t, a) => hover.schedule(a, () => (t.node ? hover.nodeCard(t.node) : t.link ? hover.edgeCard(t.link) : null)),
     onHoverEnd: () => hover.hide(),
