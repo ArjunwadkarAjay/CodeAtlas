@@ -94,7 +94,7 @@ function report() {
   ].join('\n');
 }
 
-/** The whole suite: the sample repository, the fake LLMs, the scripted ACP agent, the IDE server and the remote server, then each check. */
+/** The whole suite: the sample repository, the fake LLMs, the scripted ACP agent (its script rewritten per agent start), the IDE server and the remote server, then each check (30). */
 async function main() {
   if (!fs.existsSync(path.join(UP, 'extensions', 'codeatlas', 'package.json'))) throw new Error('No prepared shell: run npm run ide:fetch && npm run ide:prepare && npm run ide:build first.');
   const { startFakeLlm } = require(path.join(ROOT, 'dist/test/tests/fixtures/fake-llm.js'));
@@ -399,7 +399,7 @@ async function main() {
       try {
         await run('Chat: New Chat', 1500);
         await send('/propose document formatMoney');
-        await until('the ACP proposal', async () => (await page.locator('.interactive-session').first().innerText().catch(() => '')).includes('ACP proposal'), 120000);
+        await until('the ACP proposal', async () => (await page.locator('.interactive-session').allInnerTexts().catch(() => [])).some((t) => t.includes('ACP proposal') || t.includes('Proposed via ACP')), 120000);
         // the agent restarts in Agent mode (a new ACP process plays its script from the start)
         fs.writeFileSync(acpScript, JSON.stringify([[{ write: { path: 'web/lib/ACP_NOTES.md', content: '# ACP notes\n' } }, { say: 'Wrote the ACP notes.' }]]));
         await send('/agent write the ACP notes');

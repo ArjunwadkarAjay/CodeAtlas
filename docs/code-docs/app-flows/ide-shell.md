@@ -173,8 +173,64 @@ Cockburn style, user-goal level. Short on purpose.
 3. The answer is a proposal (Ask) or changes (Agent) with the usual Review, Show changes and Revert all.
 
 ### Alternative flows
-- **Finish the request:** "Describe a Test to Write…" and "Ask the Wiki" leave `/tests ` or `/wiki ` in the chat input for the developer to complete.
+- **Finish the request:** "Ask the Wiki" leaves `/wiki ` in the chat input for the developer to complete; "Describe a Test to Write…" asks for the description, then Write tests or Suggest scenarios.
 - **Standards:** "Check Uncommitted Changes Against Standards" (Ctrl+Alt+C) lists findings in Problems; Fix with AI sends them to the chat.
 - **First time:** "AI Assistant: Engine, Provider and Token…" sets the engine and keeps the API key in SecretStorage.
 
 **App logic:** `ide/extensions/codeatlas/src/chat/actions.ts` (`CHAT_ACTIONS`, `registerActions`), `chat/participant.ts`, `shared/chatbridge.ts chatRequest`.
+
+## Use case: Review a proposal on the graph and apply it
+- **Actor:** developer in the IDE
+- **Goal:** see what a proposal changes in the structure, decide each change, then apply it
+- **Scope:** the Proposals view, the graph tab, the Inspector, VS Code's refactor preview
+- **Trigger:** a proposal loaded from a file or from the chat (Review proposal)
+
+### Main flow
+1. The proposal loads; unless "Proposals check" is off its code is verified against the standards (passing changes are accepted with "Verify and auto-approve").
+2. The graph paints it: new, changed and removed nodes and links, with badges.
+3. Next Change opens each change's code and page; the graph shows it (both ends of a link) and the Inspector its node.
+4. The developer accepts or rejects (A / X); rejected changes leave the graph.
+5. Apply shows every file in the refactor preview; after applying, Undo and "Implement the other N with AI" are offered.
+
+### Alternative flows
+- **Findings on verify:** Revise with AI asks the chat for a revised proposal without them.
+- **Several proposals:** "Choose Proposals Shown on the Graph" picks one, all, or none; Export Merged Graph saves the merged index.
+
+**App logic:** `ide/extensions/codeatlas/src/views/proposals.ts`, `views/graph.ts` (`proposals`, `focusChange`), `src/renderer/js/idegraph.ts`, `src/shared/proposal.ts apply`, `shared/changeview.ts proposalTree`.
+
+## Use case: Fix or document many findings in one chat
+- **Actor:** developer in the IDE
+- **Goal:** clear a list of findings, or every missing doc, without driving each turn
+- **Scope:** the Findings view, a progress notification, the results page, VS Code's multi-diff
+- **Trigger:** "Fix Findings One by One" (the checked findings, or all shown) or "Document Everything Missing…"
+
+### Main flow
+1. The developer confirms; one Agent chat starts on the repository (or the shown workspace).
+2. Each finding (or batch of missing docs: folders, then files, then symbols) is one turn; after it the repository is re-indexed.
+3. The finding is marked fixed / not fixed / skipped on the results page (or the level's count drops).
+4. At the end, Show changes opens every edit in the multi-diff, each revertible.
+
+### Alternative flows
+- **Skip / Stop:** the status bar Skip item aborts the current turn; Cancel on the notification stops the queue.
+- **No progress:** Document Everything leaves a level after two batches that fix nothing.
+
+**App logic:** `ide/extensions/codeatlas/src/chat/queue.ts`, `src/shared/prompts.ts` (`mixedFixPrompt`, `findingStillThere`, `docGapPhases`, `docBatchPrompt`).
+
+## Use case: Open a workspace of several repositories
+- **Actor:** developer in the IDE
+- **Goal:** browse several repositories as one graph and let the agent work across them
+- **Scope:** the Workspaces view (Docs container), the graph, the status bar, the chat
+- **Trigger:** "Link Repositories…" (once), then Open Workspace
+
+### Main flow
+1. Link Repositories asks for a name and the repositories with a docs wiki (or more folders) and saves the workspace.
+2. Open shows the merged graph with cross-repository links; the status bar says what is shown.
+3. "Use for the agent" makes the chat's agent work on the workspace.
+4. "Back to the repository" shows the folder's index again.
+
+### Alternative flows
+- **Suggested links:** the chat proposes links the rules could not make; "Review and save links…" saves the checked ones.
+- **Browse the wiki:** the OpenWiki CLI serves the wiki as a site in a terminal.
+- **Index file:** Load Index File shows a prebuilt index, read only.
+
+**App logic:** `ide/extensions/codeatlas/src/views/workspaces.ts`, `store.ts` (`openWorkspace`, `loadFile`, `agentScope`), `src/main/openwiki.ts`.

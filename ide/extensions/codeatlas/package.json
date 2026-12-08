@@ -1281,6 +1281,17 @@
         "command": "codeatlas.chat.useBuiltIn",
         "title": "Use the Built-in AI Engine (API key)",
         "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.rules.save",
+        "title": "Save Project Rule (Check Its Examples First)",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.tests.discoverAsk",
+        "title": "Ask the Assistant for Test Scenarios…",
+        "category": "Code Atlas",
+        "icon": "$(sparkle)"
       }
     ],
     "viewsContainers": {
@@ -1775,6 +1786,10 @@
         {
           "command": "codeatlas.proposal.implement",
           "when": "codeatlas.hasProposals"
+        },
+        {
+          "command": "codeatlas.rules.save",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -2077,6 +2092,11 @@
           "command": "codeatlas.rules.askAssistant",
           "when": "view == codeatlas.rules",
           "group": "navigation@3"
+        },
+        {
+          "command": "codeatlas.tests.discoverAsk",
+          "when": "view == codeatlas.tests",
+          "group": "navigation@4"
         }
       ],
       "codeatlas.findings.groupBy": [
@@ -2558,6 +2578,12 @@
         "key": "ctrl+s",
         "mac": "cmd+s",
         "when": "editorTextFocus && resourceFilename =~ /^design\\.ya?ml$/ && resourceDirname =~ /codeatlas$/"
+      },
+      {
+        "command": "codeatlas.rules.save",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "editorTextFocus && resourceExtname =~ /^\\.ya?ml$/ && resourceDirname =~ /codeatlas[\\\\/]rules$/"
       }
     ],
     "walkthroughs": [

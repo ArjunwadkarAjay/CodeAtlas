@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
-import { AcpSession, allowed, toolName } from '../../src/main/acp.js';
+import { AcpSession, allowed, resolveEngine, toolName } from '../../src/main/acp.js';
 import type { AiEvent, PiMode } from '../../src/main/pi.js';
 
 const FAKE = path.join(__dirname, '..', 'fixtures', 'fake-acp.js');
@@ -99,4 +99,14 @@ test('query mode: the agent submits a tested query through MCP', async () => {
   const q = JSON.parse(fs.readFileSync(path.join(s.outDir, 'query.json'), 'utf8'));
   assert.equal(q.pattern, 'add($A, $B)');
   s.stop();
+});
+
+test('a CLI that is not installed: the error says how to install it and sign in', async () => {
+  const saved = { path: process.env.PATH, o: process.env.CODEATLAS_ACP_GEMINI };
+  process.env.PATH = fs.mkdtempSync(path.join(os.tmpdir(), 'no-cli-')); delete process.env.CODEATLAS_ACP_GEMINI;
+  try {
+    const r = await resolveEngine('gemini');
+    assert.ok('error' in r);
+    assert.match((r as { error: string }).error, /not installed[^]*npm i -g @google\/gemini-cli[^]*sign in/);
+  } finally { process.env.PATH = saved.path; if (saved.o) process.env.CODEATLAS_ACP_GEMINI = saved.o; }
 });

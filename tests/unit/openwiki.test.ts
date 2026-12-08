@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { aiEnv, redact, readRegistry, scopeFor, wikiPages, pagesFor, resourcePath, findWorkspace } from '../../src/main/openwiki.js';
+import { aiEnv, redact, readRegistry, scopeFor, wikiPages, pagesFor, resourcePath, findWorkspace, MISSING } from '../../src/main/openwiki.js';
 import { Secrets, type Cipher } from '../../src/main/secrets.js';
 import { createSession, shQuote } from '../../src/main/terminal.js';
 import * as store from '../../src/main/store.js';
@@ -162,4 +162,8 @@ test('AI cross-repo links: saved per workspace, deduplicated, applied as ai edge
     if (prev.c === undefined) delete process.env.OPENWIKI_CONFIG_DIR; else process.env.OPENWIKI_CONFIG_DIR = prev.c;
     if (prev.h === undefined) delete process.env.CODEATLAS_HOME; else process.env.CODEATLAS_HOME = prev.h;
   }
+});
+
+test('without Node 22.22 the wiki says what is missing and how to get it', () => {
+  assert.match(MISSING, /Node\.js 22\.22\+[^]*CODEATLAS_NODE[^]*nodejs\.org/);
 });

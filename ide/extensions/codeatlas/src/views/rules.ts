@@ -183,7 +183,7 @@ export class RulesTree implements vscode.TreeDataProvider<Node> {
   }
 }
 
-/** Register the Rules view, the read-only rule documents and the rules commands (discover, shown in the Rules view, adopt or skip a suggestion, ask the assistant, refine with AI, commit with the convention). Labels are translated with vscode.l10n. */
+/** Register the Rules view, the read-only rule documents and the rules commands (discover, shown in the Rules view, adopt or skip a suggestion, ask the assistant, refine with AI, save a project rule checked against its own examples, commit with the convention). Labels are translated with vscode.l10n. */
 export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): RulesTree {
   const tree = new RulesTree(store);
   const view = vscode.window.createTreeView('codeatlas.rules', { treeDataProvider: tree, showCollapseAll: true, manageCheckboxStateManually: true });
@@ -322,6 +322,28 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
     const ok = await vscode.window.showWarningMessage(`Delete the project rule ${id}?`, { modal: true }, vscode.l10n.t('Delete'));
     if (ok !== vscode.l10n.t('Delete')) return;
     try { await store.core.call('ruleDelete', store.root, '', id); await tree.load(); void store.build({ incremental: true }); } catch (e) { fail(e); }
+  });
+  // Save a project rule (Ctrl/Cmd+S on codeatlas/rules/*.yml): the engine checks its YAML, runs its own examples and the rule itself, then writes it; an invalid rule is not saved and its problems are listed
+  const ruleProblems = vscode.languages.createDiagnosticCollection('codeatlas-rule');
+  ctx.subscriptions.push(ruleProblems);
+  cmd('codeatlas.rules.save', async () => {
+    const ed = vscode.window.activeTextEditor;
+    const isRule = !!ed && /[\\/]codeatlas[\\/]rules[\\/][^\\/]+\.ya?ml$/.test(ed.document.uri.path);
+    if (!ed || !store.root || !isRule) return vscode.commands.executeCommand('workbench.action.files.save');
+    const text = ed.document.getText();
+    const id = (/^id:\s*([^\s#]+)/m.exec(text) || [])[1] || path.basename(ed.document.uri.path).replace(/\.ya?ml$/, '');
+    try {
+      const rel = await store.core.call<string>('ruleWrite', store.root, '', id, text);
+      ruleProblems.delete(ed.document.uri);
+      if (ed.document.isUntitled) { await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor'); await vscode.window.showTextDocument(store.uri(rel)); }
+      else await ed.document.save(); // the engine wrote the same text; this clears the editor's unsaved state
+      await tree.load(); void store.build({ incremental: true });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      const dg = new vscode.Diagnostic(new vscode.Range(0, 0, 0, Number.MAX_SAFE_INTEGER), msg, vscode.DiagnosticSeverity.Error); dg.source = 'Code Atlas';
+      ruleProblems.set(ed.document.uri, [dg]);
+      void vscode.window.showErrorMessage(vscode.l10n.t('The rule was not saved: {0}', msg));
+    }
   });
   cmd('codeatlas.rules.discover', async () => {
     if (!store.root) return;

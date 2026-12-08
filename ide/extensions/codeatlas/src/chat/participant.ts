@@ -127,7 +127,7 @@ export function chatIdOf(vsSession: string): string {
   return `vs-${(h >>> 0).toString(36)}-${tail || 'chat'}`.slice(0, 64);
 }
 
-/** Register the default participant, its follow-ups, the chat's commands (Show changes, Revert, Review / Apply / Implement the proposal, Fix as per standards, Ignore, Add tests, Show as proposal, Use the built-in engine) and the original-text provider for diffs. A turn follows "How changes are made" (plan first waits for the review; plan, then implement goes on in Agent mode; change first starts in Agent mode and shows the edits as a proposal) and "After AI edits" (ask, or fix up to 2 rounds). The agent runs on the shown workspace's scope when one is open (else the folder), and restarts when that scope changes. */
+/** Register the default participant, its follow-ups, the chat's commands (Show changes, Revert, Review / Apply / Implement the proposal, Fix as per standards, Ignore, Add tests, Show as proposal, Use the built-in engine) and the original-text provider for diffs. A turn follows "How changes are made" (plan first waits for the review; plan, then implement goes on in Agent mode; change first starts in Agent mode and shows the edits as a proposal) and "After AI edits" (ask, or fix up to 2 rounds); a proposal's tree and buttons come after the turn's last step. The agent runs on the shown workspace's scope when one is open (else the folder), and restarts when that scope changes. */
 export function registerChat(ctx: vscode.ExtensionContext, core: () => Promise<Core>): void {
   /** The mode and scope (repository or workspace) each core chat's agent was started in, so a change of either restarts it. */
   const started = new Map<string, { mode: string; model?: string; scope?: string | null }>();
@@ -226,30 +226,36 @@ export function registerChat(ctx: vscode.ExtensionContext, core: () => Promise<C
       stream.button({ command: 'codeatlas.chat.useBuiltIn', title: vscode.l10n.t('Use the built-in engine (API key)') });
       return { metadata: { chat } };
     }
-    // The proposal as a compact file-tree diff (+ new, - removed, ~ changed, → links)
-    if (r.proposal) {
-      const p = await readProposal(r.proposal.file);
+    // The proposal as a compact file-tree diff (+ new, - removed, ~ changed, → links), then its buttons: all after the turn's last step, so VS Code does not fold them into the steps
+    /** Show the proposal's tree and its Review / Intent buttons (and, when the chat waits, Apply and Implement with AI). */
+    const proposalCard = async (file: string, waiting: boolean) => {
+      const p = await readProposal(file);
       const idx = p ? await c.call<CodeAtlasIndex | null>('loadCachedIndex', root).catch(() => null) : null;
       const nodes = new Map((idx?.nodes || []).map((n) => [n.id, n]));
       /** The proposal as a compact file-tree diff (src/shared/changeview.ts proposalTree). */
       const tree = p ? c.lib<{ proposalTree(p: unknown, get: (id: string) => unknown): string[] }>('shared/changeview.js').proposalTree(p, (id) => nodes.get(id)) : [];
+      if (waiting) stream.markdown(`\n\n${vscode.l10n.t('Plan — waiting for your review · your turn.')}\n\n`);
       if (tree.length) stream.markdown(`\n\n\`\`\`diff\n${tree.join('\n')}\n\`\`\`\n`);
-      stream.button({ command: 'codeatlas.chat.reviewProposal', arguments: [r.proposal.file], title: vscode.l10n.t('Review proposal') });
-      stream.button({ command: 'codeatlas.chat.proposalIntent', arguments: [r.proposal.file], title: vscode.l10n.t('Show intent (no code)') });
-    }
+      stream.button({ command: 'codeatlas.chat.reviewProposal', arguments: [file], title: vscode.l10n.t('Review proposal') });
+      stream.button({ command: 'codeatlas.chat.proposalIntent', arguments: [file], title: vscode.l10n.t('Show intent (no code)') });
+      if (waiting) {
+        stream.button({ command: 'codeatlas.chat.applyProposal', arguments: [file], title: vscode.l10n.t('Apply (no AI)') });
+        stream.button({ command: 'codeatlas.chat.implementProposal', arguments: [file], title: vscode.l10n.t('Implement with AI') });
+      }
+    };
     // Plan, then implement: the plan's accepted changes are implemented in this chat at once (only after a planning turn, so it never loops).
     if (mode === 'plan' && r.proposal && flow === 'plan-continue' && !token.isCancellationRequested) {
-      const p = await readProposal(r.proposal.file);
+      const file = r.proposal.file;
+      const p = await readProposal(file);
       if (p) {
         stream.markdown(`\n\n${vscode.l10n.t('Plan ready — implementing it now without waiting (Settings ▸ How changes are made).')}\n\n`);
         mode = 'auto';
         r = await turnOnce(mode, implementPromptOf(c, p), vscode.l10n.t('Implement "{0}"', p.title));
       }
+      await proposalCard(file, false);
     } else if (mode === 'plan' && r.proposal) {
       // Plan first: the chat waits for the review; Apply writes the code as written, Implement with AI continues here in Agent mode.
-      stream.markdown(`\n\n${vscode.l10n.t('Plan — waiting for your review · your turn.')}\n\n`);
-      stream.button({ command: 'codeatlas.chat.applyProposal', arguments: [r.proposal.file], title: vscode.l10n.t('Apply (no AI)') });
-      stream.button({ command: 'codeatlas.chat.implementProposal', arguments: [r.proposal.file], title: vscode.l10n.t('Implement with AI') });
+      await proposalCard(r.proposal.file, true);
     }
     // Check and fix automatically: the same chat fixes what its edits added, up to 2 rounds in a row (reset when the developer writes).
     while (mode === 'auto' && r.standards && r.standards.findings.length && r.standards.autofix && (stdRounds.get(chat) || 0) < MAX_STD_ROUNDS && !token.isCancellationRequested) {

@@ -223,7 +223,9 @@
    "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "exportMerged": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.exportMerged (views/proposals.ts: shared apply, then saveJSON)",
+   "verifiedBy": "tests/unit/graph.test.ts (apply); ide/test/e2e.mjs: Proposals: load, review, verify"
   },
   "file.readOnly": {
    "status": "native",
@@ -252,7 +254,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "findings.fixOneByOne": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.fixOneByOne (chat/queue.ts: one Agent chat, a turn per finding, re-index, results page)",
+   "verifiedBy": "tests/unit/prompts.test.ts (findingStillThere); ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop"
   },
   "findings.fixSelection": {
    "status": "ide",
@@ -280,7 +284,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "findings.stopQueue": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.stopQueue (and Cancel on the progress notification)",
+   "verifiedBy": "ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop"
   },
   "fit": {
    "status": "ide",
@@ -367,7 +373,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "help": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.help (the Proposal Format page)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check"
   },
   "home": {
    "status": "ide",
@@ -414,10 +422,14 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "linkWorkspace": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.linkWorkspace (views/workspaces.ts: multi-step quick input)",
+   "verifiedBy": "ide/test/e2e.mjs: Workspaces view: link repositories"
   },
   "loadIndex": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.loadIndex (store.loadFile → openIndexFile; read only)",
+   "verifiedBy": "tests/unit/core.test.ts; ide/test/e2e.mjs: Workspaces view: link repositories"
   },
   "loadProposal": {
    "status": "ide",
@@ -808,7 +820,9 @@
    "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "wikiVisualize": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.wikiVisualize (the OpenWiki CLI in a VS Code terminal with the AI environment)",
+   "verifiedBy": "tests/unit/openwiki.test.ts (command, aiEnv); node ide/scripts/contributions.mjs --check"
   }
  },
  "channels": {
@@ -864,10 +878,14 @@
    "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "ai:linksGet": {
-   "status": "todo"
+   "status": "ide",
+   "to": "views/workspaces.ts (Workspace Links)",
+   "verifiedBy": "tests/unit/openwiki.test.ts; ide/test/e2e.mjs: Workspaces view: link repositories"
   },
   "ai:linksSave": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.workspace.saveLinks (from the chat's suggested links)",
+   "verifiedBy": "tests/unit/chatbridge.test.ts (links); tests/unit/openwiki.test.ts"
   },
   "ai:models": {
    "status": "ide",
@@ -890,7 +908,9 @@
    "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "ai:sessionSet": {
-   "status": "todo"
+   "status": "ide",
+   "to": "not called: the IDE's session stages are moved by the core from the chat's own events (src/core/service.ts), and the Flow view reads them",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "ai:sessions": {
    "status": "ide",
@@ -924,10 +944,14 @@
    "to": "codeatlas.design.showConfig, codeatlas.design.config"
   },
   "design:configSave": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the native Save of codeatlas/design.yml, validated first by codeatlas.design.save (an invalid file is not saved; errors in Problems)",
+   "verifiedBy": "ide/test/e2e.mjs: Design tabs and the Config tab"
   },
   "design:configWrite": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.save for an unsaved suggestion or draft",
+   "verifiedBy": "ide/test/e2e.mjs: Design tabs and the Config tab"
   },
   "design:generate": {
    "status": "ide",
@@ -939,7 +963,9 @@
    "to": "codeatlas.rules.discover"
   },
   "discover:ask": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.askAssistant",
+   "verifiedBy": "tests/unit/discover.test.ts; ide/test/e2e.mjs: Discover rules and limits: suggestions in Rules"
   },
   "discover:run": {
    "status": "ide",
@@ -983,10 +1009,14 @@
    "to": "the built-in git extension (Source Control)"
   },
   "index:open": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.loadIndex (store.loadFile)",
+   "verifiedBy": "tests/unit/core.test.ts"
   },
   "index:partial": {
-   "status": "todo"
+   "status": "ide",
+   "to": "store.ts (the skeleton shown while a first index is built; the graph and status bar show it)",
+   "verifiedBy": "tests/unit/indexperf.test.ts (partial); ide/test/e2e.mjs: Index status in the status bar"
   },
   "index:progress": {
    "status": "ide",
@@ -1001,25 +1031,39 @@
    "why": "Electron application menu; VS Code has its own menus"
   },
   "openwiki:candidates": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.linkWorkspace (step 2: repositories with a wiki)",
+   "verifiedBy": "ide/test/e2e.mjs: Workspaces view: link repositories"
   },
   "openwiki:link": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.linkWorkspace",
+   "verifiedBy": "tests/unit/openwiki-noncli.test.ts"
   },
   "openwiki:pages": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector's Wiki section",
+   "verifiedBy": "tests/unit/openwiki.test.ts (pages); ide/test/e2e.mjs: Inspector follows the editor"
   },
   "openwiki:run": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.wikiVisualize: the same command and AI environment in a VS Code terminal (generate / update / ask run on the AI engine)",
+   "verifiedBy": "tests/unit/openwiki.test.ts"
   },
   "openwiki:status": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.wikiVisualize and the Docs view (wiki status; Node ≥ 22.22 missing is said)",
+   "verifiedBy": "tests/unit/openwiki.test.ts; ide/test/e2e.mjs: Docs view"
   },
   "openwiki:unlink": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.workspace.unlink",
+   "verifiedBy": "tests/unit/openwiki-noncli.test.ts"
   },
   "openwiki:workspace": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.workspace.open / rebuild (a merged, cross-linked graph)",
+   "verifiedBy": "tests/unit/openwiki.test.ts"
   },
   "pattern:languages": {
    "status": "ide",
@@ -1080,7 +1124,9 @@
    "to": "codeatlas.reindex / AtlasStore.build"
   },
   "repo:indexPart": {
-   "status": "todo"
+   "status": "ide",
+   "to": "store.ts (stored index parts read in the extension host)",
+   "verifiedBy": "tests/unit/core.test.ts"
   },
   "rule:configSet": {
    "status": "ide",
@@ -1100,7 +1146,9 @@
    "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "rule:write": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.save (Ctrl/Cmd+S on codeatlas/rules/*.yml: checked against its examples, then written)",
+   "verifiedBy": "tests/unit/discover.test.ts (selfTest); ide/test/e2e.mjs: New project rule as an unsaved file"
   },
   "rules:list": {
    "status": "ide",
@@ -1157,14 +1205,18 @@
    "to": "codeatlas.tests.discover"
   },
   "tests:discoverAsk": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.discoverAsk (Tests view title)",
+   "verifiedBy": "tests/unit/testsuite.test.ts; node ide/scripts/contributions.mjs --check"
   },
   "tests:event": {
    "status": "ide",
    "to": "Testing view: output, passed / failed per file"
   },
   "tests:plan": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Test Explorer run profile (tests.runFiles → runTests plans and runs the jobs)",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "tests:report": {
    "status": "ide",
@@ -1206,7 +1258,9 @@
    "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "wiki:docsForChanges": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the core's after-run wiki / behaviour docs sync, shown as a chat note",
+   "verifiedBy": "tests/unit/chatbridge.test.ts"
   },
   "wiki:status": {
    "status": "ide",
@@ -1214,10 +1268,14 @@
    "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "workspace:list": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Workspaces view",
+   "verifiedBy": "ide/test/e2e.mjs: Workspaces view: link repositories"
   },
   "workspace:open": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.workspace.open (store.openWorkspace)",
+   "verifiedBy": "tests/unit/openwiki.test.ts"
   }
  },
  "ears": {
@@ -1252,7 +1310,9 @@
    "verifiedBy": "chatbridge.test; ide/test/e2e.mjs: \"AI actions open the chat with the request\""
   },
   "AIA-007": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.workspace.suggestLinks: the chat lists suggested links; Review and save links… saves the checked ones",
+   "verifiedBy": "tests/unit/chatbridge.test.ts (links)"
   },
   "AIA-008": {
    "status": "ide",
@@ -1275,7 +1335,9 @@
    "verifiedBy": "chatbridge.test"
   },
   "AIA-012": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.all (chat/queue.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop"
   },
   "AIA-013": {
    "status": "ide",
@@ -1308,7 +1370,9 @@
    "verifiedBy": "acp.test"
   },
   "AIA-019": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat says how to install or sign in (engine message) and offers Use the built-in engine (codeatlas.chat.useBuiltIn)",
+   "verifiedBy": "tests/unit/acp.test.ts (not installed)"
   },
   "AIA-020": {
    "status": "ide",
@@ -1349,7 +1413,9 @@
    "verifiedBy": "applycode.test"
   },
   "AIA-028": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.apply: Undo and Implement the other N with AI",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify"
   },
   "AIA-029": {
    "status": "native",
@@ -1370,7 +1436,9 @@
    "verifiedBy": "prompts.test"
   },
   "AIA-033": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the queue and Document Everything run in their own chat whatever is shown; progress notification, Skip item, results page",
+   "verifiedBy": "ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop"
   },
   "AIA-034": {
    "status": "ide",
@@ -1378,10 +1446,14 @@
    "verifiedBy": "chatbridge.test"
   },
   "AIA-035": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat's standards card: Fix as per standards / Ignore",
+   "verifiedBy": "tests/unit/chatbridge.test.ts (standards)"
   },
   "AIA-036": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat fixes the new findings up to 2 rounds (reset when the developer writes)",
+   "verifiedBy": "tests/unit/chatbridge.test.ts (turnOver)"
   },
   "AIA-037": {
    "status": "ide",
@@ -1509,7 +1581,9 @@
    "verifiedBy": "browser check"
   },
   "DSG-009": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector's Design section (layer, Ca/Ce/I/A/D, cycles, hotspots, patterns); the hover card summary in the graph",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "DSG-010": {
    "status": "ide",
@@ -1517,7 +1591,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "DSG-011": {
-   "status": "todo"
+   "status": "ide",
+   "to": "a link picked on the graph opens \"What this link means\"; the hover card describes it",
+   "verifiedBy": "tests/unit/design.test.ts (describeEdge); ide/test/e2e.mjs: Graph views and lenses"
   },
   "DSG-012": {
    "status": "ide",
@@ -1525,13 +1601,19 @@
    "verifiedBy": "mcp.test"
   },
   "DSG-013": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view's tabs with explanations",
+   "verifiedBy": "ide/test/e2e.mjs: Design tabs and the Config tab"
   },
   "DSG-014": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view's Config tab",
+   "verifiedBy": "ide/test/e2e.mjs: Design tabs and the Config tab"
   },
   "DSG-015": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.save (validated; errors in Problems)",
+   "verifiedBy": "ide/test/e2e.mjs: Design tabs and the Config tab"
   },
   "DSG-016": {
    "status": "ide",
@@ -1569,7 +1651,9 @@
    "verifiedBy": "discover.test"
   },
   "DSG-023": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design Overview: ISO/IEC 25010 rows (src/shared/health.ts iso25010)",
+   "verifiedBy": "tests/unit/glossary.test.ts (ISO/IEC 25010 rows); ide/test/e2e.mjs: Design view"
   },
   "DSG-024": {
    "status": "ide",
@@ -1787,7 +1871,9 @@
    "verifiedBy": "openwiki.test: index store writes nothing"
   },
   "IDX-011": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same indexer (src/main/indexer) behind the IDE",
+   "verifiedBy": "tests/unit/rules.test.ts"
   },
   "IDX-012": {
    "status": "ide",
@@ -1824,7 +1910,9 @@
    "to": "engine (shared core service, unchanged)"
   },
   "IDX-019": {
-   "status": "todo"
+   "status": "ide",
+   "to": "store.ts: the folders-and-files skeleton during a first index",
+   "verifiedBy": "tests/unit/indexperf.test.ts (partial)"
   },
   "IDX-020": {
    "status": "ide",
@@ -1846,7 +1934,9 @@
    "verifiedBy": "e2e: Lazy loading"
   },
   "IDX-024": {
-   "status": "todo"
+   "status": "ide",
+   "to": "store.ts: the skeleton, then the graph, then the full index",
+   "verifiedBy": "tests/unit/indexperf.test.ts (partial)"
   },
   "IDX-025": {
    "status": "ide",
@@ -1858,7 +1948,9 @@
    "verifiedBy": "indexperf.test"
   },
   "IDX-027": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the extension host holds the whole stored index, so a folder's symbols are always loaded",
+   "verifiedBy": "tests/unit/core.test.ts"
   },
   "IDX-028": {
    "status": "ide",
@@ -1876,10 +1968,14 @@
    "verifiedBy": "e2e: Inspector"
   },
   "INS-002": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector's Wiki section",
+   "verifiedBy": "tests/unit/openwiki.test.ts (pages)"
   },
   "INS-003": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector's Impact section and impact heat on the graph",
+   "verifiedBy": "tests/unit/graph.test.ts (impact); ide/test/e2e.mjs: Inspector follows the editor"
   },
   "INS-004": {
    "status": "ide",
@@ -1897,52 +1993,84 @@
    "verifiedBy": "ide/test/e2e.mjs: \"Inspector follows the editor\""
   },
   "INS-007": {
-   "status": "todo"
+   "status": "ide",
+   "to": "unloading or switching the proposals on the graph clears the heat",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify"
   },
   "INS-008": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector's docs line (\"No documentation — click to add\")",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "INS-009": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector's header (tags, id, location) and view title actions (impact, show in graph, open)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "INS-010": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector's Metrics section (limits, warning icon, over-limit count, Halstead folded)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "INS-011": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector's Findings section (severity summary, actions, a group per rule with its places)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "INS-012": {
-   "status": "todo"
+   "status": "ide",
+   "to": "tooltips from src/shared/glossary.ts on metrics, coupling, design and ISO rows",
+   "verifiedBy": "tests/unit/glossary.test.ts"
   },
   "PAT-001": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view: Say what to find (describe mode)",
+   "verifiedBy": "ide/test/e2e.mjs: Describe a search in English (Code search)"
   },
   "PAT-002": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view: refine / explain",
+   "verifiedBy": "ide/test/e2e.mjs: Describe a search in English (Code search)"
   },
   "PAT-003": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view: pattern mode",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results"
   },
   "PAT-004": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view: rule YAML mode",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results"
   },
   "PAT-005": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view: language and scope",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results"
   },
   "PAT-006": {
-   "status": "todo"
+   "status": "ide",
+   "to": "results in the Code Search tree and highlighted on the graph",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results"
   },
   "PAT-007": {
-   "status": "todo"
+   "status": "ide",
+   "to": "rewrite → WorkspaceEdit refactor preview",
+   "verifiedBy": "tests/unit/query.test.ts"
   },
   "PAT-008": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the snippet lab (\"Does it match?\") and the syntax tree as a virtual document",
+   "verifiedBy": "tests/unit/query.test.ts"
   },
   "PAT-009": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.search.saveRule",
+   "verifiedBy": "tests/unit/query.test.ts"
   },
   "PAT-010": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view's examples",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results"
   },
   "PRP-001": {
    "status": "ide",
@@ -1955,7 +2083,9 @@
    "verifiedBy": "graph.test: apply"
   },
   "PRP-003": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph overlay leaves rejected changes out",
+   "verifiedBy": "tests/unit/graph.test.ts; ide/test/e2e.mjs: Proposals: load, review, verify"
   },
   "PRP-004": {
    "status": "ide",
@@ -1963,7 +2093,9 @@
    "verifiedBy": "e2e: Proposals"
   },
   "PRP-005": {
-   "status": "todo"
+   "status": "ide",
+   "to": "unload / Choose Proposals Shown on the Graph remove the overlay, heat and review state",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify"
   },
   "PRP-006": {
    "status": "ide",
@@ -1995,7 +2127,9 @@
    "verifiedBy": "e2e: Proposal review stepper"
   },
   "PRP-012": {
-   "status": "todo"
+   "status": "ide",
+   "to": "a link change under review opens the lowest container holding both ends and fits them (graph focusChange)",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify"
   },
   "PRP-013": {
    "status": "ide",
@@ -2008,7 +2142,9 @@
    "verifiedBy": "e2e: Proposal review stepper"
   },
   "PRP-015": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the proposal row (accepted / rejected / to review, tooltip with summary, code count, tree), Apply, plan, change rows with Accept / Reject",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify"
   },
   "PRP-016": {
    "status": "ide",
@@ -2016,10 +2152,14 @@
    "verifiedBy": "ide/test/e2e.mjs: \"Proposals: load, review, verify\""
   },
   "PRP-017": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposalCheck = verify-approve: passing undecided changes are accepted",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify"
   },
   "PRP-018": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Revise with AI on a verification with findings (a planning request for a revised proposal)",
+   "verifiedBy": "tests/unit/prompts.test.ts"
   },
   "PRP-019": {
    "status": "ide",
@@ -2032,22 +2172,34 @@
    "verifiedBy": "unit: changeview; e2e: View bar, proposals end to end"
   },
   "PRP-021": {
-   "status": "todo"
+   "status": "ide",
+   "to": "each review step opens its code and page, shows the change on the graph and its node in the Inspector",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify"
   },
   "PRP-022": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the plan page, the proposal tooltip and the chat show the file-tree diff (src/shared/changeview.ts)",
+   "verifiedBy": "tests/unit/changeview.test.ts; ide/test/e2e.mjs: Chat: @codeatlas plans a proposal"
   },
   "PRP-023": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposalFlow = change-first: the chat's edits become a proposal; Show as proposal on demand",
+   "verifiedBy": "tests/unit/fromchanges.test.ts; ide/test/e2e.mjs: Chat: agent changes and Show changes"
   },
   "PRP-024": {
-   "status": "todo"
+   "status": "ide",
+   "to": "plan first: \"Plan — waiting for your review\", Review proposal, Apply (no AI), Implement with AI in the same chat",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal"
   },
   "PRP-025": {
-   "status": "todo"
+   "status": "ide",
+   "to": "plan, then implement: the same chat implements in Agent mode after the planning turn",
+   "verifiedBy": "tests/unit/chatbridge.test.ts"
   },
   "PRP-026": {
-   "status": "todo"
+   "status": "ide",
+   "to": "a new chat starts in Plan (Ask) mode, or Agent where changes are made change first; the chat's mode picker",
+   "verifiedBy": "tests/unit/chatbridge.test.ts (modeOf)"
   },
   "PRP-027": {
    "status": "ide",
@@ -2100,7 +2252,9 @@
    "verifiedBy": "rules.test: fallback"
   },
   "RUL-009": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the finding's Fix preview (diff) and Preview the Rule's Fix",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems"
   },
   "RUL-010": {
    "status": "ide",
@@ -2123,7 +2277,9 @@
    "verifiedBy": "docscheck.test; e2e: Docs check"
   },
   "RUL-014": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the docs coverage status bar item",
+   "verifiedBy": "ide/test/e2e.mjs: Index status in the status bar; ide/test/e2e.mjs: Docs view"
   },
   "RUL-015": {
    "status": "ide",
@@ -2141,16 +2297,24 @@
    "verifiedBy": "ruleset.test"
   },
   "RUL-018": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings view description and message (counts, rules ran, why empty)",
+   "verifiedBy": "ide/test/e2e.mjs: Findings: category filter, then clear"
   },
   "RUL-019": {
-   "status": "todo"
+   "status": "ide",
+   "to": "checkboxes in the Findings tree; Fix together / one by one / Add docs / Clear in the view title",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems"
   },
   "RUL-020": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.fixOneByOne",
+   "verifiedBy": "tests/unit/prompts.test.ts (findingStillThere)"
   },
   "RUL-021": {
-   "status": "todo"
+   "status": "ide",
+   "to": "a finding's details: rule, origin, note, Customize, Refine, Severity, Turn off",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems"
   },
   "RUL-022": {
    "status": "ide",
@@ -2168,10 +2332,14 @@
    "verifiedBy": "mcp.test"
   },
   "RUL-025": {
-   "status": "todo"
+   "status": "ide",
+   "to": "severity / category / text filters (list and graph), groups with Fix with AI and About this rule",
+   "verifiedBy": "ide/test/e2e.mjs: Findings: category filter, then clear"
   },
   "RUL-026": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view groups (Project, Bundled, Analysis, Other analyzers, Suggested)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view"
   },
   "RUL-027": {
    "status": "ide",
@@ -2239,10 +2407,14 @@
    "verifiedBy": "discover.test"
   },
   "RUL-040": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.scm.commit (Ctrl/Cmd+Enter in Source control) asks when the message does not fit",
+   "verifiedBy": "tests/unit/discover.test.ts"
   },
   "RUL-041": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.askAssistant (a read-only session; the assistant submits its rules through the submit-rules tool)",
+   "verifiedBy": "tests/unit/discover.test.ts"
   },
   "RUL-042": {
    "status": "ide",
@@ -2250,7 +2422,9 @@
    "verifiedBy": "discover.test; e2e: AI engines"
   },
   "RUL-043": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view's Suggested ▸ Written by the assistant, with evidence",
+   "verifiedBy": "ide/test/e2e.mjs: Discover rules and limits: suggestions in Rules"
   },
   "RUL-044": {
    "status": "ide",
@@ -2258,7 +2432,9 @@
    "verifiedBy": "rules:check; discover.test"
   },
   "RUL-045": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Discover suggests standards packs (quick pick and Suggested)",
+   "verifiedBy": "ide/test/e2e.mjs: Discover rules and limits: suggestions in Rules"
   },
   "RUL-046": {
    "status": "ide",
@@ -2412,7 +2588,9 @@
    "verifiedBy": "e2e: Tests view"
   },
   "TST-005": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector's Tests section",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "TST-006": {
    "status": "ide",
@@ -2425,7 +2603,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "TST-008": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat offers Add tests / Set up tests once after code edits",
+   "verifiedBy": "tests/unit/prompts.test.ts (writeTestsPrompt)"
   },
   "TST-009": {
    "status": "ide",
@@ -2443,7 +2623,9 @@
    "verifiedBy": "e2e: Tests view"
   },
   "TST-012": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.describe: Write tests or Suggest scenarios",
+   "verifiedBy": "ide/test/e2e.mjs: AI actions open the chat with the request"
   },
   "TST-013": {
    "status": "ide",
@@ -2507,7 +2689,8 @@
    "verifiedBy": "ide/test/e2e.mjs: \"Settings: Code Atlas section\""
   },
   "WBS-012": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code shows the extension's own names; no tool names in the Code Atlas views"
   },
   "WBS-013": {
    "status": "ide",
@@ -2532,7 +2715,9 @@
    "to": "VS Code views scroll"
   },
   "WBS-018": {
-   "status": "todo"
+   "status": "ide",
+   "to": "each view's welcome text, description and tooltips; Design tabs; Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Design tabs and the Config tab"
   },
   "WBS-019": {
    "status": "native",
@@ -2540,14 +2725,17 @@
    "verifiedBy": "ide/test/e2e.mjs: \"Source Control is native\""
   },
   "WBS-020": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's view frame (title, counts, actions, welcome views)"
   },
   "WBS-021": {
    "status": "native",
    "to": "VS Code views scroll"
   },
   "WKI-001": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.wikiVisualize in a VS Code terminal with the AI environment",
+   "verifiedBy": "tests/unit/openwiki.test.ts"
   },
   "WKI-002": {
    "status": "ide",
@@ -2560,7 +2748,9 @@
    "verifiedBy": "openwiki.test"
   },
   "WKI-004": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.workspace.open: merged graph with cross-repo links",
+   "verifiedBy": "tests/unit/openwiki.test.ts"
   },
   "WKI-005": {
    "status": "ide",
@@ -2568,10 +2758,14 @@
    "verifiedBy": "openwiki.test"
   },
   "WKI-006": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same workspace loader (accepted AI links added to rule links)",
+   "verifiedBy": "tests/unit/openwiki.test.ts"
   },
   "WKI-007": {
-   "status": "todo"
+   "status": "ide",
+   "to": "openwikiStatus says when Node ≥ 22.22 is missing",
+   "verifiedBy": "tests/unit/openwiki.test.ts (Node 22.22 missing)"
   },
   "WKI-008": {
    "status": "ide",
@@ -2589,13 +2783,19 @@
    "verifiedBy": "openwiki-noncli.test"
   },
   "WKI-011": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.linkWorkspace writes the registry through saveWorkspaces",
+   "verifiedBy": "tests/unit/openwiki-noncli.test.ts"
   },
   "WKI-012": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the OpenWiki program runs only for its tools and Browse the Wiki as a Site",
+   "verifiedBy": "tests/unit/openwiki.test.ts"
   },
   "WKI-013": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs view (Code documentation, Docs wiki) and the Workspaces view, each with an explanation",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; ide/test/e2e.mjs: Workspaces view: link repositories"
   },
   "WKI-014": {
    "status": "ide",
@@ -2615,7 +2815,9 @@
    "verifiedBy": "ide/test/e2e.mjs: \"Chat: @codeatlas plans a proposal\", \"Chat: agent changes and Show changes\"; chatbridge.test (errors, revert)"
   },
   "AI engines: a local CLI (ACP) runs the assistant, edits and code search": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant on codeatlas.aiEngine = claude (fake ACP agent)",
+   "verifiedBy": "ide/test/e2e.mjs: AI engines: a local CLI (ACP) runs the assistant, edits and code search"
   },
   "Activity bar, side views, command palette": {
    "status": "ide",
@@ -2637,7 +2839,9 @@
    "verifiedBy": "ide/test/e2e.mjs: \"Docs view\""
   },
   "Describe a search in English (Code search)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.search.describe",
+   "verifiedBy": "ide/test/e2e.mjs: Describe a search in English (Code search)"
   },
   "Design view: health, layers, overlays, edge descriptions": {
    "status": "ide",
@@ -2645,7 +2849,9 @@
    "verifiedBy": "ide/test/e2e.mjs: \"Design view\", \"Graph views and lenses\""
   },
   "Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.discover, adopt, skipSuggestion",
+   "verifiedBy": "ide/test/e2e.mjs: Discover rules and limits: suggestions in Rules"
   },
   "Docs check and Add documentation entry points": {
    "status": "ide",
@@ -2668,7 +2874,9 @@
    "verifiedBy": "ide/test/e2e.mjs: \"Findings tree and Problems\", \"Rules view\""
   },
   "Folder docs: hover summary, Add documentation, Document Everything order": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector's docs line (\"No documentation — click to add\"), codeatlas.docs.all (folders, then files, then symbols)",
+   "verifiedBy": "ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop; ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Graph navigation and filters": {
    "status": "ide",
@@ -2695,7 +2903,9 @@
    "to": "VS Code restores its workbench layout"
   },
   "Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing": {
-   "status": "todo"
+   "status": "ide",
+   "to": "store.ts: the skeleton during a first index (index:partial); opening syncs the stored index (no re-index when unchanged); the extension host holds the whole index, so no chunk is ever missing",
+   "verifiedBy": "tests/unit/core.test.ts; ide/test/e2e.mjs: Index status in the status bar"
   },
   "Modern components: select, search popup, overflow, reset view, icons": {
    "status": "dropped",
@@ -2706,7 +2916,9 @@
    "to": "View: Move View and drag and drop; VS Code keeps the layout"
   },
   "OpenWiki and workspaces": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views, codeatlas.linkWorkspace, codeatlas.wikiVisualize",
+   "verifiedBy": "ide/test/e2e.mjs: Workspaces view: link repositories; ide/test/e2e.mjs: Docs view"
   },
   "Parity snapshot: every command of the app is listed for the Code OSS shell": {
    "status": "ide",
@@ -3155,22 +3367,34 @@
  },
  "strings": {
   "1 level": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "2 levels": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "3 levels": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "A full YAML rule, for what a pattern cannot say": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view (webview)",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search)"
   },
   "A piece of code with placeholders": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view (webview)",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search)"
   },
   "A project rule with the same id runs instead": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "AI Assistant: Engine, Provider and Token…": {
    "status": "ide",
@@ -3178,10 +3402,13 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "AI assistant": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/behaviour.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "AI buttons: Add documentation, Fix with AI": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "AI context files": {
    "status": "ide",
@@ -3189,10 +3416,14 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "AI context files updated": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "AI working…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "AI: Agent Mode (edits files)": {
    "status": "native",
@@ -3203,7 +3434,9 @@
    "to": "as its command: the chat view's mode picker: Ask → @codeatlas Plan mode (chatbridge modeOf)"
   },
   "API token": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "About": {
    "status": "ide",
@@ -3211,7 +3444,8 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Accent colour": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and settings"
   },
   "Accept": {
    "status": "ide",
@@ -3224,10 +3458,14 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Accept and go to the next (A)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Active proposal": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "Activity": {
    "status": "ide",
@@ -3235,41 +3473,58 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Activity bar": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Add inline docs to everything": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Add no brief; the wiki's default scope": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Add this test": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Add threshold helper": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "After the assistant edits code": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "After the assistant edits code: wiki and behaviour docs": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Agent: Stop": {
    "status": "native",
    "to": "as its command: the chat view's stop button (workbench.action.chat.cancel)"
   },
   "All chats of this repository": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "All relations": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Allowed dependencies:": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Always separate": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Analysis": {
    "status": "ide",
@@ -3282,13 +3537,18 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Any rules this repository should follow?": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Code Atlas walkthrough (VS Code Get Started)"
   },
   "App flows (use cases)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/behaviour.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Appearance": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/ipc.ts, src/shared/theme.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Appearance Settings": {
    "status": "native",
@@ -3311,7 +3571,9 @@
    "to": "as its command: workbench.action.selectTheme; window.autoDetectColorScheme"
   },
   "Apply (no AI)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Apply Proposal (its code, no AI)…": {
    "status": "ide",
@@ -3319,16 +3581,23 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Apply accepted changes… (no AI)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Apply changes…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "Arabic": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles)"
   },
   "Architecture health": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/design.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Ask": {
    "status": "ide",
@@ -3336,10 +3605,14 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Ask a question or describe a change…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Ask about this code": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Ask the Wiki": {
    "status": "ide",
@@ -3347,13 +3620,19 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Ask the assistant to fix this finding": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Ask the assistant to write this documentation": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Ask the wiki…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Auto": {
    "status": "ide",
@@ -3361,7 +3640,8 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Auto-detect": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Back": {
    "status": "ide",
@@ -3384,13 +3664,17 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Behaviour the docs promise": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Bottom Panel": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (views and panels can be moved, toggled and focused)"
   },
   "Bottom panel": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Boxes": {
    "status": "ide",
@@ -3398,19 +3682,29 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Breadcrumb": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Browse Wiki as a Site": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Browse as a site": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Bug-prone code": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Built-in assistant (API key)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "Bundled": {
    "status": "ide",
@@ -3418,16 +3712,24 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Bundled agent with the provider and token below": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "Business logic": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/behaviour.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "By category": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings and Rules views",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "By file": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings and Rules views",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "By layer": {
    "status": "ide",
@@ -3440,28 +3742,43 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "By problem": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings and Rules views",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "C4 level 1 (context)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/behaviour.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "C4 level 2 (containers)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/behaviour.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Callables": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Called by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Calls": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts, src/shared/design.ts, src/shared/types.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Calls too many other functions": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Calm, distinct colours for kinds and relations": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Cancel": {
    "status": "ide",
@@ -3479,10 +3796,12 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Center": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (views and panels can be moved, toggled and focused)"
   },
   "Center (next to the graph)": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Change": {
    "status": "ide",
@@ -3494,13 +3813,19 @@
    "to": "as its command: workbench.action.configureLocale"
   },
   "Change first": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/fromchanges.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Change first: the edits will show here as a proposal.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Change together": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/health.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Changes": {
    "status": "ide",
@@ -3508,19 +3833,27 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Changes apply right away.": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Settings (the codeatlas.* section)"
   },
   "Changes apply when you save.": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Help: About and Settings (the codeatlas.* section)"
   },
   "Changes by the assistant": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Changes together without a dependency": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Chats": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Check Docs for Uncommitted Changes": {
    "status": "ide",
@@ -3533,16 +3866,22 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Check and ask me": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Check and fix": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Check and fix automatically": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Check and tell me": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Check docs": {
    "status": "ide",
@@ -3550,13 +3889,18 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Check docs for my changes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Check standards": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Chinese (Simplified)": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles)"
   },
   "Circle": {
    "status": "ide",
@@ -3579,10 +3923,14 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Clear the selection": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings view (tree, filters, details)",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Click a node to inspect it.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Close": {
    "status": "ide",
@@ -3590,16 +3938,21 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Close (set up later)": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Code Atlas walkthrough (VS Code Get Started)"
   },
   "Close panel": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code panel (tabs, maximize, close)"
   },
   "Close the history": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control (workbench.view.scm)"
   },
   "Closed": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Code Atlas behaviour docs": {
    "status": "ide",
@@ -3612,7 +3965,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Code graph": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Code health": {
    "status": "ide",
@@ -3630,37 +3985,51 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Colour scheme": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Colour scheme “{name}” imported": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Colour the graph by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Comfortable": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and settings"
   },
   "Comma-separated names, read in every folder.": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Command palette": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Command Palette and Keyboard Shortcuts (codeatlas.* commands)"
   },
   "Commit": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Commit (Ctrl/Cmd+Enter in the message)": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control (workbench.view.scm)"
   },
   "Commits that changed this file": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Compact": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/changeview.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Compact fits more rows on screen.": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Compare": {
    "status": "ide",
@@ -3668,10 +4037,13 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Compare with the last commit": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Complex code without tests": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Concentric": {
    "status": "ide",
@@ -3679,10 +4051,14 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Concrete and widely used (hard to change)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Confidence": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Config": {
    "status": "ide",
@@ -3690,16 +4066,24 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Consumes from": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Continue": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Control flow": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Copied code": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Coupling": {
    "status": "ide",
@@ -3727,16 +4111,22 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Cross-service": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Ctrl/Cmd+Enter": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view (webview)",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search)"
   },
   "Custom colour": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Custom colour (hex)": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Cycles": {
    "status": "ide",
@@ -3744,10 +4134,12 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Dark": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and settings"
   },
   "Dark theme only": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Data": {
    "status": "ide",
@@ -3755,19 +4147,28 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Decorated by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Decorates": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Default (neutral)": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Default design.yml (what applies without one)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Default impact depth": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "Delete": {
    "status": "ide",
@@ -3775,19 +4176,27 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Delete the colour scheme “{name}”?": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Delete this chat and stop its assistant": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Density": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and settings"
   },
   "Depended on by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Depends on": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Describe Test Cases with AI": {
    "status": "ide",
@@ -3800,10 +4209,14 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Describe the change": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Describe the current query in plain English": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view (webview)",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search)"
   },
   "Design": {
    "status": "ide",
@@ -3811,13 +4224,17 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Design config (design.yml)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Diff layout": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Discard all changes": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control (workbench.view.scm)"
   },
   "Discover Rules and Limits…": {
    "status": "ide",
@@ -3830,7 +4247,8 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Display language": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's Configure Display Language"
   },
   "Districts": {
    "status": "ide",
@@ -3843,7 +4261,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Docs are in step with the code.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Docs check": {
    "status": "ide",
@@ -3861,7 +4281,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Docs: not checked": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Document": {
    "status": "ide",
@@ -3884,7 +4306,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Document the selection": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Documentation": {
    "status": "ide",
@@ -3892,13 +4316,18 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Documentation in two layers:": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Documentation rules": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Documenting everything": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Does it match?": {
    "status": "ide",
@@ -3906,7 +4335,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Does not flag:": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Done": {
    "status": "ide",
@@ -3919,13 +4350,18 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Draft an architecture decision record with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Drag to resize": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests, Design and Docs views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Draw a change proposal to review before applying": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Edit": {
    "status": "ide",
@@ -3938,10 +4374,13 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Editor & terminal": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Settings (the codeatlas.* section)"
   },
   "Editor command": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "Engine": {
    "status": "ide",
@@ -3949,19 +4388,28 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Entry points": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Every domain covered": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/behaviour.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Every file here is tested.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Every file, class, function, method and folder": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Every test, module by module": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Everything": {
    "status": "ide",
@@ -3969,7 +4417,8 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Everything; public API only above 5,000 files": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Exit Review Mode": {
    "status": "ide",
@@ -3977,7 +4426,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Expand / Collapse Selected Box": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Explain": {
    "status": "ide",
@@ -3990,22 +4441,33 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Explorer": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Export Merged View (JSON)…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Export current…": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Export merged view": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "Extended by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Extends": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Extra": {
    "status": "ide",
@@ -4013,10 +4475,12 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Extra rules folder": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Fetch all remotes": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control (workbench.view.scm)"
   },
   "File": {
    "status": "ide",
@@ -4029,28 +4493,44 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Files in a dependency cycle": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Files view": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Fill gaps ({n})": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Filter findings": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings and Rules views",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Filter findings…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings and Rules views",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Filter rules": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Filter rules…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Filter tests by file, name or description…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Find Code by Description…": {
    "status": "ide",
@@ -4058,7 +4538,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Finding rules and limits that fit this codebase…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view, Suggested group and Discover quick pick",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Findings": {
    "status": "ide",
@@ -4066,7 +4548,8 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Findings — rules and missing docs": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "First Change": {
    "status": "ide",
@@ -4084,7 +4567,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Fix Selected Findings One by One": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Fix Selected Findings Together": {
    "status": "ide",
@@ -4097,19 +4582,29 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Fix all shown with AI…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings and Rules views",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Fix every shown finding with AI…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings view (tree, filters, details)",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Fix this finding with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings view (tree, filters, details)",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Flags nothing today; it keeps new code this way.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view, Suggested group and Discover quick pick",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Flags:": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Flow": {
    "status": "ide",
@@ -4122,19 +4617,28 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Folder without a README": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Folders & projects": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Folders in a dependency cycle": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Folders with several projects": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Forbidden dependency": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Forward": {
    "status": "ide",
@@ -4142,7 +4646,8 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "French": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles)"
   },
   "From": {
    "status": "ide",
@@ -4150,13 +4655,19 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "From the assistant": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Full code of the change": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Full repository": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "Generate": {
    "status": "ide",
@@ -4174,7 +4685,8 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "German": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles)"
   },
   "Git": {
    "status": "ide",
@@ -4250,22 +4762,32 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Graph and proposal colours": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Graph filters": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Graph layout": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Graph view": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Graph: max links when opening boxes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "Graph: open boxes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "Grid": {
    "status": "ide",
@@ -4273,16 +4795,24 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Group findings": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings and Rules views",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Grows fast with input (estimated Big-O)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Halstead measures": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Hard to understand (cognitive complexity)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Health": {
    "status": "ide",
@@ -4290,7 +4820,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Health limits on this codebase": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view, Suggested group and Discover quick pick",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Help": {
    "status": "ide",
@@ -4308,28 +4840,39 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Hide files in other ignore files": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Hide side bar": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code Explorer"
   },
   "Hide side bar (Ctrl/Cmd+B)": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code Explorer"
   },
   "High fan-out": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/design.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Hindi": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles)"
   },
   "Hints": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and settings"
   },
   "History": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Hotspot: complex and changed often": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Hotspots": {
    "status": "ide",
@@ -4337,22 +4880,34 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "How changes are made": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "How many hops impact analysis follows.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "How sure the evidence is": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view, Suggested group and Discover quick pick",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "ISO/IEC 25010 maintainability": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Ignored paths": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Ignored.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Impact Analysis of Selected Node": {
    "status": "ide",
@@ -4360,46 +4915,68 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Impact analysis": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Implement": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Implement with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Implemented by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Implements": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/model.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Import scheme…": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Imported by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Imports": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/prompts.ts, src/shared/types.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "In progress": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Index cache": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Help: About, Settings and the Welcome page"
   },
   "Index each project separately and link them": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Index every sub-project on its own": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Index the folder as a single project": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Indexing & rules": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Settings (the codeatlas.* section)"
   },
   "Indexing…": {
    "status": "ide",
@@ -4407,16 +4984,23 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Indonesian": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles)"
   },
   "Informational findings (docs rules use this)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Injected into": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Injects": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Inline docs": {
    "status": "ide",
@@ -4434,44 +5018,63 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Instantiated by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Instantiates": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Intended architecture": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Intended architecture:": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Japanese": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles)"
   },
   "Jump to the latest message": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Keep AI context files up to date": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Keep the code as it is": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Keep the index in sync": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Kept up to date automatically when the repository opens.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Keyboard Shortcuts": {
    "status": "native",
    "to": "as its command: workbench.action.openGlobalKeybindings"
   },
   "Keyboard shortcuts": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Keyboard Shortcuts"
   },
   "Kill terminal": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Kinds": {
    "status": "ide",
@@ -4479,7 +5082,8 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Korean": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles)"
   },
   "Language": {
    "status": "ide",
@@ -4487,19 +5091,29 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Languages": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/design.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Large class": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Large classes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Large file": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts, src/shared/design.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Large files": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Last Change": {
    "status": "ide",
@@ -4512,10 +5126,14 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Layer rule broken": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Layer skipped": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Layered": {
    "status": "ide",
@@ -4523,7 +5141,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Layered ↓": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Layers": {
    "status": "ide",
@@ -4536,13 +5156,19 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Leave it out of the prompt": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Leave review mode": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Legend (hover to peek, click to pin)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (empty state, legend, canvas controls, review)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Lens": {
    "status": "ide",
@@ -4555,19 +5181,27 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Level by level": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "Light": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/theme.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Light and dark": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Light theme only": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Limit to these paths or folders": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view (webview)",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search)"
   },
   "Limits": {
    "status": "ide",
@@ -4580,13 +5214,19 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Link Repositories…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Link repositories": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Link repositories into a workspace…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Links": {
    "status": "ide",
@@ -4594,10 +5234,14 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Links per level": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Load Index File…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Load Proposal…": {
    "status": "ide",
@@ -4605,73 +5249,114 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Load a proposal to review its changes.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "Load a saved Code Atlas index JSON": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Load index…": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Load proposal…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "Load proposal… (Ctrl/Cmd+P)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Loading the rule…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Loading…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Local": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Long function": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts, src/shared/glossary.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Long functions": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/glossary.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Long parameter lists": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Low maintainability index": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Many paths (cyclomatic complexity)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Mark as false positive": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Mark each change passes / fails; you accept": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Maximize / restore": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code panel (tabs, maximize, close)"
   },
   "Meets your standards": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/chatbridge.ts, src/shared/session.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Meets your standards (rules and design.yml)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view (verify page)",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "Member of": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Members": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Metadata": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/types.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Microservices and polyrepo checkouts.": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Missing documentation": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Model": {
    "status": "ide",
@@ -4679,16 +5364,24 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Modules": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "More filters": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings and Rules views",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "More filters (by rule) and graph badges": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings view (tree, filters, details)",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Most depended on": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Most undocumented": {
    "status": "ide",
@@ -4696,16 +5389,24 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Move to": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/session.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Needs attention": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Needs you": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Never used": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "New Project Rule…": {
    "status": "ide",
@@ -4717,13 +5418,18 @@
    "to": "as its command: workbench.action.terminal.new"
   },
   "New chat (the others keep running)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "New project rule (YAML)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "New terminal": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code panel (tabs, maximize, close)"
   },
   "Next Change": {
    "status": "ide",
@@ -4731,73 +5437,115 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Next stage": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "No changes to test.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "No changes.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "No classes with methods.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "No commits touch this file yet.": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control (workbench.view.scm)"
   },
   "No common patterns recognised.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "No copies found.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "No dependencies in or out of this folder.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "No description yet.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "No design rules yet.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "No design.yml yet": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "No docs cite the changed files.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "No documentation findings": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "No documentation — click to add": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "No index loaded": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the status bar items",
+   "verifiedBy": "ide/test/e2e.mjs: Index status in the status bar"
   },
   "No layers defined yet.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "No matching commands": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Command Palette and Keyboard Shortcuts (codeatlas.* commands)"
   },
   "No project open": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "No proposal": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "No proposal selected": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view (plan page)",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "No proposal yet.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "No resolved relations.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "No test imports or calls this file.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "No wiki yet": {
    "status": "ide",
@@ -4810,31 +5558,47 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Not a git repository.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Not described (design.yml ▸ description).": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Not imported: {error}": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Not started": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Not tested:": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Not verified against your standards yet": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Nothing changed yet.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Nothing to commit.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Nothing yet — open a repository.": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Help: About, Settings and the Welcome page"
   },
   "Off": {
    "status": "ide",
@@ -4842,16 +5606,22 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Old and new lines in one column": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Old on the left, new on the right": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "One project": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/types.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Only in (optional): web/lib services": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view (webview)",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search)"
   },
   "Open Repository or Folder…": {
    "status": "native",
@@ -4862,7 +5632,8 @@
    "to": "as its command: workbench.action.openSettings"
   },
   "Open a project": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Open a repository": {
    "status": "ide",
@@ -4870,46 +5641,70 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Open a repository to see its rules.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Open a repository to see its tests.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Open file": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code editor"
   },
   "Open in the file viewer": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Open in your editor": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Open it": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Open it in the editor": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Open it in the graph (drill in)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Open repository…": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Open sample project": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (empty state, legend, canvas controls, review)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Open the whole file in the file viewer": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Open this chat": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Open this location": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Open-source components": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Help: About, Settings and the Welcome page"
   },
   "Other analyzers": {
    "status": "ide",
@@ -4917,16 +5712,22 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Other analyzers (SARIF)": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Other ignore files": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Overridden by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Overrides": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Overview": {
    "status": "ide",
@@ -4934,10 +5735,13 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Overwrite": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Paste a few lines of code:": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view (webview)",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search)"
   },
   "Pattern": {
    "status": "ide",
@@ -4955,34 +5759,49 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Plan first (wait for my review)": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Plan ready — implementing without waiting": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Plan ready — waiting for your review": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/session.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Plan, then implement": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Platform": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Help: About, Settings and the Welcome page"
   },
   "Portuguese (Brazil)": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles)"
   },
   "Preferences": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Help: About, Settings and the Welcome page"
   },
   "Press the new key combination": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Command Palette and Keyboard Shortcuts (codeatlas.* commands)"
   },
   "Preview changes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view (webview)",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search)"
   },
   "Preview the replacement as diffs, file by file": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view (webview)",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search)"
   },
   "Previous Change": {
    "status": "ide",
@@ -4990,10 +5809,14 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Previous stage": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Primary": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/behaviour.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Project": {
    "status": "ide",
@@ -5001,17 +5824,22 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Project — open, re-index, recent and workspaces": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Project: Open Project Menu": {
    "status": "native",
    "to": "as its command: workbench.action.openRecent and the File menu"
   },
   "Proposal Format": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Proposal format": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Proposals": {
    "status": "ide",
@@ -5019,16 +5847,22 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Proposals — load, review, plan, export": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Propose it first": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Propose with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Proposed changes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Provider": {
    "status": "ide",
@@ -5036,19 +5870,27 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Public API only": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Publishes to": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/model.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Pull (fast-forward only)": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control (workbench.view.scm)"
   },
   "Re-exported by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Re-exports": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Re-index": {
    "status": "ide",
@@ -5056,31 +5898,48 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Re-index (run the rules again)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings view (tree, filters, details)",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Re-index the current repository (Ctrl/Cmd+R)": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Re-index to measure code health (Ctrl/Cmd+R).": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Design view (tabs)",
+   "verifiedBy": "ide/test/e2e.mjs: Design view; Design tabs and the Config tab"
   },
   "Read by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Read the tests again": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Reads": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/model.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Ready to commit — review the changes in Source control": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/session.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Reason (optional) — it helps improve the rule": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings view and its quick fixes",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Rebuild the merged graph (re-sync every repo)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Recent": {
    "status": "ide",
@@ -5088,13 +5947,17 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Recent & workspaces": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Recent chats": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Recent commits": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control (workbench.view.scm)"
   },
   "Refine": {
    "status": "ide",
@@ -5112,7 +5975,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Reject (hides it from the merged view)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Reject Change and Go to Next": {
    "status": "ide",
@@ -5120,7 +5985,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Reject and go to the next (X)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Relations": {
    "status": "ide",
@@ -5128,7 +5995,8 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Reload from disk (discard mine)": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Remote": {
    "status": "ide",
@@ -5136,22 +6004,31 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Remove all custom keybindings": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Keyboard Shortcuts"
   },
   "Remove saved token": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "Remove the keybinding": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Command Palette and Keyboard Shortcuts (codeatlas.* commands)"
   },
   "Rename": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/ipc.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Rendered by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Renders": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Help: About, Settings and the Welcome page"
   },
   "Replace every match": {
    "status": "ide",
@@ -5159,13 +6036,19 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Requirements (EARS)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/behaviour.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Requirements nothing verifies": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Reset Boxes to the Default Depth": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Reset Graph View": {
    "status": "ide",
@@ -5177,23 +6060,30 @@
    "to": "as its command: workbench.action.resetViewLocations"
   },
   "Reset all": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Keyboard Shortcuts"
   },
   "Reset to default": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Resolve in the editor, then stage.": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control (workbench.view.scm)"
   },
   "Restore the files as they were before Apply": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view (Apply: refactor preview)",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "Revert File (discard unsaved changes)": {
    "status": "native",
    "to": "as its command: workbench.action.files.revert"
   },
   "Revert: discard unsaved changes": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Review": {
    "status": "ide",
@@ -5201,19 +6091,26 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Review order": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Review the edits as a proposal built from them": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Rewrite with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Right Panel": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (views and panels can be moved, toggled and focused)"
   },
   "Right panel": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Risk": {
    "status": "ide",
@@ -5221,7 +6118,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Risky to change (CRAP)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Rule": {
    "status": "ide",
@@ -5234,13 +6133,19 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Rule definition (YAML)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Rule errors": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Rule warnings": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Rules": {
    "status": "ide",
@@ -5253,19 +6158,28 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Run Tests with AI (what my changes affect)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Run tests with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Run the tests your changes affect.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Running…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/chatbridge.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Russian": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles)"
   },
   "Save": {
    "status": "ide",
@@ -5273,7 +6187,8 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Save (Ctrl/Cmd+S)": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Save All Files": {
    "status": "native",
@@ -5289,13 +6204,18 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Save rule": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Save the merged graph (code + proposals) as JSON": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "Saved {path}": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Say what to find": {
    "status": "ide",
@@ -5308,16 +6228,22 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Search chats": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Search chats…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Search symbols": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Secondary": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Security": {
    "status": "ide",
@@ -5325,7 +6251,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Select (Shift-click selects a range)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings view (tree, filters, details)",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Select All Shown Findings": {
    "status": "ide",
@@ -5333,19 +6261,28 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Select a file to view it.": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code editor and diff editor"
   },
   "Select all": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings and Rules views",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Select every finding in this group": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings view (tree, filters, details)",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Select finding": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings view (tree, filters, details)",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Select group": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings view (tree, filters, details)",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Selected": {
    "status": "ide",
@@ -5358,7 +6295,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Send (Ctrl/Cmd+Enter)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Set Up Repository… (docs, wiki, rules, tests)": {
    "status": "ide",
@@ -5371,13 +6310,16 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Set up the AI context files": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Code Atlas walkthrough (VS Code Get Started)"
   },
   "Set up this repository": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Set up this repository…": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Settings": {
    "status": "ide",
@@ -5385,16 +6327,21 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Settings (Ctrl/Cmd+,)": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Settings folder": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Help: About, Settings and the Welcome page"
   },
   "Settings sections": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Settings (the codeatlas.* section)"
   },
   "Several candidates — drawn as dashed grey edges": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Severity": {
    "status": "ide",
@@ -5402,7 +6349,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show / Hide Name-Only Links Over the Limit": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Show All Commands": {
    "status": "native",
@@ -5462,28 +6411,42 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show a Docs check after each run": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Show as proposal": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Show in the graph": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Show it in the graph": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Show it on the graph": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Show it on the graph and open it": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Show plan": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "Show tests": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Show the Flow view when a chat starts": {
    "status": "ide",
@@ -5491,22 +6454,31 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show the chat this queue runs in": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Show the new findings with Fix / Ignore": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Show the plan document of the active proposal": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "Show the rule's suggested fix": {
-   "status": "todo"
+   "status": "dropped",
+   "why": "in the translation catalog only: no screen of the app shows it"
   },
   "Show the source here": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Show them in the chat with Update them / Ignore": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Shown but not indexed": {
    "status": "ide",
@@ -5514,22 +6486,32 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Size": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Source control": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/ipc.ts, src/shared/session.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Spanish": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles)"
   },
   "Stack": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/discover.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Stage": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/chatbridge.ts, src/shared/ipc.ts, src/shared/session.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Stage all": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control (workbench.view.scm)"
   },
   "Standards": {
    "status": "ide",
@@ -5537,13 +6519,19 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Standards: not checked": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Start (change first)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Start (plan first)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Start from:": {
    "status": "ide",
@@ -5551,31 +6539,48 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Starting…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Step:": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Steps": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/prompts.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Stop Fix Queue": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Stop the queue": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Stop this chat's assistant": {
-   "status": "todo"
+   "status": "dropped",
+   "why": "in the translation catalog only: no screen of the app shows it"
   },
   "Stop this finding and go on with the next": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Stopped with an error": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/session.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Strongest only": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Structure": {
    "status": "ide",
@@ -5603,7 +6608,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Suggested fix": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Switch": {
    "status": "ide",
@@ -5611,10 +6618,12 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Switch branch": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control (workbench.view.scm)"
   },
   "Switch or create a branch": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control (workbench.view.scm)"
   },
   "Sync Index (rebuild if changed)": {
    "status": "ide",
@@ -5627,22 +6636,31 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "System": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and settings"
   },
   "Tell me": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Terminal": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Terminal in this folder": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Terminal shell": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "Terms": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/behaviour.ts, src/shared/prompts.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Test": {
    "status": "ide",
@@ -5650,13 +6668,19 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Test command": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "Test files": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Tested by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Tests": {
    "status": "ide",
@@ -5664,31 +6688,47 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Tests & coverage": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Code Atlas walkthrough (VS Code Get Started)"
   },
   "Tests view": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "The assistant writes the tests for it right away": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "The limit in effect (design.yml or the default)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view, Suggested group and Discover quick pick",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "The model service the built-in assistant calls.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "The proposal has the code for this change": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "The providers you signed in to in OpenCode": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "The same chat updates them right away": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "The tests of the selected file or folder": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Theme": {
    "status": "ide",
@@ -5696,13 +6736,18 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "These use the AI assistant.": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Code Atlas walkthrough (VS Code Get Started)"
   },
   "Thrown by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Throws": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/applycode.ts, src/shared/model.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Toggle AI Agent": {
    "status": "native",
@@ -5718,7 +6763,8 @@
    "to": "as its command: workbench.action.togglePanel"
   },
   "Toggle Code Search": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (views and panels can be moved, toggled and focused)"
   },
   "Toggle Editor Panel": {
    "status": "native",
@@ -5742,14 +6788,16 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Toggle Inspector": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (views and panels can be moved, toggled and focused)"
   },
   "Toggle Light / Dark Theme": {
    "status": "native",
    "to": "as its command: workbench.action.toggleLightDarkThemes"
   },
   "Toggle Plan Document": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (views and panels can be moved, toggled and focused)"
   },
   "Toggle Read-only Editor": {
    "status": "native",
@@ -5760,7 +6808,9 @@
    "to": "as its command: workbench.action.toggleAuxiliaryBar"
   },
   "Toggle Show Baselined and Dismissed Findings": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Toggle Show Tests": {
    "status": "ide",
@@ -5781,19 +6831,25 @@
    "to": "as its command: workbench.action.terminal.toggleTerminal"
   },
   "Toggle bottom panel (Ctrl/Cmd+J)": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Toggle light / dark (Ctrl/Cmd+Shift+L)": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Toggle side bar (Ctrl/Cmd+B)": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Toggle theme": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands)"
   },
   "Too many parameters": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/aggregate.ts, src/shared/design.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Top Level (Home)": {
    "status": "ide",
@@ -5801,25 +6857,38 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Top level": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Try a pattern on a snippet": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view (webview)",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search)"
   },
   "Turkish": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles)"
   },
   "Type used by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Types": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/design.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Types & inheritance": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Understand": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/chatbridge.ts, src/shared/docstrings.ts, src/shared/ipc.ts, src/shared/session.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Unload Active Proposal": {
    "status": "ide",
@@ -5832,16 +6901,21 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Unsaved changes": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (panels, editor groups, Move View)"
   },
   "Unstage": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control"
   },
   "Unstage all": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control (workbench.view.scm)"
   },
   "Untested files, most complex first": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Tests view and the Test Explorer",
+   "verifiedBy": "ide/test/e2e.mjs: Tests view and Test Explorer"
   },
   "Up One Level": {
    "status": "ide",
@@ -5854,7 +6928,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Update AI context files": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Update Wiki": {
    "status": "ide",
@@ -5862,19 +6938,28 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Update now": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Update them": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Update wiki": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Updated {files} (Code Atlas section)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Use this prompt": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Used by": {
    "status": "ide",
@@ -5887,10 +6972,14 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Uses types": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Values": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (filter bar)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "Verify": {
    "status": "ide",
@@ -5898,13 +6987,17 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Verify and auto-approve what passes": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Verifying against the rules and design.yml…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view (verify page)",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "Version": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Help: About, Settings and the Welcome page"
   },
   "View": {
    "status": "ide",
@@ -5912,22 +7005,32 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "View the change side by side": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Proposals view (Apply: refactor preview)",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal"
   },
   "View: Next View": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench (views and panels can be moved, toggled and focused)"
   },
   "Views and lens": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Views: scope": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "Wait after the plan: review it, then apply or implement": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Waiting for your answers": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/session.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Wheel": {
    "status": "ide",
@@ -5950,10 +7053,12 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Wiki default": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Wiki pages and behaviour docs that cite the changed files.": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Working": {
    "status": "ide",
@@ -5976,19 +7081,28 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Write Tests with AI (untested code)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the matching codeatlas.* command title or notification",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Write behaviour docs": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Write behaviour docs with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Write it now": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code colour themes and Preferences: Color Theme"
   },
   "Write only the missing docs of the selection": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings view (tree, filters, details)",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Write the behaviour docs": {
    "status": "ide",
@@ -5996,46 +7110,74 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Write the query": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/ipc.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "Write the query from this description (Enter)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view (webview)",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search)"
   },
   "Write this doc with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Findings view (tree, filters, details)",
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear"
   },
   "Writes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Rules view, Suggested group and Discover quick pick",
+   "verifiedBy": "ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules"
   },
   "Writing docs uses the AI assistant.": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Written by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Your Claude Code login (Claude plan or API key)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "Your answers (or \"use the defaults\")": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "Your turn": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat participant (VS Code chat view) and its buttons",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
   },
   "Zoom in": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Zoom out": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "ambiguous: several candidates": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (empty state, legend, canvas controls, review)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "click: inspect · double-click: open": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (hover cards)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "cross-service link": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (hover cards)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "docs wiki": {
    "status": "ide",
@@ -6043,7 +7185,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "far from the main sequence": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same text in the extension (translated by ide/scripts/l10n.mjs)",
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "inline docs": {
    "status": "ide",
@@ -6051,46 +7195,72 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "next change": {
-   "status": "todo"
+   "status": "ide",
+   "to": "shared module text (src/shared/session.ts), shown by the IDE through the engine",
+   "verifiedBy": "tests/unit (shared modules); ide/test/e2e.mjs"
   },
   "no upstream": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code Source Control (workbench.view.scm)"
   },
   "paste a code snippet": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Search view (webview)",
+   "verifiedBy": "ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search)"
   },
   "paste to set or replace": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "pi with its own login and models (no key here)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings",
+   "verifiedBy": "ide/test/e2e.mjs: Settings: Code Atlas section"
   },
   "proposed add": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (empty state, legend, canvas controls, review)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "proposed addition (thick)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (empty state, legend, canvas controls, review)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "proposed modify": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (empty state, legend, canvas controls, review)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "proposed remove": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (empty state, legend, canvas controls, review)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "recently used": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Command Palette and Keyboard Shortcuts (codeatlas.* commands)"
   },
   "resolved link (typed or unique)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (empty state, legend, canvas controls, review)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "stages done": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
   },
   "test code (dashed border)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph webview (empty state, legend, canvas controls, review)",
+   "verifiedBy": "ide/test/e2e.mjs: Graph views and lenses"
   },
   "{done}/{total} complete": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Docs and Workspaces views",
+   "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   }
  }
 }

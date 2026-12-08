@@ -1,7 +1,7 @@
 /* Agent prompts (src/shared/prompts.ts): findings are sent grouped by rule. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fixFindingsPrompt, groupByRule } from '../../src/shared/prompts.js';
+import { fixFindingsPrompt, groupByRule, findingStillThere, mixedFixPrompt, implementPrompt, docGapPhases, docBatchPrompt, docBatchSize, reviseProposalPrompt } from '../../src/shared/prompts.js';
 
 test('fix prompts group findings by rule, the rule note once per group', () => {
   const items = [
@@ -37,4 +37,32 @@ test('write-tests prompt follows the tests guide: docs, requirements, wiki, busi
   assert.match(p, /Do not change production code/);
   assert.match(writeTestsPrompt([], { setup: true }), /no tests yet: set up/);
   assert.match(writeTestsPrompt([]), /whole project/);
+});
+
+test('fix one by one: a finding counts as still there by rule, file and node or text, not by its line', () => {
+  const f = { rule: 'r', severity: 'warning', message: 'm', file: 'a.ts', line: 3, node: 'a.ts::f', text: 'x / y' };
+  assert.equal(findingStillThere(f, [{ ...f, line: 9 }]), true);
+  assert.equal(findingStillThere(f, [{ ...f, text: 'other' }]), false);
+  assert.equal(findingStillThere(f, []), false);
+  const mixed = mixedFixPrompt([f, { rule: 'docs-missing', severity: 'info', message: 'no doc', file: 'b.ts', line: 1, category: 'docs' }]);
+  assert.match(mixed, /docs-missing|missing documentation/);
+  assert.match(mixed, /a\.ts/);
+});
+
+test('implement and revise prompts carry the proposal and say what is already applied', () => {
+  const p = { id: 'p1', title: 'T', plan: { summary: 's' } };
+  const t = implementPrompt(p, [{ id: 'c2' }], ['c1']);
+  assert.match(t, /already applied[^]*c1/);
+  assert.match(t, /"id": "c2"/);
+  assert.match(reviseProposalPrompt(p, [{ rule: 'r', severity: 'error', message: 'm', file: 'a.ts', line: 1 }]), /revised proposal[^]*"id": "p1"/);
+});
+
+test('Document Everything: folders, then files, then symbols, in batches', () => {
+  const kinds: Record<string, string> = { d: 'dir', f: 'file', s: 'function' };
+  /** A missing-docs finding on a node. */
+  const gap = (node: string) => ({ category: 'docs', node, file: 'x', line: 1, message: 'missing' });
+  const phases = docGapPhases([gap('s'), gap('f'), gap('d'), { ...gap('d'), category: 'complexity' }, gap('unknown')], (id) => kinds[id]);
+  assert.deepEqual(phases.map((p) => [p.phase, p.findings.length]), [['folders', 1], ['files', 1], ['symbols', 1]]);
+  assert.equal(docBatchSize('symbols'), 15);
+  assert.match(docBatchPrompt('folders', [gap('d')]), /README\.md per folder[^]*x:1 missing \[d\]/);
 });

@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **IDE parity complete: zero todo.** Every command, IPC channel, requirement, e2e spec, agent tool, setting and UI
+  string of the Electron app is mapped in `ide/parity/parity.json` (UI strings classified by the screen that shows
+  them), each "ide" entry naming the test or IDE check that verifies it. Also: Save Project Rule checks a rule
+  against its own examples first, and "Ask the Assistant for Test Scenarios" fills the Tests view's Suggested.
 - **IDE: the app's feature gaps closed (part 2).** The chat follows "How changes are made" (plan first waits
   with Apply / Implement with AI; plan, then implement goes on in Agent mode; change first shows the edits as a
   proposal), shows a proposal as a file-tree diff, runs the standards card (Fix as per standards / Ignore, or up

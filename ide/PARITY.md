@@ -6,13 +6,13 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Kind | Items | ide | native | dropped | todo |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 176 | 113 | 56 | 0 | 7 |
-| IPC channels and events | 100 | 54 | 22 | 2 | 22 |
-| Requirements (EARS) | 312 | 198 | 41 | 1 | 72 |
-| End-to-end checks | 38 | 24 | 7 | 1 | 6 |
+| Commands | 176 | 120 | 56 | 0 | 0 |
+| IPC channels and events | 100 | 76 | 22 | 2 | 0 |
+| Requirements (EARS) | 312 | 268 | 43 | 1 | 0 |
+| End-to-end checks | 38 | 30 | 7 | 1 | 0 |
 | Agent and MCP tools | 36 | 36 | 0 | 0 | 0 |
 | Settings | 39 | 30 | 9 | 0 | 0 |
-| UI strings | 822 | 214 | 44 | 0 | 564 |
+| UI strings | 822 | 608 | 212 | 2 | 0 |
 
 ## Commands
 
@@ -64,20 +64,20 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | docs.brief | Create Wiki Brief (INSTRUCTIONS.md) | ide | codeatlas.docs.brief | tests/unit/parity.test.ts (contributed); browser check |
 | docs.check | Check Docs for Uncommitted Changes | ide | codeatlas.docs.check | tests/unit/parity.test.ts (contributed); browser check |
 | docs.missing | Document Missing Under Selection | ide | codeatlas.docs.missing — opens the chat with the @codeatlas request (chat/actions.ts) | ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed) |
-| exportMerged | Export Merged View (JSON)… (Mod+E) | todo |  |  |
+| exportMerged | Export Merged View (JSON)… (Mod+E) | ide | codeatlas.exportMerged (views/proposals.ts: shared apply, then saveJSON) | tests/unit/graph.test.ts (apply); ide/test/e2e.mjs: Proposals: load, review, verify |
 | file.readOnly | Toggle Read-only Editor | native | workbench.action.files.toggleActiveEditorReadonlyInSession |  |
 | file.revert | Revert File (discard unsaved changes) | native | workbench.action.files.revert |  |
 | file.save | Save File (Mod+S) | native | workbench.action.files.save |  |
 | file.saveAll | Save All Files (Mod+Alt+S) | native | workbench.action.files.saveAll |  |
 | findings.baseline | Baseline Current Findings (Show Only New Ones) | ide | codeatlas.findings.baseline | tests/unit/parity.test.ts (contributed); browser check |
 | findings.clearSelection | Clear Findings Selection | ide | codeatlas.findings.clearSelection | tests/unit/parity.test.ts (contributed); browser check |
-| findings.fixOneByOne | Fix Selected Findings One by One (Mod+Alt+Shift+X) | todo |  |  |
+| findings.fixOneByOne | Fix Selected Findings One by One (Mod+Alt+Shift+X) | ide | codeatlas.findings.fixOneByOne (chat/queue.ts: one Agent chat, a turn per finding, re-index, results page) | tests/unit/prompts.test.ts (findingStillThere); ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop |
 | findings.fixSelection | Fix Findings of Selection with AI | ide | codeatlas.findings.fixSelection — opens the chat with the @codeatlas request (chat/actions.ts) | ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed) |
 | findings.fixShown | Fix Shown Findings with AI… | ide | codeatlas.findings.fixShown | ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed) |
 | findings.fixTogether | Fix Selected Findings Together (Mod+Alt+X) | ide | codeatlas.findings.fixTogether — the checked findings (or all shown) in one @codeatlas /fix request | ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed) |
 | findings.selectAll | Select All Shown Findings | ide | codeatlas.findings.selectAll | tests/unit/parity.test.ts (contributed); browser check |
 | findings.showBaselined | Toggle Show Baselined and Dismissed Findings | ide | codeatlas.findings.showBaselined, codeatlas.findings.hideBaselined | tests/unit/parity.test.ts (contributed); browser check |
-| findings.stopQueue | Stop Fix Queue | todo |  |  |
+| findings.stopQueue | Stop Fix Queue | ide | codeatlas.findings.stopQueue (and Cancel on the progress notification) | ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop |
 | fit | Fit Graph to Window (Mod+0) | ide | codeatlas.fit — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs |
 | git.branch | Git: Create Branch… | native | git.branch |  |
 | git.commit | Git: Commit | native | git.commit |  |
@@ -97,7 +97,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | graph.links | Toggle Strongest / All Links (Mod+Alt+L) | ide | codeatlas.graph.links — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs |
 | graph.nameOnly | Show / Hide Name-Only Links Over the Limit | ide | codeatlas.graph.nameOnly — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs |
 | graph.tests | Toggle Show Tests (Mod+Alt+T) | ide | codeatlas.graph.tests — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs |
-| help | Proposal Format | todo |  |  |
+| help | Proposal Format | ide | codeatlas.help (the Proposal Format page) | node ide/scripts/contributions.mjs --check |
 | home | Top Level (Home) (Alt+Home) | ide | codeatlas.home — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs |
 | hover.toggle | Toggle Hover Cards | ide | codeatlas.hover.toggle — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs |
 | impact | Impact Analysis of Selected Node (Mod+Alt+I) | ide | codeatlas.impact (Inspector title, editor context menu) | tests/unit/parity.test.ts (contributed); browser check |
@@ -107,8 +107,8 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | layout.concentric | Layout: Concentric | ide | codeatlas.layout.concentric — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs |
 | layout.grid | Layout: Grid | ide | codeatlas.layout.grid — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs |
 | layout.layered | Layout: Layered | ide | codeatlas.layout.layered — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs |
-| linkWorkspace | Link Repositories… | todo |  |  |
-| loadIndex | Load Index File… | todo |  |  |
+| linkWorkspace | Link Repositories… | ide | codeatlas.linkWorkspace (views/workspaces.ts: multi-step quick input) | ide/test/e2e.mjs: Workspaces view: link repositories |
+| loadIndex | Load Index File… | ide | codeatlas.loadIndex (store.loadFile → openIndexFile; read only) | tests/unit/core.test.ts; ide/test/e2e.mjs: Workspaces view: link repositories |
 | loadProposal | Load Proposal… (Mod+Alt+O) | ide | codeatlas.loadProposal (Ctrl/Cmd+Alt+O) | tests/unit/parity.test.ts (contributed); browser check |
 | move.ai.bottom | Move AI to Bottom Panel | native | View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout |  |
 | move.ai.center | Move AI to Center | native | View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout |  |
@@ -193,7 +193,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | wikiChat | Ask the Wiki | ide | codeatlas.wikiChat — opens the chat with the @codeatlas request (chat/actions.ts) | ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed) |
 | wikiInit | Generate Wiki | ide | codeatlas.wikiInit — opens the chat with the @codeatlas request (chat/actions.ts) | ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed) |
 | wikiUpdate | Update Wiki (Mod+Alt+U) | ide | codeatlas.wikiUpdate — opens the chat with the @codeatlas request (chat/actions.ts) | ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed) |
-| wikiVisualize | Browse Wiki as a Site | todo |  |  |
+| wikiVisualize | Browse Wiki as a Site | ide | codeatlas.wikiVisualize (the OpenWiki CLI in a VS Code terminal with the AI environment) | tests/unit/openwiki.test.ts (command, aiEnv); node ide/scripts/contributions.mjs --check |
 
 ## IPC channels and events
 
@@ -210,13 +210,13 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | ai:engines | invoke aiEngines | ide | codeatlas.set.ai (engines) | tests/unit/parity.test.ts (contributed) |
 | ai:event | event aiEvent | ide | the @codeatlas participant streams the chat's events (chatbridge translate) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs |
 | ai:knownModels | invoke aiKnownModels | ide | the codeatlas model provider (model picker) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs |
-| ai:linksGet | invoke aiLinksGet | todo |  |  |
-| ai:linksSave | invoke aiLinksSave | todo |  |  |
+| ai:linksGet | invoke aiLinksGet | ide | views/workspaces.ts (Workspace Links) | tests/unit/openwiki.test.ts; ide/test/e2e.mjs: Workspaces view: link repositories |
+| ai:linksSave | invoke aiLinksSave | ide | codeatlas.workspace.saveLinks (from the chat's suggested links) | tests/unit/chatbridge.test.ts (links); tests/unit/openwiki.test.ts |
 | ai:models | invoke aiModels | ide | the codeatlas language model provider (chat/models.ts, aiKnownModels) | ide/test/e2e.mjs (chat); browser check |
 | ai:prompt | invoke aiPrompt | ide | the @codeatlas participant sends each request | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs |
 | ai:revert | invoke aiRevert | ide | codeatlas.chat.revert | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs |
 | ai:session | event aiSession | ide | the Flow view codeatlas.flow and the participant's follow-ups | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs |
-| ai:sessionSet | invoke aiSessionSet | todo |  |  |
+| ai:sessionSet | invoke aiSessionSet | ide | not called: the IDE's session stages are moved by the core from the chat's own events (src/core/service.ts), and the Flow view reads them | ide/test/e2e.mjs: Flow view shows the chat stages |
 | ai:sessions | invoke aiSessions | ide | the Flow view codeatlas.flow (sessions at startup) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs |
 | ai:setModel | invoke aiSetModel | ide | the codeatlas model provider (picked model) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs |
 | ai:start | invoke aiStart | ide | the @codeatlas participant starts each chat's agent (src/chat/participant.ts) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs |
@@ -224,11 +224,11 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | app:getState | invoke getState | dropped | Electron window state; VS Code restores its own workbench state |  |
 | baseline:write | invoke baselineWrite | ide | codeatlas.findings.baseline |  |
 | design:configGet | invoke designConfigGet | ide | codeatlas.design.showConfig, codeatlas.design.config |  |
-| design:configSave | invoke designConfigSave | todo |  |  |
-| design:configWrite | invoke designConfigWrite | todo |  |  |
+| design:configSave | invoke designConfigSave | ide | the native Save of codeatlas/design.yml, validated first by codeatlas.design.save (an invalid file is not saved; errors in Problems) | ide/test/e2e.mjs: Design tabs and the Config tab |
+| design:configWrite | invoke designConfigWrite | ide | codeatlas.design.save for an unsaved suggestion or draft | ide/test/e2e.mjs: Design tabs and the Config tab |
 | design:generate | invoke designGenerate | ide | codeatlas.design.generate (the chat writes design.yml) | ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed) |
 | discover:adopt | invoke discoverAdopt | ide | codeatlas.rules.discover |  |
-| discover:ask | invoke discoverAsk | todo |  |  |
+| discover:ask | invoke discoverAsk | ide | codeatlas.rules.askAssistant | tests/unit/discover.test.ts; ide/test/e2e.mjs: Discover rules and limits: suggestions in Rules |
 | discover:run | invoke discoverRun | ide | codeatlas.rules.discover |  |
 | discover:skip | invoke discoverSkip | ide | codeatlas.rules.discover |  |
 | docs:check | invoke docsCheck | ide | codeatlas.docs.check (Docs view) | browser check; ide/test/e2e.mjs |
@@ -239,18 +239,18 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | finding:feedback | invoke findingFeedback | ide | codeatlas.findings.dismiss, restore, falsePositive |  |
 | fs:list | invoke listDir | native | the Explorer |  |
 | git:op | invoke gitOp | native | the built-in git extension (Source Control) |  |
-| index:open | invoke openIndexFile | todo |  |  |
-| index:partial | event indexPartial | todo |  |  |
+| index:open | invoke openIndexFile | ide | codeatlas.loadIndex (store.loadFile) | tests/unit/core.test.ts |
+| index:partial | event indexPartial | ide | store.ts (the skeleton shown while a first index is built; the graph and status bar show it) | tests/unit/indexperf.test.ts (partial); ide/test/e2e.mjs: Index status in the status bar |
 | index:progress | event progress | ide | AtlasStore (window progress, status bar) |  |
 | index:updated | event indexUpdated | ide | AtlasStore.reload |  |
 | menu:action | event menu | dropped | Electron application menu; VS Code has its own menus |  |
-| openwiki:candidates | invoke wikiCandidates | todo |  |  |
-| openwiki:link | invoke wikiLink | todo |  |  |
-| openwiki:pages | invoke wikiPages | todo |  |  |
-| openwiki:run | invoke wikiRun | todo |  |  |
-| openwiki:status | invoke openwikiStatus | todo |  |  |
-| openwiki:unlink | invoke wikiUnlink | todo |  |  |
-| openwiki:workspace | invoke wikiWorkspace | todo |  |  |
+| openwiki:candidates | invoke wikiCandidates | ide | codeatlas.linkWorkspace (step 2: repositories with a wiki) | ide/test/e2e.mjs: Workspaces view: link repositories |
+| openwiki:link | invoke wikiLink | ide | codeatlas.linkWorkspace | tests/unit/openwiki-noncli.test.ts |
+| openwiki:pages | invoke wikiPages | ide | the Inspector's Wiki section | tests/unit/openwiki.test.ts (pages); ide/test/e2e.mjs: Inspector follows the editor |
+| openwiki:run | invoke wikiRun | ide | codeatlas.wikiVisualize: the same command and AI environment in a VS Code terminal (generate / update / ask run on the AI engine) | tests/unit/openwiki.test.ts |
+| openwiki:status | invoke openwikiStatus | ide | codeatlas.wikiVisualize and the Docs view (wiki status; Node ≥ 22.22 missing is said) | tests/unit/openwiki.test.ts; ide/test/e2e.mjs: Docs view |
+| openwiki:unlink | invoke wikiUnlink | ide | codeatlas.workspace.unlink | tests/unit/openwiki-noncli.test.ts |
+| openwiki:workspace | invoke wikiWorkspace | ide | codeatlas.workspace.open / rebuild (a merged, cross-linked graph) | tests/unit/openwiki.test.ts |
 | pattern:languages | invoke languages | ide | Code Search view: language list (codeatlas.view.search) | browser check; ide/test/e2e.mjs |
 | pattern:search | invoke patternSearch | ide | Code Search view: codeatlas.view.search, codeatlas.search.rerun (rewrite → refactor preview) | browser check; ide/test/e2e.mjs |
 | pattern:test | invoke patternTest | ide | Code Search view: Does it match? (codeatlas.view.search) | browser check; ide/test/e2e.mjs |
@@ -264,12 +264,12 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | repo:choose | invoke chooseRepo | native | workbench.action.files.openFolder |  |
 | repo:chooseFolders | invoke chooseFolders | native | workbench.action.addRootFolder (multi-root workspaces) |  |
 | repo:index | invoke indexRepo | ide | codeatlas.reindex / AtlasStore.build |  |
-| repo:indexPart | invoke indexPart | todo |  |  |
+| repo:indexPart | invoke indexPart | ide | store.ts (stored index parts read in the extension host) | tests/unit/core.test.ts |
 | rule:configSet | invoke ruleConfigSet | ide | codeatlas.rules (checkbox), codeatlas.rules.severity |  |
 | rule:customize | invoke ruleCustomize | ide | codeatlas.rules.customize |  |
 | rule:delete | invoke ruleDelete | ide | codeatlas.rules.delete |  |
 | rule:save | invoke ruleSave | ide | codeatlas.search.saveRule | browser check; ide/test/e2e.mjs |
-| rule:write | invoke ruleWrite | todo |  |  |
+| rule:write | invoke ruleWrite | ide | codeatlas.rules.save (Ctrl/Cmd+S on codeatlas/rules/*.yml: checked against its examples, then written) | tests/unit/discover.test.ts (selfTest); ide/test/e2e.mjs: New project rule as an unsaved file |
 | rules:list | invoke rulesList | ide | codeatlas.rules |  |
 | secrets:aiToken | invoke setAiToken | ide | codeatlas.set.ai (VS Code SecretStorage) | tests/unit/parity.test.ts (contributed) |
 | settings:set | invoke setSettings | ide | core-host.ts mirrors codeatlas.* configuration |  |
@@ -283,9 +283,9 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | term:write | invoke termWrite | native | the integrated terminal |  |
 | tests:cancel | invoke cancelTests | ide | Testing view: cancel a run |  |
 | tests:discover | invoke testsDiscover | ide | codeatlas.tests.discover |  |
-| tests:discoverAsk | invoke testsDiscoverAsk | todo |  |  |
+| tests:discoverAsk | invoke testsDiscoverAsk | ide | codeatlas.tests.discoverAsk (Tests view title) | tests/unit/testsuite.test.ts; node ide/scripts/contributions.mjs --check |
 | tests:event | event testEvent | ide | Testing view: output, passed / failed per file |  |
-| tests:plan | invoke planTests | todo |  |  |
+| tests:plan | invoke planTests | ide | the Test Explorer run profile (tests.runFiles → runTests plans and runs the jobs) | ide/test/e2e.mjs: Tests view and Test Explorer |
 | tests:report | invoke testsReport | ide | codeatlas.tests and the Testing view (codeatlas test controller) |  |
 | tests:run | invoke runTests | ide | Testing view: Run and Coverage profiles |  |
 | tests:skip | invoke testsSkip | ide | codeatlas.tests.skip, codeatlas.tests.resetSkipped |  |
@@ -295,10 +295,10 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | wiki:behaviour | invoke behaviourStatus | ide | Docs view: Behaviour docs section (codeatlas.docs) | browser check; ide/test/e2e.mjs |
 | wiki:brief | invoke wikiBrief | ide | Docs view: Wiki brief section (codeatlas.docs) | browser check; ide/test/e2e.mjs |
 | wiki:briefWrite | invoke wikiBriefWrite | ide | codeatlas.docs.brief | browser check; ide/test/e2e.mjs |
-| wiki:docsForChanges | invoke docsForChanges | todo |  |  |
+| wiki:docsForChanges | invoke docsForChanges | ide | the core's after-run wiki / behaviour docs sync, shown as a chat note | tests/unit/chatbridge.test.ts |
 | wiki:status | invoke wikiStatus | ide | Docs view: Docs wiki section (codeatlas.docs) | browser check; ide/test/e2e.mjs |
-| workspace:list | invoke listWorkspaces | todo |  |  |
-| workspace:open | invoke openWorkspace | todo |  |  |
+| workspace:list | invoke listWorkspaces | ide | the Workspaces view | ide/test/e2e.mjs: Workspaces view: link repositories |
+| workspace:open | invoke openWorkspace | ide | codeatlas.workspace.open (store.openWorkspace) | tests/unit/openwiki.test.ts |
 
 ## Requirements (EARS)
 
@@ -310,19 +310,19 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | AIA-004 | While in Auto mode, the system shall snapshot each file before its first change and show diffs afterwards. | ide | codeatlas.chat.showChanges (multi-diff from the snapshots) | ide/test/e2e.mjs: "Chat: agent changes and Show changes" |
 | AIA-005 | When the user reverts one file or all, the system shall restore the snapshots and re-index. | ide | codeatlas.chat.revert | browser check (Revert all); pi.test |
 | AIA-006 | When the user asks to document findings, the system shall send them with the language's documentation conventions. | ide | codeatlas.findings.fixSelection, codeatlas.docs.missing (chat /fix, /docs) | chatbridge.test; ide/test/e2e.mjs: "AI actions open the chat with the request" |
-| AIA-007 | When the agent suggests cross-repo links, the system shall persist only the links the user accepts and draw them as `ai` edges. | todo |  |  |
+| AIA-007 | When the agent suggests cross-repo links, the system shall persist only the links the user accepts and draw them as `ai` edges. | ide | codeatlas.workspace.suggestLinks: the chat lists suggested links; Review and save links… saves the checked ones | tests/unit/chatbridge.test.ts (links) |
 | AIA-008 | If the provider fails, the system shall show the error in the AI tab. | ide | the chat response shows the provider error (chatbridge translate) | chatbridge.test |
 | AIA-009 | The system shall never include the token in events, argv or logs. | ide | the same core engine (src/core) behind codeatlas.chat | pi.test; core.test (secret store) |
 | AIA-010 | When a symbol, file or folder has no docs, the Inspector shall offer "Add documentation" (and "Update documentation" when the docs check found them stale), running the assistant in the configured Add-docs mode; without a provider it shall open Settings ▸ AI assistant. | ide | codeatlas.docs.add in the editor context menu | tests/unit/parity.test.ts (contributed) |
 | AIA-011 | When an Auto run settles and docs sync is not off, the system shall run the docs check on the run's snapshots and show a Docs check card ("Update docs" per required item; a note for no-logic-change); with "autofix" it shall ask the assistant to update them. | ide | the docs check card in the chat response (chatbridge watchTurn) | chatbridge.test |
-| AIA-012 | When "Document Everything Missing…" is confirmed, the system shall work through folders, then files, then symbols in Auto mode in batches, re-index between batches, stop when nothing is missing, no progress is made or the user stops it. | todo |  |  |
+| AIA-012 | When "Document Everything Missing…" is confirmed, the system shall work through folders, then files, then symbols in Auto mode in batches, re-index between batches, stop when nothing is missing, no progress is made or the user stops it. | ide | codeatlas.docs.all (chat/queue.ts) | ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop |
 | AIA-013 | The assistant shall have a read-only query session (no edit or shell tools) whose only answer is `atlas_submit_query`, accepted only when the query parses and runs on the repository. | ide | the same core engine (src/core) behind codeatlas.chat (Code Search "Say what to find") | query.test |
 | AIA-014 | The assistant shall load the `codeatlas-docs` skill (house doc standard and a reference per language) and call `atlas_doc_check` before finishing code changes. | ide | the same core engine (src/core) behind codeatlas.chat | skills.test |
 | AIA-015 | Where the engine is Claude Code, Gemini CLI or OpenCode, the system shall run every AI feature (assistant, docs, design review, code search) through that CLI over ACP with its own login, and ask for no key. | ide | codeatlas.aiEngine / codeatlas.set.ai; the chat runs the chosen CLI over ACP | acp.test |
 | AIA-016 | The system shall give every engine the same Code Atlas tools, as an MCP server started per session with the session's root, mode and output folder. | ide | the same core engine (src/core) behind codeatlas.chat | acp.test |
 | AIA-017 | While a CLI engine runs in Plan or query mode, the system shall refuse edit and shell permissions and reject file writes; in Auto mode it shall allow edits and still refuse shell commands. | ide | the same core engine (src/core) behind codeatlas.chat | acp.test |
 | AIA-018 | When a CLI engine changes files in Auto mode (through the app or directly on disk), the system shall snapshot each file's previous content so the diff and revert work. | ide | the same core engine (src/core) behind codeatlas.chat | acp.test |
-| AIA-019 | If the chosen CLI is not installed or not signed in, the system shall say how to install it or sign in, and offer the built-in engine with an API key. | todo |  |  |
+| AIA-019 | If the chosen CLI is not installed or not signed in, the system shall say how to install it or sign in, and offer the built-in engine with an API key. | ide | the chat says how to install or sign in (engine message) and offers Use the built-in engine (codeatlas.chat.useBuiltIn) | tests/unit/acp.test.ts (not installed) |
 | AIA-020 | The system shall save every chat (messages, tool calls, proposals, changes) per repository as a JSON-lines file in the app data folder, never in the repository. | ide | the same core engine (src/core) behind codeatlas.chat (chats saved per repository in user data) | chats.test |
 | AIA-021 | When the user starts a new chat, opens one from the picker or History, renames or deletes it, the system shall do so while other chats' agents keep running. | native | the chat view's history: new chat, open, rename, delete |  |
 | AIA-022 | When a saved chat is continued with a fresh agent, the system shall give the agent the earlier conversation once. | ide | the same core engine (src/core) behind codeatlas.chat | chats.test |
@@ -331,15 +331,15 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | AIA-025 | The composer's modes shall be named Propose (read-only; a proposal with the code of every change) and Agent (edits files); the propose instructions and `atlas_propose` shall require code for every code change. | ide | chat modes: Ask → Propose (plan), Edit / Agent → Agent (chatbridge modeOf) | chatbridge.test |
 | AIA-026 | When the user chooses Apply on a proposal, the system shall compute the file edits from the accepted changes' own code (diff, before/after, new symbol, removal) without the AI, show every file with its counts and a side-by-side diff plus the conflicts and the changes without code, and write nothing until Apply. | ide | codeatlas.proposal.apply (refactor preview) | applycode.test; browser check |
 | AIA-027 | If a change's code no longer matches the file, the system shall report it as a conflict and not write it; a file changed on disk since it was read shall not be overwritten. | ide | codeatlas.proposal.apply | applycode.test |
-| AIA-028 | After Apply, the system shall offer Undo (restore every written file, delete created ones when unchanged) and, when changes had no code or conflicted, Implement the other N with AI (Agent mode, told which changes are already applied). | todo |  |  |
+| AIA-028 | After Apply, the system shall offer Undo (restore every written file, delete created ones when unchanged) and, when changes had no code or conflicted, Implement the other N with AI (Agent mode, told which changes are already applied). | ide | codeatlas.proposal.apply: Undo and Implement the other N with AI | ide/test/e2e.mjs: Proposals: load, review, verify |
 | AIA-029 | An empty chat shall show what the assistant does, suggested prompts and the recent chats of the repository; the composer shall show the selected node as removable context, the mode, the model and a send / stop button. | native | the chat view's empty state and attachments |  |
 | AIA-030 | When the user starts a task (fix findings together or one by one, add or update docs, Document everything, implement a proposal with AI, a design review, wiki generate / ask), the system shall open a new chat titled by the task; an empty new chat is reused. | ide | codeatlas.* AI actions open a chat with the request (chat/actions.ts) | ide/test/e2e.mjs: "AI actions open the chat with the request" |
 | AIA-031 | While a chat's agent is working, the system shall keep it running when the user opens or starts another chat, mark it working in the picker, the recent chats and the history button, and route its events to its own history. | native | VS Code chat sessions keep running when another chat is opened; the Flow view marks the working ones |  |
 | AIA-032 | A fix task shall show the findings grouped by rule (title, severity, count, locations) in its chat, and the prompt shall list them grouped by rule with each rule's note once. | ide | the same core engine (src/core) behind codeatlas.chat (/fix prompt) | prompts.test |
-| AIA-033 | While a fix queue or Document everything runs in a chat that is not shown, the system shall keep sending its turns to that chat and offer Show on the queue strip. | todo |  |  |
+| AIA-033 | While a fix queue or Document everything runs in a chat that is not shown, the system shall keep sending its turns to that chat and offer Show on the queue strip. | ide | the queue and Document Everything run in their own chat whatever is shown; progress notification, Skip item, results page | ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop |
 | AIA-034 | When an Agent run that changed files ends (not aborted) and Settings ▸ Standards ▸ After the assistant edits code is not Off, the system shall check the changed files against the rules (the files before the session vs now) and design.yml (the index before vs after the edits) and show the findings the edits added in that chat, grouped by rule, or that the changes meet the standards. | ide | the standards check after an agent turn (chatbridge watchTurn) | chatbridge.test |
-| AIA-035 | While the setting is Check and ask me, the standards card shall offer Fix as per standards (the same chat fixes them) and Ignore; a chat that is not shown is marked with news. | todo |  |  |
-| AIA-036 | While the setting is Check and fix automatically, the system shall ask the same chat to fix the new findings, up to 2 rounds in a row (reset when the user writes), then leave the decision to the user. | todo |  |  |
+| AIA-035 | While the setting is Check and ask me, the standards card shall offer Fix as per standards (the same chat fixes them) and Ignore; a chat that is not shown is marked with news. | ide | the chat's standards card: Fix as per standards / Ignore | tests/unit/chatbridge.test.ts (standards) |
+| AIA-036 | While the setting is Check and fix automatically, the system shall ask the same chat to fix the new findings, up to 2 rounds in a row (reset when the user writes), then leave the decision to the user. | ide | the chat fixes the new findings up to 2 rounds (reset when the developer writes) | tests/unit/chatbridge.test.ts (turnOver) |
 | AIA-037 | The system shall snapshot every file an Agent turn changes outside the app (shell, formatter) however the repository path is spelled — through a symlink (macOS /var → /private/var) or a Windows short name — by comparing real paths; the docs and standards checks of the changes shall find the changed files the same way. | ide | the same core engine (src/core) behind codeatlas.chat | pi.test |
 | AIA-038 | When a client runs `codeatlas mcp` (stdio) or `codeatlas mcp --http`, the system shall serve one catalogue: every agent tool (atlas_*) and the older codeatlas_* tools, the skills, rule packs and proposal schema as resources, and each skill as a prompt. | ide | codeatlas mcp (engine CLI, shared by the app and the IDE) | tests/unit/mcp.test.ts |
 | AIA-039 | While the MCP server runs in plan mode (the default), it shall offer no editing tool; in auto mode it shall add atlas_rewrite. | ide | codeatlas mcp (engine CLI, shared by the app and the IDE) | tests/unit/mcp.test.ts |
@@ -365,13 +365,13 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | DSG-006 | When the Design view opens, the system shall show the score and grade with the points lost per area, and lists of cycles, layer violations, hotspots, coupling by folder, patterns and design findings; clicking an item highlights and reveals it. | ide | codeatlas.design score, grade, points lost per area, lists | e2e: Design view |
 | DSG-007 | When the user picks an overlay (coupling, layers, cycles, hotspots, patterns), the system shall colour the visible boxes, rolled up from their contents, and show a key. | ide | codeatlas.design.overlay.* | browser check |
 | DSG-008 | When the user chooses "Create design.yml from the Structure…" and confirms, the system shall write a starting codeatlas/design.yml (never overwriting) and re-index; without confirmation it shall write nothing. | ide | codeatlas.design.config (an unsaved design.yml) | browser check |
-| DSG-009 | When a node is selected, the Inspector shall show its layer, coupling, cycle membership, hotspot measures and pattern roles; the hover card shows a one-line summary. | todo |  |  |
+| DSG-009 | When a node is selected, the Inspector shall show its layer, coupling, cycle membership, hotspot measures and pattern roles; the hover card shows a one-line summary. | ide | the Inspector's Design section (layer, Ca/Ce/I/A/D, cycles, hotspots, patterns); the hover card summary in the graph | ide/test/e2e.mjs: Inspector follows the editor |
 | DSG-010 | When the user asks to explain the design, suggest refactoring or draft an ADR, the system shall run the assistant with the design analysis (atlas_design); refactorings come back as a reviewable proposal. | ide | codeatlas.design.explain, codeatlas.design.refactor, codeatlas.design.adr | tests/unit/parity.test.ts (contributed) |
-| DSG-011 | When a link is selected or hovered, the system shall describe each underlying relation in words from both ends' docs, the code at the reference line and its certainty, without AI. | todo |  |  |
+| DSG-011 | When a link is selected or hovered, the system shall describe each underlying relation in words from both ends' docs, the code at the reference line and its certainty, without AI. | ide | a link picked on the graph opens "What this link means"; the hover card describes it | tests/unit/design.test.ts (describeEdge); ide/test/e2e.mjs: Graph views and lenses |
 | DSG-012 | The system shall offer the design analysis through the CLI (`codeatlas design`), MCP (`codeatlas_design`) and the agent tool `atlas_design`. | ide | the same core engine; the design tool of the Code Atlas MCP server (codeatlas mcp) and the agent | mcp.test |
-| DSG-013 | The Design view shall have the sub-tabs Overview, Layers & cycles, Hotspots & patterns and Config, with a one-line explanation of the view. | todo |  |  |
-| DSG-014 | Design ▸ Config shall show the configuration in effect (description, layers with descriptions, allowed dependencies, limits, reasons, ignored paths), mark each limit default or project, and show the default design.yml. | todo |  |  |
-| DSG-015 | When the user saves design.yml (edit, suggestion from the structure, or AI draft), the system shall validate it (YAML, known keys, unique layers, known layers in allow, positive limits), refuse it with the reasons when invalid, otherwise write it and re-analyse. | todo |  |  |
+| DSG-013 | The Design view shall have the sub-tabs Overview, Layers & cycles, Hotspots & patterns and Config, with a one-line explanation of the view. | ide | the Design view's tabs with explanations | ide/test/e2e.mjs: Design tabs and the Config tab |
+| DSG-014 | Design ▸ Config shall show the configuration in effect (description, layers with descriptions, allowed dependencies, limits, reasons, ignored paths), mark each limit default or project, and show the default design.yml. | ide | the Design view's Config tab | ide/test/e2e.mjs: Design tabs and the Config tab |
+| DSG-015 | When the user saves design.yml (edit, suggestion from the structure, or AI draft), the system shall validate it (YAML, known keys, unique layers, known layers in allow, positive limits), refuse it with the reasons when invalid, otherwise write it and re-analyse. | ide | codeatlas.design.save (validated; errors in Problems) | ide/test/e2e.mjs: Design tabs and the Config tab |
 | DSG-016 | When the user chooses "Generate design.yml with AI", the system shall run a read-only assistant session that submits a validated draft (`atlas_submit_design`), open it for review, and write nothing until Save. | ide | codeatlas.design.generate (in the chat) | tests/unit/parity.test.ts (contributed) |
 | DSG-017 | For every function the indexer shall compute cyclomatic complexity (McCabe), cognitive complexity (SonarSource rules), nesting and loop depth, an estimated Big-O (loop nesting, sorting inside loops, recursion; labelled an estimate), Halstead volume / difficulty / effort / bugs, lines of code and the Maintainability Index (Visual Studio 0–100), and per file its code and comment lines and complexity. | ide | engine (shared core service, unchanged) | health.test |
 | DSG-018 | When a coverage report is found (lcov, Istanbul, Cobertura, coverage.py, JaCoCo, Go; the newest in the usual places or the one in Settings), the system shall give each measured function its line coverage and CRAP score (cc² · (1 − cov)³ + cc), treat files the report does not mention as not measured, and say when the report is older than the code. | ide | engine (shared core service, unchanged) | health.test |
@@ -379,7 +379,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | DSG-020 | Where the repository has git history, the system shall compute per file churn (12 months), churn × complexity hotspots, change coupling (flagging pairs with no dependency between them) and the truck factor (Degree of Authorship). | ide | engine (shared core service, unchanged) | health.test |
 | DSG-021 | The system shall compute Chidamber & Kemerer metrics (WMC, DIT, NOC, CBO, RFC) for classes and a code-health score (complexity, CRAP, duplication, maintainability, change risk; each part with its measured value and meaning), shown next to the architecture score and in a Health tab, in the Inspector (function and file metrics), in Findings (category Health; thresholds cyclomatic, cognitive, crap, maintainability in design.yml) and in the agent's atlas_design output. | ide | the same core engine (src/core) behind codeatlas.chat | design.test |
 | DSG-022 | The system shall report every file dependency (import or type-resolved) that a design.yml `forbid:` entry (from / to path globs, with a reason) rules out as a `design-forbidden` error finding with that reason, and count it with the layer violations in the score. | ide | engine (shared core service, unchanged) | discover.test |
-| DSG-023 | Design ▸ Health shall show the health and design scores grouped by the ISO/IEC 25010:2023 maintainability sub-characteristics (analysability, modifiability, testability, modularity, reusability) with the share of points kept and the parts behind each. | todo |  |  |
+| DSG-023 | Design ▸ Health shall show the health and design scores grouped by the ISO/IEC 25010:2023 maintainability sub-characteristics (analysability, modifiability, testability, modularity, reusability) with the share of points kept and the parts behind each. | ide | the Design Overview: ISO/IEC 25010 rows (src/shared/health.ts iso25010) | tests/unit/glossary.test.ts (ISO/IEC 25010 rows); ide/test/e2e.mjs: Design view |
 | DSG-024 | The system shall report as `health-dead-code` (info) private or unexported functions and methods (by language) that no edge points to and whose name appears nowhere else in their file (Go: package); tests, entry-point names and nested closures excluded. | ide | engine (shared core service, unchanged) | discover.test |
 | DSG-025 | With three or more layers, a dependency the order allows but that skips the layer in between, from a layer with no explicit `allow`, shall be reported as `design-layer-skip` (info). | ide | engine (shared core service, unchanged) | discover.test |
 | GRF-001 | The system shall show only the children of the current container and roll every edge between visible subtrees up onto the visible boxes with counts. | ide | Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) | same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs |
@@ -423,7 +423,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | IDX-008 | When git HEAD, the working tree status, the generator version, the workspace mode, the docs mode and the hidden-files setting are unchanged, `sync` shall do nothing. | ide | engine (shared core service, unchanged) | openwiki.test: index store |
 | IDX-009 | If a file has no grammar or exceeds 2 MB, the system shall list it as a node without parsing it. | ide | engine (shared core service, unchanged) | build.test |
 | IDX-010 | The system shall write nothing into the indexed repository; the index and cache live in the user cache directory. | ide | engine (shared core service, unchanged) | openwiki.test: index store writes nothing |
-| IDX-011 | By default the system shall show every file and folder except `.git`; git-ignored files are listed but not parsed and git-ignored folders are not expanded in the graph. | todo |  |  |
+| IDX-011 | By default the system shall show every file and folder except `.git`; git-ignored files are listed but not parsed and git-ignored folders are not expanded in the graph. | ide | the same indexer (src/main/indexer) behind the IDE | tests/unit/rules.test.ts |
 | IDX-012 | Where the user turns on "Hide files ignored by git", "Hide files in other ignore files" (named in Settings, default `.ignore`, `.dockerignore`) or "Hide dotfiles", the system shall leave those out and re-index on request. | ide | engine (shared core service, unchanged) | rules.test; e2e: Indexing |
 | IDX-013 | The indexer shall record the time of each phase (tree, parse, resolve, build, scan, design, links, save) and the total in `meta.timings`, log them slowest first, and show the total in the status bar with the phases in its tooltip. | ide | the same core engine (src/core) behind codeatlas.chat | indexperf.test |
 | IDX-014 | When at least 400 files need parsing, the system shall parse them on worker threads (cores − 1, at most 8), giving the same index as one thread; if a worker cannot start it shall parse on one thread and say so. | ide | engine (shared core service, unchanged) | indexperf.test |
@@ -431,65 +431,65 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | IDX-016 | When the rules are the same as at the last scan, the system shall run the rules only on files whose size or mtime changed and keep the cached results of the others; the scan shall run in parallel with parsing. | ide | engine (shared core service, unchanged) | rules.test; standards.test |
 | IDX-017 | Paths matching the index-ignore setting (default: vendored, generated and minified code, lockfiles) and design.yml `ignore` shall be listed but not parsed or scanned, folders not expanded, and their changes shall not trigger a sync; files over 1 MB shall not be parsed. | ide | engine (shared core service, unchanged) | indexperf.test |
 | IDX-018 | Where documentation rules are Auto (the default), the system shall cover every symbol, or the public API only in a repository of more than 5,000 files, and say so. | ide | engine (shared core service, unchanged) |  |
-| IDX-019 | When a repository is opened for the first time, the system shall show its folders and files as soon as they are listed and replace them with the full index when it is ready. | todo |  |  |
+| IDX-019 | When a repository is opened for the first time, the system shall show its folders and files as soon as they are listed and replace them with the full index when it is ready. | ide | store.ts: the folders-and-files skeleton during a first index | tests/unit/indexperf.test.ts (partial) |
 | IDX-020 | The stored index shall be gzip-compressed (plain JSON from older versions and exported files still load), and a first index shall reuse a parse cache that is present, matching files by content hash. | ide | engine (shared core service, unchanged) | openwiki.test (store) |
 | IDX-021 | Where a team shares a parse cache (`codeatlas cache export` in CI, `cache import` locally), the next index shall parse only the files that differ from it. | ide | engine (shared core service, unchanged) |  |
 | IDX-022 | The stored index shall be two gzip parts — the graph (nodes, edges, meta) and its findings and design report — and the window shall load them lazily: it decompresses the graph and draws it, then attaches the findings and design report when they arrive; while a reload of the same repository is under way the previous findings stay shown. | ide | the same core engine (src/core) behind codeatlas.chat | indexperf.test |
 | IDX-023 | When a repository is opened, the system shall sync its stored index (nothing is re-indexed when nothing changed); Re-index shall rebuild it reusing the parse cache. | ide | engine (shared core service, unchanged) | e2e: Lazy loading |
-| IDX-024 | When a repository is indexed for the first time, the system shall show its folders and files as soon as they are listed, then its graph once symbols and links are resolved (before the rules and design analysis finish), then the full index. | todo |  |  |
+| IDX-024 | When a repository is indexed for the first time, the system shall show its folders and files as soon as they are listed, then its graph once symbols and links are resolved (before the rules and design analysis finish), then the full index. | ide | store.ts: the skeleton, then the graph, then the full index | tests/unit/indexperf.test.ts (partial) |
 | IDX-025 | When the file watcher names the changed files and all of them are files listed before, the system shall reuse the last listing and check only those files instead of walking the tree. | ide | engine (shared core service, unchanged) |  |
 | IDX-026 | The stored graph shall be per folder: an outline (folders, packages, files and their rolled-up file relations) and one symbol chunk per top-level folder (large folders split by sub-folder); the window shall draw the outline, load the chunk of the folder being looked at first, then the others, then findings and the design report. | ide | the same core engine (src/core) behind codeatlas.chat | indexperf.test |
-| IDX-027 | When the user opens a folder or file whose symbols are not loaded yet, the system shall load its chunk at once and show it. | todo |  |  |
+| IDX-027 | When the user opens a folder or file whose symbols are not loaded yet, the system shall load its chunk at once and show it. | ide | the extension host holds the whole stored index, so a folder's symbols are always loaded | tests/unit/core.test.ts |
 | IDX-028 | When only rules, rules.yml or design.yml changed and the files are the same, the system shall reuse the stored graph and re-run only the rules, the links and the design analysis, giving the same findings as a full index. | ide | engine (shared core service, unchanged) | indexperf.test |
 | IDX-029 | When the watcher names changed paths, the system shall patch the last listing with them (edited, new and deleted files and folders; a new folder is walked) and keep the parse and scan caches in memory between syncs, writing them in the background. | ide | engine (shared core service, unchanged) | indexperf.test |
 | INS-001 | When a node is selected, the system shall show its kind, location, signature, parsed docstring, relations in and out, ambiguous candidates and findings, and bring the Inspector forward. | ide | codeatlas.inspector (follows the cursor: kind, location, signature, docs, relations both ways) | e2e: Inspector |
-| INS-002 | When the selected node's file is cited by an OpenWiki page, the system shall list those pages in a Wiki section. | todo |  |  |
-| INS-003 | When the user runs impact analysis, the system shall list dependents by depth, affected files, risk and the tests to run, and paint heat on the graph. | todo |  |  |
+| INS-002 | When the selected node's file is cited by an OpenWiki page, the system shall list those pages in a Wiki section. | ide | the Inspector's Wiki section | tests/unit/openwiki.test.ts (pages) |
+| INS-003 | When the user runs impact analysis, the system shall list dependents by depth, affected files, risk and the tests to run, and paint heat on the graph. | ide | the Inspector's Impact section and impact heat on the graph | tests/unit/graph.test.ts (impact); ide/test/e2e.mjs: Inspector follows the editor |
 | INS-004 | Where "follow ambiguous" is on, the system shall also follow ambiguous links and count them. | ide | engine (shared impact, unchanged) | graph.test |
 | INS-005 | When the user runs affected tests, the system shall plan commands from test paths and settings (never from proposal content) and stream output. | ide | codeatlas.impact.runTests (Testing view Run profile: detected runner, never proposal content) | runtime.test; e2e: Inspector |
 | INS-006 | When "View file" is used, the system shall open the file in the viewer with the symbol's lines highlighted. | ide | the Inspector's open action (the built-in editor) | ide/test/e2e.mjs: "Inspector follows the editor" |
-| INS-007 | When impact was started from a proposal that is no longer active, the system shall clear its heat. | todo |  |  |
-| INS-008 | When a folder, package or repository is selected or hovered, the system shall show its documentation summary and source, or "No documentation — click to add". | todo |  |  |
-| INS-009 | The Inspector shall open with a header card (kind and status tags, name, id, location link) and a toolbar: Impact analysis first, then drill in, show source, open file and open in editor as icons; sections shall be separated with uppercase labels and counts. | todo |  |  |
-| INS-010 | The Inspector shall show a node's metrics as label / value rows, with the limit and a dot (amber when over it) for measures that have one, a note of how many are over, and the Halstead measures folded. | todo |  |  |
-| INS-011 | The Inspector shall show the findings under a node as a severity summary, one row of actions, and one row per rule (worst first, then most frequent) with its advice once and its places (location, symbol, the place's own detail, Fix / Fix preview / Add docs) folded when there is more than one. | todo |  |  |
-| INS-012 | When the pointer rests on (or keyboard focus reaches) an ⓘ next to a metric, score part, coupling letter, ISO 25010 row, design statistic, limit or rule group, the system shall show a short tooltip: what it is, then how to read its value (src/renderer/js/glossary.ts). | todo |  |  |
-| PAT-001 | When the user runs a pattern or YAML rule, the system shall list matches (file, line, variables) and highlight enclosing nodes. | todo |  |  |
-| PAT-002 | If a rule is invalid, the system shall show the error and keep working. | todo |  |  |
-| PAT-003 | When a rewrite is previewed, the system shall show unified diffs and write nothing. | todo |  |  |
-| PAT-004 | When the user applies a rewrite after confirming, the system shall write the files and re-index. | todo |  |  |
-| PAT-005 | When the user tests a pattern on a snippet, the system shall list matches, or print the syntax tree; with no language chosen it shall guess one. | todo |  |  |
-| PAT-006 | The system shall offer the same search, rewrite, scan and rule tools through the CLI and MCP. | todo |  |  |
-| PAT-007 | When the user describes a search in English and a provider is set, the system shall write and test a pattern or rule, fill the editor, show a plain-English explanation and the match count, and run it. | todo |  |  |
-| PAT-008 | While no AI provider is configured, the system shall disable the description box and link to Settings ▸ AI assistant; manual editing is unchanged. | todo |  |  |
-| PAT-009 | When the user chooses "Save as project rule…" and confirms, the system shall write `codeatlas/rules/<id>.yml` (never overwriting); without confirmation it shall write nothing. | todo |  |  |
-| PAT-010 | When the user selects Refine or Explain, the system shall change the current query from a follow-up description, or describe it in plain English. | todo |  |  |
+| INS-007 | When impact was started from a proposal that is no longer active, the system shall clear its heat. | ide | unloading or switching the proposals on the graph clears the heat | ide/test/e2e.mjs: Proposals: load, review, verify |
+| INS-008 | When a folder, package or repository is selected or hovered, the system shall show its documentation summary and source, or "No documentation — click to add". | ide | the Inspector's docs line ("No documentation — click to add") | ide/test/e2e.mjs: Inspector follows the editor |
+| INS-009 | The Inspector shall open with a header card (kind and status tags, name, id, location link) and a toolbar: Impact analysis first, then drill in, show source, open file and open in editor as icons; sections shall be separated with uppercase labels and counts. | ide | the Inspector's header (tags, id, location) and view title actions (impact, show in graph, open) | ide/test/e2e.mjs: Inspector follows the editor |
+| INS-010 | The Inspector shall show a node's metrics as label / value rows, with the limit and a dot (amber when over it) for measures that have one, a note of how many are over, and the Halstead measures folded. | ide | the Inspector's Metrics section (limits, warning icon, over-limit count, Halstead folded) | ide/test/e2e.mjs: Inspector follows the editor |
+| INS-011 | The Inspector shall show the findings under a node as a severity summary, one row of actions, and one row per rule (worst first, then most frequent) with its advice once and its places (location, symbol, the place's own detail, Fix / Fix preview / Add docs) folded when there is more than one. | ide | the Inspector's Findings section (severity summary, actions, a group per rule with its places) | ide/test/e2e.mjs: Inspector follows the editor |
+| INS-012 | When the pointer rests on (or keyboard focus reaches) an ⓘ next to a metric, score part, coupling letter, ISO 25010 row, design statistic, limit or rule group, the system shall show a short tooltip: what it is, then how to read its value (src/renderer/js/glossary.ts). | ide | tooltips from src/shared/glossary.ts on metrics, coupling, design and ISO rows | tests/unit/glossary.test.ts |
+| PAT-001 | When the user runs a pattern or YAML rule, the system shall list matches (file, line, variables) and highlight enclosing nodes. | ide | the Code Search view: Say what to find (describe mode) | ide/test/e2e.mjs: Describe a search in English (Code search) |
+| PAT-002 | If a rule is invalid, the system shall show the error and keep working. | ide | the Code Search view: refine / explain | ide/test/e2e.mjs: Describe a search in English (Code search) |
+| PAT-003 | When a rewrite is previewed, the system shall show unified diffs and write nothing. | ide | the Code Search view: pattern mode | ide/test/e2e.mjs: Code Search: pattern search with results |
+| PAT-004 | When the user applies a rewrite after confirming, the system shall write the files and re-index. | ide | the Code Search view: rule YAML mode | ide/test/e2e.mjs: Code Search: pattern search with results |
+| PAT-005 | When the user tests a pattern on a snippet, the system shall list matches, or print the syntax tree; with no language chosen it shall guess one. | ide | the Code Search view: language and scope | ide/test/e2e.mjs: Code Search: pattern search with results |
+| PAT-006 | The system shall offer the same search, rewrite, scan and rule tools through the CLI and MCP. | ide | results in the Code Search tree and highlighted on the graph | ide/test/e2e.mjs: Code Search: pattern search with results |
+| PAT-007 | When the user describes a search in English and a provider is set, the system shall write and test a pattern or rule, fill the editor, show a plain-English explanation and the match count, and run it. | ide | rewrite → WorkspaceEdit refactor preview | tests/unit/query.test.ts |
+| PAT-008 | While no AI provider is configured, the system shall disable the description box and link to Settings ▸ AI assistant; manual editing is unchanged. | ide | the snippet lab ("Does it match?") and the syntax tree as a virtual document | tests/unit/query.test.ts |
+| PAT-009 | When the user chooses "Save as project rule…" and confirms, the system shall write `codeatlas/rules/<id>.yml` (never overwriting); without confirmation it shall write nothing. | ide | codeatlas.search.saveRule | tests/unit/query.test.ts |
+| PAT-010 | When the user selects Refine or Explain, the system shall change the current query from a follow-up description, or describe it in plain English. | ide | the Code Search view's examples | ide/test/e2e.mjs: Code Search: pattern search with results |
 | PRP-001 | When a proposal is loaded, the system shall validate it and reject structurally invalid ones with errors. | ide | codeatlas.loadProposal (shared validate / normalize) | graph.test: validate; e2e: Proposals |
 | PRP-002 | The system shall draw proposed nodes and edges as added, removed or modified overlays on top of the unmodified graph. | ide | the graph editor's proposal overlay | graph.test: apply |
-| PRP-003 | When a change is rejected in review, the system shall hide it from the merged view. | todo |  |  |
+| PRP-003 | When a change is rejected in review, the system shall hide it from the merged view. | ide | the graph overlay leaves rejected changes out | tests/unit/graph.test.ts; ide/test/e2e.mjs: Proposals: load, review, verify |
 | PRP-004 | When the plan document is opened, the system shall show what, why, how, steps, risks and testing. | ide | codeatlas.proposal.show (plan page: summary, motivation, approach, steps, risks, testing, changes) | e2e: Proposals |
-| PRP-005 | When the active proposal is unloaded or switched, the system shall remove its status colours, changed badges, impact heat and review state. | todo |  |  |
+| PRP-005 | When the active proposal is unloaded or switched, the system shall remove its status colours, changed badges, impact heat and review state. | ide | unload / Choose Proposals Shown on the Graph remove the overlay, heat and review state | ide/test/e2e.mjs: Proposals: load, review, verify |
 | PRP-006 | When the user saves a reviewed proposal, the system shall write review decisions into the file. | ide | codeatlas.proposal.save |  |
 | PRP-007 | The system shall treat proposal content as data: never as test commands or shell input. | ide | engine (shared core service, unchanged) | runtime.test |
 | PRP-008 | Where a change has a positive integer `seq`, the system shall order changes by `seq` ascending, unnumbered ones after the numbered ones in file order, ties in file order. | ide | codeatlas.proposals (shared orderedChanges) | review.test: orderedChanges; e2e: Proposal review stepper |
 | PRP-009 | The system shall give every loaded change a stable review number and warn (not reject) on duplicate or invalid `seq` values. | ide | engine (shared normalize / validate) | review.test: normalize, validate |
 | PRP-010 | When a proposal is loaded or selected, the system shall start the review at the first change in review order and show a review bar with position, title, accept, reject and exit. | ide | codeatlas.review.first / next / prev (keys A / X / [ / ] while reviewing) | ide/test/e2e.mjs: "Proposals: load, review, verify" |
 | PRP-011 | When the user presses Alt+→ / ] (next), Alt+← / [ (previous), Alt+Shift+← / → (first, last), the system shall move to that change, select its node, show it in the Inspector and frame it; at the ends it shall stay put. | ide | codeatlas.review.next, codeatlas.review.prev, codeatlas.review.first, codeatlas.review.last | e2e: Proposal review stepper |
-| PRP-012 | When the current change is an edge, the system shall open the lowest container holding both ends and fit the view to both. | todo |  |  |
+| PRP-012 | When the current change is an edge, the system shall open the lowest container holding both ends and fit the view to both. | ide | a link change under review opens the lowest container holding both ends and fits them (graph focusChange) | ide/test/e2e.mjs: Proposals: load, review, verify |
 | PRP-013 | When the user presses A or X (or the ✓ / ✕ buttons), the system shall accept or reject the current change and advance to the next. | ide | codeatlas.review.accept, codeatlas.review.reject (A, X, inline ✓ / ✕) | e2e: Proposal review stepper |
 | PRP-014 | The system shall list changes in review order with `#seq` badges and mark the current one. | ide | codeatlas.proposals (review order, #seq, current marked) | e2e: Proposal review stepper |
-| PRP-015 | The Proposals view shall show the active proposal as a card: picker, summary, review progress (accepted / rejected / to review), how many changes carry code, Apply and the plan; each change row shall show its order, operation, target, reason and icon Accept / Reject; the title bar shall offer Load, Plan and Apply. | todo |  |  |
+| PRP-015 | The Proposals view shall show the active proposal as a card: picker, summary, review progress (accepted / rejected / to review), how many changes carry code, Apply and the plan; each change row shall show its order, operation, target, reason and icon Accept / Reject; the title bar shall offer Load, Plan and Apply. | ide | the proposal row (accepted / rejected / to review, tooltip with summary, code count, tree), Apply, plan, change rows with Accept / Reject | ide/test/e2e.mjs: Proposals: load, review, verify |
 | PRP-016 | When a proposal is loaded (Settings ▸ Standards ▸ Proposals is not Off) or the user chooses Verify, the system shall apply its non-rejected changes' code to a scratch copy, run the project's rules on the files as they would be, run the design analysis (design.yml) on the graph with and without the proposal, and mark each change pass, fail (with the findings it adds, grouped by rule) or not checked (no code); nothing is written to the repository. | ide | codeatlas.proposal.verify | ide/test/e2e.mjs: "Proposals: load, review, verify" |
-| PRP-017 | When verification finishes and Proposals is set to Verify and auto-approve, the system shall accept the changes that pass and have no review decision, and leave the others for the user. | todo |  |  |
-| PRP-018 | When the user chooses Revise with AI on a failed verification, the system shall start a new Propose chat that asks for a revised proposal without those findings. | todo |  |  |
+| PRP-017 | When verification finishes and Proposals is set to Verify and auto-approve, the system shall accept the changes that pass and have no review decision, and leave the others for the user. | ide | codeatlas.proposalCheck = verify-approve: passing undecided changes are accepted | ide/test/e2e.mjs: Proposals: load, review, verify |
+| PRP-018 | When the user chooses Revise with AI on a failed verification, the system shall start a new Propose chat that asks for a revised proposal without those findings. | ide | Revise with AI on a verification with findings (a planning request for a revised proposal) | tests/unit/prompts.test.ts |
 | PRP-019 | If a proposal's changes carry objects, arrays or nulls where ids, docs or code are expected, or miss a target, the system shall coerce what it can and show a warning for the rest, and never stop loading or stepping through the proposal. | ide | engine (shared normalize) | unit: changeview; e2e: View bar, proposals end to end |
 | PRP-020 | A change's op may be written as `<verb>_<category>` (add / update / delete / move with a node kind or a relation, e.g. `add_function`, `delete_method`, `add_calls`); the system shall map it to the stored ops and label every change that way (`+ add function quote`). | ide | engine (shared canonicalChange) | unit: changeview; e2e: View bar, proposals end to end |
-| PRP-021 | When the reviewer steps to a change, the system shall show it in the Inspector (label, code shape, why, verification, the changed code, Accept / Reject / Previous / Next) above the node's usual Inspector sections (as on a click), select and highlight it (both ends of a link) on the graph and fit the view to it. | todo |  |  |
-| PRP-022 | The Proposals view, the chat and the Flow view shall show a proposal as a compact file-tree diff (+ new, - removed, ~ changed, → links) instead of prose. | todo |  |  |
-| PRP-023 | Where "How changes are made" is Change first, after the assistant edits code the system shall build a proposal from the changes (add / update / delete per symbol, new links) and show it for review; "Show as proposal" does it on demand. | todo |  |  |
-| PRP-024 | Where "How changes are made" is Plan first (the default), after the assistant's proposal the chat shall wait for the user (loop strip "Plan — waiting for your review · Your turn") and offer Review changes, Apply (no AI) and Implement with AI; Implement with AI shall continue in the same chat (Agent mode). | todo |  |  |
-| PRP-025 | Where "How changes are made" is Plan, then implement, after a Propose-mode proposal the same chat shall implement the accepted changes in Agent mode as soon as the planning turn settles, without waiting; a proposal from the implementing turn shall not start another round. | todo |  |  |
-| PRP-026 | A new chat shall start in Propose mode, or in Agent mode where "How changes are made" is Change first. | todo |  |  |
+| PRP-021 | When the reviewer steps to a change, the system shall show it in the Inspector (label, code shape, why, verification, the changed code, Accept / Reject / Previous / Next) above the node's usual Inspector sections (as on a click), select and highlight it (both ends of a link) on the graph and fit the view to it. | ide | each review step opens its code and page, shows the change on the graph and its node in the Inspector | ide/test/e2e.mjs: Proposals: load, review, verify |
+| PRP-022 | The Proposals view, the chat and the Flow view shall show a proposal as a compact file-tree diff (+ new, - removed, ~ changed, → links) instead of prose. | ide | the plan page, the proposal tooltip and the chat show the file-tree diff (src/shared/changeview.ts) | tests/unit/changeview.test.ts; ide/test/e2e.mjs: Chat: @codeatlas plans a proposal |
+| PRP-023 | Where "How changes are made" is Change first, after the assistant edits code the system shall build a proposal from the changes (add / update / delete per symbol, new links) and show it for review; "Show as proposal" does it on demand. | ide | codeatlas.proposalFlow = change-first: the chat's edits become a proposal; Show as proposal on demand | tests/unit/fromchanges.test.ts; ide/test/e2e.mjs: Chat: agent changes and Show changes |
+| PRP-024 | Where "How changes are made" is Plan first (the default), after the assistant's proposal the chat shall wait for the user (loop strip "Plan — waiting for your review · Your turn") and offer Review changes, Apply (no AI) and Implement with AI; Implement with AI shall continue in the same chat (Agent mode). | ide | plan first: "Plan — waiting for your review", Review proposal, Apply (no AI), Implement with AI in the same chat | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal |
+| PRP-025 | Where "How changes are made" is Plan, then implement, after a Propose-mode proposal the same chat shall implement the accepted changes in Agent mode as soon as the planning turn settles, without waiting; a proposal from the implementing turn shall not start another round. | ide | plan, then implement: the same chat implements in Agent mode after the planning turn | tests/unit/chatbridge.test.ts |
+| PRP-026 | A new chat shall start in Propose mode, or in Agent mode where "How changes are made" is Change first. | ide | a new chat starts in Plan (Ask) mode, or Agent where changes are made change first; the chat's mode picker | tests/unit/chatbridge.test.ts (modeOf) |
 | PRP-027 | When the developer runs "Show Proposal Intent" (or Intent on the chat's proposal card), the system shall list each change's symbol, file, action, shape before and after, impact and state (pending, accepted, rejected, conflict, applied), without its code; the code diff is shown only by Review and Apply. | ide | codeatlas.proposal.intent; codeatlas.proposal.apply (engine computeEdits, shared) | schemaview.test, applycode.test; ide/test/e2e.mjs |
 | PRP-028 | If a change's code no longer matches the file, then its state shall be "conflict" and Apply shall not write it; a change whose code is already in the file shall be "applied". | ide | codeatlas.proposal.intent; codeatlas.proposal.apply (engine computeEdits, shared) | schemaview.test, applycode.test; ide/test/e2e.mjs |
 | RUL-001 | The system shall load rules from bundled `rules/links`, `rules/docs` and `rules/design`, the extra rules directory, `sgconfig.yml` and `<repo>/codeatlas/rules`; later sources win on duplicate ids (a project rule replaces a bundled one). | ide | engine (shared core service, unchanged) | rules.test |
@@ -500,24 +500,24 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | RUL-006 | While docs mode is "off", the system shall produce no docs findings. | ide | engine (shared core service, unchanged) | rules.test; e2e: Findings |
 | RUL-007 | The system shall never report missing docs in test code. | ide | engine (shared core service, unchanged) | rules.test |
 | RUL-008 | For languages without docs rules, the system shall derive missing-docs findings from the docstring extractor. | ide | engine (shared core service, unchanged) | rules.test: fallback |
-| RUL-009 | When a rule has a `fix`, the system shall show it as a diff preview on the finding. | todo |  |  |
+| RUL-009 | When a rule has a `fix`, the system shall show it as a diff preview on the finding. | ide | the finding's Fix preview (diff) and Preview the Rule's Fix | ide/test/e2e.mjs: Findings tree and Problems |
 | RUL-010 | When a relation rule matches, the system shall add an edge with resolution `rule:<id>`. | ide | engine (shared core service, unchanged) | astgrep.test |
 | RUL-011 | The system shall resolve a folder's documentation from its README, else the language's package doc (Go `doc.go`, Java `package-info.java`, Python `__init__.py`, Rust `mod.rs`/`lib.rs`, TS/JS `index.*`, Scala `package.scala`), and attach it to the `dir`, `package` and `repository` node with its source. | ide | engine (shared core service, unchanged) | dirdoc.test |
 | RUL-012 | While docs mode is "on", the system shall report `docs-folder-missing` for every folder with source files and no folder docs; in "public" mode only top-level source folders; in "off" mode none; never dotfolders, test, generated or vendored folders. | ide | engine (shared core service, unchanged) | dirdoc.test; e2e: Folder docs |
 | RUL-013 | When code changes, the system shall compare each changed symbol's signature, logic fingerprint and doc against its base (AI-edit snapshots or git HEAD) and report docs-required, docs-updated, no-logic-change or removed. | ide | engine (shared core service, unchanged) | docscheck.test; e2e: Docs check |
-| RUL-014 | The system shall show docs coverage by level (repositories, folders, files, symbols) in the status bar. | todo |  |  |
+| RUL-014 | The system shall show docs coverage by level (repositories, folders, files, symbols) in the status bar. | ide | the docs coverage status bar item | ide/test/e2e.mjs: Index status in the status bar; ide/test/e2e.mjs: Docs view |
 | RUL-015 | When the user chooses "Fix with AI" on a finding, "Fix with AI" / "Fix all with AI" on a node, "Fix shown findings with AI…" in Findings or the palette commands, the system shall send those findings (rule, message, why, location, suggested fix; docs excluded) to the AI engine, which edits (reviewable, revertible) or proposes first per Settings, runs affected tests and re-checks the findings. | ide | codeatlas.findings.fixTogether, codeatlas.findings.fixShown, codeatlas.findings.fixSelection | tests/unit/parity.test.ts (contributed) |
 | RUL-016 | When a bundled rule, a project rule (`codeatlas/rules/`), `codeatlas/rules.yml`, `codeatlas/design.yml`, an extra rules folder or the app's indexing code changes, the system shall re-index on the next sync even if no source file changed, and say why (rules changed / app updated). | ide | engine (shared core service, unchanged) | ruleset.test |
 | RUL-017 | Every bundled finding rule shall carry `examples.bad` and `examples.good`; `npm run rules:check` shall fail when a rule does not flag its bad example or flags its good one. | ide | engine (shared core service, unchanged) | ruleset.test |
-| RUL-018 | The Findings view shall show the total, the count per category, and "Rules ran: N (M with matches)", and explain an empty result. | todo |  |  |
-| RUL-019 | When the user groups findings (category, rule, file) and checks findings or groups, the system shall show a selection bar with Fix together, Fix one by one, Add docs (for docs findings) and Clear. | todo |  |  |
-| RUL-020 | When the user chooses "Fix one by one", the system shall work through the selection in one chat, one turn per finding, re-index after each and mark it fixed / not fixed / skipped, with Skip and Stop, also while another chat is shown. | todo |  |  |
-| RUL-021 | When the user expands a finding, the system shall show the rule behind it: origin (Default, Project, Extra folder, Built-in check), file, message, note, YAML, examples and matches, with Customize, Edit, Refine with AI, Turn off/on and a severity choice. | todo |  |  |
+| RUL-018 | The Findings view shall show the total, the count per category, and "Rules ran: N (M with matches)", and explain an empty result. | ide | the Findings view description and message (counts, rules ran, why empty) | ide/test/e2e.mjs: Findings: category filter, then clear |
+| RUL-019 | When the user groups findings (category, rule, file) and checks findings or groups, the system shall show a selection bar with Fix together, Fix one by one, Add docs (for docs findings) and Clear. | ide | checkboxes in the Findings tree; Fix together / one by one / Add docs / Clear in the view title | ide/test/e2e.mjs: Findings tree and Problems |
+| RUL-020 | When the user chooses "Fix one by one", the system shall work through the selection in one chat, one turn per finding, re-index after each and mark it fixed / not fixed / skipped, with Skip and Stop, also while another chat is shown. | ide | codeatlas.findings.fixOneByOne | tests/unit/prompts.test.ts (findingStillThere) |
+| RUL-021 | When the user expands a finding, the system shall show the rule behind it: origin (Default, Project, Extra folder, Built-in check), file, message, note, YAML, examples and matches, with Customize, Edit, Refine with AI, Turn off/on and a severity choice. | ide | a finding's details: rule, origin, note, Customize, Refine, Severity, Turn off | ide/test/e2e.mjs: Findings tree and Problems |
 | RUL-022 | A project rule with the id of a default rule shall replace it; `codeatlas/rules.yml` `disabled` shall drop a rule's findings (YAML rules and built-in checks) and `severity` shall override its severity, per project (each sub-project uses its own `codeatlas/`). | ide | engine (shared core service, unchanged) | ruleset.test; e2e: Findings list |
 | RUL-023 | If an edited or AI-refined rule does not parse or does not run on the project, the system shall refuse to save it and show why; nothing is written without the user's confirmation. | ide | engine (shared core service, unchanged) | ruleset.test |
 | RUL-024 | The CLI (`codeatlas rules [id]`) and the agent tool `atlas_rules` shall list the same rule set with origins, overrides and disabled state. | ide | the same core engine; the rules tool of the Code Atlas MCP server (codeatlas mcp) and the agent | mcp.test |
-| RUL-025 | The Findings view shall show counts by severity and category pills (both filter the list and the graph), a search box, and by default one group per kind of problem with a plain-language title, its count, Fix with AI and About this rule; rows show only what is specific (symbol, file:line). | todo |  |  |
-| RUL-026 | The Rules tab shall show four groups — Project (written for this repository by the developer or the assistant, adopted, customized copies, the extra rules folder), Bundled (shipped rules and enabled standards packs), Analysis (computed checks tuned in design.yml) and Other analyzers (SARIF, only when present) — plus Suggested; inside a group, rules sit in folded topics (Docs, Design, Health, Security…; open while searching or when there is one); a project rule that replaces a bundled one has a "replaces bundled" badge, and rules turned off or replaced are hidden until "Show off rules". Each rule has an on / off switch, its severity and open a detail with why it matters, the rule, Customize / Edit / Refine with AI / Turn off / severity and its YAML. | todo |  |  |
+| RUL-025 | The Findings view shall show counts by severity and category pills (both filter the list and the graph), a search box, and by default one group per kind of problem with a plain-language title, its count, Fix with AI and About this rule; rows show only what is specific (symbol, file:line). | ide | severity / category / text filters (list and graph), groups with Fix with AI and About this rule | ide/test/e2e.mjs: Findings: category filter, then clear |
+| RUL-026 | The Rules tab shall show four groups — Project (written for this repository by the developer or the assistant, adopted, customized copies, the extra rules folder), Bundled (shipped rules and enabled standards packs), Analysis (computed checks tuned in design.yml) and Other analyzers (SARIF, only when present) — plus Suggested; inside a group, rules sit in folded topics (Docs, Design, Health, Security…; open while searching or when there is one); a project rule that replaces a bundled one has a "replaces bundled" badge, and rules turned off or replaced are hidden until "Show off rules". Each rule has an on / off switch, its severity and open a detail with why it matters, the rule, Customize / Edit / Refine with AI / Turn off / severity and its YAML. | ide | the Rules view groups (Project, Bundled, Analysis, Other analyzers, Suggested) | ide/test/e2e.mjs: Rules view |
 | RUL-027 | When the user runs Check Uncommitted Changes Against Standards, the system shall show the rule findings the uncommitted changes add (vs git HEAD) with a Fix that starts a task chat. | ide | codeatlas.standards.check (findings in Problems; Fix with AI) | ide/test/e2e.mjs: "Standards check of uncommitted changes" |
 | RUL-028 | When SARIF 2.1.0 reports of other analyzers are found (Settings, or *.sarif in the repository root, codeatlas/reports, reports, build/reports), the system shall show their results as findings of category "Other analyzers" on the innermost symbol, with rule ids `<tool>:<rule>` that rules.yml can disable or re-grade; it shall not run the analyzers. | ide | engine (shared core service, unchanged) | health.test |
 | RUL-029 | When the developer runs "Discover Rules and Limits…" (Mod+Alt+R, Findings ▸ Rules ▸ Suggested, or Design ▸ Config ▸ Discover limits), the system shall show the stack profile (languages with files, frameworks, test runners, linters, docstring style) and suggestions with evidence, computed on the stored index without re-parsing, and shall write nothing. | ide | codeatlas.rules.discover | browser check |
@@ -531,12 +531,12 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | RUL-037 | Discovery shall read the project's docs (README, CONTRIBUTING, AGENTS.md, CLAUDE.md, SECURITY, style guides, docs/, ADRs, .github; examples, tests, vendored code and changelogs left out) and its docs wiki pages, and collect normative statements (must / shall / should / never / always / do not / only through), EARS requirement rows and ADR decisions, with the code they name. | ide | engine (shared core service, unchanged) | discover.test |
 | RUL-038 | A statement that one folder or file must not import / depend on / use another shall be suggested as a design.yml `forbid:` entry, citing the statement, with today's breaking dependencies as the preview and a note when design.yml `allow` permits it; other "must" statements (guardrail files and decisions first) shall be listed as stated but not enforced. Without a wiki the list says how to add one. | ide | engine (shared core service, unchanged) | discover.test |
 | RUL-039 | Discovery shall read up to 2,000 non-merge commits of the last 12 months (one `git log`, no shell) and report the dominant message shape when at least 20 commits exist and 90 % share it (Conventional Commits, ticket prefix, "Area: summary", imperative), fixes, reverts and the files fixes touch most. | ide | engine (shared core service, unchanged) | discover.test |
-| RUL-040 | When a commit-message convention is adopted (codeatlas/rules.yml `commitMessage`), committing from Source control with a message that does not fit shall ask before committing; it never blocks. | todo |  |  |
-| RUL-041 | When the developer asks the assistant in Discover ("Ask the assistant", or "Write a rule with the assistant" on a stated rule), the system shall run a read-only session (any engine) that may read the discovery result, the fix history and the code, and submits rules with `atlas_submit_rules`. | todo |  |  |
+| RUL-040 | When a commit-message convention is adopted (codeatlas/rules.yml `commitMessage`), committing from Source control with a message that does not fit shall ask before committing; it never blocks. | ide | codeatlas.scm.commit (Ctrl/Cmd+Enter in Source control) asks when the message does not fit | tests/unit/discover.test.ts |
+| RUL-041 | When the developer asks the assistant in Discover ("Ask the assistant", or "Write a rule with the assistant" on a stated rule), the system shall run a read-only session (any engine) that may read the discovery result, the fix history and the code, and submits rules with `atlas_submit_rules`. | ide | codeatlas.rules.askAssistant (a read-only session; the assistant submits its rules through the submit-rules tool) | tests/unit/discover.test.ts |
 | RUL-042 | A submitted rule shall be accepted only when it parses, has `examples.bad` and `examples.good`, flags the first and not the second, runs on the repository, and (unless marked new code only) flags at most 50 places or 5 % of the files; every rejection shall be returned to the assistant with the reason. | ide | engine (shared core service, unchanged) | discover.test; e2e: AI engines |
-| RUL-043 | Accepted rules shall be listed as suggestions "Written by the assistant" with why, where they come from (doc line, fix history or the stack) and what they flag today; nothing is written until the developer adopts one. | todo |  |  |
+| RUL-043 | Accepted rules shall be listed as suggestions "Written by the assistant" with why, where they come from (doc line, fix history or the stack) and what they flag today; nothing is written until the developer adopts one. | ide | the Rules view's Suggested ▸ Written by the assistant, with evidence | ide/test/e2e.mjs: Discover rules and limits: suggestions in Rules |
 | RUL-044 | Standards packs (`rules/standards/<pack>`) shall run only when the project lists them in `codeatlas/rules.yml` `enable`; every rule in them shall carry its CWE ids (and OWASP Top 10:2025 categories) and pass its own examples in `npm run rules:check`. | ide | engine (shared core service, unchanged) | rules:check; discover.test |
-| RUL-045 | When discovery runs, the system shall suggest each pack the project has not turned on that has rules for its languages, previewed by a scan of the repository (rules, CWE / OWASP coverage, what it flags today, and analyzers it may overlap); adopting it adds the pack to `enable`. | todo |  |  |
+| RUL-045 | When discovery runs, the system shall suggest each pack the project has not turned on that has rules for its languages, previewed by a scan of the repository (rules, CWE / OWASP coverage, what it flags today, and analyzers it may overlap); adopting it adds the pack to `enable`. | ide | Discover suggests standards packs (quick pick and Suggested) | ide/test/e2e.mjs: Discover rules and limits: suggestions in Rules |
 | RUL-046 | Every finding shall carry a fingerprint (rule, file, enclosing symbol name, normalized text of its line), so it keeps its identity when lines above it move. Findings listed in `codeatlas/baseline.json` shall be marked baselined and hidden from the list, counts and graph badges until "Show baselined / dismissed". | ide | codeatlas.findings hides baselined findings (codeatlas.findings.showBaselined) | discover.test; e2e: Discover |
 | RUL-047 | When the developer adopts a suggestion for new code only, the system shall, after re-indexing, record what its rules flag today in `codeatlas/baseline.json` and re-check; "Baseline Current Findings" shall record every current finding after confirmation. The baseline is written only on these actions. | ide | codeatlas.findings.baseline (modal confirmation) | discover.test; e2e: Discover |
 | RUL-048 | When the developer marks a finding "Not useful", the system shall hide it and count it against its rule (user data, not the repository); findings that disappear between two indexes while their file remains shall count as fixed. The Rules tab shall show each rule's fixed and dismissed counts and, from 5 events, its noise rate, warning above 10 %. | ide | codeatlas.findings.dismiss; codeatlas.rules shows fixed / dismissed counts and noise | discover.test; e2e: Discover |
@@ -570,14 +570,14 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | TST-002 | The Tests view shall sum up line coverage (from the coverage report), the share of source files a test imports or calls, test cases, described test cases, test cases without assertions and the test-to-code line ratio, each with an ⓘ that says how to read it. | ide | codeatlas.tests Overview (coverage, tested share, cases) | e2e: Tests view |
 | TST-003 | The system shall show, per layer of design.yml and per module (top folder, one level deeper under src, services, packages…), how many source files are tested, the test cases that test them and their coverage, and list the untested files, most complex first. | ide | codeatlas.tests By layer / By module with untested files | testsuite.test: modules; e2e: Tests view |
 | TST-004 | When the developer opens Test files, the system shall list each test file with its cases, what each checks (or that it has no description), its assertions and the source files it tests; the filter searches file names, test names and descriptions; clicking a case opens it at its line. | ide | Testing view (codeatlas test controller): files, cases, what each checks | e2e: Tests view |
-| TST-005 | When a source file is inspected, the Inspector shall list the test files that test it with their cases and descriptions; for a test file, its own cases. | todo |  |  |
+| TST-005 | When a source file is inspected, the Inspector shall list the test files that test it with their cases and descriptions; for a test file, its own cases. | ide | the Inspector's Tests section | ide/test/e2e.mjs: Inspector follows the editor |
 | TST-006 | When the developer runs "Describe test cases with AI" (all, "Describe N with AI" on a test file, or "Describe with AI" on one test without a description), the system shall ask the assistant to add a doc comment above each undescribed case saying what it checks, without changing the test code. | ide | codeatlas.tests.document (chat) | tests/unit/parity.test.ts (contributed) |
 | TST-007 | When the developer runs "Write tests with AI" (the project, a module's untested files, one untested file, or a source file in the Inspector), the system shall open an Agent chat that follows the tests skill: atlas_tests for what exists and the framework, the inline docs, requirements, ADRs and the docs wiki for the business rules, atlas_impact for callers; business rules first, each test described, run with atlas_run_tests, production code unchanged. | ide | codeatlas.tests.write (chat /tests) | tests/unit/parity.test.ts (contributed) |
-| TST-008 | When the agent changes code files (not only tests), the chat shall offer once to add tests for them; in a repository without tests, to set tests up (the stack's standard runner) and write the first ones. | todo |  |  |
+| TST-008 | When the agent changes code files (not only tests), the chat shall offer once to add tests for them; in a repository without tests, to set tests up (the stack's standard runner) and write the first ones. | ide | the chat offers Add tests / Set up tests once after code edits | tests/unit/prompts.test.ts (writeTestsPrompt) |
 | TST-009 | The agent shall have the skill `codeatlas-tests` (also `atlas_guide "tests"`) and the read-only tool `atlas_tests` (test files, cases with descriptions and assertions, tested / untested files per layer and module, optionally scoped). | ide | the same core engine (src/core) behind codeatlas.chat | skills.test |
 | TST-010 | When the developer runs "Run tests with AI" (what my changes affect, the selection, or all), the system shall open a chat where the assistant says which test files it runs and why, runs them with atlas_run_tests, edits nothing, and reports each failure with the assertion, the likely cause and a suggested fix. | ide | codeatlas.tests.run, codeatlas.tests.runAll (chat) | tests/unit/parity.test.ts (contributed) |
 | TST-011 | When the developer clicks ▶ Run on a test file, the system shall run it with the detected test runner (no AI) and show passed / failed with the output, with a link to ask the assistant why it failed. | ide | Testing view Run profile: detected runner, live output, pass / fail, cancel | e2e: Tests view |
-| TST-012 | When the developer describes what to test in plain words, the system shall offer "Write tests" (the assistant writes them, following the tests skill) and "Suggest scenarios" (the assistant suggests scenarios to pick). | todo |  |  |
+| TST-012 | When the developer describes what to test in plain words, the system shall offer "Write tests" (the assistant writes them, following the tests skill) and "Suggest scenarios" (the assistant suggests scenarios to pick). | ide | codeatlas.tests.describe: Write tests or Suggest scenarios | ide/test/e2e.mjs: AI actions open the chat with the request |
 | TST-013 | The Suggested tab shall list tests the repository is missing, each with its evidence and a priority: requirements whose Verified-by is empty, errors and examples the docs document on untested code, the most complex untested functions, untested files fixes touch most, and entry points (routes, message handlers) no test reaches; Skip hides one for this repository (user data). | ide | codeatlas.tests Suggested (codeatlas.tests.discover) | testsuite.test: discovered tests; e2e: Tests view |
 | TST-014 | When the developer asks for scenarios with AI, the system shall list only those the assistant submits (atlas_submit_tests) on a target the index knows, selected; "Add selected tests" asks the assistant to write one test per selected scenario. | ide | codeatlas.tests.suggestAi (chat) | tests/unit/parity.test.ts (contributed) |
 | WBS-001 | The system shall offer an activity bar, a side bar with views, a right panel, a bottom panel and a status bar. | native | the VS Code workbench | ide/test/e2e.mjs |
@@ -591,29 +591,29 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | WBS-009 | The system shall expose Node only through the allow-listed `window.atlas` bridge with a strict CSP. | ide | webviews with a strict CSP and an allow-listed message bridge | ide/test/e2e.mjs: "No page errors" |
 | WBS-010 | The system shall replace every native dropdown with a custom popup attached to the page body (never clipped), keeping the native select in sync for code and keyboard use. | dropped | the Electron app's custom select; VS Code's own components |  |
 | WBS-011 | The system shall show Settings in tabs (Indexing & rules, Documentation, AI assistant, Editor & terminal, About) and remember the last tab; commands can open a tab directly. | native | the Settings editor | ide/test/e2e.mjs: "Settings: Code Atlas section" |
-| WBS-012 | The system shall not show tool names (the wiki CLI, the structural-search engine, the agent) in UI text; they appear only in About ▸ Credits. | todo |  |  |
+| WBS-012 | The system shall not show tool names (the wiki CLI, the structural-search engine, the agent) in UI text; they appear only in About ▸ Credits. | native | VS Code shows the extension's own names; no tool names in the Code Atlas views |  |
 | WBS-013 | When "Reset Graph View" is used, the system shall fit the level, clear selection, heat, highlights and review, and keep filters. | ide | codeatlas.view.reset | browser check |
 | WBS-014 | The system shall keep every panel tab's content reachable by scrolling in both areas at any width. | native | VS Code views scroll |  |
 | WBS-015 | When Settings ▸ AI assistant opens, the system shall show the engine choice with which CLIs are installed, and show provider, base URL and token only for the built-in engine. | ide | codeatlas.set.ai | tests/unit/parity.test.ts (contributed) |
 | WBS-016 | When a panel tab (Files, Code search, AI, Terminal, Inspector) is dropped on the center strip or moved there (tab right-click ▸ Move to, or the palette), the system shall show it next to the Graph tab in the center area. | native | View: Move View (views can go to the editor area as editors where supported) |  |
 | WBS-017 | Every panel shall keep its content reachable (scrolling, never clipped) in the bottom, right and center areas at any width; the start screen and the activity bar scroll in short windows. | native | VS Code views scroll |  |
-| WBS-018 | The Findings, Design and Docs views shall start with a one-line explanation of what they show and where it comes from, split their content into sub-tabs (Findings / Rules; Overview / Layers & cycles / Hotspots & patterns / Config; Code documentation / Docs wiki / Workspaces), and explain empty results. | todo |  |  |
+| WBS-018 | The Findings, Design and Docs views shall start with a one-line explanation of what they show and where it comes from, split their content into sub-tabs (Findings / Rules; Overview / Layers & cycles / Hotspots & patterns / Config; Code documentation / Docs wiki / Workspaces), and explain empty results. | ide | each view's welcome text, description and tooltips; Design tabs; Docs and Workspaces views | ide/test/e2e.mjs: Design tabs and the Config tab |
 | WBS-019 | The activity bar shall include Source control (Mod+Alt+6). | native | workbench.view.scm | ide/test/e2e.mjs: "Source Control is native" |
-| WBS-020 | Every side view shall use one frame: a title bar with the view's count, its icon actions and a ? that shows the view's explanation; 14px gutters; segmented sub-tabs that do not overflow; empty states with an icon and a sentence. | todo |  |  |
+| WBS-020 | Every side view shall use one frame: a title bar with the view's count, its icon actions and a ? that shows the view's explanation; 14px gutters; segmented sub-tabs that do not overflow; empty states with an icon and a sentence. | native | VS Code's view frame (title, counts, actions, welcome views) |  |
 | WBS-021 | Wherever a panel is moved (bottom, right or center) and however short the area, the panel shall stay inside its area and scroll; a panel's narrow layout shall follow its area's width (the areas are the size containers); the start screen shall end above an open bottom panel and scroll. | native | VS Code views scroll |  |
-| WKI-001 | When the user runs a Wiki action, the system shall run the OpenWiki CLI in a terminal tab with the AI environment. | todo |  |  |
+| WKI-001 | When the user runs a Wiki action, the system shall run the OpenWiki CLI in a terminal tab with the AI environment. | ide | codeatlas.wikiVisualize in a VS Code terminal with the AI environment | tests/unit/openwiki.test.ts |
 | WKI-002 | The system shall run OpenWiki with Node ≥ 22.22 from a local package, `PATH` or a pinned `npx`. | ide | the same core engine (src/core) behind codeatlas.chat | openwiki.test |
 | WKI-003 | The system shall read workspaces from OpenWiki's registry and apply OpenWiki's search-scope rules. | ide | the same core engine (src/core) behind codeatlas.chat | openwiki.test |
-| WKI-004 | When a workspace is opened, the system shall merge its repositories' graphs and link them across repositories. | todo |  |  |
+| WKI-004 | When a workspace is opened, the system shall merge its repositories' graphs and link them across repositories. | ide | codeatlas.workspace.open: merged graph with cross-repo links | tests/unit/openwiki.test.ts |
 | WKI-005 | The system shall map OpenWiki page sources (`repo://`) to files for the Inspector. | ide | the same core engine (src/core) behind codeatlas.chat | openwiki.test |
-| WKI-006 | When a workspace graph loads, the system shall add accepted AI links without replacing rule links. | todo |  |  |
-| WKI-007 | If Node ≥ 22.22 is missing, the system shall say so instead of failing silently. | todo |  |  |
+| WKI-006 | When a workspace graph loads, the system shall add accepted AI links without replacing rule links. | ide | the same workspace loader (accepted AI links added to rule links) | tests/unit/openwiki.test.ts |
+| WKI-007 | If Node ≥ 22.22 is missing, the system shall say so instead of failing silently. | ide | openwikiStatus says when Node ≥ 22.22 is missing | tests/unit/openwiki.test.ts (Node 22.22 missing) |
 | WKI-008 | When the user generates or updates the wiki, the system shall run the selected AI engine in Auto mode with OpenWiki's tools (page-job lifecycle) and no OpenWiki model or key. | ide | codeatlas.wikiInit, codeatlas.wikiUpdate (the chat runs the engine with OpenWiki's tools) | openwiki-noncli.test |
 | WKI-009 | When the user asks the wiki, the system shall answer on the AI engine with `openwiki_search` / `openwiki_read`, checked against the code. | ide | codeatlas.wikiChat (chat /wiki) | openwiki-noncli.test |
 | WKI-010 | The system shall offer OpenWiki's read-only tools to every AI session and its lifecycle tools only in Auto mode, with `root` filled in. | ide | the same core engine (src/core) behind codeatlas.chat | openwiki-noncli.test |
-| WKI-011 | When the user links repositories, the system shall write the workspace to the wiki registry itself (OpenWiki's format and rules: at least two repositories with a wiki, stable slug ids, private file). | todo |  |  |
-| WKI-012 | The system shall run the OpenWiki program only to serve its tools and to browse the wiki as a site. | todo |  |  |
-| WKI-013 | The Docs view shall have three sections — Code documentation (coverage by level, "Add inline docs to everything", document selection, docs check, most undocumented folders), Docs wiki (generate, update, ask, browse) and Workspaces — each with a one-line explanation. | todo |  |  |
+| WKI-011 | When the user links repositories, the system shall write the workspace to the wiki registry itself (OpenWiki's format and rules: at least two repositories with a wiki, stable slug ids, private file). | ide | codeatlas.linkWorkspace writes the registry through saveWorkspaces | tests/unit/openwiki-noncli.test.ts |
+| WKI-012 | The system shall run the OpenWiki program only to serve its tools and to browse the wiki as a site. | ide | the OpenWiki program runs only for its tools and Browse the Wiki as a Site | tests/unit/openwiki.test.ts |
+| WKI-013 | The Docs view shall have three sections — Code documentation (coverage by level, "Add inline docs to everything", document selection, docs check, most undocumented folders), Docs wiki (generate, update, ask, browse) and Workspaces — each with a one-line explanation. | ide | the Docs view (Code documentation, Docs wiki) and the Workspaces view, each with an explanation | ide/test/e2e.mjs: Docs view; ide/test/e2e.mjs: Workspaces view: link repositories |
 | WKI-014 | While a wiki page cites source files changed after the page was written, the Docs wiki section shall say the wiki is out of date, name the pages and offer Update wiki. | ide | codeatlas.docs view (wiki status and stale pages; Update with codeatlas.wikiUpdate) | ide/test/e2e.mjs: "Docs view" |
 | WKI-015 | The proxied OpenWiki tools shall fill in `root` only for the tools whose schema has it (search, read, list, begin) and never send it to the page-job tools (submit plan, next page, inspect claims, submit page, finish), so a CLI engine can run the whole lifecycle and write the pages. | ide | the same core engine (src/core) behind codeatlas.chat | openwiki-noncli.test |
 
@@ -622,28 +622,28 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Item | Electron | Status | In the IDE | Verified by |
 | --- | --- | --- | --- | --- |
 | AI agent (pi): plan, apply, revert, errors | Electron e2e spec | ide | codeatlas.chat (VS Code chat view) with Review proposal, Show changes, Revert all | ide/test/e2e.mjs: "Chat: @codeatlas plans a proposal", "Chat: agent changes and Show changes"; chatbridge.test (errors, revert) |
-| AI engines: a local CLI (ACP) runs the assistant, edits and code search | Electron e2e spec | todo |  |  |
+| AI engines: a local CLI (ACP) runs the assistant, edits and code search | Electron e2e spec | ide | the chat participant on codeatlas.aiEngine = claude (fake ACP agent) | ide/test/e2e.mjs: AI engines: a local CLI (ACP) runs the assistant, edits and code search |
 | Activity bar, side views, command palette | Electron e2e spec | ide | the Code Atlas activity bar containers and commands in the native palette | ide/test/e2e.mjs: "Branded boot without Copilot" and every check (run from the palette) |
 | Appearance: Graphite default, accent, density, system theme, colour schemes, languages | Electron e2e spec | native | workbench.action.selectTheme, window.autoDetectColorScheme, window.zoomLevel, workbench.action.configureLocale; the extension is translated (vscode.l10n) |  |
 | Apply a proposal's code without AI: review, write, undo | Electron e2e spec | ide | codeatlas.proposals view: review, codeatlas.proposal.apply (refactor preview; undo with the editor) | ide/test/e2e.mjs: "Proposals: load, review, verify"; proposal apply browser check |
 | Behaviour docs: wiki brief, checklist, AI context files | Electron e2e spec | ide | codeatlas.docs view: behaviour docs, wiki brief, AI context | ide/test/e2e.mjs: "Docs view" |
-| Describe a search in English (Code search) | Electron e2e spec | todo |  |  |
+| Describe a search in English (Code search) | Electron e2e spec | ide | codeatlas.search.describe | ide/test/e2e.mjs: Describe a search in English (Code search) |
 | Design view: health, layers, overlays, edge descriptions | Electron e2e spec | ide | codeatlas.design view and codeatlas.design.overlay.* | ide/test/e2e.mjs: "Design view", "Graph views and lenses" |
-| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | Electron e2e spec | todo |  |  |
+| Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml | Electron e2e spec | ide | codeatlas.rules.discover, adopt, skipSuggestion | ide/test/e2e.mjs: Discover rules and limits: suggestions in Rules |
 | Docs check and Add documentation entry points | Electron e2e spec | ide | codeatlas.docs.check, codeatlas.docs.add, codeatlas.docs.missing, codeatlas.docs.all | ide/test/e2e.mjs: "Docs view", "AI actions open the chat with the request" |
 | Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard | Electron e2e spec | native | the built-in editor and git extension (workbench.view.scm) | ide/test/e2e.mjs: "Source Control is native" |
 | Findings and docs rules | Electron e2e spec | ide | codeatlas.findings view, Problems, codeatlas.set.docs.* | ide/test/e2e.mjs: "Findings tree and Problems" |
 | Findings list, selection and project rules | Electron e2e spec | ide | codeatlas.findings (checkboxes), codeatlas.rules, codeatlas.rules.new | ide/test/e2e.mjs: "Findings tree and Problems", "Rules view" |
-| Folder docs: hover summary, Add documentation, Document Everything order | Electron e2e spec | todo |  |  |
+| Folder docs: hover summary, Add documentation, Document Everything order | Electron e2e spec | ide | the Inspector's docs line ("No documentation — click to add"), codeatlas.docs.all (folders, then files, then symbols) | ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop; ide/test/e2e.mjs: Inspector follows the editor |
 | Graph navigation and filters | Electron e2e spec | ide | graph editor: codeatlas.view.graph, codeatlas.center.*, codeatlas.layout.*, codeatlas.graph.*, codeatlas.nav.* | browser check; ide/test/e2e.mjs |
 | Indexing: full tree, .gitignore, dotfiles | Electron e2e spec | ide | codeatlas.reindex; the status bar item | ide/test/e2e.mjs: "Index status in the status bar" |
 | Inspector, impact and tests | Electron e2e spec | ide | codeatlas.inspector, codeatlas.impact.runTests | ide/test/e2e.mjs: "Inspector follows the editor" |
 | Launch, logo, theme | Electron e2e spec | ide | the branded product (product.overlay.json) and the Code Atlas containers | ide/test/e2e.mjs: "Branded boot without Copilot" |
 | Layout restored after restart | Electron e2e spec | native | VS Code restores its workbench layout |  |
-| Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | Electron e2e spec | todo |  |  |
+| Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing | Electron e2e spec | ide | store.ts: the skeleton during a first index (index:partial); opening syncs the stored index (no re-index when unchanged); the extension host holds the whole index, so no chunk is ever missing | tests/unit/core.test.ts; ide/test/e2e.mjs: Index status in the status bar |
 | Modern components: select, search popup, overflow, reset view, icons | Electron e2e spec | dropped | the Electron app's own components; the IDE uses VS Code's quick input, menus and codicons |  |
 | Movable panels and layout persistence | Electron e2e spec | native | View: Move View and drag and drop; VS Code keeps the layout |  |
-| OpenWiki and workspaces | Electron e2e spec | todo |  |  |
+| OpenWiki and workspaces | Electron e2e spec | ide | the Docs and Workspaces views, codeatlas.linkWorkspace, codeatlas.wikiVisualize | ide/test/e2e.mjs: Workspaces view: link repositories; ide/test/e2e.mjs: Docs view |
 | Parity snapshot: every command of the app is listed for the Code OSS shell | Electron e2e spec | ide | ide/parity/parity.json and ide/PARITY.md | ide/test/e2e.mjs: "tests/unit/parity.test.ts" (not a browser check) |
 | Patterns (ast-grep) | Electron e2e spec | ide | Code Search activity bar item: codeatlas.view.search, codeatlas.searchResults, codeatlas.search.saveRule | browser check; ide/test/e2e.mjs |
 | Proposal review stepper (seq) and hover cards | Electron e2e spec | ide | codeatlas.review.next / prev / accept / reject; graph hover cards | ide/test/e2e.mjs: "Proposals: load, review, verify", "Graph views and lenses" |
@@ -749,283 +749,283 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Item | Electron | Status | In the IDE | Verified by |
 | --- | --- | --- | --- | --- |
-| 1 level | UI string | todo |  |  |
-| 2 levels | UI string | todo |  |  |
-| 3 levels | UI string | todo |  |  |
-| A full YAML rule, for what a pattern cannot say | UI string | todo |  |  |
-| A piece of code with placeholders | UI string | todo |  |  |
-| A project rule with the same id runs instead | UI string | todo |  |  |
+| 1 level | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| 2 levels | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| 3 levels | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| A full YAML rule, for what a pattern cannot say | UI string | ide | the Code Search view (webview) | ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search) |
+| A piece of code with placeholders | UI string | ide | the Code Search view (webview) | ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search) |
+| A project rule with the same id runs instead | UI string | ide | the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts) | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
 | AI Assistant: Engine, Provider and Token… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| AI assistant | UI string | todo |  |  |
-| AI buttons: Add documentation, Fix with AI | UI string | todo |  |  |
+| AI assistant | UI string | ide | shared module text (src/shared/behaviour.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| AI buttons: Add documentation, Fix with AI | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | AI context files | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| AI context files updated | UI string | todo |  |  |
-| AI working… | UI string | todo |  |  |
+| AI context files updated | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| AI working… | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
 | AI: Agent Mode (edits files) | UI string | native | as its command: the chat view's mode picker: Edit / Agent → @codeatlas Agent mode |  |
 | AI: Propose Mode (reviewable proposal with code) | UI string | native | as its command: the chat view's mode picker: Ask → @codeatlas Plan mode (chatbridge modeOf) |  |
-| API token | UI string | todo |  |  |
+| API token | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
 | About | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Accent colour | UI string | todo |  |  |
+| Accent colour | UI string | native | VS Code colour themes and settings |  |
 | Accept | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Accept Change and Go to Next | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Accept and go to the next (A) | UI string | todo |  |  |
-| Active proposal | UI string | todo |  |  |
+| Accept and go to the next (A) | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Active proposal | UI string | ide | the Proposals view | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
 | Activity | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Activity bar | UI string | todo |  |  |
-| Add inline docs to everything | UI string | todo |  |  |
-| Add no brief; the wiki's default scope | UI string | todo |  |  |
-| Add this test | UI string | todo |  |  |
-| Add threshold helper | UI string | todo |  |  |
-| After the assistant edits code | UI string | todo |  |  |
-| After the assistant edits code: wiki and behaviour docs | UI string | todo |  |  |
+| Activity bar | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Add inline docs to everything | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
+| Add no brief; the wiki's default scope | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Add this test | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Add threshold helper | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| After the assistant edits code | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| After the assistant edits code: wiki and behaviour docs | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Agent: Stop | UI string | native | as its command: the chat view's stop button (workbench.action.chat.cancel) |  |
-| All chats of this repository | UI string | todo |  |  |
-| All relations | UI string | todo |  |  |
-| Allowed dependencies: | UI string | todo |  |  |
-| Always separate | UI string | todo |  |  |
+| All chats of this repository | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| All relations | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
+| Allowed dependencies: | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| Always separate | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Analysis | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Answer | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Any rules this repository should follow? | UI string | todo |  |  |
-| App flows (use cases) | UI string | todo |  |  |
-| Appearance | UI string | todo |  |  |
+| Any rules this repository should follow? | UI string | native | the Code Atlas walkthrough (VS Code Get Started) |  |
+| App flows (use cases) | UI string | ide | shared module text (src/shared/behaviour.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Appearance | UI string | ide | shared module text (src/shared/ipc.ts, src/shared/theme.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Appearance Settings | UI string | native | as its command: workbench.action.openSettings (Appearance section) |  |
 | Appearance: Accent Colour… | UI string | native | as its command: workbench.colorTheme and color theme extensions (Open VSX) |  |
 | Appearance: Density… | UI string | native | as its command: window.zoomLevel, workbench.tree.indent, editor.fontSize |  |
 | Appearance: Import Colour Scheme… | UI string | native | as its command: workbench.action.selectTheme; color themes as extensions |  |
 | Appearance: Theme (Light / Dark / System)… | UI string | native | as its command: workbench.action.selectTheme; window.autoDetectColorScheme |  |
-| Apply (no AI) | UI string | todo |  |  |
+| Apply (no AI) | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Apply Proposal (its code, no AI)… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Apply accepted changes… (no AI) | UI string | todo |  |  |
-| Apply changes… | UI string | todo |  |  |
-| Arabic | UI string | todo |  |  |
-| Architecture health | UI string | todo |  |  |
+| Apply accepted changes… (no AI) | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Apply changes… | UI string | ide | the Proposals view | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
+| Arabic | UI string | native | VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles) |  |
+| Architecture health | UI string | ide | shared module text (src/shared/design.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Ask | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Ask a question or describe a change… | UI string | todo |  |  |
-| Ask about this code | UI string | todo |  |  |
+| Ask a question or describe a change… | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Ask about this code | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
 | Ask the Wiki | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Ask the assistant to fix this finding | UI string | todo |  |  |
-| Ask the assistant to write this documentation | UI string | todo |  |  |
-| Ask the wiki… | UI string | todo |  |  |
+| Ask the assistant to fix this finding | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Ask the assistant to write this documentation | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Ask the wiki… | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
 | Auto | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Auto-detect | UI string | todo |  |  |
+| Auto-detect | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Back | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Base URL | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Baseline Current Findings (Show Only New Ones) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Behaviour docs | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Behaviour the docs promise | UI string | todo |  |  |
-| Bottom Panel | UI string | todo |  |  |
-| Bottom panel | UI string | todo |  |  |
+| Behaviour the docs promise | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Bottom Panel | UI string | native | the VS Code workbench (views and panels can be moved, toggled and focused) |  |
+| Bottom panel | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
 | Boxes | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Breadcrumb | UI string | todo |  |  |
-| Browse Wiki as a Site | UI string | todo |  |  |
-| Browse as a site | UI string | todo |  |  |
-| Bug-prone code | UI string | todo |  |  |
-| Built-in assistant (API key) | UI string | todo |  |  |
+| Breadcrumb | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Browse Wiki as a Site | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Browse as a site | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
+| Bug-prone code | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Built-in assistant (API key) | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
 | Bundled | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Bundled agent with the provider and token below | UI string | todo |  |  |
-| Business logic | UI string | todo |  |  |
-| By category | UI string | todo |  |  |
-| By file | UI string | todo |  |  |
+| Bundled agent with the provider and token below | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
+| Business logic | UI string | ide | shared module text (src/shared/behaviour.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| By category | UI string | ide | the Findings and Rules views | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| By file | UI string | ide | the Findings and Rules views | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
 | By layer | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | By module | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| By problem | UI string | todo |  |  |
-| C4 level 1 (context) | UI string | todo |  |  |
-| C4 level 2 (containers) | UI string | todo |  |  |
-| Callables | UI string | todo |  |  |
-| Called by | UI string | todo |  |  |
-| Calls | UI string | todo |  |  |
-| Calls too many other functions | UI string | todo |  |  |
-| Calm, distinct colours for kinds and relations | UI string | todo |  |  |
+| By problem | UI string | ide | the Findings and Rules views | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| C4 level 1 (context) | UI string | ide | shared module text (src/shared/behaviour.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| C4 level 2 (containers) | UI string | ide | shared module text (src/shared/behaviour.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Callables | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
+| Called by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Calls | UI string | ide | shared module text (src/shared/aggregate.ts, src/shared/design.ts, src/shared/types.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Calls too many other functions | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Calm, distinct colours for kinds and relations | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Cancel | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Canvas | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Category | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Center | UI string | todo |  |  |
-| Center (next to the graph) | UI string | todo |  |  |
+| Center | UI string | native | the VS Code workbench (views and panels can be moved, toggled and focused) |  |
+| Center (next to the graph) | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
 | Change | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Change Display Language… | UI string | native | as its command: workbench.action.configureLocale |  |
-| Change first | UI string | todo |  |  |
-| Change first: the edits will show here as a proposal. | UI string | todo |  |  |
-| Change together | UI string | todo |  |  |
+| Change first | UI string | ide | shared module text (src/shared/fromchanges.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Change first: the edits will show here as a proposal. | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Change together | UI string | ide | shared module text (src/shared/health.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Changes | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Changes apply right away. | UI string | todo |  |  |
-| Changes apply when you save. | UI string | todo |  |  |
-| Changes by the assistant | UI string | todo |  |  |
-| Changes together without a dependency | UI string | todo |  |  |
-| Chats | UI string | todo |  |  |
+| Changes apply right away. | UI string | native | VS Code Settings (the codeatlas.* section) |  |
+| Changes apply when you save. | UI string | native | VS Code Help: About and Settings (the codeatlas.* section) |  |
+| Changes by the assistant | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Changes together without a dependency | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Chats | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Check Docs for Uncommitted Changes | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Check Uncommitted Changes Against Standards | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Check and ask me | UI string | todo |  |  |
-| Check and fix | UI string | todo |  |  |
-| Check and fix automatically | UI string | todo |  |  |
-| Check and tell me | UI string | todo |  |  |
+| Check and ask me | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Check and fix | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Check and fix automatically | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Check and tell me | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Check docs | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Check docs for my changes | UI string | todo |  |  |
-| Check standards | UI string | todo |  |  |
-| Chinese (Simplified) | UI string | todo |  |  |
+| Check docs for my changes | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
+| Check standards | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Chinese (Simplified) | UI string | native | VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles) |  |
 | Circle | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Clear | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Clear Findings Selection | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Clear Impact and Highlights | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Clear the selection | UI string | todo |  |  |
-| Click a node to inspect it. | UI string | todo |  |  |
+| Clear the selection | UI string | ide | the Findings view (tree, filters, details) | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Click a node to inspect it. | UI string | ide | the Inspector view | ide/test/e2e.mjs: Inspector follows the editor |
 | Close | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Close (set up later) | UI string | todo |  |  |
-| Close panel | UI string | todo |  |  |
-| Close the history | UI string | todo |  |  |
-| Closed | UI string | todo |  |  |
+| Close (set up later) | UI string | native | the Code Atlas walkthrough (VS Code Get Started) |  |
+| Close panel | UI string | native | the VS Code panel (tabs, maximize, close) |  |
+| Close the history | UI string | native | VS Code Source Control (workbench.view.scm) |  |
+| Closed | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Code Atlas behaviour docs | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Code Search | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Code graph | UI string | todo |  |  |
+| Code graph | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Code health | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Code search | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Collapse All Boxes | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Colour scheme | UI string | todo |  |  |
-| Colour scheme “{name}” imported | UI string | todo |  |  |
-| Colour the graph by | UI string | todo |  |  |
-| Comfortable | UI string | todo |  |  |
-| Comma-separated names, read in every folder. | UI string | todo |  |  |
-| Command palette | UI string | todo |  |  |
-| Commit | UI string | todo |  |  |
-| Commit (Ctrl/Cmd+Enter in the message) | UI string | todo |  |  |
-| Commits that changed this file | UI string | todo |  |  |
-| Compact | UI string | todo |  |  |
-| Compact fits more rows on screen. | UI string | todo |  |  |
+| Colour scheme | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Colour scheme “{name}” imported | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Colour the graph by | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| Comfortable | UI string | native | VS Code colour themes and settings |  |
+| Comma-separated names, read in every folder. | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Command palette | UI string | native | the Command Palette and Keyboard Shortcuts (codeatlas.* commands) |  |
+| Commit | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Commit (Ctrl/Cmd+Enter in the message) | UI string | native | VS Code Source Control (workbench.view.scm) |  |
+| Commits that changed this file | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
+| Compact | UI string | ide | shared module text (src/shared/changeview.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Compact fits more rows on screen. | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Compare | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Compare with the last commit | UI string | todo |  |  |
-| Complex code without tests | UI string | todo |  |  |
+| Compare with the last commit | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
+| Complex code without tests | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
 | Concentric | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Concrete and widely used (hard to change) | UI string | todo |  |  |
-| Confidence | UI string | todo |  |  |
+| Concrete and widely used (hard to change) | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Confidence | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Config | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Consumes from | UI string | todo |  |  |
-| Continue | UI string | todo |  |  |
-| Control flow | UI string | todo |  |  |
-| Copied code | UI string | todo |  |  |
+| Consumes from | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Continue | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Control flow | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
+| Copied code | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Coupling | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Coverage | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Coverage report | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Create | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Create Wiki Brief (INSTRUCTIONS.md) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Cross-service | UI string | todo |  |  |
-| Ctrl/Cmd+Enter | UI string | todo |  |  |
-| Custom colour | UI string | todo |  |  |
-| Custom colour (hex) | UI string | todo |  |  |
+| Cross-service | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
+| Ctrl/Cmd+Enter | UI string | ide | the Code Search view (webview) | ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search) |
+| Custom colour | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Custom colour (hex) | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Cycles | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Dark | UI string | todo |  |  |
-| Dark theme only | UI string | todo |  |  |
+| Dark | UI string | native | VS Code colour themes and settings |  |
+| Dark theme only | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Data | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Decorated by | UI string | todo |  |  |
-| Decorates | UI string | todo |  |  |
-| Default (neutral) | UI string | todo |  |  |
-| Default design.yml (what applies without one) | UI string | todo |  |  |
-| Default impact depth | UI string | todo |  |  |
+| Decorated by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Decorates | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Default (neutral) | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Default design.yml (what applies without one) | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| Default impact depth | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
 | Delete | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Delete the colour scheme “{name}”? | UI string | todo |  |  |
-| Delete this chat and stop its assistant | UI string | todo |  |  |
-| Density | UI string | todo |  |  |
-| Depended on by | UI string | todo |  |  |
-| Depends on | UI string | todo |  |  |
+| Delete the colour scheme “{name}”? | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Delete this chat and stop its assistant | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Density | UI string | native | VS Code colour themes and settings |  |
+| Depended on by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Depends on | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
 | Describe Test Cases with AI | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Describe a Test to Write… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Describe the change | UI string | todo |  |  |
-| Describe the current query in plain English | UI string | todo |  |  |
+| Describe the change | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Describe the current query in plain English | UI string | ide | the Code Search view (webview) | ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search) |
 | Design | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Design config (design.yml) | UI string | todo |  |  |
-| Diff layout | UI string | todo |  |  |
-| Discard all changes | UI string | todo |  |  |
+| Design config (design.yml) | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| Diff layout | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
+| Discard all changes | UI string | native | VS Code Source Control (workbench.view.scm) |  |
 | Discover Rules and Limits… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Discover Tests (suggested scenarios) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Display language | UI string | todo |  |  |
+| Display language | UI string | native | VS Code's Configure Display Language |  |
 | Districts | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Docs | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Docs are in step with the code. | UI string | todo |  |  |
+| Docs are in step with the code. | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
 | Docs check | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Docs view | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Docs wiki | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Docs: not checked | UI string | todo |  |  |
+| Docs: not checked | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
 | Document | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Document Everything Missing… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Document Missing Under Selection | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Document Selected Symbol | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Document the selection | UI string | todo |  |  |
+| Document the selection | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
 | Documentation | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Documentation in two layers: | UI string | todo |  |  |
-| Documentation rules | UI string | todo |  |  |
-| Documenting everything | UI string | todo |  |  |
+| Documentation in two layers: | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
+| Documentation rules | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Documenting everything | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Does it match? | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Does not flag: | UI string | todo |  |  |
+| Does not flag: | UI string | ide | the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts) | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
 | Done | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Draft ADR for Selection | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Draft an architecture decision record with AI | UI string | todo |  |  |
-| Drag to resize | UI string | todo |  |  |
-| Draw a change proposal to review before applying | UI string | todo |  |  |
+| Draft an architecture decision record with AI | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| Drag to resize | UI string | ide | the Tests, Design and Docs views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
+| Draw a change proposal to review before applying | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Edit | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Editor | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Editor & terminal | UI string | todo |  |  |
-| Editor command | UI string | todo |  |  |
+| Editor & terminal | UI string | native | VS Code Settings (the codeatlas.* section) |  |
+| Editor command | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
 | Engine | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Entry points | UI string | todo |  |  |
-| Every domain covered | UI string | todo |  |  |
-| Every file here is tested. | UI string | todo |  |  |
-| Every file, class, function, method and folder | UI string | todo |  |  |
-| Every test, module by module | UI string | todo |  |  |
+| Entry points | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Every domain covered | UI string | ide | shared module text (src/shared/behaviour.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Every file here is tested. | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Every file, class, function, method and folder | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Every test, module by module | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
 | Everything | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Everything; public API only above 5,000 files | UI string | todo |  |  |
+| Everything; public API only above 5,000 files | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Exit Review Mode | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Expand / Collapse Selected Box | UI string | todo |  |  |
+| Expand / Collapse Selected Box | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Explain | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Explain Design of Selection | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Explorer | UI string | todo |  |  |
-| Export Merged View (JSON)… | UI string | todo |  |  |
-| Export current… | UI string | todo |  |  |
-| Export merged view | UI string | todo |  |  |
-| Extended by | UI string | todo |  |  |
-| Extends | UI string | todo |  |  |
+| Explorer | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Export Merged View (JSON)… | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Export current… | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Export merged view | UI string | ide | the Proposals view | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
+| Extended by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Extends | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
 | Extra | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Extra rules folder | UI string | todo |  |  |
-| Fetch all remotes | UI string | todo |  |  |
+| Extra rules folder | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Fetch all remotes | UI string | native | VS Code Source Control (workbench.view.scm) |  |
 | File | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Files | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Files in a dependency cycle | UI string | todo |  |  |
-| Files view | UI string | todo |  |  |
-| Fill gaps ({n}) | UI string | todo |  |  |
-| Filter findings | UI string | todo |  |  |
-| Filter findings… | UI string | todo |  |  |
-| Filter rules | UI string | todo |  |  |
-| Filter rules… | UI string | todo |  |  |
-| Filter tests by file, name or description… | UI string | todo |  |  |
+| Files in a dependency cycle | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Files view | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Fill gaps ({n}) | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
+| Filter findings | UI string | ide | the Findings and Rules views | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Filter findings… | UI string | ide | the Findings and Rules views | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Filter rules | UI string | ide | the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts) | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
+| Filter rules… | UI string | ide | the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts) | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
+| Filter tests by file, name or description… | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
 | Find Code by Description… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Finding rules and limits that fit this codebase… | UI string | todo |  |  |
+| Finding rules and limits that fit this codebase… | UI string | ide | the Rules view, Suggested group and Discover quick pick | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
 | Findings | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Findings — rules and missing docs | UI string | todo |  |  |
+| Findings — rules and missing docs | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
 | First Change | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Fit Graph to Window | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Fix Findings of Selection with AI | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Fix Selected Findings One by One | UI string | todo |  |  |
+| Fix Selected Findings One by One | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Fix Selected Findings Together | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Fix Shown Findings with AI… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Fix all shown with AI… | UI string | todo |  |  |
-| Fix every shown finding with AI… | UI string | todo |  |  |
-| Fix this finding with AI | UI string | todo |  |  |
-| Flags nothing today; it keeps new code this way. | UI string | todo |  |  |
-| Flags: | UI string | todo |  |  |
+| Fix all shown with AI… | UI string | ide | the Findings and Rules views | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Fix every shown finding with AI… | UI string | ide | the Findings view (tree, filters, details) | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Fix this finding with AI | UI string | ide | the Findings view (tree, filters, details) | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Flags nothing today; it keeps new code this way. | UI string | ide | the Rules view, Suggested group and Discover quick pick | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
+| Flags: | UI string | ide | the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts) | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
 | Flow | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Focus | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Folder without a README | UI string | todo |  |  |
-| Folders & projects | UI string | todo |  |  |
-| Folders in a dependency cycle | UI string | todo |  |  |
-| Folders with several projects | UI string | todo |  |  |
-| Forbidden dependency | UI string | todo |  |  |
+| Folder without a README | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Folders & projects | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
+| Folders in a dependency cycle | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Folders with several projects | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Forbidden dependency | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Forward | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| French | UI string | todo |  |  |
+| French | UI string | native | VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles) |  |
 | From | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| From the assistant | UI string | todo |  |  |
-| Full code of the change | UI string | todo |  |  |
-| Full repository | UI string | todo |  |  |
+| From the assistant | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Full code of the change | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Full repository | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
 | Generate | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Generate Wiki | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Generate design.yml with AI… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| German | UI string | todo |  |  |
+| German | UI string | native | VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles) |  |
 | Git | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Git: Commit | UI string | native | as its command: git.commit |  |
 | Git: Create Branch… | UI string | native | as its command: git.branch |  |
@@ -1043,342 +1043,342 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Go Forward | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Go to Symbol, File or Route… | UI string | native | as its command: workbench.action.quickOpen, workbench.action.showAllSymbols |  |
 | Graph | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Graph and proposal colours | UI string | todo |  |  |
-| Graph filters | UI string | todo |  |  |
-| Graph layout | UI string | todo |  |  |
-| Graph view | UI string | todo |  |  |
-| Graph: max links when opening boxes | UI string | todo |  |  |
-| Graph: open boxes | UI string | todo |  |  |
+| Graph and proposal colours | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Graph filters | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Graph layout | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Graph view | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Graph: max links when opening boxes | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
+| Graph: open boxes | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
 | Grid | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Group findings | UI string | todo |  |  |
-| Grows fast with input (estimated Big-O) | UI string | todo |  |  |
-| Halstead measures | UI string | todo |  |  |
-| Hard to understand (cognitive complexity) | UI string | todo |  |  |
+| Group findings | UI string | ide | the Findings and Rules views | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Grows fast with input (estimated Big-O) | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Halstead measures | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Hard to understand (cognitive complexity) | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Health | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Health limits on this codebase | UI string | todo |  |  |
+| Health limits on this codebase | UI string | ide | the Rules view, Suggested group and Discover quick pick | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
 | Help | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Hide dotfiles | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Hide files ignored by git | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Hide files in other ignore files | UI string | todo |  |  |
-| Hide side bar | UI string | todo |  |  |
-| Hide side bar (Ctrl/Cmd+B) | UI string | todo |  |  |
-| High fan-out | UI string | todo |  |  |
-| Hindi | UI string | todo |  |  |
-| Hints | UI string | todo |  |  |
-| History | UI string | todo |  |  |
-| Hotspot: complex and changed often | UI string | todo |  |  |
+| Hide files in other ignore files | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Hide side bar | UI string | native | the VS Code Explorer |  |
+| Hide side bar (Ctrl/Cmd+B) | UI string | native | the VS Code Explorer |  |
+| High fan-out | UI string | ide | shared module text (src/shared/design.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Hindi | UI string | native | VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles) |  |
+| Hints | UI string | native | VS Code colour themes and settings |  |
+| History | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Hotspot: complex and changed often | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Hotspots | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| How changes are made | UI string | todo |  |  |
-| How many hops impact analysis follows. | UI string | todo |  |  |
-| How sure the evidence is | UI string | todo |  |  |
-| ISO/IEC 25010 maintainability | UI string | todo |  |  |
-| Ignored paths | UI string | todo |  |  |
-| Ignored. | UI string | todo |  |  |
+| How changes are made | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| How many hops impact analysis follows. | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
+| How sure the evidence is | UI string | ide | the Rules view, Suggested group and Discover quick pick | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
+| ISO/IEC 25010 maintainability | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Ignored paths | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Ignored. | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
 | Impact Analysis of Selected Node | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Impact analysis | UI string | todo |  |  |
-| Implement | UI string | todo |  |  |
-| Implement with AI | UI string | todo |  |  |
-| Implemented by | UI string | todo |  |  |
-| Implements | UI string | todo |  |  |
-| Import scheme… | UI string | todo |  |  |
-| Imported by | UI string | todo |  |  |
-| Imports | UI string | todo |  |  |
-| In progress | UI string | todo |  |  |
-| Index cache | UI string | todo |  |  |
-| Index each project separately and link them | UI string | todo |  |  |
-| Index every sub-project on its own | UI string | todo |  |  |
-| Index the folder as a single project | UI string | todo |  |  |
-| Indexing & rules | UI string | todo |  |  |
+| Impact analysis | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Implement | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Implement with AI | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Implemented by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Implements | UI string | ide | shared module text (src/shared/model.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Import scheme… | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Imported by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Imports | UI string | ide | shared module text (src/shared/prompts.ts, src/shared/types.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| In progress | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Index cache | UI string | native | VS Code Help: About, Settings and the Welcome page |  |
+| Index each project separately and link them | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Index every sub-project on its own | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Index the folder as a single project | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Indexing & rules | UI string | native | VS Code Settings (the codeatlas.* section) |  |
 | Indexing… | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Indonesian | UI string | todo |  |  |
-| Informational findings (docs rules use this) | UI string | todo |  |  |
-| Injected into | UI string | todo |  |  |
-| Injects | UI string | todo |  |  |
+| Indonesian | UI string | native | VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles) |  |
+| Informational findings (docs rules use this) | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
+| Injected into | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Injects | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
 | Inline docs | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Inspector | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Instability | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Instantiated by | UI string | todo |  |  |
-| Instantiates | UI string | todo |  |  |
-| Intended architecture | UI string | todo |  |  |
-| Intended architecture: | UI string | todo |  |  |
-| Japanese | UI string | todo |  |  |
-| Jump to the latest message | UI string | todo |  |  |
-| Keep AI context files up to date | UI string | todo |  |  |
-| Keep the code as it is | UI string | todo |  |  |
-| Keep the index in sync | UI string | todo |  |  |
-| Kept up to date automatically when the repository opens. | UI string | todo |  |  |
+| Instantiated by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Instantiates | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Intended architecture | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| Intended architecture: | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| Japanese | UI string | native | VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles) |  |
+| Jump to the latest message | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Keep AI context files up to date | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Keep the code as it is | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Keep the index in sync | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Kept up to date automatically when the repository opens. | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
 | Keyboard Shortcuts | UI string | native | as its command: workbench.action.openGlobalKeybindings |  |
-| Keyboard shortcuts | UI string | todo |  |  |
-| Kill terminal | UI string | todo |  |  |
+| Keyboard shortcuts | UI string | native | VS Code Keyboard Shortcuts |  |
+| Kill terminal | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
 | Kinds | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Korean | UI string | todo |  |  |
+| Korean | UI string | native | VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles) |  |
 | Language | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Languages | UI string | todo |  |  |
-| Large class | UI string | todo |  |  |
-| Large classes | UI string | todo |  |  |
-| Large file | UI string | todo |  |  |
-| Large files | UI string | todo |  |  |
+| Languages | UI string | ide | shared module text (src/shared/design.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Large class | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Large classes | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| Large file | UI string | ide | shared module text (src/shared/aggregate.ts, src/shared/design.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Large files | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
 | Last Change | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Layer | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Layer rule broken | UI string | todo |  |  |
-| Layer skipped | UI string | todo |  |  |
+| Layer rule broken | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Layer skipped | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Layered | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Layered ↓ | UI string | todo |  |  |
+| Layered ↓ | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Layers | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Layout | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Leave it out of the prompt | UI string | todo |  |  |
-| Leave review mode | UI string | todo |  |  |
-| Legend (hover to peek, click to pin) | UI string | todo |  |  |
+| Leave it out of the prompt | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Leave review mode | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Legend (hover to peek, click to pin) | UI string | ide | the graph webview (empty state, legend, canvas controls, review) | ide/test/e2e.mjs: Graph views and lenses |
 | Lens | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Lens: Choose… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Level by level | UI string | todo |  |  |
-| Light | UI string | todo |  |  |
-| Light and dark | UI string | todo |  |  |
-| Light theme only | UI string | todo |  |  |
-| Limit to these paths or folders | UI string | todo |  |  |
+| Level by level | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
+| Light | UI string | ide | shared module text (src/shared/theme.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Light and dark | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Light theme only | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Limit to these paths or folders | UI string | ide | the Code Search view (webview) | ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search) |
 | Limits | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Link | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Link Repositories… | UI string | todo |  |  |
-| Link repositories | UI string | todo |  |  |
-| Link repositories into a workspace… | UI string | todo |  |  |
+| Link Repositories… | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Link repositories | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Link repositories into a workspace… | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
 | Links | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Links per level | UI string | todo |  |  |
-| Load Index File… | UI string | todo |  |  |
+| Links per level | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
+| Load Index File… | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Load Proposal… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Load a proposal to review its changes. | UI string | todo |  |  |
-| Load a saved Code Atlas index JSON | UI string | todo |  |  |
-| Load index… | UI string | todo |  |  |
-| Load proposal… | UI string | todo |  |  |
-| Load proposal… (Ctrl/Cmd+P) | UI string | todo |  |  |
-| Loading the rule… | UI string | todo |  |  |
-| Loading… | UI string | todo |  |  |
-| Local | UI string | todo |  |  |
-| Long function | UI string | todo |  |  |
-| Long functions | UI string | todo |  |  |
-| Long parameter lists | UI string | todo |  |  |
-| Low maintainability index | UI string | todo |  |  |
-| Many paths (cyclomatic complexity) | UI string | todo |  |  |
-| Mark as false positive | UI string | todo |  |  |
-| Mark each change passes / fails; you accept | UI string | todo |  |  |
-| Maximize / restore | UI string | todo |  |  |
-| Meets your standards | UI string | todo |  |  |
-| Meets your standards (rules and design.yml) | UI string | todo |  |  |
-| Member of | UI string | todo |  |  |
-| Members | UI string | todo |  |  |
-| Metadata | UI string | todo |  |  |
-| Microservices and polyrepo checkouts. | UI string | todo |  |  |
-| Missing documentation | UI string | todo |  |  |
+| Load a proposal to review its changes. | UI string | ide | the Proposals view | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
+| Load a saved Code Atlas index JSON | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Load index… | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Load proposal… | UI string | ide | the Proposals view | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
+| Load proposal… (Ctrl/Cmd+P) | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Loading the rule… | UI string | ide | the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts) | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
+| Loading… | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| Local | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Long function | UI string | ide | shared module text (src/shared/aggregate.ts, src/shared/glossary.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Long functions | UI string | ide | shared module text (src/shared/glossary.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Long parameter lists | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| Low maintainability index | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Many paths (cyclomatic complexity) | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Mark as false positive | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Mark each change passes / fails; you accept | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Maximize / restore | UI string | native | the VS Code panel (tabs, maximize, close) |  |
+| Meets your standards | UI string | ide | shared module text (src/shared/chatbridge.ts, src/shared/session.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Meets your standards (rules and design.yml) | UI string | ide | the Proposals view (verify page) | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
+| Member of | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Members | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Metadata | UI string | ide | shared module text (src/shared/types.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Microservices and polyrepo checkouts. | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Missing documentation | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Model | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Modules | UI string | todo |  |  |
-| More filters | UI string | todo |  |  |
-| More filters (by rule) and graph badges | UI string | todo |  |  |
-| Most depended on | UI string | todo |  |  |
+| Modules | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
+| More filters | UI string | ide | the Findings and Rules views | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| More filters (by rule) and graph badges | UI string | ide | the Findings view (tree, filters, details) | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Most depended on | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
 | Most undocumented | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Move to | UI string | todo |  |  |
-| Needs attention | UI string | todo |  |  |
-| Needs you | UI string | todo |  |  |
-| Never used | UI string | todo |  |  |
+| Move to | UI string | ide | shared module text (src/shared/session.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Needs attention | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Needs you | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Never used | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | New Project Rule… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | New Terminal | UI string | native | as its command: workbench.action.terminal.new |  |
-| New chat (the others keep running) | UI string | todo |  |  |
-| New project rule (YAML) | UI string | todo |  |  |
-| New terminal | UI string | todo |  |  |
+| New chat (the others keep running) | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| New project rule (YAML) | UI string | ide | the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts) | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
+| New terminal | UI string | native | the VS Code panel (tabs, maximize, close) |  |
 | Next Change | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Next stage | UI string | todo |  |  |
-| No changes to test. | UI string | todo |  |  |
-| No changes. | UI string | todo |  |  |
-| No classes with methods. | UI string | todo |  |  |
-| No commits touch this file yet. | UI string | todo |  |  |
-| No common patterns recognised. | UI string | todo |  |  |
-| No copies found. | UI string | todo |  |  |
-| No dependencies in or out of this folder. | UI string | todo |  |  |
-| No description yet. | UI string | todo |  |  |
-| No design rules yet. | UI string | todo |  |  |
-| No design.yml yet | UI string | todo |  |  |
-| No docs cite the changed files. | UI string | todo |  |  |
-| No documentation findings | UI string | todo |  |  |
-| No documentation — click to add | UI string | todo |  |  |
-| No index loaded | UI string | todo |  |  |
-| No layers defined yet. | UI string | todo |  |  |
-| No matching commands | UI string | todo |  |  |
-| No project open | UI string | todo |  |  |
-| No proposal | UI string | todo |  |  |
-| No proposal selected | UI string | todo |  |  |
-| No proposal yet. | UI string | todo |  |  |
-| No resolved relations. | UI string | todo |  |  |
-| No test imports or calls this file. | UI string | todo |  |  |
+| Next stage | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| No changes to test. | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| No changes. | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| No classes with methods. | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| No commits touch this file yet. | UI string | native | VS Code Source Control (workbench.view.scm) |  |
+| No common patterns recognised. | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| No copies found. | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| No dependencies in or out of this folder. | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| No description yet. | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| No design rules yet. | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| No design.yml yet | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| No docs cite the changed files. | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| No documentation findings | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| No documentation — click to add | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| No index loaded | UI string | ide | the status bar items | ide/test/e2e.mjs: Index status in the status bar |
+| No layers defined yet. | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| No matching commands | UI string | native | the Command Palette and Keyboard Shortcuts (codeatlas.* commands) |  |
+| No project open | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| No proposal | UI string | ide | the Proposals view | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
+| No proposal selected | UI string | ide | the Proposals view (plan page) | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
+| No proposal yet. | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| No resolved relations. | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| No test imports or calls this file. | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
 | No wiki yet | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | None | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Not a git repository. | UI string | todo |  |  |
-| Not described (design.yml ▸ description). | UI string | todo |  |  |
-| Not imported: {error} | UI string | todo |  |  |
-| Not started | UI string | todo |  |  |
-| Not tested: | UI string | todo |  |  |
-| Not verified against your standards yet | UI string | todo |  |  |
-| Nothing changed yet. | UI string | todo |  |  |
-| Nothing to commit. | UI string | todo |  |  |
-| Nothing yet — open a repository. | UI string | todo |  |  |
+| Not a git repository. | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Not described (design.yml ▸ description). | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| Not imported: {error} | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Not started | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Not tested: | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Not verified against your standards yet | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Nothing changed yet. | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Nothing to commit. | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Nothing yet — open a repository. | UI string | native | VS Code Help: About, Settings and the Welcome page |  |
 | Off | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Old and new lines in one column | UI string | todo |  |  |
-| Old on the left, new on the right | UI string | todo |  |  |
-| One project | UI string | todo |  |  |
-| Only in (optional): web/lib services | UI string | todo |  |  |
+| Old and new lines in one column | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
+| Old on the left, new on the right | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
+| One project | UI string | ide | shared module text (src/shared/types.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Only in (optional): web/lib services | UI string | ide | the Code Search view (webview) | ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search) |
 | Open Repository or Folder… | UI string | native | as its command: workbench.action.files.openFolder |  |
 | Open Settings | UI string | native | as its command: workbench.action.openSettings |  |
-| Open a project | UI string | todo |  |  |
+| Open a project | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
 | Open a repository | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Open a repository to see its rules. | UI string | todo |  |  |
-| Open a repository to see its tests. | UI string | todo |  |  |
-| Open file | UI string | todo |  |  |
-| Open in the file viewer | UI string | todo |  |  |
-| Open in your editor | UI string | todo |  |  |
-| Open it | UI string | todo |  |  |
-| Open it in the editor | UI string | todo |  |  |
-| Open it in the graph (drill in) | UI string | todo |  |  |
-| Open repository… | UI string | todo |  |  |
-| Open sample project | UI string | todo |  |  |
-| Open the whole file in the file viewer | UI string | todo |  |  |
-| Open this chat | UI string | todo |  |  |
-| Open this location | UI string | todo |  |  |
-| Open-source components | UI string | todo |  |  |
+| Open a repository to see its rules. | UI string | ide | the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts) | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
+| Open a repository to see its tests. | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Open file | UI string | native | the VS Code editor |  |
+| Open in the file viewer | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Open in your editor | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
+| Open it | UI string | ide | the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts) | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
+| Open it in the editor | UI string | ide | the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts) | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
+| Open it in the graph (drill in) | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Open repository… | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Open sample project | UI string | ide | the graph webview (empty state, legend, canvas controls, review) | ide/test/e2e.mjs: Graph views and lenses |
+| Open the whole file in the file viewer | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Open this chat | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Open this location | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Open-source components | UI string | native | VS Code Help: About, Settings and the Welcome page |  |
 | Other analyzers | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Other analyzers (SARIF) | UI string | todo |  |  |
-| Other ignore files | UI string | todo |  |  |
-| Overridden by | UI string | todo |  |  |
-| Overrides | UI string | todo |  |  |
+| Other analyzers (SARIF) | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Other ignore files | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Overridden by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Overrides | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
 | Overview | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Overwrite | UI string | todo |  |  |
-| Paste a few lines of code: | UI string | todo |  |  |
+| Overwrite | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
+| Paste a few lines of code: | UI string | ide | the Code Search view (webview) | ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search) |
 | Pattern | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Patterns | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Plan | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Plan first (wait for my review) | UI string | todo |  |  |
-| Plan ready — implementing without waiting | UI string | todo |  |  |
-| Plan ready — waiting for your review | UI string | todo |  |  |
-| Plan, then implement | UI string | todo |  |  |
-| Platform | UI string | todo |  |  |
-| Portuguese (Brazil) | UI string | todo |  |  |
-| Preferences | UI string | todo |  |  |
-| Press the new key combination | UI string | todo |  |  |
-| Preview changes | UI string | todo |  |  |
-| Preview the replacement as diffs, file by file | UI string | todo |  |  |
+| Plan first (wait for my review) | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Plan ready — implementing without waiting | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Plan ready — waiting for your review | UI string | ide | shared module text (src/shared/session.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Plan, then implement | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Platform | UI string | native | VS Code Help: About, Settings and the Welcome page |  |
+| Portuguese (Brazil) | UI string | native | VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles) |  |
+| Preferences | UI string | native | VS Code Help: About, Settings and the Welcome page |  |
+| Press the new key combination | UI string | native | the Command Palette and Keyboard Shortcuts (codeatlas.* commands) |  |
+| Preview changes | UI string | ide | the Code Search view (webview) | ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search) |
+| Preview the replacement as diffs, file by file | UI string | ide | the Code Search view (webview) | ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search) |
 | Previous Change | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Previous stage | UI string | todo |  |  |
-| Primary | UI string | todo |  |  |
+| Previous stage | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Primary | UI string | ide | shared module text (src/shared/behaviour.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Project | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Project — open, re-index, recent and workspaces | UI string | todo |  |  |
+| Project — open, re-index, recent and workspaces | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
 | Project: Open Project Menu | UI string | native | as its command: workbench.action.openRecent and the File menu |  |
-| Proposal Format | UI string | todo |  |  |
-| Proposal format | UI string | todo |  |  |
+| Proposal Format | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Proposal format | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Proposals | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Proposals — load, review, plan, export | UI string | todo |  |  |
-| Propose it first | UI string | todo |  |  |
-| Propose with AI | UI string | todo |  |  |
-| Proposed changes | UI string | todo |  |  |
+| Proposals — load, review, plan, export | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Propose it first | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Propose with AI | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Proposed changes | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Provider | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Public API only | UI string | todo |  |  |
-| Publishes to | UI string | todo |  |  |
-| Pull (fast-forward only) | UI string | todo |  |  |
-| Re-exported by | UI string | todo |  |  |
-| Re-exports | UI string | todo |  |  |
+| Public API only | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Publishes to | UI string | ide | shared module text (src/shared/model.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Pull (fast-forward only) | UI string | native | VS Code Source Control (workbench.view.scm) |  |
+| Re-exported by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Re-exports | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
 | Re-index | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Re-index (run the rules again) | UI string | todo |  |  |
-| Re-index the current repository (Ctrl/Cmd+R) | UI string | todo |  |  |
-| Re-index to measure code health (Ctrl/Cmd+R). | UI string | todo |  |  |
-| Read by | UI string | todo |  |  |
-| Read the tests again | UI string | todo |  |  |
-| Reads | UI string | todo |  |  |
-| Ready to commit — review the changes in Source control | UI string | todo |  |  |
-| Reason (optional) — it helps improve the rule | UI string | todo |  |  |
-| Rebuild the merged graph (re-sync every repo) | UI string | todo |  |  |
+| Re-index (run the rules again) | UI string | ide | the Findings view (tree, filters, details) | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Re-index the current repository (Ctrl/Cmd+R) | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Re-index to measure code health (Ctrl/Cmd+R). | UI string | ide | the Design view (tabs) | ide/test/e2e.mjs: Design view; Design tabs and the Config tab |
+| Read by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Read the tests again | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Reads | UI string | ide | shared module text (src/shared/model.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Ready to commit — review the changes in Source control | UI string | ide | shared module text (src/shared/session.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Reason (optional) — it helps improve the rule | UI string | ide | the Findings view and its quick fixes | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Rebuild the merged graph (re-sync every repo) | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
 | Recent | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Recent & workspaces | UI string | todo |  |  |
-| Recent chats | UI string | todo |  |  |
-| Recent commits | UI string | todo |  |  |
+| Recent & workspaces | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Recent chats | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Recent commits | UI string | native | VS Code Source Control (workbench.view.scm) |  |
 | Refine | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Refresh | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Reject | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Reject (hides it from the merged view) | UI string | todo |  |  |
+| Reject (hides it from the merged view) | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
 | Reject Change and Go to Next | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Reject and go to the next (X) | UI string | todo |  |  |
+| Reject and go to the next (X) | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Relations | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Reload from disk (discard mine) | UI string | todo |  |  |
+| Reload from disk (discard mine) | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
 | Remote | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Remove all custom keybindings | UI string | todo |  |  |
-| Remove saved token | UI string | todo |  |  |
-| Remove the keybinding | UI string | todo |  |  |
-| Rename | UI string | todo |  |  |
-| Rendered by | UI string | todo |  |  |
-| Renders | UI string | todo |  |  |
+| Remove all custom keybindings | UI string | native | VS Code Keyboard Shortcuts |  |
+| Remove saved token | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
+| Remove the keybinding | UI string | native | the Command Palette and Keyboard Shortcuts (codeatlas.* commands) |  |
+| Rename | UI string | ide | shared module text (src/shared/ipc.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Rendered by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Renders | UI string | native | VS Code Help: About, Settings and the Welcome page |  |
 | Replace every match | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Requirements (EARS) | UI string | todo |  |  |
-| Requirements nothing verifies | UI string | todo |  |  |
-| Reset Boxes to the Default Depth | UI string | todo |  |  |
+| Requirements (EARS) | UI string | ide | shared module text (src/shared/behaviour.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Requirements nothing verifies | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Reset Boxes to the Default Depth | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Reset Graph View | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Reset Layout | UI string | native | as its command: workbench.action.resetViewLocations |  |
-| Reset all | UI string | todo |  |  |
-| Reset to default | UI string | todo |  |  |
-| Resolve in the editor, then stage. | UI string | todo |  |  |
-| Restore the files as they were before Apply | UI string | todo |  |  |
+| Reset all | UI string | native | VS Code Keyboard Shortcuts |  |
+| Reset to default | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
+| Resolve in the editor, then stage. | UI string | native | VS Code Source Control (workbench.view.scm) |  |
+| Restore the files as they were before Apply | UI string | ide | the Proposals view (Apply: refactor preview) | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
 | Revert File (discard unsaved changes) | UI string | native | as its command: workbench.action.files.revert |  |
-| Revert: discard unsaved changes | UI string | todo |  |  |
+| Revert: discard unsaved changes | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
 | Review | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Review order | UI string | todo |  |  |
-| Review the edits as a proposal built from them | UI string | todo |  |  |
-| Rewrite with AI | UI string | todo |  |  |
-| Right Panel | UI string | todo |  |  |
-| Right panel | UI string | todo |  |  |
+| Review order | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Review the edits as a proposal built from them | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Rewrite with AI | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
+| Right Panel | UI string | native | the VS Code workbench (views and panels can be moved, toggled and focused) |  |
+| Right panel | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
 | Risk | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Risky to change (CRAP) | UI string | todo |  |  |
+| Risky to change (CRAP) | UI string | ide | shared module text (src/shared/aggregate.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Rule | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Rule (YAML) | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Rule definition (YAML) | UI string | todo |  |  |
-| Rule errors | UI string | todo |  |  |
-| Rule warnings | UI string | todo |  |  |
+| Rule definition (YAML) | UI string | ide | the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts) | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
+| Rule errors | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
+| Rule warnings | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
 | Rules | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Run All Tests with AI | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Run Tests with AI (what my changes affect) | UI string | todo |  |  |
-| Run tests with AI | UI string | todo |  |  |
-| Run the tests your changes affect. | UI string | todo |  |  |
-| Running… | UI string | todo |  |  |
-| Russian | UI string | todo |  |  |
+| Run Tests with AI (what my changes affect) | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Run tests with AI | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Run the tests your changes affect. | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Running… | UI string | ide | shared module text (src/shared/chatbridge.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Russian | UI string | native | VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles) |  |
 | Save | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Save (Ctrl/Cmd+S) | UI string | todo |  |  |
+| Save (Ctrl/Cmd+S) | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
 | Save All Files | UI string | native | as its command: workbench.action.files.saveAll |  |
 | Save File | UI string | native | as its command: workbench.action.files.save |  |
 | Save as project rule… | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Save rule | UI string | todo |  |  |
-| Save the merged graph (code + proposals) as JSON | UI string | todo |  |  |
-| Saved {path} | UI string | todo |  |  |
+| Save rule | UI string | ide | the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts) | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
+| Save the merged graph (code + proposals) as JSON | UI string | ide | the Proposals view | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
+| Saved {path} | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Say what to find | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Search | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Search chats | UI string | todo |  |  |
-| Search chats… | UI string | todo |  |  |
-| Search symbols | UI string | todo |  |  |
-| Secondary | UI string | todo |  |  |
+| Search chats | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Search chats… | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Search symbols | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Secondary | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Security | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Select (Shift-click selects a range) | UI string | todo |  |  |
+| Select (Shift-click selects a range) | UI string | ide | the Findings view (tree, filters, details) | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
 | Select All Shown Findings | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Select a file to view it. | UI string | todo |  |  |
-| Select all | UI string | todo |  |  |
-| Select every finding in this group | UI string | todo |  |  |
-| Select finding | UI string | todo |  |  |
-| Select group | UI string | todo |  |  |
+| Select a file to view it. | UI string | native | the VS Code editor and diff editor |  |
+| Select all | UI string | ide | the Findings and Rules views | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Select every finding in this group | UI string | ide | the Findings view (tree, filters, details) | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Select finding | UI string | ide | the Findings view (tree, filters, details) | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Select group | UI string | ide | the Findings view (tree, filters, details) | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
 | Selected | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Send | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Send (Ctrl/Cmd+Enter) | UI string | todo |  |  |
+| Send (Ctrl/Cmd+Enter) | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
 | Set Up Repository… (docs, wiki, rules, tests) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Set up | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Set up the AI context files | UI string | todo |  |  |
-| Set up this repository | UI string | todo |  |  |
-| Set up this repository… | UI string | todo |  |  |
+| Set up the AI context files | UI string | native | the Code Atlas walkthrough (VS Code Get Started) |  |
+| Set up this repository | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Set up this repository… | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
 | Settings | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Settings (Ctrl/Cmd+,) | UI string | todo |  |  |
-| Settings folder | UI string | todo |  |  |
-| Settings sections | UI string | todo |  |  |
-| Several candidates — drawn as dashed grey edges | UI string | todo |  |  |
+| Settings (Ctrl/Cmd+,) | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Settings folder | UI string | native | VS Code Help: About, Settings and the Welcome page |  |
+| Settings sections | UI string | native | VS Code Settings (the codeatlas.* section) |  |
+| Several candidates — drawn as dashed grey edges | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
 | Severity | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Show / Hide Name-Only Links Over the Limit | UI string | todo |  |  |
+| Show / Hide Name-Only Links Over the Limit | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Show All Commands | UI string | native | as its command: workbench.action.showCommands |  |
 | Show Behaviour Docs | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Show Design Config (design.yml) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
@@ -1391,183 +1391,183 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | Show Proposals | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Show Source Control | UI string | native | as its command: workbench.view.scm |  |
 | Show Tests | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Show a Docs check after each run | UI string | todo |  |  |
-| Show as proposal | UI string | todo |  |  |
-| Show in the graph | UI string | todo |  |  |
-| Show it in the graph | UI string | todo |  |  |
-| Show it on the graph | UI string | todo |  |  |
-| Show it on the graph and open it | UI string | todo |  |  |
-| Show plan | UI string | todo |  |  |
-| Show tests | UI string | todo |  |  |
+| Show a Docs check after each run | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Show as proposal | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Show in the graph | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
+| Show it in the graph | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Show it on the graph | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Show it on the graph and open it | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Show plan | UI string | ide | the Proposals view | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
+| Show tests | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
 | Show the Flow view when a chat starts | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Show the chat this queue runs in | UI string | todo |  |  |
-| Show the new findings with Fix / Ignore | UI string | todo |  |  |
-| Show the plan document of the active proposal | UI string | todo |  |  |
-| Show the rule's suggested fix | UI string | todo |  |  |
-| Show the source here | UI string | todo |  |  |
-| Show them in the chat with Update them / Ignore | UI string | todo |  |  |
+| Show the chat this queue runs in | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Show the new findings with Fix / Ignore | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Show the plan document of the active proposal | UI string | ide | the Proposals view | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
+| Show the rule's suggested fix | UI string | dropped | in the translation catalog only: no screen of the app shows it |  |
+| Show the source here | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Show them in the chat with Update them / Ignore | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Shown but not indexed | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Size | UI string | todo |  |  |
-| Source control | UI string | todo |  |  |
-| Spanish | UI string | todo |  |  |
-| Stack | UI string | todo |  |  |
-| Stage | UI string | todo |  |  |
-| Stage all | UI string | todo |  |  |
+| Size | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Source control | UI string | ide | shared module text (src/shared/ipc.ts, src/shared/session.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Spanish | UI string | native | VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles) |  |
+| Stack | UI string | ide | shared module text (src/shared/discover.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Stage | UI string | ide | shared module text (src/shared/chatbridge.ts, src/shared/ipc.ts, src/shared/session.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Stage all | UI string | native | VS Code Source Control (workbench.view.scm) |  |
 | Standards | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Standards: not checked | UI string | todo |  |  |
-| Start (change first) | UI string | todo |  |  |
-| Start (plan first) | UI string | todo |  |  |
+| Standards: not checked | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Start (change first) | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Start (plan first) | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
 | Start from: | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Starting… | UI string | todo |  |  |
-| Step: | UI string | todo |  |  |
-| Steps | UI string | todo |  |  |
-| Stop Fix Queue | UI string | todo |  |  |
-| Stop the queue | UI string | todo |  |  |
-| Stop this chat's assistant | UI string | todo |  |  |
-| Stop this finding and go on with the next | UI string | todo |  |  |
-| Stopped with an error | UI string | todo |  |  |
-| Strongest only | UI string | todo |  |  |
+| Starting… | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Step: | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Steps | UI string | ide | shared module text (src/shared/prompts.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Stop Fix Queue | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Stop the queue | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Stop this chat's assistant | UI string | dropped | in the translation catalog only: no screen of the app shows it |  |
+| Stop this finding and go on with the next | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Stopped with an error | UI string | ide | shared module text (src/shared/session.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Strongest only | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
 | Structure | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Suggest Refactoring for Selection | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Suggest Test Scenarios with AI | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Suggest design.yml from the Structure… | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Suggested | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Suggested fix | UI string | todo |  |  |
+| Suggested fix | UI string | ide | the Rules view (tree, ide/extensions/codeatlas/src/views/rules.ts) | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
 | Switch | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Switch branch | UI string | todo |  |  |
-| Switch or create a branch | UI string | todo |  |  |
+| Switch branch | UI string | native | VS Code Source Control (workbench.view.scm) |  |
+| Switch or create a branch | UI string | native | VS Code Source Control (workbench.view.scm) |  |
 | Sync Index (rebuild if changed) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Syntax tree | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| System | UI string | todo |  |  |
-| Tell me | UI string | todo |  |  |
-| Terminal | UI string | todo |  |  |
-| Terminal in this folder | UI string | todo |  |  |
-| Terminal shell | UI string | todo |  |  |
-| Terms | UI string | todo |  |  |
+| System | UI string | native | VS Code colour themes and settings |  |
+| Tell me | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Terminal | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Terminal in this folder | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
+| Terminal shell | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
+| Terms | UI string | ide | shared module text (src/shared/behaviour.ts, src/shared/prompts.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Test | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Test command | UI string | todo |  |  |
-| Test files | UI string | todo |  |  |
-| Tested by | UI string | todo |  |  |
+| Test command | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
+| Test files | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| Tested by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
 | Tests | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Tests & coverage | UI string | todo |  |  |
-| Tests view | UI string | todo |  |  |
-| The assistant writes the tests for it right away | UI string | todo |  |  |
-| The limit in effect (design.yml or the default) | UI string | todo |  |  |
-| The model service the built-in assistant calls. | UI string | todo |  |  |
-| The proposal has the code for this change | UI string | todo |  |  |
-| The providers you signed in to in OpenCode | UI string | todo |  |  |
-| The same chat updates them right away | UI string | todo |  |  |
-| The tests of the selected file or folder | UI string | todo |  |  |
+| Tests & coverage | UI string | native | the Code Atlas walkthrough (VS Code Get Started) |  |
+| Tests view | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| The assistant writes the tests for it right away | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
+| The limit in effect (design.yml or the default) | UI string | ide | the Rules view, Suggested group and Discover quick pick | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
+| The model service the built-in assistant calls. | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
+| The proposal has the code for this change | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| The providers you signed in to in OpenCode | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
+| The same chat updates them right away | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| The tests of the selected file or folder | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
 | Theme | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| These use the AI assistant. | UI string | todo |  |  |
-| Thrown by | UI string | todo |  |  |
-| Throws | UI string | todo |  |  |
+| These use the AI assistant. | UI string | native | the Code Atlas walkthrough (VS Code Get Started) |  |
+| Thrown by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Throws | UI string | ide | shared module text (src/shared/applycode.ts, src/shared/model.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Toggle AI Agent | UI string | native | as its command: workbench.action.chat.toggle |  |
 | Toggle Auto Sync on File Changes | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Toggle Bottom Panel | UI string | native | as its command: workbench.action.togglePanel |  |
-| Toggle Code Search | UI string | todo |  |  |
+| Toggle Code Search | UI string | native | the VS Code workbench (views and panels can be moved, toggled and focused) |  |
 | Toggle Editor Panel | UI string | native | as its command: workbench.action.toggleEditorVisibility |  |
 | Toggle Hide Dotfiles | UI string | native | as its command: files.exclude |  |
 | Toggle Hide Files in Other Ignore Files | UI string | native | as its command: files.exclude, search.exclude |  |
 | Toggle Hide Git-Ignored Files | UI string | native | as its command: explorer.excludeGitIgnore |  |
 | Toggle Hover Cards | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Toggle Inspector | UI string | todo |  |  |
+| Toggle Inspector | UI string | native | the VS Code workbench (views and panels can be moved, toggled and focused) |  |
 | Toggle Light / Dark Theme | UI string | native | as its command: workbench.action.toggleLightDarkThemes |  |
-| Toggle Plan Document | UI string | todo |  |  |
+| Toggle Plan Document | UI string | native | the VS Code workbench (views and panels can be moved, toggled and focused) |  |
 | Toggle Read-only Editor | UI string | native | as its command: workbench.action.files.toggleActiveEditorReadonlyInSession |  |
 | Toggle Right Panel | UI string | native | as its command: workbench.action.toggleAuxiliaryBar |  |
-| Toggle Show Baselined and Dismissed Findings | UI string | todo |  |  |
+| Toggle Show Baselined and Dismissed Findings | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | Toggle Show Tests | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Toggle Side Bar | UI string | native | as its command: workbench.action.toggleSidebarVisibility |  |
 | Toggle Strongest / All Links | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Toggle Terminal | UI string | native | as its command: workbench.action.terminal.toggleTerminal |  |
-| Toggle bottom panel (Ctrl/Cmd+J) | UI string | todo |  |  |
-| Toggle light / dark (Ctrl/Cmd+Shift+L) | UI string | todo |  |  |
-| Toggle side bar (Ctrl/Cmd+B) | UI string | todo |  |  |
-| Toggle theme | UI string | todo |  |  |
-| Too many parameters | UI string | todo |  |  |
+| Toggle bottom panel (Ctrl/Cmd+J) | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Toggle light / dark (Ctrl/Cmd+Shift+L) | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Toggle side bar (Ctrl/Cmd+B) | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Toggle theme | UI string | native | the VS Code title bar, activity bar and Open Folder (Code Atlas: Re-index / Load Index File are commands) |  |
+| Too many parameters | UI string | ide | shared module text (src/shared/aggregate.ts, src/shared/design.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Top Level (Home) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Top level | UI string | todo |  |  |
-| Try a pattern on a snippet | UI string | todo |  |  |
-| Turkish | UI string | todo |  |  |
-| Type used by | UI string | todo |  |  |
-| Types | UI string | todo |  |  |
-| Types & inheritance | UI string | todo |  |  |
-| Understand | UI string | todo |  |  |
+| Top level | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Try a pattern on a snippet | UI string | ide | the Code Search view (webview) | ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search) |
+| Turkish | UI string | native | VS Code's Configure Display Language (the extension ships the same catalogs as l10n bundles) |  |
+| Type used by | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Types | UI string | ide | shared module text (src/shared/design.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Types & inheritance | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
+| Understand | UI string | ide | shared module text (src/shared/chatbridge.ts, src/shared/docstrings.ts, src/shared/ipc.ts, src/shared/session.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Unload Active Proposal | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Unload proposal | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Unsaved changes | UI string | todo |  |  |
-| Unstage | UI string | todo |  |  |
-| Unstage all | UI string | todo |  |  |
-| Untested files, most complex first | UI string | todo |  |  |
+| Unsaved changes | UI string | native | the VS Code workbench (panels, editor groups, Move View) |  |
+| Unstage | UI string | native | VS Code Source Control |  |
+| Unstage all | UI string | native | VS Code Source Control (workbench.view.scm) |  |
+| Untested files, most complex first | UI string | ide | the Tests view and the Test Explorer | ide/test/e2e.mjs: Tests view and Test Explorer |
 | Up One Level | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Update AI Context Files (AGENTS.md) | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Update AI context files | UI string | todo |  |  |
+| Update AI context files | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
 | Update Wiki | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Update now | UI string | todo |  |  |
-| Update them | UI string | todo |  |  |
-| Update wiki | UI string | todo |  |  |
-| Updated {files} (Code Atlas section) | UI string | todo |  |  |
-| Use this prompt | UI string | todo |  |  |
+| Update now | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
+| Update them | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Update wiki | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Updated {files} (Code Atlas section) | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Use this prompt | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
 | Used by | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Uses | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Uses types | UI string | todo |  |  |
-| Values | UI string | todo |  |  |
+| Uses types | UI string | ide | the Inspector view (tree, ide/extensions/codeatlas/src/views/inspector.ts) | ide/test/e2e.mjs: Inspector follows the editor |
+| Values | UI string | ide | the graph webview (filter bar) | ide/test/e2e.mjs: Graph views and lenses |
 | Verify | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Verify and auto-approve what passes | UI string | todo |  |  |
-| Verifying against the rules and design.yml… | UI string | todo |  |  |
-| Version | UI string | todo |  |  |
+| Verify and auto-approve what passes | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Verifying against the rules and design.yml… | UI string | ide | the Proposals view (verify page) | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
+| Version | UI string | native | VS Code Help: About, Settings and the Welcome page |  |
 | View | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| View the change side by side | UI string | todo |  |  |
-| View: Next View | UI string | todo |  |  |
-| Views and lens | UI string | todo |  |  |
-| Views: scope | UI string | todo |  |  |
-| Wait after the plan: review it, then apply or implement | UI string | todo |  |  |
-| Waiting for your answers | UI string | todo |  |  |
+| View the change side by side | UI string | ide | the Proposals view (Apply: refactor preview) | ide/test/e2e.mjs: Proposals: load, review, verify; Chat: @codeatlas plans a proposal |
+| View: Next View | UI string | native | the VS Code workbench (views and panels can be moved, toggled and focused) |  |
+| Views and lens | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Views: scope | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
+| Wait after the plan: review it, then apply or implement | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Waiting for your answers | UI string | ide | shared module text (src/shared/session.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
 | Wheel | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Why it matters | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Wiki | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Wiki brief | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Wiki default | UI string | todo |  |  |
-| Wiki pages and behaviour docs that cite the changed files. | UI string | todo |  |  |
+| Wiki default | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Wiki pages and behaviour docs that cite the changed files. | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
 | Working | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Workspaces | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Write | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
 | Write Behaviour Docs with AI | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Write Tests with AI (untested code) | UI string | todo |  |  |
-| Write behaviour docs | UI string | todo |  |  |
-| Write behaviour docs with AI | UI string | todo |  |  |
-| Write it now | UI string | todo |  |  |
-| Write only the missing docs of the selection | UI string | todo |  |  |
+| Write Tests with AI (untested code) | UI string | ide | the matching codeatlas.* command title or notification | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Write behaviour docs | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Write behaviour docs with AI | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
+| Write it now | UI string | native | VS Code colour themes and Preferences: Color Theme |  |
+| Write only the missing docs of the selection | UI string | ide | the Findings view (tree, filters, details) | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
 | Write the behaviour docs | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| Write the query | UI string | todo |  |  |
-| Write the query from this description (Enter) | UI string | todo |  |  |
-| Write this doc with AI | UI string | todo |  |  |
-| Writes | UI string | todo |  |  |
-| Writing docs uses the AI assistant. | UI string | todo |  |  |
-| Written by | UI string | todo |  |  |
-| Your Claude Code login (Claude plan or API key) | UI string | todo |  |  |
-| Your answers (or "use the defaults") | UI string | todo |  |  |
-| Your turn | UI string | todo |  |  |
-| Zoom in | UI string | todo |  |  |
-| Zoom out | UI string | todo |  |  |
-| ambiguous: several candidates | UI string | todo |  |  |
-| click: inspect · double-click: open | UI string | todo |  |  |
-| cross-service link | UI string | todo |  |  |
+| Write the query | UI string | ide | shared module text (src/shared/ipc.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| Write the query from this description (Enter) | UI string | ide | the Code Search view (webview) | ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search) |
+| Write this doc with AI | UI string | ide | the Findings view (tree, filters, details) | ide/test/e2e.mjs: Findings tree and Problems; Findings: category filter, then clear |
+| Writes | UI string | ide | the Rules view, Suggested group and Discover quick pick | ide/test/e2e.mjs: Rules view; Discover rules and limits: suggestions in Rules |
+| Writing docs uses the AI assistant. | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |
+| Written by | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Your Claude Code login (Claude plan or API key) | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
+| Your answers (or "use the defaults") | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| Your turn | UI string | ide | the chat participant (VS Code chat view) and its buttons | ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP) |
+| Zoom in | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| Zoom out | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
+| ambiguous: several candidates | UI string | ide | the graph webview (empty state, legend, canvas controls, review) | ide/test/e2e.mjs: Graph views and lenses |
+| click: inspect · double-click: open | UI string | ide | the graph webview (hover cards) | ide/test/e2e.mjs: Graph views and lenses |
+| cross-service link | UI string | ide | the graph webview (hover cards) | ide/test/e2e.mjs: Graph views and lenses |
 | docs wiki | UI string | ide | extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| far from the main sequence | UI string | todo |  |  |
+| far from the main sequence | UI string | ide | the same text in the extension (translated by ide/scripts/l10n.mjs) | node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts |
 | inline docs | UI string | ide | extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs | tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report |
-| next change | UI string | todo |  |  |
-| no upstream | UI string | todo |  |  |
-| paste a code snippet | UI string | todo |  |  |
-| paste to set or replace | UI string | todo |  |  |
-| pi with its own login and models (no key here) | UI string | todo |  |  |
-| proposed add | UI string | todo |  |  |
-| proposed addition (thick) | UI string | todo |  |  |
-| proposed modify | UI string | todo |  |  |
-| proposed remove | UI string | todo |  |  |
-| recently used | UI string | todo |  |  |
-| resolved link (typed or unique) | UI string | todo |  |  |
-| stages done | UI string | todo |  |  |
-| test code (dashed border) | UI string | todo |  |  |
-| {done}/{total} complete | UI string | todo |  |  |
+| next change | UI string | ide | shared module text (src/shared/session.ts), shown by the IDE through the engine | tests/unit (shared modules); ide/test/e2e.mjs |
+| no upstream | UI string | native | VS Code Source Control (workbench.view.scm) |  |
+| paste a code snippet | UI string | ide | the Code Search view (webview) | ide/test/e2e.mjs: Code Search: pattern search with results; Describe a search in English (Code search) |
+| paste to set or replace | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
+| pi with its own login and models (no key here) | UI string | ide | Code Atlas: AI Assistant: Engine, Provider and Token… and the codeatlas.ai* settings | ide/test/e2e.mjs: Settings: Code Atlas section |
+| proposed add | UI string | ide | the graph webview (empty state, legend, canvas controls, review) | ide/test/e2e.mjs: Graph views and lenses |
+| proposed addition (thick) | UI string | ide | the graph webview (empty state, legend, canvas controls, review) | ide/test/e2e.mjs: Graph views and lenses |
+| proposed modify | UI string | ide | the graph webview (empty state, legend, canvas controls, review) | ide/test/e2e.mjs: Graph views and lenses |
+| proposed remove | UI string | ide | the graph webview (empty state, legend, canvas controls, review) | ide/test/e2e.mjs: Graph views and lenses |
+| recently used | UI string | native | the Command Palette and Keyboard Shortcuts (codeatlas.* commands) |  |
+| resolved link (typed or unique) | UI string | ide | the graph webview (empty state, legend, canvas controls, review) | ide/test/e2e.mjs: Graph views and lenses |
+| stages done | UI string | ide | the Flow view (webview, ide/extensions/codeatlas/src/views/flow.ts) | ide/test/e2e.mjs: Flow view shows the chat stages |
+| test code (dashed border) | UI string | ide | the graph webview (empty state, legend, canvas controls, review) | ide/test/e2e.mjs: Graph views and lenses |
+| {done}/{total} complete | UI string | ide | the Docs and Workspaces views | ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing |

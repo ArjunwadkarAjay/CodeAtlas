@@ -120,7 +120,9 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | Rule override | A project rule with the id of a default rule; it runs instead of the default. "Customize for this project" creates one. | `ruleset.ts` (`customizeRule`), `rules.ts` (`prepareRules`) |
 | Rule config | `codeatlas/rules.yml`: `disabled: [ids]` and `severity: {id: level}` for any rule or built-in check, per project. | `ruleset.ts` (`loadRuleConfig`, `applyRuleConfig`) |
 | Rule examples | `examples.bad` / `examples.good` on a rule; `npm run rules:check` asserts the rule flags bad and not good. | `tests/unit/ruleset.test.ts` |
-| Fix queue | "Fix one by one": selected findings fixed in one task chat, one turn each, re-index and check after each; it keeps running while another chat is shown. | `ai.ts` (`fixQueue`) |
+| Fix queue | "Fix one by one": selected findings fixed in one task chat, one turn each, re-index and check after each; it keeps running while another chat is shown. | `ai.ts` (`fixQueue`), IDE `chat/queue.ts` |
+| Pending chat request | A short label the IDE sends to the chat (e.g. "Implement with AI") whose full instruction and mode the participant takes once. | IDE `chat/send.ts` |
+| Parity map | `ide/parity/parity.json`: every item of the Electron app mapped to an IDE contribution, a native VS Code part or dropped, with the check that verifies it. | `ide/scripts/parity.mjs` |
 | Task chat | The new chat a task opens (fix findings, add docs, Document everything, implement a proposal, design review, wiki), titled by the task; other chats keep running in parallel. | `ai.ts` (`startTask`) |
 | Grouped findings card | The card a fix task shows in its chat: the findings grouped by rule with counts and locations; the prompt is grouped the same way. | `ai.ts` (`findingsCard`), `prompts.ts` (`groupByRule`) |
 | Code health | A 0–100 score from complexity, CRAP, duplication, maintainability and change risk, with the evidence for each part. | `main/health.ts`, `HealthReport` |

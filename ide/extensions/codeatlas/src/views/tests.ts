@@ -42,7 +42,7 @@ export interface TestsApi {
   report(): TestReport | null;
 }
 
-/** Register the test controller, its run and coverage profiles, and the Tests tree; returns the API other views use to run test files and read the tests report. */
+/** Register the test controller, its run and coverage profiles, the Tests tree and its commands (discover, ask the assistant for scenarios, skip); returns the API other views use to run test files and read the tests report. */
 export function registerTests(ctx: vscode.ExtensionContext, store: AtlasStore): TestsApi {
   const ctl = vscode.tests.createTestController('codeatlas', 'Code Atlas');
   let report: TestReport | null = null;
@@ -129,6 +129,17 @@ export function registerTests(ctx: vscode.ExtensionContext, store: AtlasStore): 
   const cmd = (id: string, fn: (...a: any[]) => unknown) => ctx.subscriptions.push(vscode.commands.registerCommand(id, fn)); // eslint-disable-line @typescript-eslint/no-explicit-any
   cmd('codeatlas.view.tests', () => vscode.commands.executeCommand('codeatlas.tests.focus'));
   cmd('codeatlas.tests.discover', async () => { await vscode.commands.executeCommand('codeatlas.tests.focus'); await tree.discover(); });
+  cmd('codeatlas.tests.discoverAsk', async () => {
+    // the assistant reads the code (read only) and suggests scenarios, listed under Suggested; nothing is written
+    if (!store.root) return;
+    const focus = await vscode.window.showInputBox({ title: vscode.l10n.t('Ask the assistant for test scenarios'), prompt: vscode.l10n.t('Optional: what should the scenarios focus on?'), placeHolder: vscode.l10n.t('e.g. checkout totals and discounts') });
+    if (focus === undefined) return;
+    await vscode.commands.executeCommand('codeatlas.tests.focus');
+    try {
+      tree.suggested = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Code Atlas: the assistant is suggesting test scenarios (read only)…') }, () => store.core.call('testsDiscoverAsk', store.root, focus));
+      tree.refresh();
+    } catch (e) { void vscode.window.showErrorMessage(`Code Atlas: ${e instanceof Error ? e.message : String(e)}`); }
+  });
   cmd('codeatlas.tests.skip', async (n: { c?: TestCandidate }) => {
     if (!store.root || !n?.c) return;
     await store.core.call('testsSkip', store.root, [n.c.id], false); await tree.discover();
@@ -155,11 +166,11 @@ function* iterate(c: vscode.TestItemCollection): Generator<vscode.TestItem> { fo
 type Node = { kind: 'section'; id: 'overview' | 'suggested' | 'layers' | 'modules' } | { kind: 'line'; label: string; detail?: string; icon?: string }
   | { kind: 'group'; g: TestGroup } | { kind: 'file'; file: string } | { kind: 'candidate'; c: TestCandidate };
 
-/** The Tests overview: totals, suggested tests, layers and modules (the test files themselves are in the Testing view). Labels are translated with vscode.l10n. */
+/** The Tests tree: overview, suggested tests (found, or suggested by the assistant; skip), layers and modules. */
 class TestsTree implements vscode.TreeDataProvider<Node> {
   private readonly changed = new vscode.EventEmitter<Node | undefined>();
   readonly onDidChangeTreeData = this.changed.event;
-  private suggested: { candidates: TestCandidate[]; skipped: number } | null = null;
+  suggested: { candidates: TestCandidate[]; skipped: number } | null = null;
 
   /** Read the report through a getter (it is reloaded with the index). */
   constructor(private readonly store: AtlasStore, private readonly report: () => TestReport | null) {}
