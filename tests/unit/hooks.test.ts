@@ -66,6 +66,7 @@ test('GitHub tickets: trigger label, keyword from a collaborator, repository fil
   assert.ok('ignored' in ticketOf('github', 'issues', { action: 'labeled', label: { name: 'bug' }, issue, repository }, cfg()));
   assert.ok(!('ignored' in ticketOf('github', 'issues', { action: 'opened', issue, repository }, cfg())), 'opened with the label');
   assert.match((ticketOf('github', 'issues', { action: 'labeled', label: { name: 'codeatlas' }, issue, repository }, cfg({ repos: ['acme/other'] })) as { ignored: string }).ignored, /not configured/);
+  /** A comment on the issue by someone with that association. */
   const comment = (assoc: string, text = 'hey @codeatlas do it') => ticketOf('github', 'issue_comment', { action: 'created', comment: { body: text, author_association: assoc, user: { login: 'ann' } }, issue, repository }, cfg({ keywords: ['@codeatlas'] }));
   assert.match((comment('MEMBER') as Ticket).body, /Comment by ann/);
   assert.match((comment('NONE') as { ignored: string }).ignored, /not a collaborator/);

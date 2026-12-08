@@ -124,6 +124,7 @@ function adfText(v: unknown): string {
 
 /** The ticket a delivery asks for, or why it starts nothing. */
 export function ticketOf(provider: Provider, event: string | undefined, body: Record<string, any>, cfg: HookConfig): Ticket | { ignored: string } { // eslint-disable-line @typescript-eslint/no-explicit-any
+  /** The first of the names that is a trigger label (case-insensitive). */
   const hasLabel = (names: string[]) => names.find((n) => cfg.labels.some((l) => l.toLowerCase() === n.toLowerCase()));
   if (provider === 'github') {
     const repo = String(body.repository?.full_name || '');
