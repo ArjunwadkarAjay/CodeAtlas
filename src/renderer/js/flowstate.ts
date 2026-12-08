@@ -1,10 +1,13 @@
 /*
  * Code Atlas renderer — where each chat is in the AI SDLC loop (understand → ask → plan → implement → test → verify →
- * document → commit → next change). One record per chat: the current stage, a short note ("waiting for your review"),
- * whether it waits for the user, and the stages it went through. The chat's loop strip and the Flow view read it;
- * ai.ts moves it on the chat's events. Every change dispatches `atlas:flow` ({ chat, stage, note, waiting }).
+ * document → commit → next change). The state is the core service's (src/shared/session.ts): it moves on the chat's
+ * events there, and on user actions here (`set`, sent to the core). This module mirrors it per chat — the current
+ * stage, a translated note, whether it waits for the user, the stages it went through — for the chat's loop strip and
+ * the Flow view. Every change dispatches `atlas:flow` ({ chat, stage, note, waiting }).
  */
 import type { IconName } from './icons.js';
+import type { SessionState } from '../../shared/session.js';
+import { t } from './i18n.js';
 
 /** A stage of the loop. */
 export interface StageInfo { id: StageId; ic: IconName; title: string }
@@ -29,8 +32,23 @@ const byChat = new Map<string, ChatStage>();
 /** The key of a chat (a chat not started yet is ''). */
 const key = (chat: string | null | undefined) => chat || '';
 
-/** Move a chat to a stage (with a short note; `waiting` when it waits for the user) and tell the views. */
+/** Move a chat to a stage on a user action (with a short note; `waiting` when it waits for the user), tell the core (the chat's session state) and the views. */
 export function set(chat: string | null | undefined, stage: StageId, note = '', waiting = false): void {
+  if (chat && typeof window !== 'undefined' && window.atlas && window.atlas.aiSessionSet) void window.atlas.aiSessionSet(chat, stage, note, waiting).catch(() => undefined);
+  local(chat, stage, note, waiting);
+}
+
+/** Take the core's state of a chat (its stage, translated note, waiting, stages passed) and tell the views. */
+export function sync(s: SessionState): void {
+  const note = s.noteKey ? t(s.noteKey, s.params) : s.note;
+  const cur = byChat.get(s.chat);
+  if (cur && cur.stage === s.stage && cur.note === note && cur.waiting === s.waiting && cur.visited.size === s.visited.length) return;
+  byChat.set(s.chat, { stage: s.stage, note, waiting: s.waiting, visited: new Set(s.visited) });
+  window.dispatchEvent(new CustomEvent('atlas:flow', { detail: { chat: s.chat, stage: s.stage, note, waiting: s.waiting } }));
+}
+
+/** Move a chat's mirrored state only (a chat not started yet has no core state). */
+function local(chat: string | null | undefined, stage: StageId, note: string, waiting: boolean): void {
   const k = key(chat);
   const cur = byChat.get(k) || { stage, note, waiting, visited: new Set<StageId>() };
   // stages before the new one in this round count as passed

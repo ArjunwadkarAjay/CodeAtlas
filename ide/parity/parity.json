@@ -439,6 +439,11 @@
    "to": "codeatlas.proposal.apply (Ctrl/Cmd+Alt+Enter; refactor preview)",
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
+  "proposal.intent": {
+   "status": "ide",
+   "to": "codeatlas.proposal.intent (Proposals view: the intent page, no code)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); schemaview.test"
+  },
   "proposal.load": {
    "status": "ide",
    "to": "codeatlas.proposal.load",
@@ -743,6 +748,15 @@
    "status": "todo"
   },
   "ai:revert": {
+   "status": "todo"
+  },
+  "ai:session": {
+   "status": "todo"
+  },
+  "ai:sessionSet": {
+   "status": "todo"
+  },
+  "ai:sessions": {
    "status": "todo"
   },
   "ai:setModel": {
@@ -1170,6 +1184,18 @@
    "status": "ide",
    "to": "the extension's MCP server definition (setting codeatlas.mcpMode)",
    "verifiedBy": "browser check (VS Code MCP: 31 tools discovered); IDE e2e (P10)"
+  },
+  "AIA-043": {
+   "status": "todo"
+  },
+  "AIA-044": {
+   "status": "todo"
+  },
+  "AIA-045": {
+   "status": "todo"
+  },
+  "AIA-046": {
+   "status": "todo"
   },
   "DSG-001": {
    "status": "ide",
@@ -1723,6 +1749,16 @@
   },
   "PRP-026": {
    "status": "todo"
+  },
+  "PRP-027": {
+   "status": "ide",
+   "to": "codeatlas.proposal.intent; codeatlas.proposal.apply (engine computeEdits, shared)",
+   "verifiedBy": "schemaview.test, applycode.test; IDE e2e (P10)"
+  },
+  "PRP-028": {
+   "status": "ide",
+   "to": "codeatlas.proposal.intent; codeatlas.proposal.apply (engine computeEdits, shared)",
+   "verifiedBy": "schemaview.test, applycode.test; IDE e2e (P10)"
   },
   "RUL-001": {
    "status": "ide",

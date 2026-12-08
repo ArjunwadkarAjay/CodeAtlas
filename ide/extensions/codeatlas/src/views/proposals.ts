@@ -53,7 +53,15 @@ export function changeLabel(c: ProposalChange): { label: string; file: string } 
 /** SHA-1 of a file's bytes (the same hash the engine's edits carry). */
 const sha1 = (b: Buffer | string) => crypto.createHash('sha1').update(b).digest('hex');
 
-/** Loaded proposals, review decisions and the review position; persisted per workspace. */
+/** The engine's proposal-only view (src/shared/schemaview.ts). */
+interface SchemaModule {
+  /** One change as intent (no code). */
+  changeIntent(c: ProposalChange, opts: { get?: (id: string) => unknown; review?: Decision; outcome?: string; incoming?: (id: string) => number }): unknown;
+  /** The intent table as Markdown. */
+  intentMarkdown(p: Proposal, intents: unknown[]): string;
+}
+
+/** Loaded proposals, review decisions and the review position; persisted per workspace. Also the intent pages (no code). */
 class Proposals implements vscode.TreeDataProvider<Node>, vscode.TextDocumentContentProvider {
   list: Proposal[];
   review: Record<string, Decision>;
@@ -139,9 +147,13 @@ class Proposals implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCon
     return t;
   }
 
-  /** The read-only pages: /<proposal>/plan.md, /<proposal>/<change>.md and /<proposal>/verify.md. */
+  /** The intent pages (no code) computed by "Show Proposal Intent", by proposal id. */
+  intents = new Map<string, string>();
+
+  /** The read-only pages: /<proposal>/plan.md, /<proposal>/<change>.md, /<proposal>/verify.md and /<proposal>/intent.md (no code). */
   provideTextDocumentContent(uri: vscode.Uri): string {
     const [pid, page] = decodeURIComponent(uri.path).replace(/^\//, '').split('/');
+    if (page === 'intent.md') return this.intents.get(pid) || '# Run "Show Proposal Intent" again\n';
     const p = this.list.find((x) => x.id === pid);
     if (!p) return '# Proposal not loaded\n';
     /** A fenced code block (inner fences broken so they cannot close it). */
@@ -175,7 +187,7 @@ class Proposals implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCon
   }
 }
 
-/** Register the Proposals view, its pages and the proposal and review commands. */
+/** Register the Proposals view, its pages and the proposal and review commands. Includes Show Proposal Intent (the intent page, no code, with states from the review and from what Apply finds). */
 export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStore): void {
   const pr = new Proposals(ctx, store);
   const view = vscode.window.createTreeView('codeatlas.proposals', { treeDataProvider: pr, showCollapseAll: true });
@@ -263,6 +275,22 @@ export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStor
     pr.save();
   });
   cmd('codeatlas.proposal.show', (x?: unknown) => { const p = proposalOf(x); if (p) return preview(page(p.id, 'plan.md')); });
+  cmd('codeatlas.proposal.intent', async (x?: unknown) => {
+    const p = proposalOf(x);
+    if (!p || !store.root) return;
+    const sv = store.core.lib<SchemaModule>('shared/schemaview.js');
+    const ordered = pr.lib().orderedChanges(p);
+    // what Apply would find in the files now (nothing is written): applied already, or a conflict
+    const outcomes = new Map<string, string>();
+    const withCode = ordered.filter((c) => c.code);
+    if (withCode.length) { try { const r = await store.core.call<{ outcomes: { id: string; status: string }[] }>('proposalEdits', store.root, codeChanges(withCode)); for (const o of r.outcomes) outcomes.set(o.id, o.status); } catch { /* review states only */ } }
+    const nodes = new Map((store.index?.nodes || []).map((n) => [n.id, n]));
+    const incoming = new Map<string, number>();
+    for (const e of store.index?.edges || []) incoming.set(e.to, (incoming.get(e.to) || 0) + 1);
+    const list = ordered.map((c) => sv.changeIntent(c, { get: (id) => nodes.get(id), review: pr.decision(p, c), outcome: outcomes.get(c.id), incoming: (id) => incoming.get(id) || 0 }));
+    pr.intents.set(p.id, sv.intentMarkdown(p, list));
+    await vscode.commands.executeCommand('markdown.showPreview', page(p.id, 'intent.md'));
+  });
   cmd('codeatlas.review.open', (pid: string, cid: string) => open(pid, cid));
   cmd('codeatlas.review.accept', (x?: unknown) => decide('accepted', x));
   cmd('codeatlas.review.reject', (x?: unknown) => decide('rejected', x));

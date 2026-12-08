@@ -47,6 +47,8 @@ import { searchProject, testRule, syntaxTree, type PatternResult } from '../main
 import { syncOptions, visibility as visibilityOf } from './options.js';
 import { CHANNELS, EVENTS, type AppState, type DirEntry, type IndexRequest, type PlannedJob, type TestEvent } from '../shared/ipc.js';
 import type { CodeAtlasIndex } from '../shared/types.js';
+import type { AiEventIpc } from '../shared/ipc.js';
+import { newSession, reduce as reduceSession, begin as beginSession, setStage as setSessionStage, switchMode, STAGE_IDS, type SessionState, type Stage } from '../shared/session.js';
 
 
 /** Absolute path of `rel` inside `root`, or null if it escapes. */
@@ -202,7 +204,7 @@ export interface CoreService {
   dispose(): void;
 }
 
-/** Create the core service: register every handler (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings) in a table. Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the client loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. Includes the baseline and finding feedback. findingFeedback reads the flagged code of a false positive (inside the root). testsReport reads the test suite. testsDiscover / testsDiscoverAsk / testsSkip find missing tests. Includes the colour schemes (themeList, themeImport, themeDelete). Includes the wiki brief, the behaviour docs checklist, the AI context files and the docs citing changed files (and after Agent runs, the wiki / behaviour docs sync). */
+/** Create the core service: register every handler (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings) in a table. Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the client loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. Includes the baseline and finding feedback. findingFeedback reads the flagged code of a false positive (inside the root). testsReport reads the test suite. testsDiscover / testsDiscoverAsk / testsSkip find missing tests. Includes the colour schemes (themeList, themeImport, themeDelete). Includes the wiki brief, the behaviour docs checklist, the AI context files and the docs citing changed files (and after Agent runs, the wiki / behaviour docs sync). Keeps one session state per chat (src/shared/session.ts: moved by its events, ai:prompt and ai:sessionSet; sent as ai:session); in Plan mode a turn's proposals are sent when it settles. */
 export function createCore(host: HostEnv): CoreService {
   const { settings, secrets, startRepo } = host;
   const table = new Map<string, (...args: unknown[]) => unknown>();
@@ -651,6 +653,10 @@ export function createCore(host: HostEnv): CoreService {
   interface LiveChat { session: AgentSession; id: number; root: string; primed: boolean; history: ChatEntry[]; text: string; tools: Map<string, { name: string; args: string }> }
   const live = new Map<string, LiveChat>();
   let lastChat: string | null = null;
+  /** Where each chat is in the loop (src/shared/session.ts), moved by its events and by explicit user actions. */
+  const sessionStates = new Map<string, SessionState>();
+  /** Store a chat's new state and tell the clients. */
+  const putSession = (s: SessionState) => { sessionStates.set(s.chat, s); send(EVENTS.aiSession, s); };
   /** The folder for chats, sessions and model lists. */
   const aiBase = () => path.join(userData(), 'ai');
   /** Append entries to a saved chat; a failed write never breaks the chat. */
@@ -659,7 +665,7 @@ export function createCore(host: HostEnv): CoreService {
   const chatOf = (chat: unknown): string | null => (typeof chat === 'string' && chat ? chat : lastChat);
   /** The live session of a chat. */
   const liveOf = (chat: unknown): LiveChat | undefined => { const c = chatOf(chat); return c ? live.get(c) : undefined; };
-  handle(CHANNELS.aiStart, async (root: unknown, mode: unknown, chat: unknown, model: unknown) => {
+  handle(CHANNELS.aiStart, async (root: unknown, mode: unknown, chat: unknown, model: unknown, reason: unknown) => {
     const key = String(root || '');
     const chatId = typeof chat === 'string' && /^[a-z0-9-]{6,64}$/i.test(chat) ? chat : newChatId();
     const prev = live.get(chatId);
@@ -672,8 +678,14 @@ export function createCore(host: HostEnv): CoreService {
     const base = aiBase();
     fs.mkdirSync(base, { recursive: true });
     const outDir = fs.mkdtempSync(path.join(base, `session-${id}-`));
-    /** Send an AI event for this session and chat to the clients. */
-    const emit = (event: unknown) => send(EVENTS.aiEvent, { session: id, chat: chatId, event });
+    /** Send an AI event for this session and chat to the clients, and move the chat's session state on it. */
+    const emit = (event: unknown) => {
+      send(EVENTS.aiEvent, { session: id, chat: chatId, event });
+      const cur = sessionStates.get(chatId);
+      if (cur) { const next = reduceSession(cur, event as AiEventIpc); if (next !== cur) putSession(next); }
+    };
+    // The chat's session state: new, or the same chat in the mode the user (or their setting) chose.
+    { const cur = sessionStates.get(chatId); putSession(cur ? { ...switchMode(cur, m, reason === 'setting' ? 'setting' : 'user'), busy: false } : newSession(chatId, key, m)); }
     const shown = new Set<string>();
     const engineLabel = s.aiEngine && s.aiEngine !== 'pi' && ENGINE_LABELS[s.aiEngine] ? ENGINE_LABELS[s.aiEngine] : undefined;
     const wantModel = typeof model === 'string' && model ? model : s.aiModel || undefined;
@@ -681,7 +693,8 @@ export function createCore(host: HostEnv): CoreService {
     const session: AgentSession = await makeSession({
       cwd, mode: m, workspace, outDir, model: wantModel,
       onEvent: (e: AiEvent) => {
-        emit(e);
+        // a settled turn is sent after the proposals it produced (in Plan mode they wait for it)
+        if (e.type !== 'settled') emit(e);
         // History: final assistant text, tool calls, errors.
         if (e.type === 'text') entry.text += e.delta;
         if (e.type === 'message_end') { const t = (e.text || entry.text).trim(); entry.text = ''; if (t) record(key, chatId, [{ t: 'assistant', text: t }]); }
@@ -689,13 +702,15 @@ export function createCore(host: HostEnv): CoreService {
         if (e.type === 'tool_end') { const t = entry.tools.get(e.id); record(key, chatId, [{ t: 'tool', name: e.name, args: t ? t.args : '', ok: !e.isError, text: e.text.slice(0, 600) }]); }
         if (e.type === 'error') record(key, chatId, [{ t: 'error', text: e.message }]);
         // New proposals (any engine: the tool writes them to the session folder).
-        if ((e.type === 'tool_end' && !e.isError && e.name === 'atlas_propose') || e.type === 'settled') {
+        // New proposals (any engine: the tool writes them to the session folder). In Plan mode they are shown once the planning turn settles.
+        if ((e.type === 'tool_end' && !e.isError && e.name === 'atlas_propose' && session.mode !== 'plan') || e.type === 'settled') {
           for (const hit of session.proposals()) if (hit.data && !shown.has(hit.file)) {
             shown.add(hit.file);
             emit({ type: 'proposal', data: hit.data, file: hit.file });
             record(key, chatId, [{ t: 'proposal', text: String((hit.data as { title?: string }).title || 'proposal') }]);
           }
         }
+        if (e.type === 'settled') emit(e);
         if (e.type === 'tool_end' && !e.isError && e.name === 'atlas_propose_links') emit({ type: 'links', links: session.links() });
         if (e.type === 'settled' && session.mode === 'auto') {
           const changes = session.changes();
@@ -739,14 +754,25 @@ export function createCore(host: HostEnv): CoreService {
   });
   /** The running session of a chat, or an error asking to start the agent. */
   const needAi = (chat?: unknown): LiveChat => { const l = liveOf(chat); if (!l || !l.session.running) throw new Error('Start the agent first.'); return l; };
-  handle(CHANNELS.aiPrompt, (text: unknown, chat: unknown, display: unknown) => {
+  handle(CHANNELS.aiPrompt, (text: unknown, chat: unknown, display: unknown, opts: unknown) => {
     const l = needAi(chat);
     const c = chatOf(chat)!;
+    const st = sessionStates.get(c);
+    if (st) putSession(beginSession(st, { understood: !!(opts && (opts as { understood?: boolean }).understood) }));
     record(l.root, c, [{ t: 'user', text: String(display || text || '').slice(0, 4000) }]);
     // An agent that starts on an older chat gets the earlier conversation once.
     const prefix = !l.primed ? chatContext(l.history) : '';
     l.primed = true;
     l.session.prompt(prefix + String(text || ''));
+  });
+  handle(CHANNELS.aiSessions, (root: unknown) => [...sessionStates.values()].filter((s) => !root || s.root === String(root)));
+  handle(CHANNELS.aiSessionSet, (chat: unknown, stage: unknown, note: unknown, waiting: unknown) => {
+    const c = String(chat || '');
+    const cur = sessionStates.get(c);
+    if (!cur || !(STAGE_IDS as readonly string[]).includes(String(stage))) return null;
+    const next = setSessionStage(cur, stage as Stage, String(note || ''), !!waiting);
+    putSession(next);
+    return next;
   });
   handle(CHANNELS.aiAbort, (chat: unknown) => { const l = liveOf(chat); if (l) l.session.abort(); });
   handle(CHANNELS.aiStop, (chat: unknown) => {

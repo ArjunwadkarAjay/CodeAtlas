@@ -112,3 +112,13 @@ test('siteOf finds the file and lines of a change, and the parent class of a new
   assert.deepEqual(siteOf({ op: 'add_node', node: { id: 'web/lib/cart.ts::Cart.clear' } }, at), { file: 'web/lib/cart.ts', line: undefined, endLine: undefined, parent: { kind: 'class', line: 10, endLine: 40 } });
   assert.deepEqual(siteOf({ op: 'add_node', node: { id: 'web/lib/new.ts::helper' } }, at), { file: 'web/lib/new.ts', line: undefined, endLine: undefined });
 });
+
+test('a diff already in the file is "already", not a conflict', () => {
+  const before = 'a\nb\nc\n';
+  const diff = '--- a/f.ts\n+++ b/f.ts\n@@ -2,1 +2,1 @@\n-b\n+B\n';
+  const first = computeEdits([{ id: 'c1', op: 'modify_node', code: { diff } } as never], () => before);
+  assert.equal(first.outcomes[0].status, 'applied');
+  const after = first.edits[0].updated;
+  assert.equal(computeEdits([{ id: 'c1', op: 'modify_node', code: { diff } } as never], () => after).outcomes[0].status, 'already');
+  assert.equal(computeEdits([{ id: 'c1', op: 'modify_node', code: { diff } } as never], () => 'a\nX\nc\n').outcomes[0].status, 'conflict');
+});

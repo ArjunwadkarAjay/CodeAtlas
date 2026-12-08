@@ -46,6 +46,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
   default, `--mode auto` for edits) beside the older codeatlas_* tools, the skills, rule packs and proposal schema
   as resources and prompts, and refuses paths outside the repository. `codeatlas mcp --http` serves the same over
   Streamable HTTP with a bearer token. In the IDE, VS Code's MCP clients get it automatically (`codeatlas.mcpMode`).
+- **Explicit session state** (ADR 0045): the core keeps where each chat is in the loop (mode, stage, waiting, touched
+  files, tool calls, tests, proposal) and sends it to every window; the loop strip and Flow view read it instead of
+  guessing. In Plan mode the proposal appears once the planning turn settles; Plan → Agent switches only on request.
+- **Proposal intent** ("Show Proposal Intent", Intent on the chat's proposal card; the IDE's Proposals view): each
+  change's symbol, file, action, before and after, impact and state (pending, accepted, rejected, conflict,
+  applied), without code. A diff that is already in the file now reads as applied instead of a conflict.
 - **IDE: Set Up This Repository walkthrough.** The app's setup flow as a VS Code walkthrough (inline docs, docs
   wiki and AI context, rules, tests and coverage, code search), offered once per workspace after its first index
   and any time with "Set Up Repository…".

@@ -741,6 +741,12 @@
         "title": "Show in Graph",
         "category": "Code Atlas",
         "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "codeatlas.proposal.intent",
+        "title": "Show Proposal Intent (no code)",
+        "category": "Code Atlas",
+        "icon": "$(symbol-structure)"
       }
     ],
     "viewsContainers": {
@@ -1052,6 +1058,10 @@
         {
           "command": "codeatlas.graph.reveal",
           "when": "false"
+        },
+        {
+          "command": "codeatlas.proposal.intent",
+          "when": "codeatlas.hasProposals"
         }
       ],
       "view/title": [
@@ -1324,6 +1334,11 @@
           "command": "codeatlas.docs.aiContext",
           "when": "view == codeatlas.docs && viewItem == docs.context",
           "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.proposal.intent",
+          "when": "view == codeatlas.proposals && viewItem == proposal",
+          "group": "1_proposal@2"
         }
       ],
       "editor/context": [

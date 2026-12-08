@@ -2,6 +2,7 @@
  * The typed contract between the renderer and the Electron main process.
  * The preload script exposes exactly this object as `window.atlas`.
  */
+import type { SessionState, Stage } from './session.js';
 import type { Appearance, ColorScheme } from './theme.js';
 import type { BehaviourItem } from './behaviour.js';
 import type { CodeAtlasIndex, Finding } from './types.js';
@@ -229,7 +230,7 @@ export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex; stage:
 /** An updated index pushed to the renderer. The window reloads the stored parts. */
 export interface IndexUpdatedEvent { repo: string; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. findingFeedback also marks false positives. Includes testsReport. Includes testsDiscover, testsDiscoverAsk and testsSkip. Includes themeList / themeImport / themeDelete. Includes wikiBrief / wikiBriefWrite, behaviourStatus, aiContextStatus / aiContextWrite and docsForChanges. */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. findingFeedback also marks false positives. Includes testsReport. Includes testsDiscover, testsDiscoverAsk and testsSkip. Includes themeList / themeImport / themeDelete. Includes wikiBrief / wikiBriefWrite, behaviourStatus, aiContextStatus / aiContextWrite and docsForChanges. Includes each chat's session state (aiSessions, aiSessionSet, onAiSession). */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
@@ -287,10 +288,14 @@ export interface AtlasApi {
   /** OpenWiki pages whose sources cite `rel` (file or folder). */
   wikiPages(root: string, rel: string): Promise<WikiPageRef[]>;
   /** Start the pi agent (replacing a running one) in the repository / workspace behind `root`. */
-  /** Start the agent for a chat (a new chat when `chat` is omitted); `model` overrides the default. */
-  aiStart(root: string, mode: AiMode, chat?: string, model?: string): Promise<AiSessionInfo>;
-  /** Send a prompt in a chat; `display` is what the history shows as the user's message. */
-  aiPrompt(text: string, chat?: string, display?: string): Promise<void>;
+  /** Start the agent for a chat (a new chat when `chat` is omitted); `model` overrides the default. `reason` records who switched the mode (the user, or their plan-then-implement setting). */
+  aiStart(root: string, mode: AiMode, chat?: string, model?: string, reason?: 'user' | 'setting'): Promise<AiSessionInfo>;
+  /** Send a prompt in a chat; `display` is what the history shows as the user's message. `opts.understood` counts Understand as passed for the round the core starts. */
+  aiPrompt(text: string, chat?: string, display?: string, opts?: { understood?: boolean }): Promise<void>;
+  /** The session state of every chat (of a repository): stage, mode, waiting, touched files, tools, tests, proposal. */
+  aiSessions(root?: string): Promise<SessionState[]>;
+  /** Move a chat's session to a stage on a user action (Apply, Ignore findings, Implement…). */
+  aiSessionSet(chat: string, stage: Stage, note: string, waiting: boolean): Promise<SessionState | null>;
   aiAbort(chat?: string): Promise<void>;
   /** Stop one chat's agent, or every agent without `chat`. */
   aiStop(chat?: string): Promise<void>;
@@ -371,6 +376,8 @@ export interface AtlasApi {
   aiLinksSave(workspace: string, links: AiLink[]): Promise<number>;
   aiLinksGet(workspace: string): Promise<AiLink[]>;
   onAiEvent(cb: (e: { session: number; chat?: string; event: AiEventIpc }) => void): () => void;
+  /** A chat's session state changed. */
+  onAiSession(cb: (s: SessionState) => void): () => void;
   /** List a directory of the opened codebase (`rel` '' = root). */
   listDir(root: string, rel: string): Promise<DirEntry[]>;
   /** Start a shell in the repository (or `rel` inside it); null root = home folder. */
@@ -491,6 +498,8 @@ export const CHANNELS = {
   aiAbort: 'ai:abort',
   aiStop: 'ai:stop',
   aiChanges: 'ai:changes',
+  aiSessions: 'ai:sessions',
+  aiSessionSet: 'ai:sessionSet',
   aiChats: 'ai:chats',
   aiChatLoad: 'ai:chatLoad',
   aiChatDelete: 'ai:chatDelete',
@@ -551,4 +560,5 @@ export const EVENTS = {
   termData: 'term:data',
   termExit: 'term:exit',
   aiEvent: 'ai:event',
+  aiSession: 'ai:session',
 } as const;

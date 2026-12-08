@@ -87,3 +87,18 @@ Requirements: [ears/proposals.md](../ears/proposals.md) · [terms](../terms.md)
 **Postconditions:** each change is accepted or rejected; the decision is kept with the proposal.
 
 **App logic:** `shared/proposal.ts` (`canonicalOp`, `canonicalChange`, per-change try/catch in `apply`), `shared/changeview.ts` (`changeLabel`, `changeShape`, `proposalTree`), `shared/fromchanges.ts` (`proposalFromChanges`), `renderer/js/sidebar.ts showChange`, `renderer/js/app.ts stepTo / focusChange` · requirements PRP-019…023
+
+## Use case: See what a proposal does without its code
+- **Actor:** reviewer
+- **Goal:** judge the intent of a plan before looking at code
+- **Scope:** the chat's proposal card (Intent), "Show Proposal Intent"; in the IDE the Proposals view
+- **Trigger:** a proposal is loaded or arrives from the chat
+
+### Main flow
+1. The reviewer opens Intent: one row per change with the symbol, file, action, shape before and after, impact and state.
+2. They accept or reject changes in Review; Intent shows the decisions.
+3. Apply shows the code and writes the accepted changes; Intent then shows them as applied.
+
+### Alternative flows
+- **Conflict:** a file changed since the proposal: its change is "conflict" and Apply leaves that file alone.
+- **No code:** a change without code stays pending and is listed for the AI by Apply.

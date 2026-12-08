@@ -48,6 +48,8 @@ const C: typeof CHANNELS = {
   aiAbort: 'ai:abort',
   aiStop: 'ai:stop',
   aiChanges: 'ai:changes',
+  aiSessions: 'ai:sessions',
+  aiSessionSet: 'ai:sessionSet',
   aiChats: 'ai:chats',
   aiChatLoad: 'ai:chatLoad',
   aiChatDelete: 'ai:chatDelete',
@@ -98,7 +100,7 @@ const C: typeof CHANNELS = {
   syntaxTree: 'pattern:tree',
   languages: 'pattern:languages',
 };
-const E: typeof EVENTS = { progress: 'index:progress', indexPartial: 'index:partial', testEvent: 'tests:event', menu: 'menu:action', indexUpdated: 'index:updated', termData: 'term:data', termExit: 'term:exit', aiEvent: 'ai:event' };
+const E: typeof EVENTS = { progress: 'index:progress', indexPartial: 'index:partial', testEvent: 'tests:event', menu: 'menu:action', indexUpdated: 'index:updated', termData: 'term:data', termExit: 'term:exit', aiEvent: 'ai:event', aiSession: 'ai:session' };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (ch: string) => (...args: unknown[]): Promise<any> => ipcRenderer.invoke(ch, ...args);
@@ -150,6 +152,8 @@ const api: AtlasApi = {
   aiAbort: invoke(C.aiAbort),
   aiStop: invoke(C.aiStop),
   aiChanges: invoke(C.aiChanges),
+  aiSessions: invoke(C.aiSessions),
+  aiSessionSet: invoke(C.aiSessionSet),
   aiChats: invoke(C.aiChats),
   aiChatLoad: invoke(C.aiChatLoad),
   aiChatDelete: invoke(C.aiChatDelete),
@@ -202,6 +206,7 @@ const api: AtlasApi = {
   onTermData: subscribe(E.termData),
   onTermExit: subscribe(E.termExit),
   onAiEvent: subscribe(E.aiEvent),
+  onAiSession: subscribe(E.aiSession),
   onProgress: subscribe(E.progress),
   onIndexPartial: subscribe(E.indexPartial),
   onTestEvent: subscribe(E.testEvent),

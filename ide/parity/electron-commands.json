@@ -555,6 +555,11 @@
   "keys": "Mod+Alt+Enter"
  },
  {
+  "id": "proposal.intent",
+  "title": "Show Proposal Intent (no code)",
+  "keys": ""
+ },
+ {
   "id": "proposal.load",
   "title": "Load Proposal…",
   "keys": ""

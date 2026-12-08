@@ -48,5 +48,9 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | AIA-040 | Unwanted behaviour | If a tool argument names a path outside the repository, then the MCP server shall refuse the call. | mcp.test |
 | AIA-041 | Unwanted behaviour | If an HTTP MCP request lacks the bearer token, names an unknown session or comes from a non-local browser origin, then the server shall refuse it (401, 404, 403). | mcp.test |
 | AIA-042 | Ubiquitous | In Code Atlas on Code OSS, VS Code's MCP clients shall find the Code Atlas MCP server of each workspace folder (`codeatlas.mcpMode`). | browser check; IDE e2e (P10) |
+| AIA-043 | Ubiquitous | The core service shall keep one session state per chat — mode, stage, note, waiting, stages passed, touched files, recent tool calls, last test run, proposal — moved by the chat's events and by explicit user actions, and send it to every client (`ai:session`, `ai:sessions`). | session.test; e2e: AI engines |
+| AIA-044 | State-driven | While a Plan turn runs, the system shall hold back its proposal and show it once the turn settles, the chat then waiting for the review. | session.test; e2e: AI engines (Plan only) |
+| AIA-045 | Ubiquitous | A chat's mode shall change from Plan to Agent only on the user's action or their "plan, then implement" setting, never by itself; only Agent sessions edit files. | session.test; e2e: AI engines (Agent only) |
+| AIA-046 | State-driven | While a chat has no proposal, the Flow shall show its code session (edits, checks, tests), not an empty proposal. | session.test |
 
 Back to [terms](../terms.md) · flow: [app-flows/ai-agent.md](../app-flows/ai-agent.md)

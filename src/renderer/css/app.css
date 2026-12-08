@@ -2331,3 +2331,13 @@ body.flow-on #reviewBar, body.flow-on #canvasControls, body.flow-on .canvas-wrap
 #aiTab[data-attn], #btnAI[data-attn] { position: relative; }
 #aiTab[data-attn]::after, #btnAI[data-attn]::after { content: attr(data-attn); position: absolute; top: 2px; inset-inline-end: 2px; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--modified); color: #fff; font-size: 10px; font-weight: 700; line-height: 15px; text-align: center; pointer-events: none; }
 #aiTab[data-attn] { padding-inline-end: 22px; }
+
+/* A proposal's intent table (proposal-only view: no code) */
+.intent { margin: 8px 0; overflow: auto; }
+.intent-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
+.intent-table th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); padding: 3px 6px; }
+.intent-table td { border-bottom: 1px solid var(--line); padding: 3px 6px; vertical-align: top; }
+.intent-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.intent-state { padding: 0 6px; border-radius: 8px; background: var(--chip); }
+.intent-state.accepted, .intent-state.applied { color: var(--added); }
+.intent-state.conflict, .intent-state.rejected { color: var(--removed); }

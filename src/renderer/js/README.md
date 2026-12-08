@@ -14,6 +14,7 @@ The UI: ES modules in a sandboxed window.
 | `design.ts` | Design view (overview, layers & cycles, hotspots & patterns, design.yml config) |
 | `idegraph.ts` | The entry of the Code OSS shell's graph webview: the graph modules driven by messages from the extension (index, settings, commands, heat, highlights) instead of the app |
 | `designoverlay.ts` | The Design overlays of the graph (instability, layers, cycles, hotspots, patterns) and a node's one-line design summary, as a leaf module the graph, its hover card and the IDE's graph webview share |
+| `intentview.ts` | A proposal's intent table in the chat (no code; states from the review and from what Apply would find) |
 | `editor.ts`, `scm.ts` | Monaco editor (save, conflicts, diff, change marks) and the Source control view |
 | `context.ts`, `util.ts`, `icons.ts`, `palette.ts` | Shared state, DOM helpers, icons, colours |
 

@@ -32,6 +32,8 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | PRP-024 | Optional | Where "How changes are made" is Plan first (the default), after the assistant's proposal the chat shall wait for the user (loop strip "Plan — waiting for your review · Your turn") and offer Review changes, Apply (no AI) and Implement with AI; Implement with AI shall continue in the same chat (Agent mode). | e2e: AI engines |
 | PRP-025 | Optional | Where "How changes are made" is Plan, then implement, after a Propose-mode proposal the same chat shall implement the accepted changes in Agent mode as soon as the planning turn settles, without waiting; a proposal from the implementing turn shall not start another round. | e2e: AI engines |
 | PRP-026 | Ubiquitous | A new chat shall start in Propose mode, or in Agent mode where "How changes are made" is Change first. | e2e: AI engines |
+| PRP-027 | Event-driven | When the developer runs "Show Proposal Intent" (or Intent on the chat's proposal card), the system shall list each change's symbol, file, action, shape before and after, impact and state (pending, accepted, rejected, conflict, applied), without its code; the code diff is shown only by Review and Apply. | schemaview.test; e2e: Apply a proposal's code |
+| PRP-028 | Unwanted behaviour | If a change's code no longer matches the file, then its state shall be "conflict" and Apply shall not write it; a change whose code is already in the file shall be "applied". | applycode.test; e2e: Apply a proposal's code |
 
 
 Back to [terms](../terms.md) · flow: [app-flows/proposals.md](../app-flows/proposals.md)

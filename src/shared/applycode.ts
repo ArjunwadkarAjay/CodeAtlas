@@ -65,6 +65,11 @@ interface Hunk { oldStart: number; lines: string[] }
 /** The hunks for one file of a unified diff. */
 interface DiffFile { path: string | null; hunks: Hunk[] }
 
+/** The hunks the other way round (added lines become removed and back), to tell a diff that is already applied. */
+function reverseHunks(hunks: Hunk[]): Hunk[] {
+  return hunks.map((h) => ({ oldStart: h.oldStart, lines: h.lines.map((l) => (l.startsWith('+') ? '-' + l.slice(1) : l.startsWith('-') ? '+' + l.slice(1) : l)) }));
+}
+
 /** Parse a unified diff into files and hunks (paths without the a/ b/ prefixes; null when the diff has no headers). */
 export function parseDiff(text: string): DiffFile[] {
   const out: DiffFile[] = [];
@@ -173,7 +178,8 @@ const indentScoped = (path: string) => /\.(py|pyi|rb|ex|exs|nim|coffee|yaml|yml)
 
 /**
  * Work out the file edits for the accepted changes, in review order. `read(path)` returns a file's
- * current text (null when it does not exist). Pure: nothing is written.
+ * current text (null when it does not exist). Pure: nothing is written. A change whose code is already
+ * in the file (a diff whose reverse applies, a replacement or a new symbol already there) is "already".
  */
 export function computeEdits(changes: CodeChange[], read: (path: string) => string | null): { edits: FileEdit[]; outcomes: ChangeOutcome[] } {
   const files = new Map<string, { original: string | null; text: string | null; changes: Set<string> }>();
@@ -190,6 +196,15 @@ export function computeEdits(changes: CodeChange[], read: (path: string) => stri
       if (code.diff && code.diff.trim()) {
         const parts = parseDiff(code.diff);
         if (!parts.length) throw new Error('the diff has no hunks');
+        // already in the files: the diff does not apply, but its reverse does
+        const done = parts.every((part) => {
+          const path = part.path || site.file;
+          const f = path ? get(path) : null;
+          if (!f || f.text == null) return false;
+          try { applyHunks(f.text, part.hunks); return false; } catch { /* not as before */ }
+          try { applyHunks(f.text, reverseHunks(part.hunks)); return true; } catch { return false; }
+        });
+        if (done) { out.status = 'already'; out.files.push(...parts.map((p) => (p.path || site.file) as string)); continue; }
         for (const part of parts) {
           const path = part.path || site.file;
           if (!path) throw new Error('the diff does not say which file');

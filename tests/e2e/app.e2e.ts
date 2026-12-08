@@ -917,6 +917,7 @@ const specs: Spec[] = [
   },
   {
     name: 'Apply a proposal\'s code without AI: review, write, undo',
+    /** Run the checks of “Apply a proposal's code without AI”: the intent view (no code, states), Apply and Undo, a conflict left alone, applied states. */
     async run(c) {
       const money = path.join(c.repo, 'web/lib/money.ts');
       const pricing = path.join(c.repo, 'web/lib/pricing.ts');
@@ -933,6 +934,17 @@ const specs: Spec[] = [
         ],
       };
       await c.win.evaluate((p: Any) => window.CA.app.addProposal(p, 'qa'), proposal);
+      /** The states in the last intent table of the chat (proposal-only view). */
+      const intentStates = async () => {
+        await c.palette('Show Proposal Intent');
+        await c.win.waitForFunction(() => { const t = [...document.querySelectorAll('#aiLog .intent')].pop(); return !!t && !!t.querySelector('table'); }, undefined, { timeout: 20000 });
+        return c.win.evaluate(() => { const t = [...document.querySelectorAll('#aiLog .intent')].pop() as Any; return { states: [...t.querySelectorAll('.intent-state')].map((e: Any) => e.textContent), text: t.textContent as string }; });
+      };
+      const intent0 = await intentStates();
+      assert.deepEqual(intent0.states, ['pending', 'pending', 'pending']);
+      assert.match(intent0.text, /formatMoney[\s\S]*update[\s\S]*isFree[\s\S]*add/);
+      assert.doesNotMatch(intent0.text, /Math\.round|return total/, 'no code in the intent view');
+      c.step('Show Proposal Intent: one row per change (symbol, file, action, before / after, impact), all pending, and no code');
       await c.palette('Apply Proposal');
       await c.win.waitForSelector('#applyDialog[open]');
       const files = await c.win.evaluate(() => [...document.querySelectorAll('#applyDialog .apply-file')].map((e: Any) => e.dataset.path) as string[]);
@@ -950,8 +962,28 @@ const specs: Spec[] = [
       assert.equal(fs.readFileSync(money, 'utf8'), before.money);
       assert.equal(fs.readFileSync(pricing, 'utf8'), before.pricing);
       c.step('Undo restores both files');
+      await c.win.evaluate(() => { const d = document.querySelector('#applyDialog') as Any; if (d && d.open) d.close(); });
+      fs.writeFileSync(money, before.money.replace('(cents / 100).toFixed(2)', '(cents / 100).toFixed(3)'));
+      assert.equal((await intentStates()).states[0], 'conflict', 'the file no longer matches the proposal\'s code');
+      await c.palette('Apply Proposal');
+      await c.win.waitForSelector('#applyDialog[open]');
+      assert.match(await c.win.textContent('#applyDialog') || '', /Conflict/);
+      assert.doesNotMatch(await c.win.evaluate(() => [...document.querySelectorAll('#applyDialog .apply-file')].map((e: Any) => e.dataset.path).join(',')), /money\.ts/, 'Apply does not write a conflicting change');
+      await c.win.evaluate(() => (document.querySelector('#applyDialog') as Any).close());
+      fs.writeFileSync(money, before.money);
+      c.step('a file changed since the proposal: its change shows as "conflict" and Apply leaves that file alone');
+      await c.palette('Apply Proposal');
+      await c.win.waitForSelector('#applyDialog[open]');
+      await c.win.click('#applyWrite');
+      await c.win.waitForSelector('#applyUndo');
+      await c.win.evaluate(() => (document.querySelector('#applyDialog') as Any).close());
+      assert.deepEqual((await intentStates()).states.slice(0, 2), ['applied', 'applied']);
+      fs.writeFileSync(money, before.money); fs.writeFileSync(pricing, before.pricing);
+      c.step('after Apply the intent view marks the written changes "applied"');
       await c.win.evaluate(() => { const s = document.querySelector('#proposalSelect') as Any; s.value = 'qa-apply'; s.dispatchEvent(new Event('change')); (document.querySelector('#btnUnloadProposal') as Any).click(); });
       await c.palette('Re-index');
+      await c.win.waitForFunction(() => [...document.querySelectorAll('.toast')].some((t: Any) => /Indexed|up to date/i.test(t.textContent)), undefined, { timeout: 60000 }).catch(() => undefined);
+      await new Promise((r) => setTimeout(r, 1500));
     },
   },
   {
@@ -1680,7 +1712,7 @@ process.env.CODEATLAS_ACP_CLAUDE = path.join(__dirname, '..', 'fixtures', 'fake-
 process.env.FAKE_ACP_SCRIPT = ACP_SCRIPT;
 specs.push({
   name: 'AI engines: a local CLI (ACP) runs the assistant, edits and code search',
-  /** Run the checks of “AI engines: a local CLI (ACP) runs the assistant, edits and code search” (including the Flow loop's Plan stage after change-first edits). Also the chat's loop strip waiting after a plan, and plan then implement going on without waiting. And several chats: a plan from a chat that is not shown waits, is announced and loads when the chat is opened. Also the chat list (Needs you, badge), questions from a chat that is not shown, and plan then implement in the background. The several-chats checks look for their own chat, not exact counts (other checks may leave chats open). */
+  /** Run the checks of “AI engines: a local CLI (ACP) runs the assistant, edits and code search” (including the Flow loop's Plan stage after change-first edits). Also the chat's loop strip waiting after a plan, and plan then implement going on without waiting. And several chats: a plan from a chat that is not shown waits, is announced and loads when the chat is opened. Also the chat list (Needs you, badge), questions from a chat that is not shown, and plan then implement in the background. The several-chats checks look for their own chat, not exact counts (other checks may leave chats open). Also the core's session state: Plan only (waiting, settled proposal, no edits) and Agent only (touched files). */
   async run(c) {
     const script = (turns: unknown[][]) => fs.writeFileSync(ACP_SCRIPT, JSON.stringify(turns));
     await c.win.evaluate(() => (window as Any).atlas.setSettings({ aiEngine: 'claude', aiProvider: '', aiModel: '', aiBaseUrl: '' }).then((st: Any) => { window.CA.app.state.settings = st; window.CA.patterns.refreshAsk(); }));
@@ -1706,6 +1738,14 @@ specs.push({
     assert.equal(await c.win.evaluate(() => document.querySelectorAll('#aiFlow .ai-flow-dot').length), 8);
     assert.doesNotMatch(await c.win.evaluate(() => document.querySelector('#aiLog').textContent as string), /Implementing \d/, 'plan first does not go on by itself');
     c.step('Plan first: the chat\'s loop strip (8 stages) shows "Plan — waiting for your review · Your turn"; the assistant waits');
+    const planState = await c.win.evaluate(() => (window as Any).atlas.aiSessions().then((l: Any[]) => l.find((x: Any) => x.chat === (document.querySelector('#aiChatSelect') as Any).value)));
+    assert.equal(planState.mode, 'plan');
+    assert.equal(planState.stage, 'plan');
+    assert.equal(planState.waiting, true);
+    assert.equal(planState.proposal && planState.proposal.settled, true, 'the proposal is shown once the planning turn settled');
+    assert.deepEqual(planState.touched, [], 'Plan only: no file was edited');
+    assert.ok(planState.tools.some((t: Any) => t.name === 'atlas_propose' && t.status === 'ok'));
+    c.step('Plan only: the core\'s session state is Plan, waiting for review, with the settled proposal, its tool calls and no edited file');
     // Model picker: the engine's models, switched for this chat
     await c.win.waitForFunction(() => [...(document.querySelector('#aiModel') as Any).options].some((o: Any) => o.value === 'fake-large'), undefined, { timeout: 20000 });
     await c.win.evaluate(() => { const s = document.querySelector('#aiModel') as Any; s.value = 'fake-large'; s.dispatchEvent(new Event('change')); });
@@ -1729,6 +1769,10 @@ specs.push({
     await c.win.click('#aiSend');
     await c.win.waitForFunction(() => document.querySelectorAll('#aiReview pre.diff').length >= 2, undefined, { timeout: 60000 });
     assert.ok(fs.existsSync(path.join(c.repo, 'web/lib/ACP_NOTES.md')));
+    await c.win.waitForFunction(() => (window as Any).atlas.aiSessions().then((l: Any[]) => l.some((x: Any) => x.mode === 'auto' && x.touched.includes('web/lib/ACP_NOTES.md'))), undefined, { timeout: 20000 });
+    const agentState = await c.win.evaluate(() => (window as Any).atlas.aiSessions().then((l: Any[]) => l.find((x: Any) => x.mode === 'auto' && x.touched.length)));
+    assert.ok(['implement', 'verify', 'document', 'commit'].includes(agentState.stage), agentState.stage);
+    c.step('Agent only: the session state is Agent mode (switched by the user) with the files it touched');
     await c.win.evaluate(() => [...document.querySelectorAll('#aiReview button')].find((e: Any) => e.textContent === 'Revert all').click());
     await c.win.waitForFunction(() => !document.querySelector('#aiReview pre.diff'), undefined, { timeout: 30000 });
     assert.ok(!fs.existsSync(path.join(c.repo, 'web/lib/ACP_NOTES.md')));

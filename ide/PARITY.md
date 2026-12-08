@@ -6,9 +6,9 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Kind | Items | ide | native | dropped | todo |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 175 | 83 | 0 | 0 | 92 |
-| IPC channels and events | 97 | 37 | 0 | 0 | 60 |
-| Requirements (EARS) | 299 | 122 | 0 | 0 | 177 |
+| Commands | 176 | 84 | 0 | 0 | 92 |
+| IPC channels and events | 100 | 37 | 0 | 0 | 63 |
+| Requirements (EARS) | 305 | 124 | 0 | 0 | 181 |
 | End-to-end checks | 38 | 3 | 0 | 0 | 35 |
 | Agent and MCP tools | 36 | 36 | 0 | 0 | 0 |
 | Settings | 39 | 30 | 9 | 0 | 0 |
@@ -129,6 +129,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | palette | Show All Commands (Mod+Shift+P) | todo |  |  |
 | project.menu | Project: Open Project Menu | todo |  |  |
 | proposal.apply | Apply Proposal (its code, no AI)… (Mod+Alt+Enter) | ide | codeatlas.proposal.apply (Ctrl/Cmd+Alt+Enter; refactor preview) | tests/unit/parity.test.ts (contributed); browser check |
+| proposal.intent | Show Proposal Intent (no code) | ide | codeatlas.proposal.intent (Proposals view: the intent page, no code) | tests/unit/parity.test.ts (contributed); schemaview.test |
 | proposal.load | Load Proposal… | ide | codeatlas.proposal.load | tests/unit/parity.test.ts (contributed); browser check |
 | proposal.verify | Verify Proposal Against Standards (rules, design.yml) (Mod+Alt+V) | ide | codeatlas.proposal.verify (Ctrl/Cmd+Alt+V) | tests/unit/parity.test.ts (contributed); browser check |
 | reindex | Re-index (Mod+R) | ide | codeatlas.reindex | tests/unit/parity.test.ts (contributed); browser check |
@@ -214,6 +215,9 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | ai:models | invoke aiModels | todo |  |  |
 | ai:prompt | invoke aiPrompt | todo |  |  |
 | ai:revert | invoke aiRevert | todo |  |  |
+| ai:session | event aiSession | todo |  |  |
+| ai:sessionSet | invoke aiSessionSet | todo |  |  |
+| ai:sessions | invoke aiSessions | todo |  |  |
 | ai:setModel | invoke aiSetModel | todo |  |  |
 | ai:start | invoke aiStart | todo |  |  |
 | ai:stop | invoke aiStop | todo |  |  |
@@ -342,6 +346,10 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | AIA-040 | If a tool argument names a path outside the repository, then the MCP server shall refuse the call. | ide | codeatlas mcp (engine CLI, shared by the app and the IDE) | tests/unit/mcp.test.ts |
 | AIA-041 | If an HTTP MCP request lacks the bearer token, names an unknown session or comes from a non-local browser origin, then the server shall refuse it (401, 404, 403). | ide | codeatlas mcp (engine CLI, shared by the app and the IDE) | tests/unit/mcp.test.ts |
 | AIA-042 | In Code Atlas on Code OSS, VS Code's MCP clients shall find the Code Atlas MCP server of each workspace folder (`codeatlas.mcpMode`). | ide | the extension's MCP server definition (setting codeatlas.mcpMode) | browser check (VS Code MCP: 31 tools discovered); IDE e2e (P10) |
+| AIA-043 | The core service shall keep one session state per chat — mode, stage, note, waiting, stages passed, touched files, recent tool calls, last test run, proposal — moved by the chat's events and by explicit user actions, and send it to every client (`ai:session`, `ai:sessions`). | todo |  |  |
+| AIA-044 | While a Plan turn runs, the system shall hold back its proposal and show it once the turn settles, the chat then waiting for the review. | todo |  |  |
+| AIA-045 | A chat's mode shall change from Plan to Agent only on the user's action or their "plan, then implement" setting, never by itself; only Agent sessions edit files. | todo |  |  |
+| AIA-046 | While a chat has no proposal, the Flow shall show its code session (edits, checks, tests), not an empty proposal. | todo |  |  |
 | DSG-001 | When a project is indexed, the system shall compute coupling per folder (Ca, Ce, I, A, D), dependency cycles between files and between folders, layer violations, hotspots and design patterns, and store them with the index. | ide | engine (shared core service, unchanged) | design.test |
 | DSG-002 | The system shall count a cross-file dependency only when it is typed, backed by an import between the files, or within one package folder in package-scoped languages; name-only matches do not count. | ide | engine (shared core service, unchanged) | design.test |
 | DSG-003 | While codeatlas/design.yml defines layers, the system shall report every file dependency that goes against the layer order (or the `allow` rules) as an error finding `design-layer`. | ide | codeatlas.design Layer violations | design.test; e2e: Design view |
@@ -475,6 +483,8 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | PRP-024 | Where "How changes are made" is Plan first (the default), after the assistant's proposal the chat shall wait for the user (loop strip "Plan — waiting for your review · Your turn") and offer Review changes, Apply (no AI) and Implement with AI; Implement with AI shall continue in the same chat (Agent mode). | todo |  |  |
 | PRP-025 | Where "How changes are made" is Plan, then implement, after a Propose-mode proposal the same chat shall implement the accepted changes in Agent mode as soon as the planning turn settles, without waiting; a proposal from the implementing turn shall not start another round. | todo |  |  |
 | PRP-026 | A new chat shall start in Propose mode, or in Agent mode where "How changes are made" is Change first. | todo |  |  |
+| PRP-027 | When the developer runs "Show Proposal Intent" (or Intent on the chat's proposal card), the system shall list each change's symbol, file, action, shape before and after, impact and state (pending, accepted, rejected, conflict, applied), without its code; the code diff is shown only by Review and Apply. | ide | codeatlas.proposal.intent; codeatlas.proposal.apply (engine computeEdits, shared) | schemaview.test, applycode.test; IDE e2e (P10) |
+| PRP-028 | If a change's code no longer matches the file, then its state shall be "conflict" and Apply shall not write it; a change whose code is already in the file shall be "applied". | ide | codeatlas.proposal.intent; codeatlas.proposal.apply (engine computeEdits, shared) | schemaview.test, applycode.test; IDE e2e (P10) |
 | RUL-001 | The system shall load rules from bundled `rules/links`, `rules/docs` and `rules/design`, the extra rules directory, `sgconfig.yml` and `<repo>/codeatlas/rules`; later sources win on duplicate ids (a project rule replaces a bundled one). | ide | engine (shared core service, unchanged) | rules.test |
 | RUL-002 | The system shall expand `languages:` rules per grammar and drop branches whose node kinds the grammar lacks. | ide | engine (shared core service, unchanged) | astgrep.test: sanitizeRule |
 | RUL-003 | If a rule cannot be parsed, the system shall report it and continue with the other rules. | ide | engine (shared core service, unchanged) | rules.test: a broken rule |
