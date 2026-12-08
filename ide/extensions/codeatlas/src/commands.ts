@@ -1,10 +1,11 @@
 /*
  * Repository commands that are not tied to one view: Re-index, Sync and the
- * quick setting toggles of the Electron palette (auto sync, docs rules mode),
+ * quick setting toggles of the Electron palette (auto sync, docs rules mode), a sync after each save,
  * and the setup walkthrough (opened once per workspace, like the app's setup flow).
  * Settings change the `codeatlas.*` configuration, which core-host.ts mirrors
  * into the engine.
  */
+import * as path from 'path';
 import * as vscode from 'vscode';
 import type { AtlasStore } from './store';
 
@@ -27,7 +28,7 @@ export function maybeOfferSetup(ctx: vscode.ExtensionContext, store: AtlasStore)
   ctx.subscriptions.push(sub);
 }
 
-/** Register Re-index, Sync, the setting toggles and Set Up Repository. */
+/** Register Re-index, Sync (also after a file of the repository is saved), the setting toggles and Set Up Repository. */
 export function registerCommands(ctx: vscode.ExtensionContext, store: AtlasStore): void {
   /** Register one command. */
   const cmd = (id: string, fn: () => unknown) => ctx.subscriptions.push(vscode.commands.registerCommand(id, fn));
@@ -38,6 +39,13 @@ export function registerCommands(ctx: vscode.ExtensionContext, store: AtlasStore
   };
   cmd('codeatlas.reindex', () => store.build({ incremental: true }));
   cmd('codeatlas.sync', () => store.build({ sync: true }));
+  // A saved file of the repository: sync the index (incremental; one sync for a burst of saves).
+  let syncTimer: NodeJS.Timeout | undefined;
+  ctx.subscriptions.push(vscode.workspace.onDidSaveTextDocument((d) => {
+    if (!store.root || d.uri.scheme !== 'file' || !d.uri.fsPath.startsWith(store.root + path.sep) || /[\\/]\.git[\\/]/.test(d.uri.fsPath)) return;
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { if (store.status !== 'indexing') void store.build({ sync: true }); }, 1500);
+  }), { dispose: () => { if (syncTimer) clearTimeout(syncTimer); } });
   cmd('codeatlas.setup.open', () => vscode.commands.executeCommand('workbench.action.openWalkthrough', WALKTHROUGH, false));
   cmd('codeatlas.set.autosync', () => {
     const on = !vscode.workspace.getConfiguration('codeatlas').get<boolean>('autoSync');

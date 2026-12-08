@@ -1,116 +1,126 @@
 {
  "commands": {
   "ai.auto": {
-   "status": "todo"
+   "status": "native",
+   "to": "the chat view's mode picker: Edit / Agent → @codeatlas Agent mode"
   },
   "ai.plan": {
-   "status": "todo"
+   "status": "native",
+   "to": "the chat view's mode picker: Ask → @codeatlas Plan mode (chatbridge modeOf)"
   },
   "ai.stop": {
-   "status": "todo"
+   "status": "native",
+   "to": "the chat view's stop button (workbench.action.chat.cancel)"
   },
   "appearance.accent": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.colorTheme and color theme extensions (Open VSX)"
   },
   "appearance.density": {
-   "status": "todo"
+   "status": "native",
+   "to": "window.zoomLevel, workbench.tree.indent, editor.fontSize"
   },
   "appearance.open": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.openSettings (Appearance section)"
   },
   "appearance.scheme": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.selectTheme; color themes as extensions"
   },
   "appearance.theme": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.selectTheme; window.autoDetectColorScheme"
   },
   "center.canvas": {
    "status": "ide",
    "to": "codeatlas.center.canvas — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.districts": {
    "status": "ide",
    "to": "codeatlas.center.districts — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.flow": {
    "status": "ide",
    "to": "codeatlas.center.flow (the Flow view codeatlas.flow)",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "center.graph": {
    "status": "ide",
    "to": "codeatlas.center.graph — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.lens": {
    "status": "ide",
    "to": "codeatlas.center.lens — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.lens.activity": {
    "status": "ide",
    "to": "codeatlas.center.lens.activity — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.lens.coverage": {
    "status": "ide",
    "to": "codeatlas.center.lens.coverage — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.lens.cycles": {
    "status": "ide",
    "to": "codeatlas.center.lens.cycles — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.lens.docs": {
    "status": "ide",
    "to": "codeatlas.center.lens.docs — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.lens.findings": {
    "status": "ide",
    "to": "codeatlas.center.lens.findings — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.lens.hotspots": {
    "status": "ide",
    "to": "codeatlas.center.lens.hotspots — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.lens.instability": {
    "status": "ide",
    "to": "codeatlas.center.lens.instability — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.lens.none": {
    "status": "ide",
    "to": "codeatlas.center.lens.none — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.lens.risk": {
    "status": "ide",
    "to": "codeatlas.center.lens.risk — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.next": {
    "status": "ide",
    "to": "codeatlas.center.next — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.scope": {
    "status": "ide",
    "to": "codeatlas.center.scope — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "center.wheel": {
    "status": "ide",
    "to": "codeatlas.center.wheel — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "design.adr": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.adr — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "design.config": {
    "status": "ide",
@@ -118,43 +128,49 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "design.explain": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.explain — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "design.generate": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.generate — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "design.overlay.cycles": {
    "status": "ide",
    "to": "codeatlas.design.overlay.cycles — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "design.overlay.hotspots": {
    "status": "ide",
    "to": "codeatlas.design.overlay.hotspots — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "design.overlay.instability": {
    "status": "ide",
    "to": "codeatlas.design.overlay.instability — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "design.overlay.layers": {
    "status": "ide",
    "to": "codeatlas.design.overlay.layers — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "design.overlay.off": {
    "status": "ide",
    "to": "codeatlas.design.overlay.off — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "design.overlay.patterns": {
    "status": "ide",
    "to": "codeatlas.design.overlay.patterns — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "design.refactor": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.refactor — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "design.show": {
    "status": "ide",
@@ -167,7 +183,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "docs.add": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.add — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "docs.aiContext": {
    "status": "ide",
@@ -175,10 +193,14 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "docs.all": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.all — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "docs.behaviour": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.behaviour — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "docs.behaviourShow": {
    "status": "ide",
@@ -196,22 +218,28 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "docs.missing": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.missing — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "exportMerged": {
    "status": "todo"
   },
   "file.readOnly": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.files.toggleActiveEditorReadonlyInSession"
   },
   "file.revert": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.files.revert"
   },
   "file.save": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.files.save"
   },
   "file.saveAll": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.files.saveAll"
   },
   "findings.baseline": {
    "status": "ide",
@@ -227,13 +255,19 @@
    "status": "todo"
   },
   "findings.fixSelection": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.fixSelection — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "findings.fixShown": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.fixShown",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "findings.fixTogether": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.fixTogether — the checked findings (or all shown) in one @codeatlas /fix request",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "findings.selectAll": {
    "status": "ide",
@@ -251,75 +285,86 @@
   "fit": {
    "status": "ide",
    "to": "codeatlas.fit — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "git.branch": {
-   "status": "todo"
+   "status": "native",
+   "to": "git.branch"
   },
   "git.commit": {
-   "status": "todo"
+   "status": "native",
+   "to": "git.commit"
   },
   "git.diff": {
-   "status": "todo"
+   "status": "native",
+   "to": "git.openChange"
   },
   "git.discard": {
-   "status": "todo"
+   "status": "native",
+   "to": "git.clean"
   },
   "git.fetch": {
-   "status": "todo"
+   "status": "native",
+   "to": "git.fetch"
   },
   "git.history": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Timeline view (git history of the file)"
   },
   "git.pull": {
-   "status": "todo"
+   "status": "native",
+   "to": "git.pull"
   },
   "git.push": {
-   "status": "todo"
+   "status": "native",
+   "to": "git.push"
   },
   "git.stage": {
-   "status": "todo"
+   "status": "native",
+   "to": "git.stage"
   },
   "git.switch": {
-   "status": "todo"
+   "status": "native",
+   "to": "git.checkout"
   },
   "git.unstage": {
-   "status": "todo"
+   "status": "native",
+   "to": "git.unstage"
   },
   "graph.box": {
    "status": "ide",
    "to": "codeatlas.graph.box — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "graph.boxesDefault": {
    "status": "ide",
    "to": "codeatlas.graph.boxesDefault — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "graph.clearHeat": {
    "status": "ide",
    "to": "codeatlas.graph.clearHeat (graph heat and the Inspector impact) — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "graph.collapseAll": {
    "status": "ide",
    "to": "codeatlas.graph.collapseAll — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "graph.links": {
    "status": "ide",
    "to": "codeatlas.graph.links — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "graph.nameOnly": {
    "status": "ide",
    "to": "codeatlas.graph.nameOnly — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "graph.tests": {
    "status": "ide",
    "to": "codeatlas.graph.tests — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "help": {
    "status": "todo"
@@ -327,12 +372,12 @@
   "home": {
    "status": "ide",
    "to": "codeatlas.home — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "hover.toggle": {
    "status": "ide",
    "to": "codeatlas.hover.toggle — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "impact": {
    "status": "ide",
@@ -340,32 +385,33 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "language": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.configureLocale"
   },
   "layout.auto": {
    "status": "ide",
    "to": "codeatlas.layout.auto — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "layout.circle": {
    "status": "ide",
    "to": "codeatlas.layout.circle — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "layout.concentric": {
    "status": "ide",
    "to": "codeatlas.layout.concentric — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "layout.grid": {
    "status": "ide",
    "to": "codeatlas.layout.grid — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "layout.layered": {
    "status": "ide",
    "to": "codeatlas.layout.layered — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "linkWorkspace": {
    "status": "todo"
@@ -379,62 +425,78 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "move.ai.bottom": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout"
   },
   "move.ai.center": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout"
   },
   "move.ai.right": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout"
   },
   "move.files.bottom": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout"
   },
   "move.files.center": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout"
   },
   "move.files.right": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout"
   },
   "move.inspector.bottom": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout"
   },
   "move.inspector.center": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout"
   },
   "move.inspector.right": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout"
   },
   "move.patterns.bottom": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout"
   },
   "move.patterns.center": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout"
   },
   "move.patterns.right": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View (workbench.action.moveView) and drag and drop; VS Code keeps the layout"
   },
   "nav.back": {
    "status": "ide",
    "to": "codeatlas.nav.back — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "nav.forward": {
    "status": "ide",
    "to": "codeatlas.nav.forward — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "newTerminal": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.terminal.new"
   },
   "openRepo": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.files.openFolder"
   },
   "palette": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.showCommands"
   },
   "project.menu": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.openRecent and the File menu"
   },
   "proposal.apply": {
    "status": "ide",
@@ -462,7 +524,8 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "resetLayout": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.resetViewLocations"
   },
   "review.accept": {
    "status": "ide",
@@ -505,7 +568,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "rules.new": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.new — an unsaved codeatlas/rules/<id>.yml from a template",
+   "verifiedBy": "ide/test/e2e.mjs: \"New project rule as an unsaved file\""
   },
   "rules.show": {
    "status": "ide",
@@ -513,7 +578,8 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "search": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.quickOpen, workbench.action.showAllSymbols"
   },
   "search.describe": {
    "status": "ide",
@@ -521,7 +587,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "set.ai": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.set.ai — engine, provider, base URL; the token in SecretStorage",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "set.autosync": {
    "status": "ide",
@@ -549,25 +617,35 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "set.gitignored": {
-   "status": "todo"
+   "status": "native",
+   "to": "explorer.excludeGitIgnore"
   },
   "set.hidden": {
-   "status": "todo"
+   "status": "native",
+   "to": "files.exclude"
   },
   "set.otherignored": {
-   "status": "todo"
+   "status": "native",
+   "to": "files.exclude, search.exclude"
   },
   "set.ws.auto": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.workspaceMode setting (auto)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "set.ws.multi": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.workspaceMode setting (multi)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "set.ws.single": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.workspaceMode setting (single)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "settings": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.openSettings"
   },
   "setup.open": {
    "status": "ide",
@@ -575,10 +653,13 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "shortcuts": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.openGlobalKeybindings"
   },
   "standards.check": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.standards.check — findings of the uncommitted changes in Problems",
+   "verifiedBy": "ide/test/e2e.mjs: \"Standards check of uncommitted changes\"; standards.test"
   },
   "sync": {
    "status": "ide",
@@ -586,7 +667,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "tests.describe": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.describe — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "tests.discover": {
    "status": "ide",
@@ -594,31 +677,46 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "tests.document": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.document — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "tests.run": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.run — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "tests.runAll": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.runAll — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "tests.suggestAi": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.suggestAi — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "tests.write": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.write — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "toggleAI": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.chat.toggle"
   },
   "toggleBottom": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.togglePanel"
   },
   "toggleFiles": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.toggleEditorVisibility"
   },
   "toggleInspector": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.view.inspector",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "togglePatterns": {
    "status": "ide",
@@ -626,19 +724,25 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "togglePlan": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.show — the plan as a markdown document",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "toggleRight": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.toggleAuxiliaryBar"
   },
   "toggleSide": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.toggleSidebarVisibility"
   },
   "toggleTerminal": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.terminal.toggleTerminal"
   },
   "toggleTheme": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.toggleLightDarkThemes"
   },
   "unloadProposal": {
    "status": "ide",
@@ -648,10 +752,11 @@
   "up": {
    "status": "ide",
    "to": "codeatlas.up — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "view.explorer": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.view.explorer"
   },
   "view.findings": {
    "status": "ide",
@@ -661,7 +766,7 @@
   "view.graph": {
    "status": "ide",
    "to": "codeatlas.view.graph (the graph in an editor tab, Ctrl+Alt+G; its filters with codeatlas.graph.filters) — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "view.proposals": {
    "status": "ide",
@@ -671,10 +776,11 @@
   "view.reset": {
    "status": "ide",
    "to": "codeatlas.view.reset — graph editor (webview running the app's graph modules)",
-   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
+   "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; ide/test/e2e.mjs"
   },
   "view.scm": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.view.scm"
   },
   "view.tests": {
    "status": "ide",
@@ -687,13 +793,19 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check"
   },
   "wikiChat": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.wikiChat — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "wikiInit": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.wikiInit — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "wikiUpdate": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.wikiUpdate — opens the chat with the @codeatlas request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "wikiVisualize": {
    "status": "todo"
@@ -703,47 +815,53 @@
   "ai:abort": {
    "status": "ide",
    "to": "the chat view's stop button (cancellation)",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "ai:changes": {
    "status": "ide",
    "to": "codeatlas.chat.showChanges (native multi-diff)",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "ai:chatDelete": {
-   "status": "todo"
+   "status": "native",
+   "to": "the chat view's history (delete)"
   },
   "ai:chatLoad": {
-   "status": "todo"
+   "status": "native",
+   "to": "the chat view's history (open a past chat)"
   },
   "ai:chatRename": {
-   "status": "todo"
+   "status": "native",
+   "to": "the chat view's history (rename)"
   },
   "ai:chats": {
-   "status": "todo"
+   "status": "native",
+   "to": "the chat view's history and the Flow view's session list"
   },
   "ai:contextStatus": {
    "status": "ide",
    "to": "Docs view: AI context files section (codeatlas.docs)",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "ai:contextWrite": {
    "status": "ide",
    "to": "codeatlas.docs.aiContext",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "ai:engines": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.set.ai (engines)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "ai:event": {
    "status": "ide",
    "to": "the @codeatlas participant streams the chat's events (chatbridge translate)",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "ai:knownModels": {
    "status": "ide",
    "to": "the codeatlas model provider (model picker)",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "ai:linksGet": {
    "status": "todo"
@@ -752,22 +870,24 @@
    "status": "todo"
   },
   "ai:models": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the codeatlas language model provider (chat/models.ts, aiKnownModels)",
+   "verifiedBy": "ide/test/e2e.mjs (chat); browser check"
   },
   "ai:prompt": {
    "status": "ide",
    "to": "the @codeatlas participant sends each request",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "ai:revert": {
    "status": "ide",
    "to": "codeatlas.chat.revert",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "ai:session": {
    "status": "ide",
    "to": "the Flow view codeatlas.flow and the participant's follow-ups",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "ai:sessionSet": {
    "status": "todo"
@@ -775,23 +895,25 @@
   "ai:sessions": {
    "status": "ide",
    "to": "the Flow view codeatlas.flow (sessions at startup)",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "ai:setModel": {
    "status": "ide",
    "to": "the codeatlas model provider (picked model)",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "ai:start": {
    "status": "ide",
    "to": "the @codeatlas participant starts each chat's agent (src/chat/participant.ts)",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "ai:stop": {
-   "status": "todo"
+   "status": "native",
+   "to": "the chat view's stop button (cancellation → aiAbort)"
   },
   "app:getState": {
-   "status": "todo"
+   "status": "dropped",
+   "why": "Electron window state; VS Code restores its own workbench state"
   },
   "baseline:write": {
    "status": "ide",
@@ -808,7 +930,9 @@
    "status": "todo"
   },
   "design:generate": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.generate (the chat writes design.yml)",
+   "verifiedBy": "ide/test/e2e.mjs (chat checks); tests/unit/parity.test.ts (contributed)"
   },
   "discover:adopt": {
    "status": "ide",
@@ -828,30 +952,35 @@
   "docs:check": {
    "status": "ide",
    "to": "codeatlas.docs.check (Docs view)",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "editor:open": {
-   "status": "todo"
+   "status": "native",
+   "to": "vscode.open / the built-in editor"
   },
   "file:delete": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Explorer and the VS Code file system"
   },
   "file:saveJSON": {
    "status": "ide",
    "to": "codeatlas.proposal.save"
   },
   "file:write": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in editor (Save)"
   },
   "finding:feedback": {
    "status": "ide",
    "to": "codeatlas.findings.dismiss, restore, falsePositive"
   },
   "fs:list": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Explorer"
   },
   "git:op": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in git extension (Source Control)"
   },
   "index:open": {
    "status": "todo"
@@ -868,7 +997,8 @@
    "to": "AtlasStore.reload"
   },
   "menu:action": {
-   "status": "todo"
+   "status": "dropped",
+   "why": "Electron application menu; VS Code has its own menus"
   },
   "openwiki:candidates": {
    "status": "todo"
@@ -894,22 +1024,22 @@
   "pattern:languages": {
    "status": "ide",
    "to": "Code Search view: language list (codeatlas.view.search)",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "pattern:search": {
    "status": "ide",
    "to": "Code Search view: codeatlas.view.search, codeatlas.search.rerun (rewrite → refactor preview)",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "pattern:test": {
    "status": "ide",
    "to": "Code Search view: Does it match? (codeatlas.view.search)",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "pattern:tree": {
    "status": "ide",
    "to": "Code Search view: Syntax tree, a read-only document (codeatlas.view.search)",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "proposal:edits": {
    "status": "ide",
@@ -924,20 +1054,26 @@
    "to": "codeatlas.proposal.verify"
   },
   "query:ask": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.search — \"Say what to find\" in the Code Search view",
+   "verifiedBy": "ide/test/e2e.mjs (Code Search); browser check"
   },
   "query:explain": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.search — Explain in the Code Search view",
+   "verifiedBy": "browser check"
   },
   "repo:cached": {
    "status": "ide",
    "to": "AtlasStore.reload (codeatlas.findings, codeatlas.rules)"
   },
   "repo:choose": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.files.openFolder"
   },
   "repo:chooseFolders": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.addRootFolder (multi-root workspaces)"
   },
   "repo:index": {
    "status": "ide",
@@ -961,7 +1097,7 @@
   "rule:save": {
    "status": "ide",
    "to": "codeatlas.search.saveRule",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "rule:write": {
    "status": "todo"
@@ -971,35 +1107,46 @@
    "to": "codeatlas.rules"
   },
   "secrets:aiToken": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.set.ai (VS Code SecretStorage)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "settings:set": {
    "status": "ide",
    "to": "core-host.ts mirrors codeatlas.* configuration"
   },
   "source:read": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in editor"
   },
   "standards:check": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.standards.check",
+   "verifiedBy": "ide/test/e2e.mjs: \"Standards check of uncommitted changes\""
   },
   "term:create": {
-   "status": "todo"
+   "status": "native",
+   "to": "the integrated terminal"
   },
   "term:data": {
-   "status": "todo"
+   "status": "native",
+   "to": "the integrated terminal"
   },
   "term:exit": {
-   "status": "todo"
+   "status": "native",
+   "to": "the integrated terminal"
   },
   "term:kill": {
-   "status": "todo"
+   "status": "native",
+   "to": "the integrated terminal"
   },
   "term:resize": {
-   "status": "todo"
+   "status": "native",
+   "to": "the integrated terminal"
   },
   "term:write": {
-   "status": "todo"
+   "status": "native",
+   "to": "the integrated terminal"
   },
   "tests:cancel": {
    "status": "ide",
@@ -1032,28 +1179,31 @@
    "to": "codeatlas.tests.skip, codeatlas.tests.resetSkipped"
   },
   "theme:delete": {
-   "status": "todo"
+   "status": "native",
+   "to": "color theme extensions"
   },
   "theme:import": {
-   "status": "todo"
+   "status": "native",
+   "to": "color theme extensions"
   },
   "theme:list": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.selectTheme"
   },
   "wiki:behaviour": {
    "status": "ide",
    "to": "Docs view: Behaviour docs section (codeatlas.docs)",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "wiki:brief": {
    "status": "ide",
    "to": "Docs view: Wiki brief section (codeatlas.docs)",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "wiki:briefWrite": {
    "status": "ide",
    "to": "codeatlas.docs.brief",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "wiki:docsForChanges": {
    "status": "todo"
@@ -1061,7 +1211,7 @@
   "wiki:status": {
    "status": "ide",
    "to": "Docs view: Docs wiki section (codeatlas.docs)",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "workspace:list": {
    "status": "todo"
@@ -1072,106 +1222,160 @@
  },
  "ears": {
   "AIA-001": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "pi.test: launch; ide/test/e2e.mjs (chat)"
   },
   "AIA-002": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat (Ask = Plan)",
+   "verifiedBy": "pi.test: plan mode; chatbridge.test"
   },
   "AIA-003": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.chat.reviewProposal → Proposals view",
+   "verifiedBy": "ide/test/e2e.mjs: \"Chat: @codeatlas plans a proposal\""
   },
   "AIA-004": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.chat.showChanges (multi-diff from the snapshots)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Chat: agent changes and Show changes\""
   },
   "AIA-005": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.chat.revert",
+   "verifiedBy": "browser check (Revert all); pi.test"
   },
   "AIA-006": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.fixSelection, codeatlas.docs.missing (chat /fix, /docs)",
+   "verifiedBy": "chatbridge.test; ide/test/e2e.mjs: \"AI actions open the chat with the request\""
   },
   "AIA-007": {
    "status": "todo"
   },
   "AIA-008": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat response shows the provider error (chatbridge translate)",
+   "verifiedBy": "chatbridge.test"
   },
   "AIA-009": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "pi.test; core.test (secret store)"
   },
   "AIA-010": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.add in the editor context menu",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "AIA-011": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the docs check card in the chat response (chatbridge watchTurn)",
+   "verifiedBy": "chatbridge.test"
   },
   "AIA-012": {
    "status": "todo"
   },
   "AIA-013": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat (Code Search \"Say what to find\")",
+   "verifiedBy": "query.test"
   },
   "AIA-014": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "skills.test"
   },
   "AIA-015": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.aiEngine / codeatlas.set.ai; the chat runs the chosen CLI over ACP",
+   "verifiedBy": "acp.test"
   },
   "AIA-016": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "acp.test"
   },
   "AIA-017": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "acp.test"
   },
   "AIA-018": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "acp.test"
   },
   "AIA-019": {
    "status": "todo"
   },
   "AIA-020": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat (chats saved per repository in user data)",
+   "verifiedBy": "chats.test"
   },
   "AIA-021": {
-   "status": "todo"
+   "status": "native",
+   "to": "the chat view's history: new chat, open, rename, delete"
   },
   "AIA-022": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "chats.test"
   },
   "AIA-023": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the codeatlas language model provider in the chat's model picker",
+   "verifiedBy": "browser check; chatbridge.test"
   },
   "AIA-024": {
-   "status": "todo"
+   "status": "native",
+   "to": "the chat view's scrolling"
   },
   "AIA-025": {
-   "status": "todo"
+   "status": "ide",
+   "to": "chat modes: Ask → Propose (plan), Edit / Agent → Agent (chatbridge modeOf)",
+   "verifiedBy": "chatbridge.test"
   },
   "AIA-026": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.apply (refactor preview)",
+   "verifiedBy": "applycode.test; browser check"
   },
   "AIA-027": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.apply",
+   "verifiedBy": "applycode.test"
   },
   "AIA-028": {
    "status": "todo"
   },
   "AIA-029": {
-   "status": "todo"
+   "status": "native",
+   "to": "the chat view's empty state and attachments"
   },
   "AIA-030": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.* AI actions open a chat with the request (chat/actions.ts)",
+   "verifiedBy": "ide/test/e2e.mjs: \"AI actions open the chat with the request\""
   },
   "AIA-031": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code chat sessions keep running when another chat is opened; the Flow view marks the working ones"
   },
   "AIA-032": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat (/fix prompt)",
+   "verifiedBy": "prompts.test"
   },
   "AIA-033": {
    "status": "todo"
   },
   "AIA-034": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the standards check after an agent turn (chatbridge watchTurn)",
+   "verifiedBy": "chatbridge.test"
   },
   "AIA-035": {
    "status": "todo"
@@ -1180,7 +1384,9 @@
    "status": "todo"
   },
   "AIA-037": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "pi.test"
   },
   "AIA-038": {
    "status": "ide",
@@ -1205,7 +1411,7 @@
   "AIA-042": {
    "status": "ide",
    "to": "the extension's MCP server definition (setting codeatlas.mcpMode)",
-   "verifiedBy": "browser check (VS Code MCP: 31 tools discovered); IDE e2e (P10)"
+   "verifiedBy": "browser check (VS Code MCP: 31 tools discovered); ide/test/e2e.mjs"
   },
   "AIA-043": {
    "status": "ide",
@@ -1230,37 +1436,37 @@
   "AIA-047": {
    "status": "ide",
    "to": "the @codeatlas participant (modes and slash commands)",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "AIA-048": {
    "status": "ide",
    "to": "the @codeatlas participant (markdown, thinking, tool invocation parts, cancel)",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "AIA-049": {
    "status": "ide",
    "to": "codeatlas.chat.reviewProposal and codeatlas.chat.proposalIntent buttons",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "AIA-050": {
    "status": "ide",
    "to": "codeatlas.chat.showChanges and codeatlas.chat.revert buttons; standards / docs / wiki notes",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "AIA-051": {
    "status": "ide",
    "to": "the participant's follow-up provider",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "AIA-052": {
    "status": "ide",
    "to": "the Flow view codeatlas.flow (codeatlas.center.flow, setting codeatlas.flowOnChat)",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "AIA-053": {
    "status": "ide",
    "to": "the codeatlas language-model provider",
-   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); ide/test/e2e.mjs"
   },
   "DSG-001": {
    "status": "ide",
@@ -1293,22 +1499,30 @@
    "verifiedBy": "e2e: Design view"
   },
   "DSG-007": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.overlay.*",
+   "verifiedBy": "browser check"
   },
   "DSG-008": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.config (an unsaved design.yml)",
+   "verifiedBy": "browser check"
   },
   "DSG-009": {
    "status": "todo"
   },
   "DSG-010": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.explain, codeatlas.design.refactor, codeatlas.design.adr",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "DSG-011": {
    "status": "todo"
   },
   "DSG-012": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine; the design tool of the Code Atlas MCP server (codeatlas mcp) and the agent",
+   "verifiedBy": "mcp.test"
   },
   "DSG-013": {
    "status": "todo"
@@ -1320,7 +1534,9 @@
    "status": "todo"
   },
   "DSG-016": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design.generate (in the chat)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "DSG-017": {
    "status": "ide",
@@ -1343,7 +1559,9 @@
    "verifiedBy": "health.test"
   },
   "DSG-021": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "design.test"
   },
   "DSG-022": {
    "status": "ide",
@@ -1366,157 +1584,157 @@
   "GRF-001": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-002": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-003": {
    "status": "ide",
    "to": "Backspace in the graph, codeatlas.up (graph title bar)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-004": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-005": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-006": {
    "status": "ide",
    "to": "native Go to Symbol in Workspace (Ctrl+T) / Go to File, then codeatlas.inspector.showInGraph reveals it in the graph",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-007": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-008": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-009": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-010": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) (hover cards)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-011": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) (hover cards)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-012": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) (hover cards)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-013": {
    "status": "ide",
    "to": "codeatlas.hover.toggle",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-014": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-015": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-016": {
    "status": "ide",
    "to": "codeatlas.graph.box (Ctrl/Cmd+Alt+E in the graph) and the box buttons",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-017": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-018": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-019": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-020": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-021": {
    "status": "ide",
    "to": "codeatlas.center.{graph,canvas,wheel,districts} (Ctrl+Shift+1…4 in the graph), the view bar; Flow comes with the chat (P7)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-022": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules); a click opens the file beside the graph (preserving focus), a double-click focuses it",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-023": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-024": {
    "status": "ide",
    "to": "codeatlas.center.lens (quick pick, Ctrl+Shift+K) and the lens picker in the view bar",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-025": {
    "status": "ide",
    "to": "setting codeatlas.viewScope / codeatlas.center.scope",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-026": {
    "status": "ide",
    "to": "codeatlas.nav.back / nav.forward (graph title bar, Ctrl/Cmd+Alt+← / →)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-027": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules) (empty-canvas click or Escape; codeatlas.graph.clearHeat)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-028": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-029": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-030": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "GRF-031": {
    "status": "ide",
    "to": "Graph editor (codeatlas.view.graph: a webview running the app's graphview/views/lens/filters/hovercard modules)",
-   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; IDE e2e (P10)"
+   "verifiedBy": "same modules as the app (graph.test, views.test, lens.test); browser check; ide/test/e2e.mjs"
   },
   "IDX-001": {
    "status": "ide",
@@ -1529,7 +1747,9 @@
    "verifiedBy": "rules.test: tracked files matched by .gitignore"
   },
   "IDX-003": {
-   "status": "todo"
+   "status": "native",
+   "to": "files.exclude for the explorer; the index is the same engine",
+   "verifiedBy": "rules.test: dotfiles"
   },
   "IDX-004": {
    "status": "ide",
@@ -1575,7 +1795,9 @@
    "verifiedBy": "rules.test; e2e: Indexing"
   },
   "IDX-013": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "indexperf.test"
   },
   "IDX-014": {
    "status": "ide",
@@ -1614,7 +1836,9 @@
    "to": "engine (shared core service, unchanged)"
   },
   "IDX-022": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "indexperf.test"
   },
   "IDX-023": {
    "status": "ide",
@@ -1629,7 +1853,9 @@
    "to": "engine (shared core service, unchanged)"
   },
   "IDX-026": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "indexperf.test"
   },
   "IDX-027": {
    "status": "todo"
@@ -1666,7 +1892,9 @@
    "verifiedBy": "runtime.test; e2e: Inspector"
   },
   "INS-006": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Inspector's open action (the built-in editor)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Inspector follows the editor\""
   },
   "INS-007": {
    "status": "todo"
@@ -1722,7 +1950,9 @@
    "verifiedBy": "graph.test: validate; e2e: Proposals"
   },
   "PRP-002": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph editor's proposal overlay",
+   "verifiedBy": "graph.test: apply"
   },
   "PRP-003": {
    "status": "todo"
@@ -1755,7 +1985,9 @@
    "verifiedBy": "review.test: normalize, validate"
   },
   "PRP-010": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.review.first / next / prev (keys A / X / [ / ] while reviewing)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Proposals: load, review, verify\""
   },
   "PRP-011": {
    "status": "ide",
@@ -1779,7 +2011,9 @@
    "status": "todo"
   },
   "PRP-016": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.verify",
+   "verifiedBy": "ide/test/e2e.mjs: \"Proposals: load, review, verify\""
   },
   "PRP-017": {
    "status": "todo"
@@ -1818,12 +2052,12 @@
   "PRP-027": {
    "status": "ide",
    "to": "codeatlas.proposal.intent; codeatlas.proposal.apply (engine computeEdits, shared)",
-   "verifiedBy": "schemaview.test, applycode.test; IDE e2e (P10)"
+   "verifiedBy": "schemaview.test, applycode.test; ide/test/e2e.mjs"
   },
   "PRP-028": {
    "status": "ide",
    "to": "codeatlas.proposal.intent; codeatlas.proposal.apply (engine computeEdits, shared)",
-   "verifiedBy": "schemaview.test, applycode.test; IDE e2e (P10)"
+   "verifiedBy": "schemaview.test, applycode.test; ide/test/e2e.mjs"
   },
   "RUL-001": {
    "status": "ide",
@@ -1892,7 +2126,9 @@
    "status": "todo"
   },
   "RUL-015": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings.fixTogether, codeatlas.findings.fixShown, codeatlas.findings.fixSelection",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "RUL-016": {
    "status": "ide",
@@ -1927,7 +2163,9 @@
    "verifiedBy": "ruleset.test"
   },
   "RUL-024": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine; the rules tool of the Code Atlas MCP server (codeatlas mcp) and the agent",
+   "verifiedBy": "mcp.test"
   },
   "RUL-025": {
    "status": "todo"
@@ -1936,7 +2174,9 @@
    "status": "todo"
   },
   "RUL-027": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.standards.check (findings in Problems; Fix with AI)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Standards check of uncommitted changes\""
   },
   "RUL-028": {
    "status": "ide",
@@ -1944,7 +2184,9 @@
    "verifiedBy": "health.test"
   },
   "RUL-029": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.discover",
+   "verifiedBy": "browser check"
   },
   "RUL-030": {
    "status": "ide",
@@ -1957,7 +2199,9 @@
    "verifiedBy": "discover.test; e2e: Discover"
   },
   "RUL-032": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.rules.discover (skip)",
+   "verifiedBy": "discover.test"
   },
   "RUL-033": {
    "status": "ide",
@@ -2037,79 +2281,115 @@
    "verifiedBy": "manual: CLI"
   },
   "SCM-001": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in git extension (Source Control, Timeline, quick diff)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Source Control is native\""
   },
   "SCM-002": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in git extension (Source Control, Timeline, quick diff)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Source Control is native\""
   },
   "SCM-003": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in git extension (Source Control, Timeline, quick diff)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Source Control is native\""
   },
   "SCM-004": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in git extension (Source Control, Timeline, quick diff)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Source Control is native\""
   },
   "SCM-005": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in git extension (Source Control, Timeline, quick diff)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Source Control is native\""
   },
   "SCM-006": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in git extension (Source Control, Timeline, quick diff)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Source Control is native\""
   },
   "SCM-007": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in git extension (Source Control, Timeline, quick diff)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Source Control is native\""
   },
   "SCM-008": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in git extension (Source Control, Timeline, quick diff)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Source Control is native\""
   },
   "SCM-009": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in git extension (Source Control, Timeline, quick diff)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Source Control is native\""
   },
   "SCM-010": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in git extension (Source Control, Timeline, quick diff)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Source Control is native\""
   },
   "TRM-001": {
-   "status": "todo"
+   "status": "native",
+   "to": "the integrated terminal"
   },
   "TRM-002": {
-   "status": "todo"
+   "status": "native",
+   "to": "the integrated terminal"
   },
   "TRM-003": {
-   "status": "todo"
+   "status": "native",
+   "to": "the integrated terminal"
   },
   "TRM-004": {
-   "status": "todo"
+   "status": "native",
+   "to": "the integrated terminal"
   },
   "TRM-005": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in editor (save, dirty state, save conflicts, diff editor)"
   },
   "TRM-006": {
-   "status": "todo"
+   "status": "native",
+   "to": "files.exclude, explorer.excludeGitIgnore"
   },
   "TRM-007": {
-   "status": "todo"
+   "status": "native",
+   "to": "the workspace folder (VS Code file system); the core still checks paths"
   },
   "TRM-008": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in editor (save, dirty state, save conflicts, diff editor)"
   },
   "TRM-009": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in editor (save, dirty state, save conflicts, diff editor)"
   },
   "TRM-010": {
-   "status": "todo"
+   "status": "ide",
+   "to": "a sync of the index after each save (commands.ts)",
+   "verifiedBy": "manual"
   },
   "TRM-011": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in editor (save, dirty state, save conflicts, diff editor)"
   },
   "TRM-012": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in editor"
   },
   "TRM-013": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in editor (save, dirty state, save conflicts, diff editor)"
   },
   "TRM-014": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Explorer (workbench.view.explorer)"
   },
   "TRM-015": {
-   "status": "todo"
+   "status": "native",
+   "to": "the window title and the status bar (branch, Code Atlas index status)"
   },
   "TST-001": {
    "status": "ide",
@@ -2135,19 +2415,27 @@
    "status": "todo"
   },
   "TST-006": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.document (chat)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "TST-007": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.write (chat /tests)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "TST-008": {
    "status": "todo"
   },
   "TST-009": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "skills.test"
   },
   "TST-010": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.run, codeatlas.tests.runAll (chat)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "TST-011": {
    "status": "ide",
@@ -2163,85 +2451,121 @@
    "verifiedBy": "testsuite.test: discovered tests; e2e: Tests view"
   },
   "TST-014": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests.suggestAi (chat)",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "WBS-001": {
-   "status": "todo"
+   "status": "native",
+   "to": "the VS Code workbench",
+   "verifiedBy": "ide/test/e2e.mjs"
   },
   "WBS-002": {
-   "status": "todo"
+   "status": "native",
+   "to": "the activity bar",
+   "verifiedBy": "ide/test/e2e.mjs"
   },
   "WBS-003": {
-   "status": "todo"
+   "status": "native",
+   "to": "drag and drop of views"
   },
   "WBS-004": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code keeps the layout"
   },
   "WBS-005": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.showCommands",
+   "verifiedBy": "ide/test/e2e.mjs"
   },
   "WBS-006": {
-   "status": "todo"
+   "status": "native",
+   "to": "Keyboard Shortcuts editor"
   },
   "WBS-007": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.set.ai — VS Code SecretStorage (the OS keychain on desktop)",
+   "verifiedBy": "core.test (secret store)"
   },
   "WBS-008": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the token only in the agent's child environment (core-host.ts)",
+   "verifiedBy": "pi.test; core.test (secret store)"
   },
   "WBS-009": {
-   "status": "todo"
+   "status": "ide",
+   "to": "webviews with a strict CSP and an allow-listed message bridge",
+   "verifiedBy": "ide/test/e2e.mjs: \"No page errors\""
   },
   "WBS-010": {
-   "status": "todo"
+   "status": "dropped",
+   "why": "the Electron app's custom select; VS Code's own components"
   },
   "WBS-011": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Settings editor",
+   "verifiedBy": "ide/test/e2e.mjs: \"Settings: Code Atlas section\""
   },
   "WBS-012": {
    "status": "todo"
   },
   "WBS-013": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.view.reset",
+   "verifiedBy": "browser check"
   },
   "WBS-014": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code views scroll"
   },
   "WBS-015": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.set.ai",
+   "verifiedBy": "tests/unit/parity.test.ts (contributed)"
   },
   "WBS-016": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View (views can go to the editor area as editors where supported)"
   },
   "WBS-017": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code views scroll"
   },
   "WBS-018": {
    "status": "todo"
   },
   "WBS-019": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.view.scm",
+   "verifiedBy": "ide/test/e2e.mjs: \"Source Control is native\""
   },
   "WBS-020": {
    "status": "todo"
   },
   "WBS-021": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code views scroll"
   },
   "WKI-001": {
    "status": "todo"
   },
   "WKI-002": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "openwiki.test"
   },
   "WKI-003": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "openwiki.test"
   },
   "WKI-004": {
    "status": "todo"
   },
   "WKI-005": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "openwiki.test"
   },
   "WKI-006": {
    "status": "todo"
@@ -2250,13 +2574,19 @@
    "status": "todo"
   },
   "WKI-008": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.wikiInit, codeatlas.wikiUpdate (the chat runs the engine with OpenWiki's tools)",
+   "verifiedBy": "openwiki-noncli.test"
   },
   "WKI-009": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.wikiChat (chat /wiki)",
+   "verifiedBy": "openwiki-noncli.test"
   },
   "WKI-010": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "openwiki-noncli.test"
   },
   "WKI-011": {
    "status": "todo"
@@ -2268,51 +2598,74 @@
    "status": "todo"
   },
   "WKI-014": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs view (wiki status and stale pages; Update with codeatlas.wikiUpdate)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Docs view\""
   },
   "WKI-015": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the same core engine (src/core) behind codeatlas.chat",
+   "verifiedBy": "openwiki-noncli.test"
   }
  },
  "e2e": {
   "AI agent (pi): plan, apply, revert, errors": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.chat (VS Code chat view) with Review proposal, Show changes, Revert all",
+   "verifiedBy": "ide/test/e2e.mjs: \"Chat: @codeatlas plans a proposal\", \"Chat: agent changes and Show changes\"; chatbridge.test (errors, revert)"
   },
   "AI engines: a local CLI (ACP) runs the assistant, edits and code search": {
    "status": "todo"
   },
   "Activity bar, side views, command palette": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Code Atlas activity bar containers and commands in the native palette",
+   "verifiedBy": "ide/test/e2e.mjs: \"Branded boot without Copilot\" and every check (run from the palette)"
   },
   "Appearance: Graphite default, accent, density, system theme, colour schemes, languages": {
-   "status": "todo"
+   "status": "native",
+   "to": "workbench.action.selectTheme, window.autoDetectColorScheme, window.zoomLevel, workbench.action.configureLocale; the extension is translated (vscode.l10n)"
   },
   "Apply a proposal's code without AI: review, write, undo": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposals view: review, codeatlas.proposal.apply (refactor preview; undo with the editor)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Proposals: load, review, verify\"; proposal apply browser check"
   },
   "Behaviour docs: wiki brief, checklist, AI context files": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs view: behaviour docs, wiki brief, AI context",
+   "verifiedBy": "ide/test/e2e.mjs: \"Docs view\""
   },
   "Describe a search in English (Code search)": {
    "status": "todo"
   },
   "Design view: health, layers, overlays, edge descriptions": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.design view and codeatlas.design.overlay.*",
+   "verifiedBy": "ide/test/e2e.mjs: \"Design view\", \"Graph views and lenses\""
   },
   "Discover rules and limits: calibrated limits with evidence, skip, adopt into design.yml": {
    "status": "todo"
   },
   "Docs check and Add documentation entry points": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.docs.check, codeatlas.docs.add, codeatlas.docs.missing, codeatlas.docs.all",
+   "verifiedBy": "ide/test/e2e.mjs: \"Docs view\", \"AI actions open the chat with the request\""
   },
   "Editor: edit, save, conflicts; Source control: stage, commit, branch, history, discard": {
-   "status": "todo"
+   "status": "native",
+   "to": "the built-in editor and git extension (workbench.view.scm)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Source Control is native\""
   },
   "Findings and docs rules": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings view, Problems, codeatlas.set.docs.*",
+   "verifiedBy": "ide/test/e2e.mjs: \"Findings tree and Problems\""
   },
   "Findings list, selection and project rules": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.findings (checkboxes), codeatlas.rules, codeatlas.rules.new",
+   "verifiedBy": "ide/test/e2e.mjs: \"Findings tree and Problems\", \"Rules view\""
   },
   "Folder docs: hover summary, Add documentation, Document Everything order": {
    "status": "todo"
@@ -2320,80 +2673,114 @@
   "Graph navigation and filters": {
    "status": "ide",
    "to": "graph editor: codeatlas.view.graph, codeatlas.center.*, codeatlas.layout.*, codeatlas.graph.*, codeatlas.nav.*",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "Indexing: full tree, .gitignore, dotfiles": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.reindex; the status bar item",
+   "verifiedBy": "ide/test/e2e.mjs: \"Index status in the status bar\""
   },
   "Inspector, impact and tests": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.inspector, codeatlas.impact.runTests",
+   "verifiedBy": "ide/test/e2e.mjs: \"Inspector follows the editor\""
   },
   "Launch, logo, theme": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the branded product (product.overlay.json) and the Code Atlas containers",
+   "verifiedBy": "ide/test/e2e.mjs: \"Branded boot without Copilot\""
   },
   "Layout restored after restart": {
-   "status": "todo"
+   "status": "native",
+   "to": "VS Code restores its workbench layout"
   },
   "Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing": {
    "status": "todo"
   },
   "Modern components: select, search popup, overflow, reset view, icons": {
-   "status": "todo"
+   "status": "dropped",
+   "why": "the Electron app's own components; the IDE uses VS Code's quick input, menus and codicons"
   },
   "Movable panels and layout persistence": {
-   "status": "todo"
+   "status": "native",
+   "to": "View: Move View and drag and drop; VS Code keeps the layout"
   },
   "OpenWiki and workspaces": {
    "status": "todo"
   },
   "Parity snapshot: every command of the app is listed for the Code OSS shell": {
-   "status": "todo"
+   "status": "ide",
+   "to": "ide/parity/parity.json and ide/PARITY.md",
+   "verifiedBy": "ide/test/e2e.mjs: \"tests/unit/parity.test.ts\" (not a browser check)"
   },
   "Patterns (ast-grep)": {
    "status": "ide",
    "to": "Code Search activity bar item: codeatlas.view.search, codeatlas.searchResults, codeatlas.search.saveRule",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "Proposal review stepper (seq) and hover cards": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.review.next / prev / accept / reject; graph hover cards",
+   "verifiedBy": "ide/test/e2e.mjs: \"Proposals: load, review, verify\", \"Graph views and lenses\""
   },
   "Proposals: overlay, review, plan, unload": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposals, codeatlas.proposal.show, codeatlas.unloadProposal",
+   "verifiedBy": "ide/test/e2e.mjs: \"Proposals: load, review, verify\""
   },
   "Set up this repository: docs, wiki, rules, tests — step by step; Write tests with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the codeatlas.setup walkthrough (opens after the first index); codeatlas.tests.write",
+   "verifiedBy": "ide/test/e2e.mjs: \"Branded boot without Copilot\" (closes the walkthrough it opens), \"AI actions open the chat with the request\""
   },
   "Settings dialog": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Settings editor (codeatlas.* settings)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Settings: Code Atlas section\""
   },
   "Settings tabs and native wording": {
-   "status": "todo"
+   "status": "native",
+   "to": "the Settings editor (codeatlas.* settings)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Settings: Code Atlas section\""
   },
   "Terminal": {
-   "status": "todo"
+   "status": "native",
+   "to": "the integrated terminal"
   },
   "Tests view: coverage, quality, by module, test files with what each test checks; tests in the Inspector": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.tests view and the Test Explorer (TestController)",
+   "verifiedBy": "ide/test/e2e.mjs: \"Tests view and Test Explorer\""
   },
   "Verify a proposal against the standards (rules, design.yml) and auto-approve what passes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.proposal.verify",
+   "verifiedBy": "ide/test/e2e.mjs: \"Proposals: load, review, verify\""
   },
   "View bar, proposals end to end (Inspector review, compact views), Flow view": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the graph editor's view bar, codeatlas.proposals, codeatlas.flow",
+   "verifiedBy": "ide/test/e2e.mjs: \"Graph views and lenses\", \"Proposals: load, review, verify\", \"Flow view shows the chat stages\""
   },
   "Views (Canvas, Wheel, Districts), lenses, scope, link budget, box toggle keeps zoom": {
    "status": "ide",
    "to": "graph editor: codeatlas.view.graph, codeatlas.center.*, codeatlas.layout.*, codeatlas.graph.*, codeatlas.nav.*",
-   "verifiedBy": "browser check; IDE e2e (P10)"
+   "verifiedBy": "browser check; ide/test/e2e.mjs"
   },
   "no console errors (empty)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the workbench with the extension",
+   "verifiedBy": "ide/test/e2e.mjs: \"No page errors\""
   },
   "no console errors (relaunch)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the workbench with the extension",
+   "verifiedBy": "ide/test/e2e.mjs: \"No page errors\""
   },
   "no console errors (repo)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the workbench with the extension",
+   "verifiedBy": "ide/test/e2e.mjs: \"No page errors\""
   }
  },
  "tools": {
@@ -2786,7 +3173,9 @@
    "status": "todo"
   },
   "AI Assistant: Engine, Provider and Token…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "AI assistant": {
    "status": "todo"
@@ -2806,22 +3195,28 @@
    "status": "todo"
   },
   "AI: Agent Mode (edits files)": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: the chat view's mode picker: Edit / Agent → @codeatlas Agent mode"
   },
   "AI: Propose Mode (reviewable proposal with code)": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: the chat view's mode picker: Ask → @codeatlas Plan mode (chatbridge modeOf)"
   },
   "API token": {
    "status": "todo"
   },
   "About": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Accent colour": {
    "status": "todo"
   },
   "Accept": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Accept Change and Go to Next": {
    "status": "ide",
@@ -2835,7 +3230,9 @@
    "status": "todo"
   },
   "Activity": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Activity bar": {
    "status": "todo"
@@ -2859,7 +3256,8 @@
    "status": "todo"
   },
   "Agent: Stop": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: the chat view's stop button (workbench.action.chat.cancel)"
   },
   "All chats of this repository": {
    "status": "todo"
@@ -2879,7 +3277,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Answer": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Any rules this repository should follow?": {
    "status": "todo"
@@ -2891,19 +3291,24 @@
    "status": "todo"
   },
   "Appearance Settings": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.openSettings (Appearance section)"
   },
   "Appearance: Accent Colour…": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.colorTheme and color theme extensions (Open VSX)"
   },
   "Appearance: Density…": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: window.zoomLevel, workbench.tree.indent, editor.fontSize"
   },
   "Appearance: Import Colour Scheme…": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.selectTheme; color themes as extensions"
   },
   "Appearance: Theme (Light / Dark / System)…": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.selectTheme; window.autoDetectColorScheme"
   },
   "Apply (no AI)": {
    "status": "todo"
@@ -2926,7 +3331,9 @@
    "status": "todo"
   },
   "Ask": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Ask a question or describe a change…": {
    "status": "todo"
@@ -2935,7 +3342,9 @@
    "status": "todo"
   },
   "Ask the Wiki": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Ask the assistant to fix this finding": {
    "status": "todo"
@@ -2947,16 +3356,22 @@
    "status": "todo"
   },
   "Auto": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Auto-detect": {
    "status": "todo"
   },
   "Back": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Base URL": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Baseline Current Findings (Show Only New Ones)": {
    "status": "ide",
@@ -2978,7 +3393,9 @@
    "status": "todo"
   },
   "Boxes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Breadcrumb": {
    "status": "todo"
@@ -3047,13 +3464,19 @@
    "status": "todo"
   },
   "Cancel": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Canvas": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Category": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Center": {
    "status": "todo"
@@ -3062,10 +3485,13 @@
    "status": "todo"
   },
   "Change": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Change Display Language…": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.configureLocale"
   },
   "Change first": {
    "status": "todo"
@@ -3077,7 +3503,9 @@
    "status": "todo"
   },
   "Changes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Changes apply right away.": {
    "status": "todo"
@@ -3100,7 +3528,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Check Uncommitted Changes Against Standards": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Check and ask me": {
    "status": "todo"
@@ -3115,7 +3545,9 @@
    "status": "todo"
   },
   "Check docs": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Check docs for my changes": {
    "status": "todo"
@@ -3127,10 +3559,14 @@
    "status": "todo"
   },
   "Circle": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Clear": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Clear Findings Selection": {
    "status": "ide",
@@ -3149,7 +3585,9 @@
    "status": "todo"
   },
   "Close": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Close (set up later)": {
    "status": "todo"
@@ -3164,7 +3602,9 @@
    "status": "todo"
   },
   "Code Atlas behaviour docs": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Code Search": {
    "status": "ide",
@@ -3175,7 +3615,9 @@
    "status": "todo"
   },
   "Code health": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Code search": {
    "status": "ide",
@@ -3183,7 +3625,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Collapse All Boxes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Colour scheme": {
    "status": "todo"
@@ -3219,7 +3663,9 @@
    "status": "todo"
   },
   "Compare": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Compare with the last commit": {
    "status": "todo"
@@ -3228,7 +3674,9 @@
    "status": "todo"
   },
   "Concentric": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Concrete and widely used (hard to change)": {
    "status": "todo"
@@ -3237,7 +3685,9 @@
    "status": "todo"
   },
   "Config": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Consumes from": {
    "status": "todo"
@@ -3252,7 +3702,9 @@
    "status": "todo"
   },
   "Coupling": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Coverage": {
    "status": "ide",
@@ -3260,7 +3712,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Coverage report": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Create": {
    "status": "ide",
@@ -3296,7 +3750,9 @@
    "status": "todo"
   },
   "Data": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Decorated by": {
    "status": "todo"
@@ -3334,10 +3790,14 @@
    "status": "todo"
   },
   "Describe Test Cases with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Describe a Test to Write…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Describe the change": {
    "status": "todo"
@@ -3373,7 +3833,9 @@
    "status": "todo"
   },
   "Districts": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Docs": {
    "status": "ide",
@@ -3384,10 +3846,14 @@
    "status": "todo"
   },
   "Docs check": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Docs view": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Docs wiki": {
    "status": "ide",
@@ -3398,16 +3864,24 @@
    "status": "todo"
   },
   "Document": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Document Everything Missing…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Document Missing Under Selection": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Document Selected Symbol": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Document the selection": {
    "status": "todo"
@@ -3427,16 +3901,22 @@
    "status": "todo"
   },
   "Does it match?": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Does not flag:": {
    "status": "todo"
   },
   "Done": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Draft ADR for Selection": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Draft an architecture decision record with AI": {
    "status": "todo"
@@ -3448,10 +3928,14 @@
    "status": "todo"
   },
   "Edit": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Editor": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Editor & terminal": {
    "status": "todo"
@@ -3460,7 +3944,9 @@
    "status": "todo"
   },
   "Engine": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Entry points": {
    "status": "todo"
@@ -3478,7 +3964,9 @@
    "status": "todo"
   },
   "Everything": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Everything; public API only above 5,000 files": {
    "status": "todo"
@@ -3492,10 +3980,14 @@
    "status": "todo"
   },
   "Explain": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Explain Design of Selection": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Explorer": {
    "status": "todo"
@@ -3527,10 +4019,14 @@
    "status": "todo"
   },
   "File": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Files": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Files in a dependency cycle": {
    "status": "todo"
@@ -3578,19 +4074,27 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Fit Graph to Window": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Fix Findings of Selection with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Fix Selected Findings One by One": {
    "status": "todo"
   },
   "Fix Selected Findings Together": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Fix Shown Findings with AI…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Fix all shown with AI…": {
    "status": "todo"
@@ -3608,10 +4112,14 @@
    "status": "todo"
   },
   "Flow": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Focus": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Folder without a README": {
    "status": "todo"
@@ -3629,13 +4137,17 @@
    "status": "todo"
   },
   "Forward": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "French": {
    "status": "todo"
   },
   "From": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "From the assistant": {
    "status": "todo"
@@ -3647,67 +4159,95 @@
    "status": "todo"
   },
   "Generate": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Generate Wiki": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Generate design.yml with AI…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "German": {
    "status": "todo"
   },
   "Git": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Git: Commit": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: git.commit"
   },
   "Git: Create Branch…": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: git.branch"
   },
   "Git: Diff File with HEAD": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: git.openChange"
   },
   "Git: Discard File Changes": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: git.clean"
   },
   "Git: Fetch": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: git.fetch"
   },
   "Git: File History": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: the Timeline view (git history of the file)"
   },
   "Git: Pull": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: git.pull"
   },
   "Git: Push": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: git.push"
   },
   "Git: Stage File": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: git.stage"
   },
   "Git: Switch Branch…": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: git.checkout"
   },
   "Git: Unstage File": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: git.unstage"
   },
   "Go": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Go Back": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Go Forward": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Go to Symbol, File or Route…": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.quickOpen, workbench.action.showAllSymbols"
   },
   "Graph": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Graph and proposal colours": {
    "status": "todo"
@@ -3728,7 +4268,9 @@
    "status": "todo"
   },
   "Grid": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Group findings": {
    "status": "todo"
@@ -3751,13 +4293,19 @@
    "status": "todo"
   },
   "Help": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Hide dotfiles": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Hide files ignored by git": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Hide files in other ignore files": {
    "status": "todo"
@@ -3876,10 +4424,14 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Inspector": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Instability": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Instantiated by": {
    "status": "todo"
@@ -3912,7 +4464,8 @@
    "status": "todo"
   },
   "Keyboard Shortcuts": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.openGlobalKeybindings"
   },
   "Keyboard shortcuts": {
    "status": "todo"
@@ -3921,13 +4474,17 @@
    "status": "todo"
   },
   "Kinds": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Korean": {
    "status": "todo"
   },
   "Language": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Languages": {
    "status": "todo"
@@ -3950,7 +4507,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Layer": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Layer rule broken": {
    "status": "todo"
@@ -3959,7 +4518,9 @@
    "status": "todo"
   },
   "Layered": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Layered ↓": {
    "status": "todo"
@@ -3970,7 +4531,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Layout": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Leave it out of the prompt": {
    "status": "todo"
@@ -3982,10 +4545,14 @@
    "status": "todo"
   },
   "Lens": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Lens: Choose…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Level by level": {
    "status": "todo"
@@ -4003,10 +4570,14 @@
    "status": "todo"
   },
   "Limits": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Link": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Link Repositories…": {
    "status": "todo"
@@ -4018,7 +4589,9 @@
    "status": "todo"
   },
   "Links": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Links per level": {
    "status": "todo"
@@ -4101,7 +4674,9 @@
    "status": "todo"
   },
   "Model": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Modules": {
    "status": "todo"
@@ -4116,7 +4691,9 @@
    "status": "todo"
   },
   "Most undocumented": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Move to": {
    "status": "todo"
@@ -4131,10 +4708,13 @@
    "status": "todo"
   },
   "New Project Rule…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "New Terminal": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.terminal.new"
   },
   "New chat (the others keep running)": {
    "status": "todo"
@@ -4220,10 +4800,14 @@
    "status": "todo"
   },
   "No wiki yet": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "None": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Not a git repository.": {
    "status": "todo"
@@ -4253,7 +4837,9 @@
    "status": "todo"
   },
   "Off": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Old and new lines in one column": {
    "status": "todo"
@@ -4268,16 +4854,20 @@
    "status": "todo"
   },
   "Open Repository or Folder…": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.files.openFolder"
   },
   "Open Settings": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.openSettings"
   },
   "Open a project": {
    "status": "todo"
   },
   "Open a repository": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Open a repository to see its rules.": {
    "status": "todo"
@@ -4350,7 +4940,9 @@
    "status": "todo"
   },
   "Pattern": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Patterns": {
    "status": "ide",
@@ -4358,7 +4950,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Plan": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Plan first (wait for my review)": {
    "status": "todo"
@@ -4410,7 +5004,8 @@
    "status": "todo"
   },
   "Project: Open Project Menu": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.openRecent and the File menu"
   },
   "Proposal Format": {
    "status": "todo"
@@ -4436,7 +5031,9 @@
    "status": "todo"
   },
   "Provider": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Public API only": {
    "status": "todo"
@@ -4486,7 +5083,9 @@
    "status": "todo"
   },
   "Recent": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Recent & workspaces": {
    "status": "todo"
@@ -4498,13 +5097,19 @@
    "status": "todo"
   },
   "Refine": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Refresh": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Reject": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Reject (hides it from the merged view)": {
    "status": "todo"
@@ -4518,13 +5123,17 @@
    "status": "todo"
   },
   "Relations": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Reload from disk (discard mine)": {
    "status": "todo"
   },
   "Remote": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Remove all custom keybindings": {
    "status": "todo"
@@ -4545,7 +5154,9 @@
    "status": "todo"
   },
   "Replace every match": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Requirements (EARS)": {
    "status": "todo"
@@ -4557,10 +5168,13 @@
    "status": "todo"
   },
   "Reset Graph View": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Reset Layout": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.resetViewLocations"
   },
   "Reset all": {
    "status": "todo"
@@ -4575,7 +5189,8 @@
    "status": "todo"
   },
   "Revert File (discard unsaved changes)": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.files.revert"
   },
   "Revert: discard unsaved changes": {
    "status": "todo"
@@ -4601,13 +5216,17 @@
    "status": "todo"
   },
   "Risk": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Risky to change (CRAP)": {
    "status": "todo"
   },
   "Rule": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Rule (YAML)": {
    "status": "ide",
@@ -4629,7 +5248,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Run All Tests with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Run Tests with AI (what my changes affect)": {
    "status": "todo"
@@ -4647,19 +5268,25 @@
    "status": "todo"
   },
   "Save": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Save (Ctrl/Cmd+S)": {
    "status": "todo"
   },
   "Save All Files": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.files.saveAll"
   },
   "Save File": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.files.save"
   },
   "Save as project rule…": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Save rule": {
    "status": "todo"
@@ -4671,10 +5298,14 @@
    "status": "todo"
   },
   "Say what to find": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Search": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Search chats": {
    "status": "todo"
@@ -4717,10 +5348,14 @@
    "status": "todo"
   },
   "Selected": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Send": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Send (Ctrl/Cmd+Enter)": {
    "status": "todo"
@@ -4731,7 +5366,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Set up": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Set up the AI context files": {
    "status": "todo"
@@ -4743,7 +5380,9 @@
    "status": "todo"
   },
   "Settings": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Settings (Ctrl/Cmd+,)": {
    "status": "todo"
@@ -4758,13 +5397,16 @@
    "status": "todo"
   },
   "Severity": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show / Hide Name-Only Links Over the Limit": {
    "status": "todo"
   },
   "Show All Commands": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.showCommands"
   },
   "Show Behaviour Docs": {
    "status": "ide",
@@ -4787,7 +5429,8 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show Files (explorer)": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.view.explorer"
   },
   "Show Findings": {
    "status": "ide",
@@ -4795,7 +5438,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show Graph Filters": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show Project Rules": {
    "status": "ide",
@@ -4808,7 +5453,8 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show Source Control": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.view.scm"
   },
   "Show Tests": {
    "status": "ide",
@@ -4840,7 +5486,9 @@
    "status": "todo"
   },
   "Show the Flow view when a chat starts": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Show the chat this queue runs in": {
    "status": "todo"
@@ -4861,7 +5509,9 @@
    "status": "todo"
   },
   "Shown but not indexed": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Size": {
    "status": "todo"
@@ -4882,7 +5532,9 @@
    "status": "todo"
   },
   "Standards": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Standards: not checked": {
    "status": "todo"
@@ -4926,13 +5578,19 @@
    "status": "todo"
   },
   "Structure": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Suggest Refactoring for Selection": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Suggest Test Scenarios with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Suggest design.yml from the Structure…": {
    "status": "ide",
@@ -4948,7 +5606,9 @@
    "status": "todo"
   },
   "Switch": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Switch branch": {
    "status": "todo"
@@ -4962,7 +5622,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Syntax tree": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "System": {
    "status": "todo"
@@ -4983,7 +5645,9 @@
    "status": "todo"
   },
   "Test": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Test command": {
    "status": "todo"
@@ -5027,7 +5691,9 @@
    "status": "todo"
   },
   "Theme": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "These use the AI assistant.": {
    "status": "todo"
@@ -5039,7 +5705,8 @@
    "status": "todo"
   },
   "Toggle AI Agent": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.chat.toggle"
   },
   "Toggle Auto Sync on File Changes": {
    "status": "ide",
@@ -5047,55 +5714,71 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Toggle Bottom Panel": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.togglePanel"
   },
   "Toggle Code Search": {
    "status": "todo"
   },
   "Toggle Editor Panel": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.toggleEditorVisibility"
   },
   "Toggle Hide Dotfiles": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: files.exclude"
   },
   "Toggle Hide Files in Other Ignore Files": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: files.exclude, search.exclude"
   },
   "Toggle Hide Git-Ignored Files": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: explorer.excludeGitIgnore"
   },
   "Toggle Hover Cards": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Toggle Inspector": {
    "status": "todo"
   },
   "Toggle Light / Dark Theme": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.toggleLightDarkThemes"
   },
   "Toggle Plan Document": {
    "status": "todo"
   },
   "Toggle Read-only Editor": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.files.toggleActiveEditorReadonlyInSession"
   },
   "Toggle Right Panel": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.toggleAuxiliaryBar"
   },
   "Toggle Show Baselined and Dismissed Findings": {
    "status": "todo"
   },
   "Toggle Show Tests": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Toggle Side Bar": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.toggleSidebarVisibility"
   },
   "Toggle Strongest / All Links": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Toggle Terminal": {
-   "status": "todo"
+   "status": "native",
+   "to": "as its command: workbench.action.terminal.toggleTerminal"
   },
   "Toggle bottom panel (Ctrl/Cmd+J)": {
    "status": "todo"
@@ -5113,7 +5796,9 @@
    "status": "todo"
   },
   "Top Level (Home)": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Top level": {
    "status": "todo"
@@ -5159,7 +5844,9 @@
    "status": "todo"
   },
   "Up One Level": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Update AI Context Files (AGENTS.md)": {
    "status": "ide",
@@ -5170,7 +5857,9 @@
    "status": "todo"
   },
   "Update Wiki": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Update now": {
    "status": "todo"
@@ -5188,10 +5877,14 @@
    "status": "todo"
   },
   "Used by": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Uses": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Uses types": {
    "status": "todo"
@@ -5200,7 +5893,9 @@
    "status": "todo"
   },
   "Verify": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Verify and auto-approve what passes": {
    "status": "todo"
@@ -5212,7 +5907,9 @@
    "status": "todo"
   },
   "View": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "View the change side by side": {
    "status": "todo"
@@ -5233,13 +5930,19 @@
    "status": "todo"
   },
   "Wheel": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Why it matters": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Wiki": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Wiki brief": {
    "status": "ide",
@@ -5253,16 +5956,24 @@
    "status": "todo"
   },
   "Working": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Workspaces": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Write": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Write Behaviour Docs with AI": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Write Tests with AI (untested code)": {
    "status": "todo"
@@ -5280,7 +5991,9 @@
    "status": "todo"
   },
   "Write the behaviour docs": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Write the query": {
    "status": "todo"
@@ -5325,13 +6038,17 @@
    "status": "todo"
   },
   "docs wiki": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension manifest (package.nls), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "far from the main sequence": {
    "status": "todo"
   },
   "inline docs": {
-   "status": "todo"
+   "status": "ide",
+   "to": "extension runtime (vscode.l10n), translated by ide/scripts/l10n.mjs from the app catalogs",
+   "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "next change": {
    "status": "todo"

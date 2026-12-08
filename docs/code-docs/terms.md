@@ -28,6 +28,7 @@ Each domain has an EARS requirements file and an app-flow (Cockburn use case) fi
 | --- | --- | --- |
 | Remote task | An agent run by `codeatlas serve` in its own git worktree at HEAD; clients read its session state and patch, and apply or revert the patch locally. | `src/cli/serve.ts RemoteTask` |
 | Pairing token / session token | A one-time token (10 minutes) the server prints, exchanged for an expiring session token sent only as `Authorization: Bearer`; refreshed on reconnect, revocable. | `src/cli/serve.ts Auth` |
+| AI action | A command of the app's AI features (document, fix, test, design, wiki) that, in the IDE, opens VS Code's chat with the `@codeatlas` request and the selection attached. | `ide/extensions/codeatlas/src/chat/actions.ts CHAT_ACTIONS` |
 | Webhook task | A remote task started by a signed GitHub, Linear or Jira delivery for a labelled ticket; the ticket is untrusted text, the task runs in Plan mode by default and is flagged "needs review". | `src/cli/hooks.ts webhookRoutes` |
 | Chat bridge | How a chat client other than the app (VS Code's chat view, the Flow view, a remote client) maps requests to core AI sessions and events to chat parts. | `src/shared/chatbridge.ts` |
 | Node | One thing in the graph: repository, package, dir, file, class, function, method, field, …; has an id like `web/lib/pricing.ts::quote`. | `src/shared/types.ts` IndexNode |

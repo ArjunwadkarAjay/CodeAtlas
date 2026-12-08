@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **IDE: the app's AI actions, standards check and AI setup.** Document Selected Symbol / Missing / Everything,
+  Explain Design, Suggest Refactoring, Draft ADR, Generate design.yml, Fix Findings (selection, checked, shown),
+  Write / Describe / Run Tests and Ask / Generate / Update Wiki open VS Code's chat with the `@codeatlas` request
+  and the selection attached. Check Uncommitted Changes Against Standards lists findings in Problems; New Project
+  Rule opens an unsaved rule template; "AI Assistant: Engine, Provider and Token…" keeps the key in secret
+  storage. Saving a file syncs the index. The Remote Sessions view shows each server's paired clients.
+- **IDE end-to-end suite** (`npm run ide:test`, `ide/test/e2e.mjs`): 23 browser checks of the migrated
+  workflows, run by a new `ide` CI job; the parity map now cites them (ROADMAP parity checklist).
 - **Webhooks from GitHub, Linear and Jira** (`codeatlas serve --webhooks`, ADR 0048): a ticket labelled
   `codeatlas` (or a collaborator's keyword comment on GitHub) starts a Plan task on the server, flagged for review
   in the Remote Sessions view. Deliveries must be signed (HMAC-SHA256) and are accepted once; ticket text reaches

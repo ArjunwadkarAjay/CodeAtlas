@@ -27,6 +27,7 @@ Code Atlas inside Code OSS. It runs in the workspace extension host (on the serv
 | `src/views/proposals.ts` | Proposals tree (plan steps, changes in review order, decisions), read-only plan / change / verify pages (`codeatlas-proposal:`), review stepping, Verify, Apply as a narrowed WorkspaceEdit in the refactor preview, Save reviewed |
 | `src/views/rules.ts` | Rules tree (Project / Bundled / Extra / Analysis by topic): checkbox on/off, severity, customize, delete, read-only YAML (`codeatlas-rule:`), fixed / dismissed counts and noise, Discover |
 | `src/chat/participant.ts` | `@codeatlas` in VS Code's chat view, bridged to the core's AI session of each chat (ADR 0046): modes and slash commands, streamed text, thinking and tool calls, the proposal (Review, Intent), changed files (Show changes in the multi-diff, Revert all), checks, follow-ups |
+| `src/chat/actions.ts` | The app's AI actions as commands that open the chat with the @codeatlas request (selection or file attached); Check Standards (Problems), New Project Rule (unsaved file), AI engine / provider / token (SecretStorage) |
 | `src/chat/models.ts` | The Code Atlas models in the model picker: the configured engine model and the engine's known models; the pick runs the chat's agent |
 | `src/chat/mcp.ts` | The Code Atlas MCP server definition for VS Code's MCP clients (`codeatlas mcp` per workspace folder, mode from `codeatlas.mcpMode`) |
 

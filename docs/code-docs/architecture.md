@@ -7,7 +7,8 @@
 - **Renderer** (`src/renderer`): sandboxed page, `contextIsolation`, strict CSP; graph, panels, palette. No Node.
 - **Child processes:** `ast-grep` CLI (scan), `git` (ignore checks, status), `openwiki`, `pi` (with `src/pi/extension.ts` loaded), test runners, shells. All spawned without a shell, with argument arrays.
 - **CLI** (`src/cli`): `codeatlas` and an MCP server, sharing the main-process modules (no Electron).
-- **Code OSS shell** (`ide/`, ADR 0043): Code OSS 1.149 fetched into `ide/.upstream` (never committed) plus a `product.json` overlay, at most five numbered patches, and the built-in extension `ide/extensions/codeatlas`, which runs a copy of the engine through the core service in the extension host (server side in the browser). VS Code's chat view hosts the `@codeatlas` default participant. Its native views (Findings, Rules, status bar) read the index through an `AtlasStore` (`ide/extensions/codeatlas/src/store.ts`) and change things only through core channels.
+- **Code OSS shell** (`ide/`, ADR 0043): Code OSS 1.149 fetched into `ide/.upstream` (never committed) plus a `product.json` overlay, at most five numbered patches, and the built-in extension `ide/extensions/codeatlas`, which runs a copy of the engine through the core service in the extension host (server side in the browser). VS Code's chat view hosts the `@codeatlas` default participant. Its native views (Findings, Rules, status bar) read the index through an `AtlasStore` (`ide/extensions/codeatlas/src/store.ts`) and change things only through core channels. The graph family, Code Search and Flow are webviews; every other screen is a native contribution (tree views, Problems, Test Explorer, multi-diff, Settings, walkthrough). The Electron app's AI actions open the chat with the request (`chat/actions.ts`).
+- **Remote server** (`codeatlas serve`, ADRs 0047, 0048): one repository served over HTTP to paired IDEs and CLIs; agent tasks run in git worktrees outside the repository and come back as patches or proposals; signed GitHub / Linear / Jira webhooks start Plan tasks flagged for review.
 
 ## Data flow
 1. Folder → `listTree` (git/ignore) → per-file facts (ast-grep) → resolver → `buildIndex` → scan rules → `attachScan` → `codeatlas.index/v1`.
@@ -26,6 +27,10 @@
 | AI sessions (proposals, snapshots) | `<userData>/ai/session-*/` |
 | Wikis | `<repo>/openwiki/` (OpenWiki) ; registry `~/.openwiki` |
 | Project rules | `<repo>/codeatlas/rules/` |
+| IDE: AI token, remote session tokens | VS Code SecretStorage (`codeatlas.aiToken`, `codeatlas.remote:<url>`) |
+| Server: settings, webhooks | `~/.config/codeatlas/serve/` (`CODEATLAS_SERVE_DIR`): `settings.json`, `serve.yml` |
+| Server: task worktrees | `<cache>/worktrees/<repo hash>/<task>` |
+| CLI: paired servers, applied patches | `<cache>/remotes.json` (0600), `<cache>/applied/` |
 
 Code Atlas writes nothing into a repository except what the user asks for (an applied rewrite, an Auto-mode edit, OpenWiki's own output).
 

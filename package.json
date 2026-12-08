@@ -21,6 +21,7 @@
     "ide:prepare": "npm run build && node ide/scripts/build-extension.mjs && node ide/scripts/prepare.mjs",
     "ide:build": "node ide/scripts/build.mjs",
     "ide:web": "node ide/scripts/web.mjs",
+    "ide:test": "node ide/test/e2e.mjs",
     "ide:upgrade": "node ide/scripts/upgrade.mjs"
   },
   "dependencies": {

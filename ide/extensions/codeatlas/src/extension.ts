@@ -24,6 +24,7 @@ import { registerDocs } from './views/docs';
 import { registerSearch } from './views/search';
 import { registerFlow } from './views/flow';
 import { registerSessions } from './views/sessions';
+import { registerActions } from './chat/actions';
 
 /** The running engine, once started. */
 let core: Promise<Core> | undefined;
@@ -40,14 +41,15 @@ export function activate(ctx: vscode.ExtensionContext): { core: () => Promise<Co
   return { core: () => core! };
 }
 
-/** Start the index store, the views (Findings, Rules, Tests with the test controller, Design, Proposals, the graph editor, Inspector, Docs, Code Search, the Flow of each chat, remote sessions), the status bar, the commands and the setup walkthrough (once per workspace); index the workspace folder once the workspace is trusted. */
+/** Start the index store, the views (Findings with the AI actions that use its checked findings, Rules, Tests with the test controller, Design, Proposals, the graph editor, Inspector, Docs, Code Search, the Flow of each chat, remote sessions), the status bar, the commands and the setup walkthrough (once per workspace); index the workspace folder once the workspace is trusted. */
 function startViews(ctx: vscode.ExtensionContext, c: Core): void {
   const store = new AtlasStore(c);
   ctx.subscriptions.push(store);
   registerStatus(ctx, store);
   registerCommands(ctx, store);
   maybeOfferSetup(ctx, store);
-  registerFindings(ctx, store);
+  const findings = registerFindings(ctx, store);
+  registerActions(ctx, store, findings);
   registerRules(ctx, store);
   const tests = registerTests(ctx, store);
   registerDesign(ctx, store);

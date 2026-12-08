@@ -875,6 +875,130 @@
         "title": "Remove Remote Task",
         "category": "Code Atlas",
         "icon": "$(trash)"
+      },
+      {
+        "command": "codeatlas.docs.add",
+        "title": "Document Selected Symbol",
+        "category": "Code Atlas",
+        "icon": "$(book)"
+      },
+      {
+        "command": "codeatlas.docs.missing",
+        "title": "Document Missing Under Selection",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.docs.all",
+        "title": "Document Everything Missing…",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.docs.behaviour",
+        "title": "Write Behaviour Docs with AI",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.design.explain",
+        "title": "Explain Design of Selection",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.design.refactor",
+        "title": "Suggest Refactoring for Selection",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.design.adr",
+        "title": "Draft ADR for Selection",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.design.generate",
+        "title": "Generate design.yml with AI…",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.findings.fixSelection",
+        "title": "Fix Findings of Selection with AI",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.findings.fixTogether",
+        "title": "Fix Selected Findings Together",
+        "category": "Code Atlas",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "codeatlas.findings.fixShown",
+        "title": "Fix Shown Findings with AI…",
+        "category": "Code Atlas",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "codeatlas.tests.write",
+        "title": "Write Tests with AI",
+        "category": "Code Atlas",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "codeatlas.tests.describe",
+        "title": "Describe a Test to Write…",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.tests.document",
+        "title": "Describe Test Cases with AI",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.tests.suggestAi",
+        "title": "Suggest Test Scenarios with AI",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.tests.run",
+        "title": "Run Tests with AI",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.tests.runAll",
+        "title": "Run All Tests with AI",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.wikiChat",
+        "title": "Ask the Wiki",
+        "category": "Code Atlas",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "codeatlas.wikiInit",
+        "title": "Generate Wiki",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.wikiUpdate",
+        "title": "Update Wiki",
+        "category": "Code Atlas",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "codeatlas.standards.check",
+        "title": "Check Uncommitted Changes Against Standards",
+        "category": "Code Atlas",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "codeatlas.rules.new",
+        "title": "New Project Rule…",
+        "category": "Code Atlas",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "codeatlas.set.ai",
+        "title": "AI Assistant: Engine, Provider and Token…",
+        "category": "Code Atlas",
+        "icon": "$(key)"
       }
     ],
     "viewsContainers": {
@@ -1421,6 +1545,46 @@
           "command": "codeatlas.sessions.refresh",
           "when": "view == codeatlas.sessions",
           "group": "navigation@2"
+        },
+        {
+          "command": "codeatlas.findings.fixTogether",
+          "when": "view == codeatlas.findings",
+          "group": "navigation@0"
+        },
+        {
+          "command": "codeatlas.findings.fixShown",
+          "when": "view == codeatlas.findings",
+          "group": "2_fix@1"
+        },
+        {
+          "command": "codeatlas.rules.new",
+          "when": "view == codeatlas.rules",
+          "group": "navigation@0"
+        },
+        {
+          "command": "codeatlas.tests.write",
+          "when": "view == codeatlas.tests",
+          "group": "navigation@0"
+        },
+        {
+          "command": "codeatlas.wikiUpdate",
+          "when": "view == codeatlas.docs",
+          "group": "2_wiki@1"
+        },
+        {
+          "command": "codeatlas.wikiChat",
+          "when": "view == codeatlas.docs",
+          "group": "2_wiki@2"
+        },
+        {
+          "command": "codeatlas.wikiInit",
+          "when": "view == codeatlas.docs",
+          "group": "2_wiki@0"
+        },
+        {
+          "command": "codeatlas.design.generate",
+          "when": "view == codeatlas.design",
+          "group": "2_ai@0"
         }
       ],
       "codeatlas.findings.groupBy": [
@@ -1598,6 +1762,36 @@
           "command": "codeatlas.impact",
           "when": "codeatlas.hasIndex && resourceScheme == file",
           "group": "codeatlas@1"
+        },
+        {
+          "command": "codeatlas.docs.add",
+          "group": "codeatlas@1",
+          "when": "resourceScheme == file && codeatlas.hasIndex"
+        },
+        {
+          "command": "codeatlas.docs.missing",
+          "group": "codeatlas@2",
+          "when": "resourceScheme == file && codeatlas.hasIndex"
+        },
+        {
+          "command": "codeatlas.findings.fixSelection",
+          "group": "codeatlas@3",
+          "when": "resourceScheme == file && codeatlas.hasIndex"
+        },
+        {
+          "command": "codeatlas.design.explain",
+          "group": "codeatlas@4",
+          "when": "resourceScheme == file && codeatlas.hasIndex"
+        },
+        {
+          "command": "codeatlas.design.refactor",
+          "group": "codeatlas@5",
+          "when": "resourceScheme == file && codeatlas.hasIndex"
+        },
+        {
+          "command": "codeatlas.tests.write",
+          "group": "codeatlas@6",
+          "when": "resourceScheme == file && codeatlas.hasIndex"
         }
       ],
       "editor/title": [
@@ -1772,6 +1966,27 @@
         "key": "ctrl+alt+right",
         "mac": "cmd+alt+right",
         "when": "activeWebviewPanelId == 'codeatlas.graph'"
+      },
+      {
+        "command": "codeatlas.docs.add",
+        "key": "ctrl+alt+d",
+        "mac": "cmd+alt+d",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "codeatlas.findings.fixTogether",
+        "key": "ctrl+alt+x",
+        "mac": "cmd+alt+x"
+      },
+      {
+        "command": "codeatlas.standards.check",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c"
+      },
+      {
+        "command": "codeatlas.wikiUpdate",
+        "key": "ctrl+alt+u",
+        "mac": "cmd+alt+u"
       }
     ],
     "walkthroughs": [

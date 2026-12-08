@@ -160,3 +160,21 @@ Cockburn style, user-goal level. Short on purpose.
 - **Commands only:** every view, lens, layout, Design overlay and navigation step is a command (palette, graph title bar, keys in the graph).
 - **No index yet:** the graph shows its empty state until the workspace is indexed, then draws itself.
 - **Reload:** the tab is restored with its level, view, lens and layout.
+
+## Use case: Run an AI action from the editor
+- **Actor:** developer in the IDE
+- **Goal:** document, fix, test or review the code in front of them without writing the prompt
+- **Scope:** the editor context menu, the Findings / Tests / Docs / Design view title bars, the palette; VS Code's chat view
+- **Trigger:** e.g. "Code Atlas: Document Selected Symbol" (Ctrl+Alt+D) or "Fix Selected Findings Together" (Ctrl+Alt+X)
+
+### Main flow
+1. The developer selects code (or puts the cursor on a symbol) and runs the action.
+2. The chat opens with `@codeatlas /docs …` (or `/fix`, `/design`, `/tests`, `/propose`), the selection attached, and sends it.
+3. The answer is a proposal (Ask) or changes (Agent) with the usual Review, Show changes and Revert all.
+
+### Alternative flows
+- **Finish the request:** "Describe a Test to Write…" and "Ask the Wiki" leave `/tests ` or `/wiki ` in the chat input for the developer to complete.
+- **Standards:** "Check Uncommitted Changes Against Standards" (Ctrl+Alt+C) lists findings in Problems; Fix with AI sends them to the chat.
+- **First time:** "AI Assistant: Engine, Provider and Token…" sets the engine and keeps the API key in SecretStorage.
+
+**App logic:** `ide/extensions/codeatlas/src/chat/actions.ts` (`CHAT_ACTIONS`, `registerActions`), `chat/participant.ts`, `shared/chatbridge.ts chatRequest`.

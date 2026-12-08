@@ -2,6 +2,8 @@
 #   Linux    typecheck, unit tests, rule self-tests, i18n check, dependency audit, end-to-end suite (xvfb)
 #   macOS    typecheck, unit tests, rule self-tests, packaging smoke build (unsigned, unpacked)
 #   Windows  typecheck, unit tests, rule self-tests, packaging smoke build (unsigned, unpacked)
+#   IDE      Code Atlas on Code OSS: fetch the pinned upstream, prepare (fails when a patch no longer applies), compile,
+#            and the browser end-to-end smoke suite (ide/test/e2e.mjs); not part of the release gate yet (ADR 0043)
 name: CI
 on:
   push:
@@ -91,3 +93,41 @@ jobs:
         run: npx electron-builder --dir --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+  ide:
+    name: IDE (Code OSS shell + e2e)
+    if: ${{ !inputs.linux_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: System packages for the Code OSS build
+        run: sudo apt-get update && sudo apt-get install -y libkrb5-dev libx11-dev libxkbfile-dev libsecret-1-dev
+      - run: npm ci
+      - name: Built-in agent for the chat checks
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/pi" @earendil-works/pi-coding-agent@1.6.0
+          echo "CODEATLAS_PI=$RUNNER_TEMP/pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js" >> "$GITHUB_ENV"
+      - name: Cache the upstream checkout and toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            ide/.upstream
+            ~/.cache/codeatlas-ide
+          key: ide-upstream-${{ hashFiles('ide/upstream.json') }}
+      - run: npm run ide:fetch
+      - run: npm run ide:prepare
+      - run: npm run ide:build
+      - run: npx tsc -p tsconfig.test.json
+      - run: npm run ide:test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ide-e2e-report
+          path: |
+            ide/test/report.md
+            ide/test/screenshots/
+          retention-days: 14

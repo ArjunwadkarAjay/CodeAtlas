@@ -1,7 +1,7 @@
 /*
  * The Sessions view: remote tasks on `codeatlas serve` servers (src/cli/serve.ts), through the shared client
  * (src/cli/remote.ts). Attach a server with its URL and one-time pairing token (the session token is kept in
- * SecretStorage only); each server lists its tasks with their stage, note and changed files; tasks started by a
+ * SecretStorage only); each server shows its paired clients and session expiry and lists its tasks with their stage, note and changed files; tasks started by a
  * webhook are flagged "needs review" and counted in the view's badge with the tasks waiting for you. Review opens the
  * task's changes against this checkout in VS Code's multi-diff; Apply (after a confirmation) and Revert run
  * `git apply` three-way through the engine's git module; a Plan task's proposal loads into the Proposals view.
@@ -19,7 +19,7 @@ interface Task {
   source: { kind: string; by: string; provider?: string; ref?: string; title?: string; url?: string };
   state: { stage: string; note: string; waiting: boolean; busy: boolean; touched: string[]; proposal: { title: string; settled: boolean } | null } | null;
 }
-/** The client class of src/cli/remote.ts. */
+/** The client class of src/cli/remote.ts (tasks, the paired clients, detach). */
 interface ClientApi {
   /** The tasks with their session state. */
   tasks(): Promise<Task[]>;
@@ -37,6 +37,8 @@ interface ClientApi {
   remove(id: string): Promise<unknown>;
   /** The server's repository name. */
   info(): Promise<{ name: string }>;
+  /** The clients paired with the server (IDEs and CLIs). */
+  clients(): Promise<{ id: string; name: string; kind: string; lastSeen: number; expires: number }[]>;
   /** End this client's session. */
   detach(): Promise<unknown>;
   remote: Remote;
@@ -58,8 +60,8 @@ interface RemoteModule {
 /** The diff helpers of src/shared/applycode.ts. */
 interface ApplyModule { parseDiff(text: string): { path: string | null; hunks: unknown[] }[]; applyHunks(text: string, hunks: unknown[]): string }
 
-/** A tree node: a server or one of its tasks. */
-type Node = { kind: 'remote'; url: string; name: string; error?: string; tasks: Task[] } | { kind: 'task'; url: string; task: Task };
+/** A tree node: a server (its tasks, paired clients and session expiry) or one of its tasks. */
+type Node = { kind: 'remote'; url: string; name: string; error?: string; tasks: Task[]; clients?: { name: string; kind: string; lastSeen: number; expires: number }[]; expires?: number } | { kind: 'task'; url: string; task: Task };
 
 /** The scheme of a task's version of a file (for Review). */
 const SCHEME = 'codeatlas-remote';
@@ -68,7 +70,7 @@ const URLS = 'codeatlas.remotes';
 /** The SecretStorage key of a server's session. */
 const secretKey = (url: string) => `codeatlas.remote:${url}`;
 
-/** Register the Sessions view and its commands. */
+/** Register the Sessions view (servers with their clients in the tooltip, tasks) and its commands. */
 export function registerSessions(ctx: vscode.ExtensionContext, store: AtlasStore): void {
   /** The shared client module. */
   const lib = () => store.core.lib<RemoteModule>('cli/remote.js');
@@ -85,14 +87,14 @@ export function registerSessions(ctx: vscode.ExtensionContext, store: AtlasStore
   /** The stored server URLs. */
   const urls = () => ctx.globalState.get<string[]>(URLS, []);
 
-  /** Load every server's tasks, then redraw and set the badge (tasks that need review or wait for you). */
+  /** Load every server's tasks and paired clients, then redraw and set the badge (tasks that need review or wait for you). */
   const refresh = async () => {
     nodes = await Promise.all(urls().map(async (url): Promise<Node> => {
       try {
         const c = await clientOf(url);
         if (!c) return { kind: 'remote', url, name: url, error: vscode.l10n.t('not attached'), tasks: [] };
-        const [info, tasks] = await Promise.all([c.info(), c.tasks()]);
-        return { kind: 'remote', url, name: info.name, tasks };
+        const [info, tasks, clients] = await Promise.all([c.info(), c.tasks(), c.clients().catch(() => [])]);
+        return { kind: 'remote', url, name: info.name, tasks, clients, expires: c.remote.expires };
       } catch (e) { return { kind: 'remote', url, name: url, error: (e as Error).message, tasks: [] }; }
     }));
     const n = nodes.reduce((k, r) => k + (r.kind === 'remote' ? r.tasks.filter((t) => t.needsReview || (t.state && t.state.waiting && !t.state.busy)).length : 0), 0);
@@ -107,10 +109,15 @@ export function registerSessions(ctx: vscode.ExtensionContext, store: AtlasStore
     getTreeItem: (n: Node) => {
       if (n.kind === 'remote') {
         const it = new vscode.TreeItem(n.name, vscode.TreeItemCollapsibleState.Expanded);
-        it.description = n.error || `${new URL(n.url).host} · ${vscode.l10n.t('{0} task(s)', n.tasks.length)}`;
+        it.description = n.error || `${new URL(n.url).host} · ${vscode.l10n.t('{0} task(s)', n.tasks.length)} · ${vscode.l10n.t('{0} client(s)', (n.clients || []).length)}`;
         it.iconPath = new vscode.ThemeIcon(n.error ? 'debug-disconnect' : 'remote');
         it.contextValue = 'remote';
-        it.tooltip = n.url;
+        // The server, this session's expiry and the paired IDEs and CLIs (ROADMAP: authentication status, connected clients).
+        const md = new vscode.MarkdownString(`**${n.name}** — ${n.url}\n\n`);
+        if (n.error) md.appendMarkdown(`${n.error}\n\n`);
+        else if (n.expires) md.appendMarkdown(`${vscode.l10n.t('Attached; this session renews itself before {0}', new Date(n.expires).toLocaleString())}\n\n`);
+        for (const cl of n.clients || []) md.appendMarkdown(`- ${cl.kind.toUpperCase()} ${cl.name} — ${vscode.l10n.t('last seen {0}', new Date(cl.lastSeen).toLocaleTimeString())}\n`);
+        it.tooltip = md;
         return it;
       }
       const t = n.task;

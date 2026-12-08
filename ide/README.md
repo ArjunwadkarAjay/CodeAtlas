@@ -11,6 +11,7 @@ The Code Atlas IDE built on Code OSS (the MIT source of VS Code). Upstream is fe
 | `extensions/codeatlas/` | The built-in Code Atlas extension: chat participant, views, commands, graph webview |
 | `parity/`, `PARITY.md` | Every Electron feature mapped to the IDE (`parity.json`), the command snapshot, and the generated report |
 | `scripts/` | `fetch`, `prepare`, `build`, `web`, `upgrade`, `build-extension` |
+| `test/` | The browser end-to-end suite (`e2e.mjs`) and its report |
 | `.upstream/` | The fetched checkout (gitignored) |
 
 ## How it works
@@ -30,6 +31,7 @@ npm run ide:prepare                # -- --target web: native modules for the ser
 npm run ide:build                  # compile client, built-in extensions and Code Atlas
 npm run ide:web -- --folder <repo> # browser: http://127.0.0.1:8080 (token in ~/.codeatlas/web-token)
 npm run ide:upgrade -- 1.150.0     # check every patch against a newer tag; --write to pin it
+npx tsc -p tsconfig.test.json && npm run ide:test   # browser e2e (fake LLMs, codeatlas serve) → ide/test/report.md
 ```
 Desktop (development): after `ide:build`, run `ide/.upstream/scripts/code.sh` (needs the Electron headers from electronjs.org, so prepare without `--target web`).
 

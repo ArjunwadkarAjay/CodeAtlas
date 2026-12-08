@@ -15,7 +15,7 @@
 | pi coding agent | 1.6.0 (CLI, Node ≥ 22.19) | AI agent over JSONL RPC | `pi.ts`, `src/pi/extension.ts` |
 | @resvg/resvg-js | dev | Renders the app icon PNG from SVG | `scripts/copy-assets.mjs` |
 | node:test | Node built-in | Unit tests | `tests/unit` |
-| Playwright | `_electron` | End-to-end tests driving the real app | `tests/e2e` |
+| Playwright | `_electron`, Chromium | End-to-end tests driving the real app, and the IDE in the browser | `tests/e2e`, `ide/test` |
 | electron-builder | dev | dmg + zip (arm64, x64) / nsis + zip / AppImage + tar.gz packaging, GitHub Releases (published with the installers that built and SHA256SUMS; a missing system is built and attached later by `release-missing.yml`, every 3 hours) | `package.json` `build`, `.github/workflows/release.yml` |
 | Code OSS | 1.149.0 (MIT, fetched by `ide/scripts/fetch.mjs`; Node 24.22.3, pnpm 12.16) | The IDE shell: workbench, native chat view, server-web for the browser and remote (ADR 0043) | `ide/` |
 | Open VSX | registry (config only) | Extension gallery of the Code OSS shell | `ide/product.overlay.json` |

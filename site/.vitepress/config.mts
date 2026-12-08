@@ -35,6 +35,7 @@ export default defineConfig({
         { text: 'Behaviour docs', link: '/guide/behaviour-docs' },
         { text: 'Editor and source control', link: '/guide/editor-and-git' },
         { text: 'Appearance and languages', link: '/guide/appearance' },
+        { text: 'Code Atlas IDE (Code OSS)', link: '/guide/ide' },
       ] },
       { text: 'Reference', items: [
         { text: 'Bundled rules', link: '/reference/rules' },
