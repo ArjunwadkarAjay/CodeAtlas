@@ -5,14 +5,14 @@
  *   - `chatRequest`: a slash command (/propose, /agent, /fix, /docs, /tests, /design, /find, /wiki) or the chat's mode
  *     → the session mode (plan or auto) and the instruction sent to the agent;
  *   - `translate`: one core AI event → the parts a chat response shows (markdown, thinking, tool calls, proposal,
- *     changed files, standards / docs / wiki notes, warnings);
+ *     changed files, suggested cross-repo links, standards / docs / wiki notes, warnings);
  *   - `followups`: what to suggest next from the session state;
  *   - `flowModel`: the Flow view of one session (stages, note, files, tools, tests, proposal);
  *   - `originalText`: a changed file's text before the session, rebuilt from its diff (for the native diff views);
  *   - `watchTurn` / `seeEvent` / `turnOver`: when a client may end its response (Agent turns wait for their changes
  *     and the standards check).
  */
-import type { AiEventIpc } from './ipc.js';
+import type { AiEventIpc, AiLink } from './ipc.js';
 import { STAGE_IDS, flowKind, proposalVisible, type SessionMode, type SessionState, type Stage } from './session.js';
 import { fixFindingsPrompt, wikiAskPrompt, writeTestsPrompt, type FixItem } from './prompts.js';
 import { applyHunks, parseDiff, reverseHunks } from './applycode.js';
@@ -73,7 +73,7 @@ export function chatRequest(command: string | undefined, prompt: string, ctx: Re
   return { mode: cmd.mode, text: text + (cmd.name === 'tests' || cmd.name === 'fix' ? '' : filesLine), command: cmd.name };
 }
 
-/** One piece of a chat response, as a client renders it. */
+/** One piece of a chat response, as a client renders it: markdown, thinking, a tool step, a proposal, the changed files, a note or suggested cross-repository links. */
 export type BridgePart =
   | { kind: 'markdown'; text: string }
   | { kind: 'thinking'; text: string }
@@ -81,6 +81,7 @@ export type BridgePart =
   | { kind: 'proposal'; title: string; file: string; summary: string; changes: number }
   | { kind: 'changes'; files: { file: string; status: 'added' | 'modified' | 'deleted' }[] }
   | { kind: 'note'; text: string; level: 'info' | 'warning' }
+  | { kind: 'links'; links: AiLink[] }
   | { kind: 'done'; aborted: boolean };
 
 /** What each Code Atlas tool does, in words (present tense; the past tense is made from it). */
@@ -114,7 +115,7 @@ function pastOf(stem: string): string {
   return /e$/.test(stem) ? `${stem}d` : `${stem}ed`;
 }
 
-/** The chat parts of one core AI event. Tool starts keep their arguments so the end can say the same target. */
+/** The chat parts of one core AI event (suggested links become a links part). Tool starts keep their arguments so the end can say the same target. */
 export function translate(e: AiEventIpc, started: Map<string, unknown> = new Map()): BridgePart[] {
   switch (e.type) {
     case 'text': return e.delta ? [{ kind: 'markdown', text: e.delta }] : [];
@@ -139,6 +140,7 @@ export function translate(e: AiEventIpc, started: Map<string, unknown> = new Map
       const docs = [...e.behaviour.map((b) => b.doc), ...e.pages.map((p) => p.page)];
       return docs.length ? [{ kind: 'note', level: 'info', text: `Docs that describe the changed code: ${docs.slice(0, 6).join(', ')}` }] : [];
     }
+    case 'links': return e.links.length ? [{ kind: 'links', links: e.links }] : [];
     case 'error': return [{ kind: 'note', level: 'warning', text: e.message }];
     case 'settled': return [{ kind: 'done', aborted: e.aborted }];
     default: return [];

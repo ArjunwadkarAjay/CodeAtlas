@@ -14,8 +14,17 @@ import * as fs from 'fs';
 import * as vscode from 'vscode';
 import type { AtlasStore } from '../store';
 
-/** What other views use: post to the graph (when it is open) and reveal a node in it. */
-export interface GraphApi { post(msg: unknown): void; reveal(id: string): Promise<void>; isOpen(): boolean }
+/** What other views use: post to the graph, reveal a node, and show proposals on it. */
+export interface GraphApi {
+  /** Post a message to the graph page, when it is open. */
+  post(msg: unknown): void;
+  /** Open the graph (if needed) and reveal a node in it. */
+  reveal(id: string): Promise<void>;
+  /** Is the graph panel open? */
+  isOpen(): boolean;
+  /** Show proposals on the graph (applied over the index under the review decisions); kept and sent again with every index. */
+  proposals(shown: { proposals: unknown[]; review: Record<string, string> }): void;
+}
 
 /** The views of the graph panel (Flow comes with the Code Atlas chat). */
 export const VIEWS = [['graph', 'Graph'], ['canvas', 'Canvas'], ['wheel', 'Wheel'], ['districts', 'Districts']] as const;
@@ -58,7 +67,7 @@ body{display:flex;flex-direction:column}
 /** The hash of the one <style> element cytoscape injects (its container's tap highlight), allowed by the page's CSP. */
 const CYTOSCAPE_STYLE = 'sha256-pgvDUBa4IjFA2yuSJ2cqcyxmNYJMborsd0ORcRv9vw8=';
 
-/** Open, restore and drive the graph panel; register the graph commands. */
+/** Open, restore and drive the graph panel; register the graph commands. The shown proposals and the finding filters are sent again with every index, and a node picked on the graph drives the Inspector. */
 export function registerGraph(ctx: vscode.ExtensionContext, store: AtlasStore): GraphApi {
   let panel: vscode.WebviewPanel | null = null;
   let ready = false;
@@ -72,8 +81,12 @@ export function registerGraph(ctx: vscode.ExtensionContext, store: AtlasStore): 
     const c = vscode.workspace.getConfiguration('codeatlas');
     return { graphLinkBudget: c.get<number>('graphLinkBudget'), graphDepth: c.get<number>('graphDepth'), viewScope: c.get<string>('viewScope') };
   };
-  /** Send the index (or none yet) with settings and the findings dismissed as not useful. */
-  const sendIndex = () => post({ type: 'index', index: store.index, settings: settings(), dismissed: store.feedback.dismissed });
+  /** Send the index (or none yet, or the skeleton of a first index) with settings, the findings dismissed as not useful, the shown proposals and the finding filters. */
+  const sendIndex = () => { post({ type: 'index', index: store.index, settings: settings(), dismissed: store.feedback.dismissed }); if (shown) post(shown); if (findingFilters) post({ type: 'command', name: 'findingFilters', arg: findingFilters }); };
+  /** The Findings view's severity and category filters, applied to the graph's finding badges too. */
+  let findingFilters: { hiddenSeverities: string[]; hiddenCategories: string[] } | null = null;
+  /** The proposals overlaid on the graph (the last ones the Proposals view sent), resent with every index. */
+  let shown: { type: 'proposals'; proposals: unknown[]; review: Record<string, string> } | null = null;
 
   /** The page: the app's stylesheet and icon sprite, the graph libraries, the theme tokens and the entry module. */
   const html = (w: vscode.Webview): string => {
@@ -100,7 +113,7 @@ export function registerGraph(ctx: vscode.ExtensionContext, store: AtlasStore): 
 </body></html>`;
   };
 
-  /** Wire a panel (new or restored after a reload). */
+  /** Wire a panel (new or restored after a reload): its page, and its messages (ready, open, select, overlay warnings, commands). */
   const attach = (p: vscode.WebviewPanel) => {
     panel = p; ready = false;
     p.iconPath = vscode.Uri.joinPath(ctx.extensionUri, 'media', 'atlas.svg');
@@ -108,11 +121,16 @@ export function registerGraph(ctx: vscode.ExtensionContext, store: AtlasStore): 
     p.webview.html = html(p.webview);
     p.webview.onDidReceiveMessage(async (m: { type: string; id?: string; path?: string; line?: number; endLine?: number; view?: string; lens?: string; layout?: string }) => {
       if (m.type === 'ready') { ready = true; sendIndex(); for (const x of queue.splice(0)) void p.webview.postMessage(x); }
+      else if (m.type === 'select' && m.id && !m.path) void vscode.commands.executeCommand('codeatlas.inspector.select', m.id);
       else if ((m.type === 'select' || m.type === 'open') && m.path) {
+        if (m.id) void vscode.commands.executeCommand('codeatlas.inspector.select', m.id);
         const line = m.line ? m.line - 1 : 0;
         const end = m.endLine ? m.endLine - 1 : line;
         // beside the graph; a single click keeps the focus in the graph (the Inspector follows the cursor)
         await vscode.window.showTextDocument(store.uri(m.path), { viewColumn: vscode.ViewColumn.Beside, preview: m.type === 'select', preserveFocus: m.type === 'select', selection: new vscode.Range(line, 0, m.type === 'open' ? line : end, 0) });
+      } else if (m.type === 'overlay') {
+        const w = (m as unknown as { warnings?: { proposal: string; change?: string; message: string }[] }).warnings || [];
+        if (w.length) vscode.window.setStatusBarMessage(`Code Atlas: ${w.length} proposal change(s) could not be placed on the graph — ${w.slice(0, 2).map((x) => x.message).join('; ')}`, 8000);
       } else if (m.type === 'state') {
         void vscode.commands.executeCommand('setContext', 'codeatlas.graph.view', m.view);
         void vscode.commands.executeCommand('setContext', 'codeatlas.graph.lens', m.lens);
@@ -130,7 +148,7 @@ export function registerGraph(ctx: vscode.ExtensionContext, store: AtlasStore): 
 
   ctx.subscriptions.push(
     vscode.window.registerWebviewPanelSerializer('codeatlas.graph', { deserializeWebviewPanel: async (p: vscode.WebviewPanel) => { attach(p); } }),
-    store.onDidChange(() => { if (panel && store.status === 'ready') sendIndex(); }),
+    store.onDidChange(() => { if (panel && (store.status === 'ready' || (store.status === 'indexing' && store.index?.meta.partial))) sendIndex(); }),
     vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('codeatlas.graphLinkBudget') || e.affectsConfiguration('codeatlas.viewScope') || e.affectsConfiguration('codeatlas.graphDepth')) post({ type: 'settings', settings: settings() }); }),
   );
 
@@ -165,10 +183,12 @@ export function registerGraph(ctx: vscode.ExtensionContext, store: AtlasStore): 
   graphCmd('codeatlas.graph.filters', 'filters');
   graphCmd('codeatlas.hover.toggle', 'hover');
   graphCmd('codeatlas.graph.reveal', 'reveal');
+  ctx.subscriptions.push(vscode.commands.registerCommand('codeatlas.graph.findingFilters', (f: { hiddenSeverities: string[]; hiddenCategories: string[] }) => { findingFilters = f; if (panel) post({ type: 'command', name: 'findingFilters', arg: f }); }));
 
   return {
     post: (msg) => { if (panel) post(msg); },
     reveal: async (id) => { await open(); post({ type: 'command', name: 'reveal', arg: id }); },
     isOpen: () => !!panel,
+    proposals: (x) => { shown = { type: 'proposals', ...x }; if (panel) post(shown); },
   };
 }

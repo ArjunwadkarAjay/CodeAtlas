@@ -31,7 +31,7 @@ import * as applyview from './applyview.js';
 import * as verifyview from './verifyview.js';
 import * as design from './design.js';
 import { orderedChanges } from '../../shared/proposal.js';
-import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt, writeTestsPrompt, runTestsPrompt, replyLanguage, behaviourDocsPrompt, wikiSyncPrompt, BEHAVIOUR_CONTEXT, clarifyFirstPrompt } from '../../shared/prompts.js';
+import { wikiGeneratePrompt, wikiAskPrompt, fixFindingsPrompt, groupByRule, standardsFixPrompt, reviseProposalPrompt, improveRulePrompt, writeTestsPrompt, runTestsPrompt, replyLanguage, behaviourDocsPrompt, wikiSyncPrompt, BEHAVIOUR_CONTEXT, clarifyFirstPrompt, suggestLinksPrompt, mixedFixPrompt, findingStillThere, DOC_RULES } from '../../shared/prompts.js';
 import * as falsepos from './falsepos.js';
 import * as testsView from './tests.js';
 import { designDelta, configOf } from '../../shared/verify.js';
@@ -557,7 +557,6 @@ async function documentFindings(nodeId: string, findings: Finding[]): Promise<vo
   void ask(`Write the missing documentation for these symbols (docstrings / doc comments in the language's convention; explain purpose, parameters, return value and errors; do not change behaviour). Use atlas_read for each symbol's relations to describe it accurately.${findings.length > 80 ? ` (first 80 of ${findings.length}; then call atlas_findings with category "docs" for the rest)` : ''}\n\n${list}`, mode, { quiet: true });
 }
 
-const DOC_RULES = 'Follow the codeatlas-docs skill: house standard (summary, purpose, how in 1-3 lines, inputs, output, errors, side effects, example) in the language\'s native doc format, from references/languages. Never change behaviour; docs-only edits.';
 
 /** "Add documentation" / "Update documentation" for one node (symbol, file or folder), in a new task chat. */
 export async function addDocs(nodeId: string, update = false): Promise<void> {
@@ -669,18 +668,8 @@ function noteIn(chat: string | null, text: string): void { if (!chat || chat ===
 /** Findings as prompt items. */
 const fixItems = (items: Finding[]) => items.map((f) => ({ rule: f.rule, severity: f.severity, message: f.message, note: f.note, file: f.file, line: f.line, node: f.node, fix: f.fix }));
 
-/** The prompt for a mix of code findings and missing-docs findings. */
-function mixedPrompt(items: Finding[]): string {
-  const code = items.filter((f) => f.category !== 'docs');
-  const docs = items.filter((f) => f.category === 'docs');
-  const parts: string[] = [];
-  if (code.length) parts.push(fixFindingsPrompt(fixItems(code.slice(0, 40)), code.length));
-  if (docs.length) {
-    const list = docs.slice(0, 60).map((f) => `- ${f.file}:${f.line} ${f.message}${f.node ? ` [${f.node}]` : ''}`).join('\n');
-    parts.push(`${code.length ? 'Also write' : 'Write'} the missing documentation for these${docs.length > 60 ? ` (first 60 of ${docs.length})` : ''}. Read each with atlas_read first. ${DOC_RULES} Then run atlas_doc_check.\n\n${list}`);
-  }
-  return parts.join('\n\n');
-}
+/** The prompt for a mix of code findings and missing-docs findings (src/shared/prompts.ts). */
+const mixedPrompt = (items: Finding[]): string => mixedFixPrompt(items);
 
 /** Fix findings with the AI engine in a new task chat: Agent edits (diff, revert) or a proposal first, as set in Settings. Docs findings are skipped (use Add documentation). */
 export function fixFindings(findings: Finding[], label: string): void {
@@ -698,11 +687,8 @@ export async function fixTogether(items: Finding[], label: string): Promise<void
   void ask(mixedPrompt(items), m, { quiet: true });
 }
 
-/** Is this finding (from before a fix) still in the index? Lines move, so match by rule, file and node or text. */
-function stillThere(f: Finding): boolean {
-  return ((state.base && state.base.findings) || []).some((g) => g.rule === f.rule && g.file === f.file
-    && ((f.node && g.node === f.node && (!f.text || g.text === f.text)) || (!!f.text && g.text === f.text) || (!f.node && !f.text && g.line === f.line)));
-}
+/** Is this finding (from before a fix) still in the index? Lines move, so match by rule, file and node or text (src/shared/prompts.ts). */
+const stillThere = (f: Finding): boolean => findingStillThere(f, (state.base && state.base.findings) || []);
 
 /** The running fix queue, if any. */
 let queue: { items: Finding[]; i: number; stop: boolean; skip: boolean; chat: string | null; results: ('fixed' | 'not fixed' | 'skipped' | 'error')[] } | null = null;
@@ -1040,19 +1026,14 @@ export async function checkUncommitted(): Promise<void> {
   } catch (e) { toast((e as Error).message, 'error'); }
 }
 
-/** Workspaces: ask the agent to propose cross-repo links the rule linker could not make. */
+/** Workspaces: ask the agent to propose cross-repo links the rule linker could not make (the shared suggestLinksPrompt). */
 async function suggestLinks(): Promise<void> {
   const base = state.base;
   if (!base || !state.workspace) { toast('Open a workspace first (Wiki ▾ → a workspace)', 'error'); return; }
-  const sites = (base.sites || []).slice(0, 300).map((s) => `${s.role} ${s.method || ''} ${s.path || s.topic || ''} @ ${s.file}:${s.line}${s.handler ? ' → ' + s.handler : ''}`.replace(/\s+/g, ' '));
-  const ambiguous = base.nodes.filter((n) => n.ambiguousLinks && n.ambiguousLinks.length).slice(0, 60)
-    .map((n) => `${n.id}: ${n.ambiguousLinks!.map((a) => `${a.relation} ${a.detail} → ${a.candidates.slice(0, 4).join(' | ')}`).join('; ')}`);
-  const unresolved = base.nodes.filter((n) => n.unresolvedImports && n.unresolvedImports.length).slice(0, 60).map((n) => `${n.id}: ${n.unresolvedImports!.slice(0, 6).join(', ')}`);
-  const existing = base.edges.filter((e) => e.crossProject).slice(0, 80).map((e) => `${e.from} -${e.relation}-> ${e.to}`);
   open();
   setMode('plan');
   addMsg('user', `Suggest cross-repo links for workspace ${state.workspace}`);
-  await ask(`Find cross-repository links in this workspace that the rule-based linker missed: HTTP clients → route handlers (method + normalized path, base URLs from config/env), message producers → consumers (topic names, constants), package/library dependencies. Verify each with atlas_read / read / atlas_grep and submit them with atlas_propose_links (node ids from this workspace graph, evidence "repo/file:line" on both sides). Do not repeat existing links.\n\nLink sites:\n${sites.join('\n')}\n\nAmbiguous matches (not drawn):\n${ambiguous.join('\n') || '(none)'}\n\nUnresolved imports:\n${unresolved.join('\n') || '(none)'}\n\nExisting cross-repo links:\n${existing.join('\n') || '(none)'}`, 'plan', { quiet: true });
+  await ask(suggestLinksPrompt(base), 'plan', { quiet: true });
 }
 
 /** Render the suggested cross-repo links for review. */

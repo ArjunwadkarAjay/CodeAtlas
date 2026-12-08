@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **IDE: the app's feature gaps closed (part 1).** The graph shows loaded proposals (overlay colours, badges,
+  Show on Graph, Export Merged Index) and the index skeleton while a first index is built; Load Index File and a
+  Workspaces view (open, rebuild, use for the agent, link repositories, AI-suggested links, visualize the wiki).
+  Findings gain severity / category / text filters, details with the rule's fix preview, Apply rule fix as a
+  quick fix, and Fix One by One (a queue with skip, stop and a results page). Rules gain Analysis, Other analyzers
+  and Suggested groups with evidence, Adopt / Skip / Ask the assistant / Refine with AI, and a commit-message
+  check. The Inspector shows docs, proposed changes, metrics against limits, findings per rule, tests, wiki pages,
+  design and impact. Design has Overview / Layers & cycles / Hotspots & patterns / Config tabs, ISO/IEC 25010
+  rows, and a validated Save Design Config. The status bar shows docs coverage and what is shown.
 - **IDE: the app's AI actions, standards check and AI setup.** Document Selected Symbol / Missing / Everything,
   Explain Design, Suggest Refactoring, Draft ADR, Generate design.yml, Fix Findings (selection, checked, shown),
   Write / Describe / Run Tests and Ask / Generate / Update Wiki open VS Code's chat with the `@codeatlas` request

@@ -13,6 +13,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as vscode from 'vscode';
 import type { AtlasStore } from '../store';
+import type { GraphApi } from './graph';
 import type { Proposal, ProposalChange, ProposalEdits, Standards } from '../types';
 
 /** The URI scheme of the read-only proposal pages (plan, change, verification). */
@@ -61,7 +62,7 @@ interface SchemaModule {
   intentMarkdown(p: Proposal, intents: unknown[]): string;
 }
 
-/** Loaded proposals, review decisions and the review position; persisted per workspace. Also the intent pages (no code). */
+/** Loaded proposals, review decisions, the review position and which proposals the graph shows; persisted per workspace. Also the intent pages (no code). */
 class Proposals implements vscode.TreeDataProvider<Node>, vscode.TextDocumentContentProvider {
   list: Proposal[];
   review: Record<string, Decision>;
@@ -74,22 +75,33 @@ class Proposals implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCon
   /** Verification results by proposal id, shown on its verify page. */
   readonly verified = new Map<string, Standards>();
 
-  /** Restore the proposals and decisions of this workspace. */
+  /** Which proposals the graph overlays: every loaded one ('__all__'), one proposal id, or none (null). */
+  onGraph: string | null;
+  /** Called after every save (the graph redraws its overlay). */
+  afterSave: () => void = () => undefined;
+
+  /** Restore the proposals, decisions and graph choice of this workspace. */
   constructor(private readonly ctx: vscode.ExtensionContext, readonly store: AtlasStore) {
     this.list = ctx.workspaceState.get<Proposal[]>('codeatlas.proposals') || [];
     this.review = ctx.workspaceState.get<Record<string, Decision>>('codeatlas.review') || {};
+    this.onGraph = ctx.workspaceState.get<string | null>('codeatlas.proposalsOnGraph', '__all__');
   }
+
+  /** The proposals the graph overlays now. */
+  shown(): Proposal[] { return this.onGraph === '__all__' ? this.list : this.list.filter((p) => p.id === this.onGraph); }
 
   /** The shared proposal helpers. */
   lib(): ProposalModule { return this.store.core.lib<ProposalModule>('shared/proposal.js'); }
 
-  /** Save the state, redraw the tree and the open pages. */
+  /** Save the state, redraw the tree and the open pages, and repaint the graph overlay. */
   save(): void {
     void this.ctx.workspaceState.update('codeatlas.proposals', this.list);
     void this.ctx.workspaceState.update('codeatlas.review', this.review);
+    void this.ctx.workspaceState.update('codeatlas.proposalsOnGraph', this.onGraph);
     void vscode.commands.executeCommand('setContext', 'codeatlas.hasProposals', this.list.length > 0);
     this.changed.fire(undefined);
     for (const p of this.list) this.docChanged.fire(vscode.Uri.from({ scheme: PROPOSAL_SCHEME, path: `/${p.id}/plan.md` }));
+    this.afterSave();
   }
 
   /** A change's decision (the review, else the proposal's own). */
@@ -187,9 +199,12 @@ class Proposals implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCon
   }
 }
 
-/** Register the Proposals view, its pages and the proposal and review commands. Load takes a proposal file from the chat (or asks for files) and returns the loaded ids. Includes Show Proposal Intent (the intent page, no code, with states from the review and from what Apply finds). */
-export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStore): void {
+/** Register the Proposals view, its pages and the proposal and review commands: load (a proposal file from the chat, or files asked for), show the intent page (no code), show on the graph, export the merged index, the proposal format help, review, verify and apply. */
+export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStore, graph: GraphApi): void {
   const pr = new Proposals(ctx, store);
+  // the graph overlays the shown proposals (added / changed / removed nodes and links, rejected changes left out)
+  pr.afterSave = () => graph.proposals({ proposals: pr.shown(), review: pr.review });
+  pr.afterSave();
   const view = vscode.window.createTreeView('codeatlas.proposals', { treeDataProvider: pr, showCollapseAll: true });
   ctx.subscriptions.push(view, vscode.workspace.registerTextDocumentContentProvider(PROPOSAL_SCHEME, pr));
   void vscode.commands.executeCommand('setContext', 'codeatlas.hasProposals', pr.list.length > 0);
@@ -276,6 +291,32 @@ export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStor
     for (const k of Object.keys(pr.review)) if (k.startsWith(`${p.id}/`)) delete pr.review[k];
     if (pr.current?.p === p.id) { pr.current = null; void vscode.commands.executeCommand('setContext', 'codeatlas.reviewing', false); }
     pr.save();
+  });
+  cmd('codeatlas.proposal.onGraph', async () => {
+    const items = [{ label: 'All loaded proposals', id: '__all__' as string | null }, ...pr.list.map((p) => ({ label: p.title, description: p.id, id: p.id as string | null })), { label: 'None (the code as it is)', id: null }];
+    const pick = await vscode.window.showQuickPick(items.map((i) => ({ ...i, picked: i.id === pr.onGraph })), { title: 'Show on the graph' });
+    if (!pick) return;
+    pr.onGraph = pick.id; pr.save();
+    await vscode.commands.executeCommand('codeatlas.view.graph');
+  });
+  cmd('codeatlas.exportMerged', async () => {
+    if (!store.index) { void vscode.window.showWarningMessage('Code Atlas: index the repository first.'); return; }
+    const shown = pr.shown();
+    /** The index with the shown proposals applied under the review decisions (shared/proposal.ts apply). */
+    const o = store.core.lib<{ apply(i: unknown, p: Proposal[], o: { review: Record<string, Decision> }): { index: Record<string, unknown>; warnings: unknown[] } }>('shared/proposal.js').apply(store.index, shown, { review: pr.review });
+    try { const f = await store.core.call<string | null>('saveJSON', 'merged-index.json', { ...o.index, review: pr.review, warnings: o.warnings }); if (f) vscode.window.setStatusBarMessage(`Saved ${f} (${shown.length} proposal(s) merged)`, 4000); } catch (e) { fail(e); }
+  });
+  cmd('codeatlas.help', async () => {
+    const example = {
+      format: 'codeatlas.proposal/v1', id: 'add-free-shipping', title: 'Free shipping over $50', status: 'draft',
+      plan: { summary: 'Waive shipping when the cart total exceeds $50.', motivation: '…', approach: '…', steps: [{ id: 's1', title: 'Add threshold helper', changes: ['c1', 'c2'] }], risks: ['…'], testing: ['…'] },
+      changes: [
+        { id: 'c1', op: 'add_node', step: 's1', node: { id: 'web/lib/pricing.ts::qualifiesForFreeShipping', kind: 'function', signature: 'export function qualifiesForFreeShipping(total: number): boolean' }, rationale: 'pure helper, unit tested' },
+        { id: 'c2', op: 'add_edge', edge: { from: 'web/lib/pricing.ts::quote', to: 'web/lib/pricing.ts::qualifiesForFreeShipping', relation: 'calls' }, rationale: 'quote() decides shipping' },
+      ],
+    };
+    pr.intents.set('_help', `# Proposal format\n\nA proposal is a JSON plan document plus graph changes. Minimal example:\n\n\`\`\`json\n${JSON.stringify(example, null, 2)}\n\`\`\`\n\nOps: \`add_node\`, \`modify_node\`, \`remove_node\`, \`move_node\`, \`add_edge\`, \`remove_edge\`. Full reference: \`docs/PROPOSAL_FORMAT.md\` and the JSON schema \`schema/proposal.schema.json\` (bundled with Code Atlas).\n`);
+    await vscode.commands.executeCommand('markdown.showPreview', page('_help', 'intent.md'));
   });
   cmd('codeatlas.proposal.show', (x?: unknown) => { const p = proposalOf(x); if (p) return preview(page(p.id, 'plan.md')); });
   cmd('codeatlas.proposal.intent', async (x?: unknown) => {

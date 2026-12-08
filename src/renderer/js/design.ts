@@ -25,6 +25,7 @@ import * as overlays from './designoverlay.js';
 import { applyOverlay, designLine, currentOverlay, ramp, LAYER_COLORS, type Overlay } from './designoverlay.js';
 export { applyOverlay, designLine, currentOverlay, type Overlay };
 import type { CodeMetrics, HealthReport } from '../../shared/types.js';
+import { iso25010 as isoRows } from '../../shared/health.js';
 
 let ai: { explain(id: string | null): void; refactor(id: string | null): void; adr(id: string | null): void } | null = null;
 
@@ -110,39 +111,16 @@ const fnLabel = (id: string) => { const n = state.model && state.model.get(id); 
 /** Show a node: select it in the graph and open its code. */
 const go = (id: string) => { const n = state.model && state.model.get(id); actions.reveal(id); if (n && n.path) void openFile(n.path, n.line, n.endLine); };
 
-/**
- * The health and design scores seen through ISO/IEC 25010:2023 maintainability: each sub-characteristic with the parts
- * that measure it and how much of their points are kept. Same numbers as the scores, another grouping.
- * Testability shows as not measured without a coverage report.
- Each row has an ⓘ. */
+/** The ISO/IEC 25010 maintainability card: the shared rows (src/shared/health.ts iso25010) as a table. */
 function iso25010(hr: HealthReport, r: DesignReport): HTMLElement {
-  /** A health part by id. */
-  const part = (id: string) => hr.parts.find((p) => p.id === id);
-  /** The share of points kept. */
-  const kept = (lost: number, max: number) => (max ? Math.max(0, 1 - lost / max) : 1);
-  /** A health part as label, points lost and maximum. */
-  const hp = (id: string): [string, number, number] | null => { const p = part(id); return p ? [p.label, p.lost, p.max] : null; };
-  const rows: [string, string, ([string, number, number] | null)[]][] = [
-    ['Analysability', 'How easily a defect or the effect of a change can be found', [hp('complexity'), hp('maintainability')]],
-    ['Modifiability', 'How safely code can be changed without new defects', [hp('hotspots'), ['Hotspots (size)', r.breakdown.hotspots, 20]]],
-    ['Testability', 'How easily tests can be set up and run against it', [hp('coverage')]],
-    ['Modularity', 'How well changes stay inside one part', [['Cycles', r.breakdown.cycles, 35], ['Layers', r.breakdown.layers, 30]]],
-    ['Reusability', 'How readily parts can be used elsewhere', [hp('duplication'), ['Design smells', r.breakdown.smells, 15]]],
-  ];
   return h('div.dsec.iso25010', h('div.sec-label', 'ISO/IEC 25010 maintainability', info('iso25010')),
     h('p.small.muted', 'The same measures grouped by the five maintainability sub-characteristics of ISO/IEC 25010:2023. The bar is the share of points kept.'),
-    h('ul.disc-limits', ...rows.map(([name, desc, parts]) => {
-      const ps = parts.filter((x): x is [string, number, number] => !!x);
-      const lost = ps.reduce((t, x) => t + x[1], 0), max = ps.reduce((t, x) => t + x[2], 0);
-      const k = kept(lost, max);
+    h('ul.disc-limits', ...isoRows(hr, r).map((row) => h('li.disc-limit', { 'data-iso': row.name.toLowerCase(), title: row.description },
+      h('div.disc-lhead', h('span', row.name, info(row.name.toLowerCase())), h('span.disc-lval', row.kept == null ? '—' : `${Math.round(row.kept * 100)}%`)),
+      ...(row.kept == null ? [] : [h('div.hbar-b', h('span', { style: { width: `${Math.round(row.kept * 100)}%` } }))]),
+      h('div.small.muted', row.description),
       // without a coverage report testability is not measured, not perfect
-      const unmeasured = name === 'Testability' && !hr.coverage && !(hr.top.crap || []).length;
-      return h('li.disc-limit', { 'data-iso': name.toLowerCase(), title: desc },
-        h('div.disc-lhead', h('span', name, info(name.toLowerCase())), h('span.disc-lval', unmeasured ? '—' : `${Math.round(k * 100)}%`)),
-        ...(unmeasured ? [] : [h('div.hbar-b', h('span', { style: { width: `${Math.round(k * 100)}%` } }))]),
-        h('div.small.muted', desc),
-        h('div.small', unmeasured ? 'Not measured: no coverage report (Settings ▸ Indexing ▸ Coverage report).' : ps.map((x) => `${x[0]} −${Math.round(x[1] * 10) / 10}`).join(' · ')));
-    })));
+      h('div.small', row.kept == null ? 'Not measured: no coverage report (Settings ▸ Indexing ▸ Coverage report).' : row.parts.map((x) => `${x.label} −${Math.round(x.lost * 10) / 10}`).join(' · '))))));
 }
 
 /** A small table of functions with metric columns. */

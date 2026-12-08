@@ -19,7 +19,9 @@ import * as filters from './filters.js';
 import * as hover from './hovercard.js';
 import * as overlays from './designoverlay.js';
 import { createModel } from '../../shared/model.js';
-import { computeLevel, findingBadges, filterFindings } from '../../shared/aggregate.js';
+import { computeLevel, changeBadges, findingBadges, filterFindings } from '../../shared/aggregate.js';
+import { apply as applyProposals } from '../../shared/proposal.js';
+import type { Proposal, ReviewDecision } from '../../shared/types.js';
 import type { CodeAtlasIndex } from '../../shared/types.js';
 import type { AppSettings } from '../../shared/ipc.js';
 
@@ -51,7 +53,19 @@ function where(id: string): { id: string; path?: string; line?: number; endLine?
 
 // ------------------------------------------------------------ render cycle (as the app's renderLevel)
 
-/** Draw the current level: boxes to the default depth within the link budget, finding badges, heat, the lens or design overlay, the other views, the breadcrumb, the filters and the status line. */
+/** The proposals shown on the graph and their review decisions (sent by the Proposals view). */
+let shown: { proposals: Proposal[]; review: Record<string, ReviewDecision> } = { proposals: [], review: {} };
+
+/** Rebuild the model from the base index with the shown proposals overlaid (added, changed and deleted nodes coloured; rejected changes skipped), as the app's recompute does. */
+function recompute(): void {
+  if (!state.base) return;
+  state.overlay = shown.proposals.length ? applyProposals(state.base, shown.proposals, { review: shown.review }) : { index: state.base, warnings: [], anchors: [], touched: new Map() };
+  state.model = createModel(state.overlay.index);
+  if (state.container && !state.model.get(state.container)) state.container = '';
+  if (state.selected && !state.model.get(state.selected)) state.selected = null;
+}
+
+/** Draw the current level (of the index with the shown proposals applied): boxes to the default depth within the link budget, finding and proposal badges, heat, the lens or design overlay, the other views, the breadcrumb, the filters and the status line. */
 function renderLevel(keepViewport?: boolean, anchor?: string | true): void {
   const model = state.model;
   if (!model || !state.base) return;
@@ -61,7 +75,8 @@ function renderLevel(keepViewport?: boolean, anchor?: string | true): void {
   const level = computeLevel(model, full ? '' : state.container, { ...state.filters, strongestOnly: state.linksMode === 'strongest', depth: full ? 5 : state.innerDepth, open, closed: state.boxClosed, linkBudget: budget, trimAmbiguous: !showNameOnly });
   for (const l of level.links) if (CROSS.has(l.relation)) l.cross = true;
   const fb = state.filters.findingBadges && state.base.findings ? findingBadges(model, level.nodes.map((n) => n.id), filterFindings(state.base.findings, state.filters)) : undefined;
-  graph.render(level, model, { findings: fb, layout: state.layout, keepViewport, anchor });
+  const badges = state.overlay && state.overlay.anchors.length ? changeBadges(model, level.nodes.map((n) => n.id), state.overlay.anchors) : undefined;
+  graph.render(level, model, { badges, findings: fb, layout: state.layout, keepViewport, anchor });
   applyHeat();
   if (!lens.applyGraph()) overlays.applyOverlay();
   if (state.selected && graph.has(state.selected)) graph.select(state.selected);
@@ -239,7 +254,7 @@ function watchSize(): void {
   }).observe(el);
 }
 
-/** Run a command of the extension (views, lenses, layouts, zoom, navigation, display options). `links` without an argument toggles strongest / all; `box` opens or closes the selected box. */
+/** Run a command of the extension (views, lenses, layouts, zoom, navigation, display options, finding filters). `links` without an argument toggles strongest / all; `box` opens or closes the selected box. */
 function command(name: string, arg?: unknown): void {
   /** Zoom the current view by a factor. */
   const zoom = (f: number) => (views.current() === 'graph' ? graph.zoomBy(f) : views.zoomBy(f));
@@ -269,6 +284,7 @@ function command(name: string, arg?: unknown): void {
     case 'filters': { const f = $('#filters'); f.hidden = arg === undefined ? !f.hidden : !arg; syncToolbar(); break; }
     case 'designOverlay': overlays.set(arg as overlays.Overlay); renderLevel(true); break;
     case 'reveal': reveal(String(arg)); break;
+    case 'findingFilters': { const f = arg as { hiddenSeverities?: string[]; hiddenCategories?: string[] }; state.filters.hiddenSeverities = new Set(f.hiddenSeverities || []); state.filters.hiddenCategories = new Set(f.hiddenCategories || []); renderLevel(true); break; }
     case 'clearHeat': state.impact = null; state.highlight = null; applyHeat(); break;
   }
   persist();
@@ -315,7 +331,7 @@ function syncTheme(): void {
   graph.restyle();
 }
 
-/** Start: build the page, hook the graph and views, follow the theme, and ask for the index. */
+/** Start: build the page, hook the graph and views, follow the theme, and ask for the index; proposals sent by the extension are applied over it. */
 function boot(): void {
   buildPage();
   state.layout = saved.layout || 'auto';
@@ -358,13 +374,12 @@ function boot(): void {
       state.root = index.meta.root || null;
       state.settings = { ...state.settings, ...(m.settings as Partial<AppSettings>) };
       state.filters.dismissed = new Set((m.dismissed as string[]) || []);
-      state.model = createModel(index);
-      if (first && saved.container && state.model.get(saved.container)) state.container = saved.container;
-      if (state.container && !state.model.get(state.container)) state.container = '';
-      if (state.selected && !state.model.get(state.selected)) state.selected = null;
+      recompute();
+      if (first && saved.container && state.model!.get(saved.container)) state.container = saved.container;
       if (first) recordNav();
       renderLevel(!first);
     } else if (m.type === 'settings') { state.settings = { ...state.settings, ...(m.settings as Partial<AppSettings>) }; renderLevel(true); }
+    else if (m.type === 'proposals') { shown = { proposals: (m.proposals as Proposal[]) || [], review: (m.review as Record<string, ReviewDecision>) || {} }; recompute(); renderLevel(true); vscode.postMessage({ type: 'overlay', warnings: state.overlay ? state.overlay.warnings : [] }); }
     else if (m.type === 'command') command(String(m.name), m.arg);
     else if (m.type === 'highlight') { const ids = m.ids as string[] | null; state.highlight = ids && ids.length ? new Set(ids) : null; applyHeat(); }
     else if (m.type === 'highlightAt') {

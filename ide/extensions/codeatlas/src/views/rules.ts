@@ -1,43 +1,66 @@
 /*
- * Rules, natively: a tree of the project's rule set (Project, Bundled, Extra,
- * Analysis) by topic, where a checkbox turns a rule on or off and actions set
- * its severity, customize a bundled rule into the project, open a rule's YAML
- * (project rules in the editor, others read-only), delete a project rule, and
- * discover new rules and limits. Every change goes through the engine
- * (ruleConfigSet → codeatlas/rules.yml, ruleCustomize, discoverAdopt) on the
- * user's action, then the index is re-checked.
+ * Rules, natively: a tree of the project's rule set in four groups — Project
+ * (this repository's rules, adopted and customized ones, the extra rules
+ * folder), Bundled (shipped rules and enabled standards packs), Analysis
+ * (computed checks tuned in design.yml) and Other analyzers (SARIF, when
+ * present) — by folded topic, plus Suggested (the last discovery: standards
+ * packs previewed on the repository, rules written by the assistant, stated
+ * rules from the docs, limits), where a checkbox turns a rule on or off and
+ * actions set its severity, customize a bundled rule into the project, refine
+ * it with AI, open its YAML (project rules in the editor, others read-only),
+ * delete a project rule, discover rules and limits, ask the assistant for
+ * rules (a read-only session with any engine; nothing is written until a
+ * suggestion is adopted). A project rule replacing a bundled one says so; off
+ * and replaced rules are hidden until "Show off rules". Every change goes
+ * through the engine (ruleConfigSet → codeatlas/rules.yml, ruleCustomize,
+ * discoverAdopt) on the user's action, then the index is re-checked.
  */
 import * as path from 'path';
 import * as vscode from 'vscode';
 import type { AtlasStore } from '../store';
 import type { RuleEntry, RulesList, SharedAggregate } from '../types';
 
-/** The group a rule is listed in, by origin. */
-const ORIGIN: Record<string, string> = { project: 'Project', default: 'Bundled', extra: 'Extra', builtin: 'Analysis' };
+/** The group a rule is listed in. */
+const ORIGIN: Record<string, string> = { project: 'Project', default: 'Bundled', extra: 'Extra', builtin: 'Analysis', external: 'Other analyzers', suggested: 'Suggested' };
 /** What each group holds. */
 const ORIGIN_DESC: Record<string, string> = {
-  project: 'This project\'s own rules (codeatlas/rules/), committed with your code.',
-  default: 'Ships with Code Atlas. Customize copies a rule into this project so you can change it.',
+  project: 'Written for this repository by you or the assistant, adopted or customized (codeatlas/rules/), and the extra rules folder.',
+  default: 'Ships with Code Atlas, with the standards packs you turned on. Customize copies a rule into this project so you can change it.',
   extra: 'From the extra rules folder (codeatlas.rulesDir).',
   builtin: 'Computed by Code Atlas from the whole index (design analysis, folder docs). Tune it in codeatlas/design.yml.',
+  external: 'Findings imported from other tools (SARIF reports). Change them in the tool that produced them.',
+  suggested: 'Rules and limits discovered for this codebase, each with its evidence. Nothing changes until you adopt one.',
 };
+/** The group of a rule: Project holds the extra folder too; SARIF rules are Other analyzers. */
+const groupOf = (r: RuleEntry): string => (r.kind === 'external' ? 'external' : r.origin === 'extra' ? 'project' : r.origin);
+/** Suggestion sources, as the Suggested group labels them. */
+const SOURCE: Record<string, string> = { ai: 'Written by the assistant', standard: 'Standards packs and best practice', calibrated: 'Limits from your code', convention: 'Conventions of your code', docs: 'Stated in your docs', commits: 'From your fix history' };
 /** Topic labels inside a group. */
 const TOPIC: Record<string, string> = { docs: 'Docs', design: 'Design', health: 'Health', security: 'Security', external: 'Other analyzers', project: 'Project', '': 'Other' };
 
 /** The URI scheme of read-only rule documents (bundled, extra and analysis rules). */
 export const RULE_SCHEME = 'codeatlas-rule';
 
-/** A discovery suggestion as the quick pick shows it (src/shared/discover.ts Candidate, narrowed). */
-type Candidate = { id: string; title: string; why: string; kind: string; severity: string; preview?: { matches: number } };
+/** A discovery suggestion as the Rules view shows it: its preview, evidence cites, standards and proposed rule (src/shared/discover.ts Candidate, narrowed). */
+type Candidate = {
+  id: string; title: string; why: string; kind: string; severity: string; source: string;
+  preview?: { matches: number; files?: number; sample?: { file: string; line?: number; text?: string }[] };
+  cites?: { file: string; line?: number; text: string }[];
+  standards?: { cwe?: string[]; owasp?: string[] };
+  proposal?: { ruleYaml?: string; pack?: string };
+};
 
-/** A tree node: an origin group, a topic, or a rule. */
-type Node = { kind: 'origin'; origin: string; rules: RuleEntry[] } | { kind: 'topic'; origin: string; topic: string; rules: RuleEntry[] } | { kind: 'rule'; r: RuleEntry };
+/** A tree node: a group, a topic, a rule, a suggestion source, a suggestion, or a line of a suggestion's evidence. */
+type Node = { kind: 'origin'; origin: string; rules: RuleEntry[] } | { kind: 'topic'; origin: string; topic: string; rules: RuleEntry[] } | { kind: 'rule'; r: RuleEntry }
+  | { kind: 'source'; source: string; items: Candidate[] } | { kind: 'cand'; c: Candidate } | { kind: 'evidence'; label: string; description?: string; file?: string; line?: number };
 
-/** The Rules tree. Labels are translated with vscode.l10n. */
+/** The Rules tree: Project, Bundled, Analysis, Other analyzers and Suggested groups. Labels are translated with vscode.l10n. */
 export class RulesTree implements vscode.TreeDataProvider<Node> {
   data: RulesList | null = null;
   /** Also list rules that are off or replaced by a project rule. */
-  showOff = true;
+  showOff = false;
+  /** The last discovery's suggestions (the Suggested group). */
+  suggested: Candidate[] | null = null;
   private readonly changed = new vscode.EventEmitter<Node | undefined>();
   readonly onDidChangeTreeData = this.changed.event;
   private loading: Promise<RulesList | null> | null = null;
@@ -45,12 +68,12 @@ export class RulesTree implements vscode.TreeDataProvider<Node> {
   /** Reload the rules once an index is ready (rules and counts change with it). */
   constructor(private readonly store: AtlasStore) { store.onDidChange(() => { if (store.status === 'ready') void this.load(); }); }
 
-  /** Load the rule list of the repository. */
+  /** Load the rule list of the repository and set whether it has a commit-message convention. */
   load(): Promise<RulesList | null> {
     if (!this.store.root) return Promise.resolve(null);
     if (this.loading) return this.loading;
     this.loading = this.store.core.call<RulesList>('rulesList', this.store.root, '')
-      .then((d) => { this.data = d; this.changed.fire(undefined); return d; })
+      .then((d) => { this.data = d; void vscode.commands.executeCommand('setContext', 'codeatlas.commitConvention', !!d.commitMessage); this.changed.fire(undefined); return d; })
       .catch((e) => { void vscode.window.showErrorMessage(`Code Atlas: ${e instanceof Error ? e.message : String(e)}`); return null; })
       .finally(() => { this.loading = null; });
     return this.loading;
@@ -65,11 +88,27 @@ export class RulesTree implements vscode.TreeDataProvider<Node> {
   /** Matches of a rule in the open index. */
   private matches(id: string): number { const r = (this.store.index?.rules || []).find((x) => x.id === id); return r ? r.matches : 0; }
 
-  /** Origin groups at the top, then topics (when a group has several), then rules. */
+  /** Origin groups at the top, then sources or topics (when a group has several), then rules; Suggested lists sources, their suggestions and each suggestion's evidence. */
   getChildren(n?: Node): Node[] {
     const rules = (this.data?.rules || []).filter((r) => this.showOff || (!r.disabled && !r.overridden));
     if (!n) {
-      return ['project', 'default', 'extra', 'builtin'].map((origin) => ({ kind: 'origin' as const, origin, rules: rules.filter((r) => r.origin === origin) })).filter((g) => g.rules.length);
+      const groups: Node[] = ['project', 'default', 'builtin', 'external'].map((origin) => ({ kind: 'origin' as const, origin, rules: rules.filter((r) => groupOf(r) === origin) })).filter((g) => g.rules.length);
+      if (this.data) groups.push({ kind: 'origin', origin: 'suggested', rules: [] });
+      return groups;
+    }
+    if (n.kind === 'origin' && n.origin === 'suggested') {
+      if (!this.suggested) return [{ kind: 'evidence', label: vscode.l10n.t('Discover rules and limits…'), description: vscode.l10n.t('from your code, docs and history; writes nothing') }];
+      const by = new Map<string, Candidate[]>();
+      for (const c of this.suggested) { const l = by.get(c.source); if (l) l.push(c); else by.set(c.source, [c]); }
+      return [...by].map(([source, items]) => ({ kind: 'source', source, items }));
+    }
+    if (n.kind === 'source') return n.items.map((c) => ({ kind: 'cand', c }));
+    if (n.kind === 'cand') {
+      const c = n.c; const out: Node[] = [{ kind: 'evidence', label: c.why }];
+      if (c.preview) out.push({ kind: 'evidence', label: vscode.l10n.t('Flags {0} place(s) in {1} file(s) today', c.preview.matches, c.preview.files ?? 0) }, ...(c.preview.sample || []).slice(0, 5).map((x) => ({ kind: 'evidence' as const, label: `${x.file}${x.line ? `:${x.line}` : ''}`, description: x.text, file: x.file, line: x.line })));
+      if (c.standards && (c.standards.cwe?.length || c.standards.owasp?.length)) out.push({ kind: 'evidence', label: [...(c.standards.cwe || []), ...(c.standards.owasp || [])].join(', '), description: vscode.l10n.t('standards covered') });
+      for (const x of (c.cites || []).slice(0, 5)) out.push({ kind: 'evidence', label: `${x.file}${x.line ? `:${x.line}` : ''}`, description: x.text, file: x.file, line: x.line });
+      return out;
     }
     if (n.kind === 'origin') {
       const topics = new Map<string, RuleEntry[]>();
@@ -84,12 +123,35 @@ export class RulesTree implements vscode.TreeDataProvider<Node> {
   /** Rule nodes, by id. */
   private ruleNodes(list: RuleEntry[]): Node[] { return [...list].sort((a, b) => a.id.localeCompare(b.id)).map((r) => ({ kind: 'rule', r })); }
 
-  /** An origin group or topic with counts, or a rule: title, id, severity, matches, feedback, noise, on/off checkbox; opens its YAML. Labels are translated with vscode.l10n. */
+  /** An origin group, source or topic with counts, a rule (title, id, severity, matches, feedback, noise, replaces-bundled badge, on/off checkbox; opens its YAML), a suggestion or a line of its evidence. Labels are translated with vscode.l10n. */
   getTreeItem(n: Node): vscode.TreeItem {
     if (n.kind === 'origin') {
       const t = new vscode.TreeItem(vscode.l10n.t(ORIGIN[n.origin] || n.origin), n.origin === 'project' ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
-      t.id = `o:${n.origin}`; t.description = `${n.rules.filter((r) => !r.disabled).length} on · ${n.rules.length}`; t.tooltip = ORIGIN_DESC[n.origin];
-      t.iconPath = new vscode.ThemeIcon(n.origin === 'project' ? 'repo' : n.origin === 'builtin' ? 'graph' : n.origin === 'extra' ? 'folder-library' : 'package');
+      t.id = `o:${n.origin}`; t.tooltip = ORIGIN_DESC[n.origin];
+      t.description = n.origin === 'suggested' ? (this.suggested ? `${this.suggested.length}` : '') : `${n.rules.filter((r) => !r.disabled).length} on · ${n.rules.length}`;
+      t.iconPath = new vscode.ThemeIcon(n.origin === 'project' ? 'repo' : n.origin === 'builtin' ? 'graph' : n.origin === 'external' ? 'plug' : n.origin === 'suggested' ? 'lightbulb' : 'package');
+      t.contextValue = n.origin === 'suggested' ? 'rulesSuggested' : 'rulesGroup';
+      return t;
+    }
+    if (n.kind === 'source') {
+      const t = new vscode.TreeItem(vscode.l10n.t(SOURCE[n.source] || n.source), vscode.TreeItemCollapsibleState.Expanded);
+      t.id = `s:${n.source}`; t.description = `${n.items.length}`; t.iconPath = new vscode.ThemeIcon(n.source === 'ai' ? 'sparkle' : n.source === 'docs' ? 'book' : n.source === 'commits' ? 'git-commit' : n.source === 'standard' ? 'shield' : 'symbol-ruler');
+      return t;
+    }
+    if (n.kind === 'cand') {
+      const c = n.c;
+      const t = new vscode.TreeItem(c.title, vscode.TreeItemCollapsibleState.Collapsed);
+      t.id = `c:${c.id}`; t.description = `${c.kind}${c.proposal?.pack ? ` · pack ${c.proposal.pack}` : ''} · ${c.severity}${c.preview ? ` · flags ${c.preview.matches} today` : ''}`;
+      t.tooltip = new vscode.MarkdownString().appendText(c.why).appendCodeblock(c.proposal?.ruleYaml || '', 'yaml');
+      t.iconPath = new vscode.ThemeIcon(c.kind === 'pack' ? 'package' : c.kind === 'limit' ? 'symbol-ruler' : c.kind === 'statement' ? 'quote' : 'law');
+      t.contextValue = `candidate.${c.kind}`;
+      return t;
+    }
+    if (n.kind === 'evidence') {
+      const t = new vscode.TreeItem(n.label, vscode.TreeItemCollapsibleState.None);
+      t.description = n.description; t.tooltip = n.description ? `${n.label}\n${n.description}` : n.label;
+      if (n.file) t.command = { command: 'vscode.open', title: 'Open', arguments: [this.store.uri(n.file), n.line ? { selection: new vscode.Range(n.line - 1, 0, n.line - 1, 0) } : {}] };
+      else if (!this.suggested) { t.command = { command: 'codeatlas.rules.discover', title: 'Discover' }; t.iconPath = new vscode.ThemeIcon('search'); }
       return t;
     }
     if (n.kind === 'topic') {
@@ -106,7 +168,7 @@ export class RulesTree implements vscode.TreeDataProvider<Node> {
     const fb = this.store.feedback.rules[r.id.replace(/@.*$/, '')] || { fixed: 0, dismissed: 0 };
     const events = fb.fixed + fb.dismissed;
     const noisy = events >= 5 && fb.dismissed / events > 0.1;
-    t.description = `${title !== r.id ? `${r.id} · ` : ''}${r.effectiveSeverity}${r.effectiveSeverity !== r.severity ? ` (was ${r.severity})` : ''}${m ? ` · ${m} found` : ''}${r.overridden ? ' · replaced by a project rule' : ''}${events ? ` · ${fb.fixed} fixed, ${fb.dismissed} dismissed` : ''}${noisy ? ` · noisy (${Math.round((100 * fb.dismissed) / events)} % dismissed)` : ''}`;
+    t.description = `${title !== r.id ? `${r.id} · ` : ''}${r.overrides ? 'replaces bundled · ' : ''}${r.effectiveSeverity}${r.effectiveSeverity !== r.severity ? ` (was ${r.severity})` : ''}${m ? ` · ${m} found` : ''}${r.overridden ? ' · replaced by a project rule' : ''}${events ? ` · ${fb.fixed} fixed, ${fb.dismissed} dismissed` : ''}${noisy ? ` · noisy (${Math.round((100 * fb.dismissed) / events)} % dismissed)` : ''}`;
     const md = new vscode.MarkdownString();
     md.appendMarkdown(`**${r.id}** — ${ORIGIN[r.origin] || r.origin}\n\n`).appendText(r.message);
     if (r.note) md.appendMarkdown('\n\n').appendText(r.note);
@@ -121,7 +183,7 @@ export class RulesTree implements vscode.TreeDataProvider<Node> {
   }
 }
 
-/** Register the Rules view, the read-only rule documents and the rules commands. Labels are translated with vscode.l10n. */
+/** Register the Rules view, the read-only rule documents and the rules commands (discover, adopt or skip a suggestion, ask the assistant, refine with AI, commit with the convention). Labels are translated with vscode.l10n. */
 export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): RulesTree {
   const tree = new RulesTree(store);
   const view = vscode.window.createTreeView('codeatlas.rules', { treeDataProvider: tree, showCollapseAll: true, manageCheckboxStateManually: true });
@@ -151,6 +213,42 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
   cmd('codeatlas.rules.showOff', () => { tree.showOff = true; void vscode.commands.executeCommand('setContext', 'codeatlas.rulesShowOff', true); tree.refresh(); });
   cmd('codeatlas.rules.hideOff', () => { tree.showOff = false; void vscode.commands.executeCommand('setContext', 'codeatlas.rulesShowOff', false); tree.refresh(); });
   void vscode.commands.executeCommand('setContext', 'codeatlas.rulesShowOff', tree.showOff);
+  /** The candidate behind a command's argument. */
+  const candOf = (x: unknown): Candidate | undefined => (x as { c?: Candidate })?.c;
+  /** Adopt suggestions (written to codeatlas/ now), then reload the rules and re-check. */
+  const adopt = async (ids: string[]) => {
+    if (!store.root || !ids.length) return;
+    try {
+      await store.core.call('discoverAdopt', store.root, '', ids, {});
+      if (tree.suggested) tree.suggested = tree.suggested.filter((c) => !ids.includes(c.id));
+      void vscode.window.showInformationMessage(vscode.l10n.t('Adopted {0} suggestion(s); re-checking…', ids.length));
+      await tree.load(); void store.build({ incremental: true });
+    } catch (e) { fail(e); }
+  };
+  cmd('codeatlas.rules.adopt', (x: unknown) => { const c = candOf(x); if (c) return adopt([c.id]); });
+  cmd('codeatlas.rules.skipSuggestion', async (x: unknown) => {
+    const c = candOf(x); if (!c || !store.root) return;
+    await store.core.call('discoverSkip', store.root, '', [c.id], false).catch(fail);
+    if (tree.suggested) tree.suggested = tree.suggested.filter((y) => y.id !== c.id);
+    tree.refresh();
+  });
+  // Ask the assistant: a read-only session with any engine that reads the discovery, the fix history and the code, and submits rules (atlas_submit_rules); they are listed under Suggested
+  cmd('codeatlas.rules.askAssistant', async (x?: unknown) => {
+    if (!store.root) return;
+    if (!store.index) await store.build();
+    const c = candOf(x);
+    const focus = c && c.kind === 'statement' ? `Write a rule that checks this stated rule: ${c.title}${c.cites?.[0] ? ` (${c.cites[0].file}${c.cites[0].line ? `:${c.cites[0].line}` : ''}: ${c.cites[0].text})` : ''}`
+      : await vscode.window.showInputBox({ title: vscode.l10n.t('Ask the assistant for rules'), prompt: vscode.l10n.t('Optional: what should the rules focus on?'), placeHolder: vscode.l10n.t('e.g. our money handling, the API layer') });
+    if (focus === undefined) return;
+    try {
+      const res = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Code Atlas: the assistant is writing rules (read only)…') },
+        () => store.core.call<{ candidates: Candidate[] }>('discoverAsk', store.root, '', focus));
+      tree.suggested = res.candidates; tree.refresh();
+      const ai = res.candidates.filter((y) => y.source === 'ai').length;
+      void vscode.window.showInformationMessage(vscode.l10n.t('{0} rule(s) written by the assistant, listed under Rules ▸ Suggested. Nothing is written until you adopt one.', ai));
+      await vscode.commands.executeCommand('codeatlas.rules.focus');
+    } catch (e) { fail(e); }
+  });
   cmd('codeatlas.rules.open', async (x: unknown) => {
     const id = idOf(x); if (!id || !store.root) return;
     if (!tree.data) await tree.load();
@@ -178,6 +276,47 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
       await vscode.window.showTextDocument(store.uri(rel));
     } catch (e) { fail(e); }
   });
+  // Refine with AI: the assistant writes a project rule with the same id that no longer flags the false positives (Agent mode, in the chat)
+  cmd('codeatlas.rules.refine', async (x: unknown) => {
+    const id = idOf(x); if (!id || !store.root) return;
+    if (!tree.data) await tree.load();
+    const r = tree.rule(id);
+    if (!r) { void vscode.window.showWarningMessage(`Code Atlas: no rule "${id}" in this project.`); return; }
+    if (r.origin === 'builtin') { void vscode.window.showInformationMessage(`${id} is computed from the whole index: tune it in codeatlas/design.yml.`); return; }
+    const fps = store.feedback.falsePositives.filter((f) => f.rule === id).map((f) => ({ file: f.file, line: f.line, code: f.code || '', reason: f.reason || '' }));
+    let ask = '';
+    if (!fps.length) {
+      const what = await vscode.window.showInputBox({ title: `Refine ${id} with AI`, prompt: 'No false positives are recorded for this rule. What should change?', placeHolder: 'e.g. do not flag calls inside tests' });
+      if (!what) return;
+      ask = what;
+    }
+    /** The shared prompt that asks to improve a rule from its false positives (src/shared/prompts.ts). */
+    const lib = store.core.lib<{ improveRulePrompt(rule: { id: string; yaml: string; file: string; origin: string }, fps: { file: string; line: number; code: string; reason: string }[]): string }>('shared/prompts.js');
+    const q = fps.length ? lib.improveRulePrompt({ id, yaml: r.yaml, file: r.file, origin: r.origin }, fps)
+      : `Refine the ast-grep rule \`${id}\` (${r.file}): ${ask}. Keep what it is meant to catch; update its examples; write it to ${r.origin === 'project' ? r.file : `codeatlas/rules/${id}.yml (a project rule with the same id replaces the bundled one)`}; then check it with atlas_rules / atlas_findings.\n\nCurrent rule:\n\`\`\`yaml\n${r.yaml.slice(0, 4000)}\n\`\`\``;
+    await vscode.commands.executeCommand('workbench.action.chat.open', { query: `@codeatlas /agent ${q}`, mode: 'agent' });
+  });
+  // Commit from Source Control with the project's commit-message convention (codeatlas/rules.yml commitMessage): ask when the message does not fit, never block
+  cmd('codeatlas.scm.commit', async () => {
+    const d = tree.data || await tree.load();
+    const cm = d?.commitMessage;
+    /** A repository of the built-in git extension, as far as the commit check needs it. */
+    type GitRepo = { rootUri: vscode.Uri; inputBox: { value: string } };
+    /** The built-in git extension, whose API gives the commit message box. */
+    const git = vscode.extensions.getExtension<{ getAPI(v: 1): { repositories: GitRepo[] } }>('vscode.git');
+    const api = git ? (git.isActive ? git.exports : await git.activate()).getAPI(1) : null;
+    const repo = api?.repositories.find((r) => store.root && r.rootUri.fsPath === store.root) || api?.repositories[0];
+    const msg = repo?.inputBox.value.trim() || '';
+    if (cm && msg) {
+      let fits = true;
+      try { fits = new RegExp(cm.pattern).test(msg.split('\n')[0]); } catch { /* a bad pattern checks nothing */ }
+      if (!fits) {
+        const go = await vscode.window.showWarningMessage(vscode.l10n.t('This project\'s commit messages follow "{0}"{1}. "{2}" does not. Commit anyway?', cm.name || cm.pattern, cm.example ? `, e.g. "${cm.example}"` : '', msg.split('\n')[0]), { modal: true }, vscode.l10n.t('Commit anyway'));
+        if (!go) return;
+      }
+    }
+    await vscode.commands.executeCommand('git.commit', repo);
+  });
   cmd('codeatlas.rules.delete', async (x: unknown) => {
     const id = idOf(x); if (!id || !store.root) return;
     const ok = await vscode.window.showWarningMessage(`Delete the project rule ${id}?`, { modal: true }, vscode.l10n.t('Delete'));
@@ -190,16 +329,13 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
     try {
       const res = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Code Atlas: discovering rules and limits…' },
         () => store.core.call<{ candidates: Candidate[]; skipped: number; notes: string[] }>('discoverRun', store.root, ''));
+      tree.suggested = res.candidates; tree.refresh();
       if (!res.candidates.length) { void vscode.window.showInformationMessage(`No new rules or limits to suggest${res.skipped ? ` (${res.skipped} skipped before)` : ''}.`); return; }
       const picks = await vscode.window.showQuickPick(res.candidates.map((c) => ({
         label: c.title, description: `${c.kind} · ${c.severity}${c.preview ? ` · flags ${c.preview.matches} today` : ''}`, detail: c.why, id: c.id,
       })), { canPickMany: true, title: 'Discover rules and limits', placeHolder: 'Pick what to adopt (written to codeatlas/ on adopt); the rest can be skipped' });
       if (!picks) return;
-      if (picks.length) {
-        await store.core.call('discoverAdopt', store.root, '', picks.map((p) => p.id), {});
-        void vscode.window.showInformationMessage(`Adopted ${picks.length} suggestion(s); re-checking…`);
-        await tree.load(); void store.build({ incremental: true });
-      }
+      if (picks.length) await adopt(picks.map((p) => p.id));
       const rest = res.candidates.filter((c) => !picks.some((p) => p.id === c.id));
       if (rest.length && (await vscode.window.showInformationMessage(`Skip the other ${rest.length} suggestion(s) next time?`, 'Skip them')) === 'Skip them') {
         await store.core.call('discoverSkip', store.root, '', rest.map((c) => c.id), false);

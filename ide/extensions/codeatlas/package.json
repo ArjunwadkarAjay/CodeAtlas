@@ -999,6 +999,242 @@
         "title": "AI Assistant: Engine, Provider and Token…",
         "category": "Code Atlas",
         "icon": "$(key)"
+      },
+      {
+        "command": "codeatlas.proposal.onGraph",
+        "title": "Choose Proposals Shown on the Graph…",
+        "category": "Code Atlas",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "codeatlas.exportMerged",
+        "title": "Export Merged Graph (Index + Proposals)…",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.help",
+        "title": "Proposal Format",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.workspaces.refresh",
+        "title": "Refresh Workspaces",
+        "category": "Code Atlas",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "codeatlas.loadIndex",
+        "title": "Load Index File…",
+        "category": "Code Atlas",
+        "icon": "$(file-binary)"
+      },
+      {
+        "command": "codeatlas.backToRepo",
+        "title": "Back to the Repository",
+        "category": "Code Atlas",
+        "icon": "$(home)"
+      },
+      {
+        "command": "codeatlas.workspace.open",
+        "title": "Open Workspace…",
+        "category": "Code Atlas",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "codeatlas.workspace.rebuild",
+        "title": "Rebuild Workspace…",
+        "category": "Code Atlas",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "codeatlas.workspace.use",
+        "title": "Make Active Workspace of This Repository…",
+        "category": "Code Atlas",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "codeatlas.workspace.clear",
+        "title": "Clear Active Workspace",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.workspace.current",
+        "title": "Show Active Workspace",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.workspace.unlink",
+        "title": "Remove Workspace…",
+        "category": "Code Atlas",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "codeatlas.linkWorkspace",
+        "title": "Link Repositories…",
+        "category": "Code Atlas",
+        "icon": "$(link)"
+      },
+      {
+        "command": "codeatlas.workspace.suggestLinks",
+        "title": "Suggest Cross-repo Links",
+        "category": "Code Atlas",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "codeatlas.workspace.saveLinks",
+        "title": "Save Cross-repo Links",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.workspace.links",
+        "title": "Show Saved AI Links",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.wikiVisualize",
+        "title": "Browse the Wiki as a Site",
+        "category": "Code Atlas",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "codeatlas.inspector.addDocs",
+        "title": "Add Documentation (Inspector)",
+        "category": "Code Atlas",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "codeatlas.inspector.fix",
+        "title": "Fix Findings with AI (Inspector)",
+        "category": "Code Atlas",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "codeatlas.inspector.writeTests",
+        "title": "Write Tests with AI (Inspector)",
+        "category": "Code Atlas",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "codeatlas.inspector.highlight",
+        "title": "Highlight on the Graph",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.inspector.select",
+        "title": "Inspect Node",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.inspector.openFile",
+        "title": "Open File",
+        "category": "Code Atlas",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "codeatlas.findings.fixOneByOne",
+        "title": "Fix Findings One by One",
+        "category": "Code Atlas",
+        "icon": "$(list-ordered)"
+      },
+      {
+        "command": "codeatlas.findings.stopQueue",
+        "title": "Stop the Fix Queue",
+        "category": "Code Atlas",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "codeatlas.findings.skipQueue",
+        "title": "Skip the Current Finding of the Fix Queue",
+        "category": "Code Atlas",
+        "icon": "$(debug-step-over)"
+      },
+      {
+        "command": "codeatlas.findings.queueResults",
+        "title": "Show Fix Queue Results",
+        "category": "Code Atlas",
+        "icon": "$(output)"
+      },
+      {
+        "command": "codeatlas.findings.filterSeverity",
+        "title": "Filter Findings by Severity…",
+        "category": "Code Atlas",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "codeatlas.findings.filterCategory",
+        "title": "Filter Findings by Category…",
+        "category": "Code Atlas",
+        "icon": "$(tag)"
+      },
+      {
+        "command": "codeatlas.findings.search",
+        "title": "Search Findings…",
+        "category": "Code Atlas",
+        "icon": "$(search)"
+      },
+      {
+        "command": "codeatlas.findings.clearFilters",
+        "title": "Clear Findings Filters",
+        "category": "Code Atlas",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "codeatlas.findings.previewFix",
+        "title": "Preview the Rule's Fix",
+        "category": "Code Atlas",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "codeatlas.findings.fixOne",
+        "title": "Fix This Finding with AI",
+        "category": "Code Atlas",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "codeatlas.rules.refine",
+        "title": "Refine Rule with AI",
+        "category": "Code Atlas",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "codeatlas.graph.findingFilters",
+        "title": "Apply Finding Filters to the Graph",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.rules.adopt",
+        "title": "Adopt Suggestion",
+        "category": "Code Atlas",
+        "icon": "$(check)"
+      },
+      {
+        "command": "codeatlas.rules.skipSuggestion",
+        "title": "Skip Suggestion",
+        "category": "Code Atlas",
+        "icon": "$(close)"
+      },
+      {
+        "command": "codeatlas.rules.askAssistant",
+        "title": "Ask the Assistant for Rules…",
+        "category": "Code Atlas",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "codeatlas.scm.commit",
+        "title": "Commit (Check the Commit-Message Convention)",
+        "category": "Code Atlas",
+        "icon": "$(check)"
+      },
+      {
+        "command": "codeatlas.design.save",
+        "title": "Save design.yml (Validate First)",
+        "category": "Code Atlas",
+        "icon": "$(save)"
+      },
+      {
+        "command": "codeatlas.design.defaults",
+        "title": "Show the Default design.yml",
+        "category": "Code Atlas"
       }
     ],
     "viewsContainers": {
@@ -1067,6 +1303,12 @@
           "id": "codeatlas.docs",
           "name": "Docs",
           "icon": "$(book)",
+          "contextualTitle": "Code Atlas"
+        },
+        {
+          "id": "codeatlas.workspaces",
+          "name": "Workspaces",
+          "icon": "$(folder-library)",
           "contextualTitle": "Code Atlas"
         }
       ],
@@ -1177,6 +1419,10 @@
         "view": "codeatlas.sessions",
         "contents": "Run agents on a server: start `codeatlas serve` there, then attach with its URL and pairing token. Tasks run in their own git worktrees; you review and apply their changes here.\n[Attach Remote Session…](command:codeatlas.sessions.attach)",
         "when": "!codeatlas.hasRemotes"
+      },
+      {
+        "view": "codeatlas.workspaces",
+        "contents": "A workspace opens several repositories (each with a docs wiki) as one graph, with links between them.\n[Link Repositories](command:codeatlas.linkWorkspace)\n[Load Index File](command:codeatlas.loadIndex)"
       }
     ],
     "submenus": [
@@ -1383,6 +1629,74 @@
         {
           "command": "codeatlas.sessions.start",
           "when": "codeatlas.hasRemotes"
+        },
+        {
+          "command": "codeatlas.proposal.onGraph",
+          "when": "codeatlas.hasProposals"
+        },
+        {
+          "command": "codeatlas.workspace.saveLinks",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.backToRepo",
+          "when": "codeatlas.external"
+        },
+        {
+          "command": "codeatlas.workspace.suggestLinks",
+          "when": "codeatlas.external"
+        },
+        {
+          "command": "codeatlas.inspector.addDocs",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.inspector.fix",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.inspector.writeTests",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.inspector.highlight",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.inspector.select",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.findings.previewFix",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.findings.fixOne",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.graph.findingFilters",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.findings.stopQueue",
+          "when": "codeatlas.queueRunning"
+        },
+        {
+          "command": "codeatlas.findings.skipQueue",
+          "when": "codeatlas.queueRunning"
+        },
+        {
+          "command": "codeatlas.rules.adopt",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.rules.skipSuggestion",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.scm.commit",
+          "when": "codeatlas.commitConvention"
         }
       ],
       "view/title": [
@@ -1585,6 +1899,106 @@
           "command": "codeatlas.design.generate",
           "when": "view == codeatlas.design",
           "group": "2_ai@0"
+        },
+        {
+          "command": "codeatlas.proposal.onGraph",
+          "when": "view == codeatlas.proposals",
+          "group": "navigation@5"
+        },
+        {
+          "command": "codeatlas.linkWorkspace",
+          "when": "view == codeatlas.workspaces",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeatlas.workspace.suggestLinks",
+          "when": "view == codeatlas.workspaces && codeatlas.external",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeatlas.backToRepo",
+          "when": "view == codeatlas.workspaces && codeatlas.external",
+          "group": "navigation@3"
+        },
+        {
+          "command": "codeatlas.workspaces.refresh",
+          "when": "view == codeatlas.workspaces",
+          "group": "navigation@4"
+        },
+        {
+          "command": "codeatlas.loadIndex",
+          "when": "view == codeatlas.workspaces",
+          "group": "more@1"
+        },
+        {
+          "command": "codeatlas.workspace.links",
+          "when": "view == codeatlas.workspaces && codeatlas.external",
+          "group": "more@2"
+        },
+        {
+          "command": "codeatlas.workspace.current",
+          "when": "view == codeatlas.workspaces",
+          "group": "more@3"
+        },
+        {
+          "command": "codeatlas.workspace.clear",
+          "when": "view == codeatlas.workspaces",
+          "group": "more@4"
+        },
+        {
+          "command": "codeatlas.wikiVisualize",
+          "when": "view == codeatlas.docs",
+          "group": "navigation@8"
+        },
+        {
+          "command": "codeatlas.inspector.openFile",
+          "when": "view == codeatlas.inspector && codeatlas.inspecting",
+          "group": "navigation@5"
+        },
+        {
+          "command": "codeatlas.findings.search",
+          "when": "view == codeatlas.findings",
+          "group": "navigation@0a"
+        },
+        {
+          "command": "codeatlas.findings.filterCategory",
+          "when": "view == codeatlas.findings",
+          "group": "navigation@0b"
+        },
+        {
+          "command": "codeatlas.findings.filterSeverity",
+          "when": "view == codeatlas.findings",
+          "group": "0_filter@1"
+        },
+        {
+          "command": "codeatlas.findings.clearFilters",
+          "when": "view == codeatlas.findings && codeatlas.findingsFiltered",
+          "group": "navigation@0c"
+        },
+        {
+          "command": "codeatlas.findings.fixOneByOne",
+          "when": "view == codeatlas.findings && codeatlas.findingsSelected && !codeatlas.queueRunning",
+          "group": "navigation@0d"
+        },
+        {
+          "command": "codeatlas.findings.stopQueue",
+          "when": "view == codeatlas.findings && codeatlas.queueRunning",
+          "group": "navigation@0d"
+        },
+        {
+          "command": "codeatlas.findings.fixOneByOne",
+          "when": "view == codeatlas.findings && !codeatlas.queueRunning",
+          "group": "2_fix@2"
+        },
+        {
+          "command": "codeatlas.findings.queueResults",
+          "when": "view == codeatlas.findings",
+          "group": "2_fix@3"
+        },
+        {
+          "command": "codeatlas.rules.askAssistant",
+          "when": "view == codeatlas.rules",
+          "group": "navigation@3"
         }
       ],
       "codeatlas.findings.groupBy": [
@@ -1755,6 +2169,56 @@
           "command": "codeatlas.sessions.remove",
           "when": "view == codeatlas.sessions && viewItem =~ /^task/",
           "group": "2_manage@2"
+        },
+        {
+          "command": "codeatlas.workspace.rebuild",
+          "when": "view == codeatlas.workspaces && viewItem == workspace",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.workspace.use",
+          "when": "view == codeatlas.workspaces && viewItem == workspace",
+          "group": "inline@2"
+        },
+        {
+          "command": "codeatlas.workspace.unlink",
+          "when": "view == codeatlas.workspaces && viewItem == workspace",
+          "group": "inline@3"
+        },
+        {
+          "command": "codeatlas.findings.fixOne",
+          "when": "view == codeatlas.findings && viewItem =~ /^finding/",
+          "group": "inline@0"
+        },
+        {
+          "command": "codeatlas.rules.refine",
+          "when": "view == codeatlas.rules && viewItem =~ /^rule/",
+          "group": "2_rule@5"
+        },
+        {
+          "command": "codeatlas.findings.previewFix",
+          "when": "view == codeatlas.inspector && viewItem == inspector.finding.fix",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.rules.adopt",
+          "when": "view == codeatlas.rules && viewItem =~ /^candidate/",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.rules.skipSuggestion",
+          "when": "view == codeatlas.rules && viewItem =~ /^candidate/",
+          "group": "inline@2"
+        },
+        {
+          "command": "codeatlas.rules.askAssistant",
+          "when": "view == codeatlas.rules && viewItem == candidate.statement",
+          "group": "inline@3"
+        },
+        {
+          "command": "codeatlas.rules.discover",
+          "when": "view == codeatlas.rules && viewItem == rulesSuggested",
+          "group": "inline@1"
         }
       ],
       "editor/context": [
@@ -1824,6 +2288,18 @@
           "command": "codeatlas.graph.filters",
           "when": "activeWebviewPanelId == 'codeatlas.graph'",
           "group": "navigation@5"
+        },
+        {
+          "command": "codeatlas.design.save",
+          "when": "resourceFilename =~ /^design\\.ya?ml$/ && resourceDirname =~ /codeatlas$/",
+          "group": "navigation@1"
+        }
+      ],
+      "scm/title": [
+        {
+          "command": "codeatlas.scm.commit",
+          "when": "scmProvider == git && codeatlas.commitConvention",
+          "group": "navigation@0"
         }
       ]
     },
@@ -1987,6 +2463,18 @@
         "command": "codeatlas.wikiUpdate",
         "key": "ctrl+alt+u",
         "mac": "cmd+alt+u"
+      },
+      {
+        "command": "codeatlas.scm.commit",
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "when": "scmRepository && scmProvider == git && codeatlas.commitConvention"
+      },
+      {
+        "command": "codeatlas.design.save",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "editorTextFocus && resourceFilename =~ /^design\\.ya?ml$/ && resourceDirname =~ /codeatlas$/"
       }
     ],
     "walkthroughs": [

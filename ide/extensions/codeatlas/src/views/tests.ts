@@ -34,10 +34,15 @@ function fillTests(ctl: vscode.TestController, store: AtlasStore, report: TestRe
 /** The test file of an item (its own id, or its parent's). */
 const fileOf = (t: vscode.TestItem) => (t.parent ? t.parent.id : t.id);
 
-/** What other views use of the tests: run test files (e.g. the tests an impact reaches). */
-export interface TestsApi { runFiles(files: string[]): Promise<void> }
+/** What other views use of the tests: run test files and read the tests report. */
+export interface TestsApi {
+  /** Run test files (e.g. the tests an impact reaches) in the Test Explorer. */
+  runFiles(files: string[]): Promise<void>;
+  /** The tests report of the shown index (files, cases, coverage), or null before it is built. */
+  report(): TestReport | null;
+}
 
-/** Register the test controller, its run and coverage profiles, and the Tests tree; returns the API other views use to run test files. */
+/** Register the test controller, its run and coverage profiles, and the Tests tree; returns the API other views use to run test files and read the tests report. */
 export function registerTests(ctx: vscode.ExtensionContext, store: AtlasStore): TestsApi {
   const ctl = vscode.tests.createTestController('codeatlas', 'Code Atlas');
   let report: TestReport | null = null;
@@ -132,6 +137,7 @@ export function registerTests(ctx: vscode.ExtensionContext, store: AtlasStore): 
   cmd('codeatlas.tests.open', (file: string, line?: number) => vscode.window.showTextDocument(store.uri(file), line ? { selection: new vscode.Range(line - 1, 0, line - 1, 0) } : {}));
   void load();
   return {
+    report: () => report,
     runFiles: async (files) => {
       if (!report) await load();
       const items = files.map((f) => ctl.items.get(f)).filter((t): t is vscode.TestItem => !!t);

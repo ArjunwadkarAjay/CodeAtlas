@@ -12,6 +12,7 @@ import * as vscode from 'vscode';
 import type { Core } from '../core-host';
 import type { CodeAtlasIndex } from '../types';
 import { DEFAULT_MODEL } from './models';
+import { agentScope } from '../store';
 
 /** The shared bridge (compiled engine module shared/chatbridge.js). */
 interface Bridge {
@@ -33,7 +34,7 @@ interface Bridge {
 }
 /** What the participant has seen of a turn (chatbridge TurnWatch). */
 interface TurnWatch { settled: boolean }
-/** A chat part from the bridge. */
+/** A chat part from the bridge: markdown, thinking, a tool step, a proposal card, the changed files, a note, or the cross-repository links the agent suggests. */
 type Part =
   | { kind: 'markdown'; text: string }
   | { kind: 'thinking'; text: string }
@@ -41,6 +42,7 @@ type Part =
   | { kind: 'proposal'; title: string; file: string; summary: string; changes: number }
   | { kind: 'changes'; files: { file: string; status: string }[] }
   | { kind: 'note'; text: string; level: 'info' | 'warning' }
+  | { kind: 'links'; links: { from: string; to: string; relation: string; evidence: string[]; rationale: string }[] }
   | { kind: 'done'; aborted: boolean };
 /** A session record as the core keeps it (the fields used here). */
 interface Session { chat: string; root: string; mode: 'plan' | 'auto'; stage: string; busy: boolean; waiting: boolean }
@@ -58,10 +60,10 @@ export function chatIdOf(vsSession: string): string {
   return `vs-${(h >>> 0).toString(36)}-${tail || 'chat'}`.slice(0, 64);
 }
 
-/** Register the default participant, its follow-ups, the chat's commands (Show changes, Revert, Review proposal) and the original-text provider for diffs. */
+/** Register the default participant, its follow-ups, the chat's commands (Show changes, Revert, Review proposal) and the original-text provider for diffs. The agent runs on the shown workspace's scope when one is open (else the folder), and restarts when that scope changes. */
 export function registerChat(ctx: vscode.ExtensionContext, core: () => Promise<Core>): void {
-  /** The mode each core chat's agent was started in, so a mode change restarts it. */
-  const started = new Map<string, { mode: string; model?: string }>();
+  /** The mode and scope (repository or workspace) each core chat's agent was started in, so a change of either restarts it. */
+  const started = new Map<string, { mode: string; model?: string; scope?: string | null }>();
   /** The last session state per chat (follow-ups read it). */
   const states = new Map<string, Session>();
   /** Original texts of changed files, by chat and file. */
@@ -90,13 +92,14 @@ export function registerChat(ctx: vscode.ExtensionContext, core: () => Promise<C
 
     // The agent of this chat: start it (or restart it in the other mode) only when needed.
     const prev = started.get(chat);
-    if (!prev || prev.mode !== mode) {
+    const scope = agentScope.key;
+    if (!prev || prev.mode !== mode || (prev.scope ?? null) !== scope) {
       stream.progress(vscode.l10n.t(mode === 'plan' ? 'Starting the agent in Plan mode…' : 'Starting the agent in Agent mode…'));
-      await c.call('aiStart', root, mode, chat, model, 'user');
-      started.set(chat, { mode, model });
+      await c.call('aiStart', scope || root, mode, chat, model, 'user');
+      started.set(chat, { mode, model, scope });
     } else if (model && prev.model !== model) {
       await c.call('aiSetModel', model, chat).catch(() => undefined);
-      started.set(chat, { mode, model });
+      started.set(chat, { mode, model, scope });
     }
 
     // Stream the chat's events until the turn settles (and, after edits, the standards check).
@@ -122,7 +125,7 @@ export function registerChat(ctx: vscode.ExtensionContext, core: () => Promise<C
     } catch (e) {
       // The agent exited (e.g. the engine stopped it): start it again once.
       if (!/Start the agent/.test(String(e))) throw e;
-      await c.call('aiStart', root, mode, chat, model, 'user');
+      await c.call('aiStart', agentScope.key || root, mode, chat, model, 'user');
       await c.call('aiPrompt', text, chat, request.prompt);
     }
     await done;
@@ -139,7 +142,7 @@ export function registerChat(ctx: vscode.ExtensionContext, core: () => Promise<C
   };
   ctx.subscriptions.push(participant);
 
-  /** Render one bridge part on the response stream (proposed parts when the host has them, else markdown / progress). */
+  /** Render one bridge part on the response stream (proposed parts when the host has them, else markdown / progress); suggested links get a "Review and save links…" button. */
   function render(stream: vscode.ChatResponseStream, part: Part, chat: string): void {
     /** The stream with the proposed parts this participant uses (thinking, warnings, tool invocations). */
     interface Extended {
@@ -172,6 +175,11 @@ export function registerChat(ctx: vscode.ExtensionContext, core: () => Promise<C
         stream.markdown(`\n\n${vscode.l10n.t('{0} file(s) changed:', part.files.length)}\n${part.files.map((f) => `- [${f.file}](${vscode.Uri.joinPath(vscode.workspace.workspaceFolders![0].uri, f.file).toString()}) — ${vscode.l10n.t(f.status)}`).join('\n')}\n\n`);
         stream.button({ command: 'codeatlas.chat.showChanges', arguments: [chat], title: vscode.l10n.t('Show changes') });
         stream.button({ command: 'codeatlas.chat.revert', arguments: [chat], title: vscode.l10n.t('Revert all') });
+        break;
+      case 'links':
+        // suggested cross-repo links of a workspace: listed, saved only on the developer's click
+        stream.markdown(`\n\n**${vscode.l10n.t('Suggested cross-repo links')}** (${part.links.length})\n${part.links.map((l) => `- **${l.relation}** \`${l.from}\` → \`${l.to}\`${l.rationale ? ` — ${l.rationale}` : ''}${l.evidence.length ? ` _(${l.evidence.join(', ')})_` : ''}`).join('\n')}\n\n`);
+        stream.button({ command: 'codeatlas.workspace.saveLinks', arguments: [part.links], title: vscode.l10n.t('Review and save links…') });
         break;
       case 'note':
         if (part.level === 'warning' && s.warning) s.warning(part.text); else stream.markdown(`\n\n> ${part.text}\n`);

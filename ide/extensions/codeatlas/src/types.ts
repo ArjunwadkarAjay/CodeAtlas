@@ -60,11 +60,11 @@ export interface RuleEntry {
   examples?: { bad?: string; good?: string };
 }
 
-/** The rule set of one project (src/shared/ipc.ts RulesListIpc). */
-export interface RulesList { project: string; projects: { path: string; root: string }[]; rules: RuleEntry[]; configFile: string; errors: string[] }
+/** The rule set of one project, with the commit-message convention when the project has one (src/shared/ipc.ts RulesListIpc). */
+export interface RulesList { project: string; projects: { path: string; root: string }[]; rules: RuleEntry[]; configFile: string; errors: string[]; commitMessage?: { pattern: string; example?: string; name?: string } }
 
-/** Feedback on findings (src/shared/ipc.ts FeedbackIpc). */
-export interface Feedback { rules: Record<string, { fixed: number; dismissed: number; falsePositive?: number }>; dismissed: string[]; falsePositives: { rule: string; fp: string; file: string; line: number; reason?: string }[] }
+/** Feedback on findings, with the code of each false positive (src/shared/ipc.ts FeedbackIpc). */
+export interface Feedback { rules: Record<string, { fixed: number; dismissed: number; falsePositive?: number }>; dismissed: string[]; falsePositives: { rule: string; fp: string; file: string; line: number; code?: string; reason?: string }[] }
 
 /** The engine's shared finding helpers (src/shared/aggregate.ts), loaded from the engine copy. */
 export interface SharedAggregate {
@@ -95,10 +95,14 @@ export type TestEvent =
 /** A planned test job (PlannedJob): where it runs, the framework, its command line and its files. */
 export interface PlannedJob { cwd: string; framework: string; display: string; files: string[]; error?: string }
 
-/** The design analysis of an index (src/shared/design.ts DesignReport), narrowed. */
+/** The design analysis of an index, with the config's source, errors, layers, rules, limits and ignores (src/shared/design.ts DesignReport), narrowed. */
 export interface DesignReport {
   score: number; grade: string; breakdown: { cycles: number; layers: number; hotspots: number; smells: number };
-  config: { source?: string; layers: string[]; errors: string[]; description?: string; layerDefs?: { name: string; paths: string[]; description?: string }[] };
+  config: {
+    source?: string; layers: string[]; errors: string[]; description?: string; layerDefs?: { name: string; paths: string[]; description?: string }[];
+    thresholds?: Record<string, number>; reasons?: Record<string, string>; projectThresholds?: string[]; targets?: Record<string, number>;
+    allow?: { from: string; to: string[] }[]; forbid?: { from: string; to: string; reason?: string }[]; ignore?: string[];
+  };
   cycles: { level: 'file' | 'folder'; nodes: string[] }[];
   violations: { fromLayer: string; toLayer: string; from: string; to: string; count: number; line?: number }[];
   forbidden: { from: string; to: string; reason: string; line?: number }[];
@@ -106,8 +110,8 @@ export interface DesignReport {
   hotspots: { id: string; kind: string; metric: string; value: number; limit: number }[];
   patterns: { pattern: string; id: string; participants: { id: string; role: string }[]; evidence: string; confidence: string }[];
 }
-/** The code-health report (src/shared/types.ts HealthReport), narrowed. */
-export interface HealthReport { score: number; grade: string; parts: { id: string; label: string; lost: number; max: number; value: string; note: string }[] }
+/** The code-health report with coverage, the riskiest functions and the function count (src/shared/types.ts HealthReport), narrowed. */
+export interface HealthReport { score: number; grade: string; parts: { id: string; label: string; lost: number; max: number; value: string; note: string }[]; coverage?: unknown; top?: { crap?: unknown[] }; functions?: number }
 /** A project's design config (DesignConfigIpc). */
 export interface DesignConfig { project: string; file: string; text: string | null; defaults: string; errors: string[] }
 

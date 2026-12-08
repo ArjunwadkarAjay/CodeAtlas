@@ -6,7 +6,7 @@ import { kindColor, relColor } from './palette.js';
 import { state, actions, type LoadedProposal } from './context.js';
 import { openFile } from './dock.js';
 import { icon, iconButton, type IconName } from './icons.js';
-import { info, TIPS } from './glossary.js';
+import { info, TIPS, METRIC_TIP, tipText } from './glossary.js';
 import { enhanceAll } from './select.js';
 import { designInfo } from './design.js';
 import * as verifyview from './verifyview.js';
@@ -633,9 +633,6 @@ export function renderChanges(): void {
 
 /** One metric: value, label and an explanation in its tooltip; `bad` colours it. */
 /** The glossary key of each metric label. */
-const METRIC_TIP: Record<string, string> = { Cyclomatic: 'cyclomatic', Cognitive: 'cognitive', Maintainability: 'maintainability', CRAP: 'crap', Growth: 'growth', Nesting: 'nesting', Lines: 'lines', Coverage: 'coverage', Functions: 'file-functions', Complexity: 'file-complexity', 'Most complex': 'file-maxcc', Comments: 'comments', Copied: 'copied' };
-/** A metric's tooltip: what it is and how to read it (glossary), then this value's own note. */
-const tipText = (key: string | undefined, own: string) => { const t = key ? TIPS[key] : null; return t ? `${t[0]}\n${t[1]}\n${own}` : own; };
 /** One measure: label with its ⓘ (what it is, how to read it), value and (with a limit) whether it is within it. */
 const metric = (label: string, value: string, tip: string, bad?: boolean, limit?: string) =>
   h('div.mrow' + (bad ? '.bad' : bad === false && limit ? '.ok' : ''),

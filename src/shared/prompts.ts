@@ -121,3 +121,45 @@ export const BEHAVIOUR_CONTEXT = '\n\n(Behaviour docs: openwiki/behaviour/ holds
 export function clarifyFirstPrompt(request: string, mode: 'plan' | 'auto'): string {
   return `${request}\n\n(Before you start: if anything that changes the result is unclear — scope, behaviour in edge cases, where it belongs — ask at most 3 short questions, each with the default you would pick, as lines starting with "Q:" and stop. If it is clear, say "No questions." and ${mode === 'plan' ? 'write the proposal' : 'make the change'}. Read the behaviour docs of the domain first when the repository has them.)`;
 }
+
+/** The workspace graph facts a cross-repo links request needs (an index's link sites, ambiguous and unresolved imports, and existing cross-repo edges). */
+export interface LinksSource {
+  sites?: { role: string; method?: string; path?: string; topic?: string; file: string; line: number; handler?: string }[];
+  nodes: { id: string; ambiguousLinks?: { relation: string; detail: string; candidates: string[] }[]; unresolvedImports?: string[] }[];
+  edges: { from: string; to: string; relation: string; crossProject?: boolean }[];
+}
+
+/** Ask the agent (Plan mode) for cross-repository links the rule-based linker missed in a workspace graph; it submits them with atlas_propose_links for the developer to review. */
+export function suggestLinksPrompt(base: LinksSource): string {
+  const sites = (base.sites || []).slice(0, 300).map((s) => `${s.role} ${s.method || ''} ${s.path || s.topic || ''} @ ${s.file}:${s.line}${s.handler ? ' → ' + s.handler : ''}`.replace(/\s+/g, ' '));
+  const ambiguous = base.nodes.filter((n) => n.ambiguousLinks && n.ambiguousLinks.length).slice(0, 60)
+    .map((n) => `${n.id}: ${n.ambiguousLinks!.map((a) => `${a.relation} ${a.detail} → ${a.candidates.slice(0, 4).join(' | ')}`).join('; ')}`);
+  const unresolved = base.nodes.filter((n) => n.unresolvedImports && n.unresolvedImports.length).slice(0, 60).map((n) => `${n.id}: ${n.unresolvedImports!.slice(0, 6).join(', ')}`);
+  const existing = base.edges.filter((e) => e.crossProject).slice(0, 80).map((e) => `${e.from} -${e.relation}-> ${e.to}`);
+  return `Find cross-repository links in this workspace that the rule-based linker missed: HTTP clients → route handlers (method + normalized path, base URLs from config/env), message producers → consumers (topic names, constants), package/library dependencies. Verify each with atlas_read / read / atlas_grep and submit them with atlas_propose_links (node ids from this workspace graph, evidence "repo/file:line" on both sides). Do not repeat existing links.\n\nLink sites:\n${sites.join('\n')}\n\nAmbiguous matches (not drawn):\n${ambiguous.join('\n') || '(none)'}\n\nUnresolved imports:\n${unresolved.join('\n') || '(none)'}\n\nExisting cross-repo links:\n${existing.join('\n') || '(none)'}`;
+}
+
+/** How docs are written (the codeatlas-docs skill): told to the agent with every docs request. */
+export const DOC_RULES = 'Follow the codeatlas-docs skill: house standard (summary, purpose, how in 1-3 lines, inputs, output, errors, side effects, example) in the language\'s native doc format, from references/languages. Never change behaviour; docs-only edits.';
+
+/** A finding as the fix prompts take it (fields of src/shared/types.ts Finding). */
+export interface FixFinding extends FixItem { category?: string; text?: string }
+
+/** The prompt for a mix of code findings (fixed, grouped by rule) and missing-docs findings (documented). */
+export function mixedFixPrompt(items: FixFinding[]): string {
+  const code = items.filter((f) => f.category !== 'docs');
+  const docs = items.filter((f) => f.category === 'docs');
+  const parts: string[] = [];
+  if (code.length) parts.push(fixFindingsPrompt(code.slice(0, 40).map((f) => ({ rule: f.rule, severity: f.severity, message: f.message, note: f.note, file: f.file, line: f.line, node: f.node, fix: f.fix })), code.length));
+  if (docs.length) {
+    const list = docs.slice(0, 60).map((f) => `- ${f.file}:${f.line} ${f.message}${f.node ? ` [${f.node}]` : ''}`).join('\n');
+    parts.push(`${code.length ? 'Also write' : 'Write'} the missing documentation for these${docs.length > 60 ? ` (first 60 of ${docs.length})` : ''}. Read each with atlas_read first. ${DOC_RULES} Then run atlas_doc_check.\n\n${list}`);
+  }
+  return parts.join('\n\n');
+}
+
+/** Is a finding (from before a fix) still among the findings? Lines move, so it matches by rule, file and node or text. Used by the fix-one-by-one queue to mark fixed / not fixed. */
+export function findingStillThere(f: FixFinding, findings: FixFinding[]): boolean {
+  return findings.some((g) => g.rule === f.rule && g.file === f.file
+    && ((f.node && g.node === f.node && (!f.text || g.text === f.text)) || (!!f.text && g.text === f.text) || (!f.node && !f.text && g.line === f.line)));
+}

@@ -25,6 +25,8 @@ import { registerSearch } from './views/search';
 import { registerFlow } from './views/flow';
 import { registerSessions } from './views/sessions';
 import { registerActions } from './chat/actions';
+import { registerWorkspaces } from './views/workspaces';
+import { registerQueue } from './chat/queue';
 
 /** The running engine, once started. */
 let core: Promise<Core> | undefined;
@@ -41,7 +43,7 @@ export function activate(ctx: vscode.ExtensionContext): { core: () => Promise<Co
   return { core: () => core! };
 }
 
-/** Start the index store, the views (Findings with the AI actions that use its checked findings, Rules, Tests with the test controller, Design, Proposals, the graph editor, Inspector, Docs, Code Search, the Flow of each chat, remote sessions), the status bar, the commands and the setup walkthrough (once per workspace); index the workspace folder once the workspace is trusted. */
+/** Start the index store, the views (Findings with the AI actions that use its checked findings and the fix-one-by-one queue, Rules, Tests with the test controller, Design, the graph editor, then Proposals (which paint their overlay on it), Inspector, Docs, Workspaces, Code Search, the Flow of each chat, Sessions), the status bar, the MCP server definition and the walkthrough commands. */
 function startViews(ctx: vscode.ExtensionContext, c: Core): void {
   const store = new AtlasStore(c);
   ctx.subscriptions.push(store);
@@ -50,13 +52,15 @@ function startViews(ctx: vscode.ExtensionContext, c: Core): void {
   maybeOfferSetup(ctx, store);
   const findings = registerFindings(ctx, store);
   registerActions(ctx, store, findings);
+  registerQueue(ctx, store, findings);
   registerRules(ctx, store);
   const tests = registerTests(ctx, store);
   registerDesign(ctx, store);
-  registerProposals(ctx, store);
   const graph = registerGraph(ctx, store);
+  registerProposals(ctx, store, graph);
   registerInspector(ctx, store, tests, graph);
   registerDocs(ctx, store);
+  registerWorkspaces(ctx, store);
   registerSearch(ctx, store, graph);
   registerFlow(ctx, store);
   registerSessions(ctx, store);

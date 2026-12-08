@@ -38,6 +38,9 @@ test('core events become chat parts; a tool call ends with the same target in th
   const [c] = translate({ type: 'changes', changes: [{ file: 'a.ts', diff: '', created: true, deleted: false }] });
   assert.deepEqual(c, { kind: 'changes', files: [{ file: 'a.ts', status: 'added' }] });
   assert.equal(translate({ type: 'changes', changes: [] }).length, 0);
+  const link = { from: 'web/api.ts::get', to: 'api/routes.py::list', relation: 'calls', evidence: ['web/api.ts:3'], rationale: 'GET /items' };
+  assert.deepEqual(translate({ type: 'links', links: [link] }), [{ kind: 'links', links: [link] }]);
+  assert.equal(translate({ type: 'links', links: [] }).length, 0);
   assert.equal(translate({ type: 'settled', aborted: false })[0].kind, 'done');
 });
 
