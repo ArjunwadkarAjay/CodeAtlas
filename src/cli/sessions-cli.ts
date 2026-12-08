@@ -1,7 +1,7 @@
 /*
  * The `codeatlas serve` and `codeatlas sessions` commands.
- *   serve [--root dir] [--host h] [--port p]   serve this repository to remote IDEs and CLIs; prints the URL
- *                     and a one-time pairing token (type "pair" for a new one, "clients" to list them, "revoke <id>")
+ *   serve [--root dir] [--host h] [--port p] [--webhooks]   serve this repository to remote IDEs and CLIs; prints the URL
+ *                     and a one-time pairing token; --webhooks adds /hooks/github|linear|jira (serve.yml) (type "pair" for a new one, "clients" to list them, "revoke <id>")
  *   sessions attach <url> [--name n]   pair with a server (the pairing token from CODEATLAS_PAIRING_TOKEN or stdin)
  *   sessions list | start "<prompt>" [--mode plan|auto] | apply <task> | revert <task> | stop <task> | remove <task>
  *            | proposal <task> | clients | detach      [--remote url]
@@ -32,19 +32,22 @@ function readLine(prompt: string): Promise<string> {
   });
 }
 
-/** `codeatlas serve`: start the server and keep it until Ctrl+C. */
+/** `codeatlas serve`: start the server (with the webhook routes when asked) and keep it until Ctrl+C. */
 export async function runServe(flags: Flags, cwd: string): Promise<number> {
   const { startServe, coreRunner, serveDir } = await import('./serve.js');
   const { createMcpServer } = await import('./mcpserver.js');
   const root = workspaces.findRepoRoot(path.resolve(cwd, str(flags.root) || '.'));
   const dir = serveDir();
+  const hooks = flags.webhooks ? (await import('./hooks.js')).webhookRoutes((await import('./hooks.js')).loadHookConfig(dir), root, { log }) : null;
   const srv = await startServe({
-    root, host: str(flags.host) || '127.0.0.1', port: Number(str(flags.port)) || 7420, runner: coreRunner(dir),
+    root, host: str(flags.host) || '127.0.0.1', port: Number(str(flags.port)) || 7420, runner: coreRunner(dir), routes: hooks ? hooks.routes : undefined,
     worktrees: path.join(store.cacheBase(), 'worktrees', path.basename(store.repoCacheDir(root))),
     mcp: createMcpServer({ root, mode: 'plan' }),
   });
+  if (hooks) hooks.bind(srv);
   log(`Code Atlas serving ${root}`);
   log(`URL: ${srv.url}   (MCP at ${srv.url}/mcp)`);
+  if (hooks) log(`${hooks.describe()} (config: ${path.join(dir, 'serve.yml')})`);
   log(`settings: ${path.join(dir, 'settings.json')}; AI token from CODEATLAS_AI_TOKEN`);
   /** Show a new pairing token to the operator (never logged elsewhere). */
   const pair = () => process.stderr.write(`\nPairing token (one-time, 10 minutes): ${srv.auth.newPairing()}\nOn the client: codeatlas sessions attach ${srv.url}   (or Code Atlas: Attach Remote Session…)\n\n`);

@@ -2,7 +2,7 @@
 
 Agents running on a server in git worktrees, paired IDEs and CLIs reviewing and applying their work (ADR 0047), and tasks started by project-management webhooks (ADR 0048). New with the Code OSS shell: not part of the Electron app's parity map.
 
-EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …"; **State-driven** "While …"; **Unwanted** "If … then …"; **Optional** "Where …". Code: `src/cli/serve.ts`, `src/cli/remote.ts`, `src/cli/sessions-cli.ts`, `src/main/git.ts`, `ide/extensions/codeatlas/src/views/sessions.ts`.
+EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …"; **State-driven** "While …"; **Unwanted** "If … then …"; **Optional** "Where …". Code: `src/cli/serve.ts`, `src/cli/hooks.ts`, `src/cli/remote.ts`, `src/cli/sessions-cli.ts`, `src/main/git.ts`, `ide/extensions/codeatlas/src/views/sessions.ts`.
 
 | ID | EARS type | Requirement | Verified by |
 | --- | --- | --- | --- |
@@ -17,3 +17,9 @@ EARS patterns: **Ubiquitous** "The system shall …"; **Event-driven** "When …
 | RMT-009 | Unwanted behaviour | If the agent is started for a folder that is not an opened repository or workspace, then the system shall refuse instead of running it elsewhere. | remote-session.test (worktrees are indexed first); manual |
 | RMT-010 | Ubiquitous | The Remote Sessions view shall list each attached server's tasks with their mode, stage and note, flag the ones that need review, count them and the waiting ones in its badge, and offer Review (multi-diff against this checkout), Apply (after a confirmation), Revert, the proposal, Stop and Remove; session tokens shall be kept in SecretStorage only. | browser check (attach, start, review, apply); IDE e2e (P10) |
 | RMT-011 | Ubiquitous | `codeatlas sessions` shall attach (pairing token from the environment or stdin, never argv), list, start, diff, apply, revert, stop, remove and detach, keeping remotes in an owner-only file. | manual: CLI against `codeatlas serve` |
+| RMT-012 | Optional feature | Where `codeatlas serve --webhooks` is used, the system shall accept GitHub, Linear and Jira deliveries at /hooks/github, /hooks/linear and /hooks/jira for each provider configured in serve.yml whose secret environment variable is set, and answer 404 for the others. | hooks.test; manual: signed curl against `codeatlas serve --webhooks` |
+| RMT-013 | Unwanted behaviour | If a delivery's HMAC-SHA256 signature of the raw body does not match the provider's secret, then the system shall refuse it (401) and start nothing; the comparison shall take constant time. | hooks.test |
+| RMT-014 | Unwanted behaviour | If a delivery id was received before, or the payload's timestamp is more than 5 minutes old, then the system shall refuse it (409). | hooks.test |
+| RMT-015 | Event-driven | When a ticket gets a trigger label, or a GitHub owner, member or collaborator comments a trigger keyword, the system shall start a remote task in the configured mode (Plan by default) flagged as needing review; other events shall be answered as ignored with the reason, and more than the hourly limit shall be refused (429). | hooks.test |
+| RMT-016 | Ubiquitous | The system shall give the agent a ticket's text only inside an untrusted `<ticket>` block it cannot close, with the instruction to use it as a description only; ticket text shall never choose the mode, commands or tests. | hooks.test |
+| RMT-017 | Ubiquitous | Webhook secrets shall be read only from the environment variables named in serve.yml (outside the repository) and never written to argv, logs or tasks; a webhook task shall stay flagged until a developer marks it reviewed, and nothing shall be applied or pushed without the developer. | hooks.test; code review |

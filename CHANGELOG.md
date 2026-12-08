@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Webhooks from GitHub, Linear and Jira** (`codeatlas serve --webhooks`, ADR 0048): a ticket labelled
+  `codeatlas` (or a collaborator's keyword comment on GitHub) starts a Plan task on the server, flagged for review
+  in the Remote Sessions view. Deliveries must be signed (HMAC-SHA256) and are accepted once; ticket text reaches
+  the agent only as untrusted data; secrets come from environment variables named in `serve.yml`.
 - **Remote sessions** (`codeatlas serve`, ADR 0047): run agents on a server, each task in its own git worktree,
   and review, apply and revert their work from the IDE's Remote Sessions view or `codeatlas sessions`. Clients
   pair with a one-time token and use an expiring, revocable session token sent only in the Authorization header;

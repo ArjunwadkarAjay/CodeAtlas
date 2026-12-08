@@ -57,6 +57,15 @@
 - [ ] Let the IDE and CLI apply or revert a remote worktree after review.
 - [ ] Add a remote-session integration test using a temporary repository and worktree.
 
+## Webhooks from project-management tools
+
+- [x] Start a remote task when a GitHub, Linear or Jira ticket gets a trigger label (or a trusted GitHub commenter writes a keyword).
+- [x] Accept only signed deliveries (HMAC-SHA256, constant-time compare) and refuse replays (delivery id, stale timestamp).
+- [x] Keep webhook config and secrets outside the repository (serve.yml + environment variables); no test commands from config or tickets.
+- [x] Pass ticket text to the agent as untrusted data; Plan mode by default; never push or apply on the server.
+- [x] Flag webhook tasks as needing review in the IDE's Remote Sessions view until a developer marks them reviewed.
+- [x] Unit tests for signatures, replays, ticket parsing per provider, prompt wrapping and the HTTP routes.
+
 ## Flow and chat sessions
 
 - [ ] Replace the plan/flow inference guesswork with explicit session state: Ask, Plan, Implement, Test, Verify, Document, or Commit.

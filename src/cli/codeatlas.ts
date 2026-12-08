@@ -81,9 +81,11 @@ Structural search & rules (ast-grep; scope: this repo)
                              (CODEATLAS_MCP_TOKEN, or a token saved once in the user cache)
 
 Remote sessions (a server runs agents in git worktrees; IDEs and CLIs review and apply their changes)
-  serve [--root dir] [--port 7420] [--host 127.0.0.1]
+  serve [--root dir] [--port 7420] [--host 127.0.0.1] [--webhooks]
                              Serve this repository: prints the URL and a one-time pairing token (type "pair" for
-                             another, "clients", "revoke <id>", "tasks"); MCP at /mcp behind the same session tokens
+                             another, "clients", "revoke <id>", "tasks"); MCP at /mcp behind the same session tokens;
+                             --webhooks: signed GitHub / Linear / Jira webhooks at /hooks/<provider> start Plan tasks
+                             (config: ~/.config/codeatlas/serve/serve.yml; secrets from the env variables it names)
   sessions attach <url> [--name n]   Pair (pairing token from CODEATLAS_PAIRING_TOKEN or stdin)
   sessions list | start "<prompt>" [--mode plan|auto] | diff|apply|revert|stop|remove|proposal|reviewed <task>
            | clients | detach   [--remote <url>]   apply / revert change this checkout (git apply, 3-way)

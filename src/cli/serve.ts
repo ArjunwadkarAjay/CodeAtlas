@@ -10,7 +10,7 @@
  *   - MCP: the Code Atlas MCP server at /mcp, behind the same session tokens (mcpHandler).
  * Settings (AI engine, provider, model) come from the server's own config folder (CODEATLAS_SERVE_DIR, default
  * ~/.config/codeatlas/serve); the AI token only from the CODEATLAS_AI_TOKEN environment variable, into the agent's
- * environment. Other triggers start tasks through `startTask` (and extra `routes`).
+ * environment. Webhooks (hooks.ts) start tasks through `startTask` and extra `routes`.
  */
 import * as crypto from 'crypto';
 import * as fs from 'fs';
