@@ -198,10 +198,10 @@ export function withRuleFix(text: string, f: Finding): { text: string; start: nu
   return { text: text.slice(0, at) + f.fix + text.slice(at + f.text.length), start: at, end: at + f.text.length };
 }
 
-/** The findings at a place, for the code actions of a diagnostic. */
+/** The findings at a place, for the code actions of a diagnostic. The file's path is the one the shown index uses (with the repository prefix in a workspace). */
 function findingsAt(store: AtlasStore, uri: vscode.Uri, line: number, rule: string): Finding[] {
-  if (!store.root) return [];
-  const rel = vscode.workspace.asRelativePath(uri, false);
+  const rel = store.relOf(uri);
+  if (!rel) return [];
   return store.allFindings().filter((f) => f.file === rel && f.line - 1 === line && f.rule === rule);
 }
 
@@ -267,7 +267,7 @@ const asFinding = (x: unknown): Finding | null => {
   return n && n.kind === 'finding' && n.f ? n.f : n && typeof n.rule === 'string' ? n as Finding : null;
 };
 
-/** Register the Findings view, its diagnostics and code actions, the filters, the fix preview, and the findings commands. */
+/** Register the Findings view, its diagnostics and code actions, the filters, the fix preview, and the findings commands. Feedback and Baseline follow an open workspace (Baseline writes one file per repository). */
 export function registerFindings(ctx: vscode.ExtensionContext, store: AtlasStore): FindingsTree {
   const tree = new FindingsTree(store);
   // the fixed text of a file for the fix preview (read only)
@@ -301,10 +301,11 @@ export function registerFindings(ctx: vscode.ExtensionContext, store: AtlasStore
     const cats = Object.keys(CATEGORIES);
     void vscode.commands.executeCommand('codeatlas.graph.findingFilters', { hiddenSeverities: [...tree.filter.hiddenSeverities], hiddenCategories: tree.filter.category ? cats.filter((c) => c !== tree.filter.category) : [] });
   };
-  /** Record a feedback change and reload the feedback. */
+  /** Record a feedback change and reload the feedback. In a workspace the engine sends it to the repository owning the finding's file. */
   const feedback = async (change: object, done: string) => {
-    if (!store.root) return;
-    try { await store.core.call('findingFeedback', store.root, change); await store.reloadFeedback(); vscode.window.setStatusBarMessage(done, 3000); }
+    const key = store.key();
+    if (!key) return;
+    try { await store.core.call('findingFeedback', key, change); await store.reloadFeedback(); vscode.window.setStatusBarMessage(done, 3000); }
     catch (e) { void vscode.window.showErrorMessage(`Code Atlas: ${e instanceof Error ? e.message : String(e)}`); }
   };
   /** Register one command. */
@@ -361,8 +362,8 @@ export function registerFindings(ctx: vscode.ExtensionContext, store: AtlasStore
   cmd('codeatlas.findings.hideBaselined', () => store.setShowHidden(false));
   cmd('codeatlas.findings.selectAll', () => { for (const f of store.findings()) tree.selected.add(findingKey(f)); tree.refresh(); });
   cmd('codeatlas.findings.clearSelection', () => { tree.selected.clear(); tree.refresh(); });
-  cmd('codeatlas.findings.dismiss', (x: unknown) => { const f = asFinding(x); if (f && f.fp) return feedback({ dismiss: { rule: f.rule, fp: f.fp } }, `Hidden as not useful (${f.rule})`); });
-  cmd('codeatlas.findings.restore', (x: unknown) => { const f = asFinding(x); if (f && f.fp) return feedback({ undismiss: { rule: f.rule, fp: f.fp } }, `Brought back (${f.rule})`); });
+  cmd('codeatlas.findings.dismiss', (x: unknown) => { const f = asFinding(x); if (f && f.fp) return feedback({ dismiss: { rule: f.rule, fp: f.fp, file: f.file } }, `Hidden as not useful (${f.rule})`); });
+  cmd('codeatlas.findings.restore', (x: unknown) => { const f = asFinding(x); if (f && f.fp) return feedback({ undismiss: { rule: f.rule, fp: f.fp, file: f.file } }, `Brought back (${f.rule})`); });
   cmd('codeatlas.findings.falsePositive', async (x: unknown) => {
     const f = asFinding(x); if (!f || !f.fp) return;
     const reason = await vscode.window.showInputBox({ title: 'False positive: why is the code right here?', prompt: 'Optional — it helps improve the rule', placeHolder: 'e.g. the value is checked two lines above' });
@@ -375,7 +376,7 @@ export function registerFindings(ctx: vscode.ExtensionContext, store: AtlasStore
     if (id) return vscode.commands.executeCommand('codeatlas.rules.open', id);
   });
   cmd('codeatlas.findings.baseline', async () => {
-    if (!store.root || !store.index) return;
+    if (!store.key() || !store.index) return;
     const sel = tree.selection();
     const rules = sel.length ? [...new Set(sel.map((f) => f.rule))] : null;
     const ok = await vscode.window.showInformationMessage(
@@ -383,9 +384,14 @@ export function registerFindings(ctx: vscode.ExtensionContext, store: AtlasStore
       { modal: true }, 'Baseline');
     if (ok !== 'Baseline') return;
     try {
-      const b = await store.core.call<{ file: string; added: number }>('baselineWrite', store.root, '', rules);
-      void vscode.window.showInformationMessage(`Recorded ${b.added} finding(s) in ${b.file}; re-checking…`);
-      await store.build({ incremental: true });
+      // a workspace: each repository records its own findings
+      let added = 0; const files: string[] = [];
+      for (const r of store.repos()) {
+        const b = await store.core.call<{ file: string; added: number }>('baselineWrite', store.key(), store.source.kind === 'workspace' ? r.root : '', rules);
+        added += b.added; files.push(r.prefix ? `${r.prefix}/${b.file}` : b.file);
+      }
+      void vscode.window.showInformationMessage(`Recorded ${added} finding(s) in ${files.join(', ')}; re-checking…`);
+      await store.refresh({ incremental: true });
     } catch (e) { void vscode.window.showErrorMessage(`Code Atlas: ${e instanceof Error ? e.message : String(e)}`); }
   });
   update();

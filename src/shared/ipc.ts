@@ -230,7 +230,7 @@ export interface PartialIndexEvent { repo: string; index: CodeAtlasIndex; stage:
 /** An updated index pushed to the renderer. The window reloads the stored parts. */
 export interface IndexUpdatedEvent { repo: string; reason: string }
 
-/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. findingFeedback also marks false positives. Includes testsReport. Includes testsDiscover, testsDiscoverAsk and testsSkip. Includes themeList / themeImport / themeDelete. Includes wikiBrief / wikiBriefWrite, behaviourStatus, aiContextStatus / aiContextWrite and docsForChanges. Includes each chat's session state (aiSessions, aiSessionSet, onAiSession). */
+/** The typed API exposed as `window.atlas`: index, files (read, save, delete), proposal edits and verification, standards checks, rules and design config, source control, AI sessions, wiki, terminals and settings. Also the early folders-and-files skeleton while indexing. Index parts are loaded lazily as compressed bytes. Per-folder chunks too. Includes discoverRun / discoverAdopt / discoverSkip. Includes discoverAsk. Includes baselineWrite and findingFeedback. findingFeedback also marks false positives. Includes testsReport. Includes testsDiscover, testsDiscoverAsk and testsSkip. Includes themeList / themeImport / themeDelete. Includes wikiBrief / wikiBriefWrite, behaviourStatus, aiContextStatus / aiContextWrite and docsForChanges. Includes each chat's session state (aiSessions, aiSessionSet, onAiSession). findingFeedback follows a workspace. */
 export interface AtlasApi {
   getState(): Promise<AppState>;
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
@@ -349,8 +349,8 @@ export interface AtlasApi {
   discoverAsk(root: string, project: string, focus?: string): Promise<DiscoveryResult>;
   /** Add findings to codeatlas/baseline.json (explicit user action): those of `rules`, or all with null. Baselined findings are hidden; only new ones show. */
   baselineWrite(root: string, project: string, rules: string[] | null): Promise<{ file: string; added: number; total: number }>;
-  /** Record what the developer did with findings (dismissed as not useful, marked a false positive with its reason, fixed per rule) and return the repository's feedback; no change reads it. */
-  findingFeedback(root: string, change?: { dismiss?: { rule: string; fp: string }; undismiss?: { rule: string; fp: string }; falsePositive?: { rule: string; fp: string; file: string; line: number; reason?: string }; fixed?: Record<string, number> }): Promise<FeedbackIpc>;
+  /** Record what the developer did with findings (dismissed as not useful, marked a false positive with its reason, fixed per rule) and return the repository's feedback; no change reads it. In a workspace it is merged over the repositories, and a change goes to the repository owning its file. */
+  findingFeedback(root: string, change?: { dismiss?: { rule: string; fp: string; file?: string }; undismiss?: { rule: string; fp: string; file?: string }; falsePositive?: { rule: string; fp: string; file: string; line: number; reason?: string }; fixed?: Record<string, number> }): Promise<FeedbackIpc>;
   /** The test suite of the open repository: test cases with what they check, and how tests spread over layers and modules. */
   testsReport(root: string): Promise<TestReportIpc>;
   /** Tests the repository is missing, from requirements, docs, complexity, history and entry points (plus the assistant's). */

@@ -54,7 +54,7 @@ type Candidate = {
 type Node = { kind: 'origin'; origin: string; rules: RuleEntry[] } | { kind: 'topic'; origin: string; topic: string; rules: RuleEntry[] } | { kind: 'rule'; r: RuleEntry }
   | { kind: 'source'; source: string; items: Candidate[] } | { kind: 'cand'; c: Candidate } | { kind: 'evidence'; label: string; description?: string; file?: string; line?: number };
 
-/** The Rules tree: Project, Bundled, Analysis, Other analyzers and Suggested groups. Labels are translated with vscode.l10n. */
+/** The Rules tree: Project, Bundled, Analysis, Other analyzers and Suggested groups. Labels are translated with vscode.l10n. It shows one project's rules: a repository of an open workspace or a sub-project, picked with Choose Project for Rules. */
 export class RulesTree implements vscode.TreeDataProvider<Node> {
   data: RulesList | null = null;
   /** Also list rules that are off or replaced by a project rule. */
@@ -64,16 +64,27 @@ export class RulesTree implements vscode.TreeDataProvider<Node> {
   private readonly changed = new vscode.EventEmitter<Node | undefined>();
   readonly onDidChangeTreeData = this.changed.event;
   private loading: Promise<RulesList | null> | null = null;
+  /** The project whose rules are shown ('' = the first repository): a repository of a workspace or a sub-project of a folder. */
+  project = '';
+  /** The engine key the rules were loaded for (the project resets when it changes). */
+  private loadedKey: string | null = null;
 
   /** Reload the rules once an index is ready (rules and counts change with it). */
   constructor(private readonly store: AtlasStore) { store.onDidChange(() => { if (store.status === 'ready') void this.load(); }); }
 
-  /** Load the rule list of the repository and set whether it has a commit-message convention. */
+  /** Load the rule list of the repository and set whether it has a commit-message convention. It loads the chosen project's rules (the first repository after the shown index changes) and whether there are several projects. */
   load(): Promise<RulesList | null> {
-    if (!this.store.root) return Promise.resolve(null);
+    const key = this.store.key();
+    if (!key) return Promise.resolve(null);
     if (this.loading) return this.loading;
-    this.loading = this.store.core.call<RulesList>('rulesList', this.store.root, '')
-      .then((d) => { this.data = d; void vscode.commands.executeCommand('setContext', 'codeatlas.commitConvention', !!d.commitMessage); this.changed.fire(undefined); return d; })
+    if (key !== this.loadedKey) { this.project = ''; this.suggested = null; this.loadedKey = key; }
+    this.loading = this.store.core.call<RulesList>('rulesList', key, this.project)
+      .then((d) => {
+        this.data = d;
+        void vscode.commands.executeCommand('setContext', 'codeatlas.commitConvention', !!d.commitMessage);
+        void vscode.commands.executeCommand('setContext', 'codeatlas.rulesProjects', d.projects.length > 1);
+        this.changed.fire(undefined); return d;
+      })
       .catch((e) => { void vscode.window.showErrorMessage(`Code Atlas: ${e instanceof Error ? e.message : String(e)}`); return null; })
       .finally(() => { this.loading = null; });
     return this.loading;
@@ -81,6 +92,19 @@ export class RulesTree implements vscode.TreeDataProvider<Node> {
 
   /** Redraw the tree. */
   refresh(): void { this.changed.fire(undefined); }
+
+  /** The label of the shown project ('' when there is only one): its path in the workspace or folder. */
+  projectLabel(): string {
+    const d = this.data;
+    if (!d || d.projects.length < 2) return '';
+    return (d.projects.find((p) => p.root === d.project) || { path: d.project }).path;
+  }
+
+  /** A file of the shown project (a path relative to it, as rule calls return them). */
+  projectUri(rel: string): vscode.Uri {
+    const base = (this.data && this.data.project) || this.store.root || '/';
+    return vscode.Uri.file(path.isAbsolute(rel) ? rel : path.join(base, rel));
+  }
 
   /** The rule with an id, if loaded. */
   rule(id: string): RuleEntry | undefined { return (this.data?.rules || []).find((r) => r.id === id) || (this.data?.rules || []).find((r) => r.id === id.replace(/@.*$/, '')); }
@@ -183,7 +207,7 @@ export class RulesTree implements vscode.TreeDataProvider<Node> {
   }
 }
 
-/** Register the Rules view, the read-only rule documents and the rules commands (discover, shown in the Rules view, adopt or skip a suggestion, ask the assistant, refine with AI, save a project rule checked against its own examples, commit with the convention). Labels are translated with vscode.l10n. */
+/** Register the Rules view, the read-only rule documents and the rules commands (discover, shown in the Rules view, adopt or skip a suggestion, ask the assistant, refine with AI, save a project rule checked against its own examples, commit with the convention). Labels are translated with vscode.l10n. Every rules call works on the chosen project, and Choose Project for Rules picks it. */
 export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): RulesTree {
   const tree = new RulesTree(store);
   const view = vscode.window.createTreeView('codeatlas.rules', { treeDataProvider: tree, showCollapseAll: true, manageCheckboxStateManually: true });
@@ -193,13 +217,13 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
   const idOf = (x: unknown): string | undefined => typeof x === 'string' ? x : (x as { r?: RuleEntry })?.r?.id;
   /** Show an engine error. */
   const fail = (e: unknown) => void vscode.window.showErrorMessage(`Code Atlas: ${e instanceof Error ? e.message : String(e)}`);
-  /** Change a rule in codeatlas/rules.yml, then reload the rules and re-check the code. */
+  /** Change a rule in codeatlas/rules.yml, then reload the rules and re-check the code. It works on the chosen project and re-checks what is shown. */
   const configure = async (change: { id: string; disabled?: boolean; severity?: string | null }) => {
-    if (!store.root) return;
-    try { await store.core.call('ruleConfigSet', store.root, '', change); await tree.load(); void store.build({ incremental: true }); } catch (e) { fail(e); }
+    if (!store.key()) return;
+    try { await store.core.call('ruleConfigSet', store.key(), tree.project, change); await tree.load(); void store.refresh(); } catch (e) { fail(e); }
   };
 
-  ctx.subscriptions.push(view,
+  ctx.subscriptions.push(view, tree.onDidChangeTreeData(() => { view.description = tree.projectLabel() || undefined; }),
     view.onDidChangeCheckboxState((e) => { for (const [n, s] of e.items) if (n.kind === 'rule') void configure({ id: n.r.id, disabled: s === vscode.TreeItemCheckboxState.Unchecked }); }),
     vscode.workspace.registerTextDocumentContentProvider(RULE_SCHEME, {
       provideTextDocumentContent: (uri) => {
@@ -209,32 +233,42 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
     }));
 
   cmd('codeatlas.rules.show', () => vscode.commands.executeCommand('codeatlas.rules.focus'));
+  // Choose the project whose rules are shown and edited: a repository of an open workspace, or a sub-project of a folder
+  cmd('codeatlas.rules.pickProject', async () => {
+    const d = tree.data || await tree.load();
+    if (!d || d.projects.length < 2) { void vscode.window.showInformationMessage(vscode.l10n.t('This repository has one project.')); return; }
+    const pick = await vscode.window.showQuickPick(d.projects.map((p) => ({ label: p.path, description: p.root === d.project ? vscode.l10n.t('shown') : undefined, detail: p.root, root: p.root })),
+      { title: vscode.l10n.t('Rules of which project?'), placeHolder: vscode.l10n.t('Each project keeps its own codeatlas/rules and rules.yml') });
+    if (!pick) return;
+    tree.project = pick.root; tree.suggested = null;
+    await tree.load();
+  });
   cmd('codeatlas.rules.refresh', () => tree.load());
   cmd('codeatlas.rules.showOff', () => { tree.showOff = true; void vscode.commands.executeCommand('setContext', 'codeatlas.rulesShowOff', true); tree.refresh(); });
   cmd('codeatlas.rules.hideOff', () => { tree.showOff = false; void vscode.commands.executeCommand('setContext', 'codeatlas.rulesShowOff', false); tree.refresh(); });
   void vscode.commands.executeCommand('setContext', 'codeatlas.rulesShowOff', tree.showOff);
   /** The candidate behind a command's argument. */
   const candOf = (x: unknown): Candidate | undefined => (x as { c?: Candidate })?.c;
-  /** Adopt suggestions (written to codeatlas/ now), then reload the rules and re-check. */
+  /** Adopt suggestions (written to codeatlas/ now), then reload the rules and re-check. It writes into the chosen project. */
   const adopt = async (ids: string[]) => {
-    if (!store.root || !ids.length) return;
+    if (!store.key() || !ids.length) return;
     try {
-      await store.core.call('discoverAdopt', store.root, '', ids, {});
+      await store.core.call('discoverAdopt', store.key(), tree.project, ids, {});
       if (tree.suggested) tree.suggested = tree.suggested.filter((c) => !ids.includes(c.id));
       void vscode.window.showInformationMessage(vscode.l10n.t('Adopted {0} suggestion(s); re-checking…', ids.length));
-      await tree.load(); void store.build({ incremental: true });
+      await tree.load(); void store.refresh();
     } catch (e) { fail(e); }
   };
   cmd('codeatlas.rules.adopt', (x: unknown) => { const c = candOf(x); if (c) return adopt([c.id]); });
   cmd('codeatlas.rules.skipSuggestion', async (x: unknown) => {
-    const c = candOf(x); if (!c || !store.root) return;
-    await store.core.call('discoverSkip', store.root, '', [c.id], false).catch(fail);
+    const c = candOf(x); if (!c || !store.key()) return;
+    await store.core.call('discoverSkip', store.key(), tree.project, [c.id], false).catch(fail);
     if (tree.suggested) tree.suggested = tree.suggested.filter((y) => y.id !== c.id);
     tree.refresh();
   });
   // Ask the assistant: a read-only session with any engine that reads the discovery, the fix history and the code, and submits rules (atlas_submit_rules); they are listed under Suggested
   cmd('codeatlas.rules.askAssistant', async (x?: unknown) => {
-    if (!store.root) return;
+    if (!store.key()) return;
     if (!store.index) await store.build();
     const c = candOf(x);
     const focus = c && c.kind === 'statement' ? `Write a rule that checks this stated rule: ${c.title}${c.cites?.[0] ? ` (${c.cites[0].file}${c.cites[0].line ? `:${c.cites[0].line}` : ''}: ${c.cites[0].text})` : ''}`
@@ -242,7 +276,7 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
     if (focus === undefined) return;
     try {
       const res = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Code Atlas: the assistant is writing rules (read only)…') },
-        () => store.core.call<{ candidates: Candidate[] }>('discoverAsk', store.root, '', focus));
+        () => store.core.call<{ candidates: Candidate[] }>('discoverAsk', store.key(), tree.project, focus));
       tree.suggested = res.candidates; tree.refresh();
       const ai = res.candidates.filter((y) => y.source === 'ai').length;
       void vscode.window.showInformationMessage(vscode.l10n.t('{0} rule(s) written by the assistant, listed under Rules ▸ Suggested. Nothing is written until you adopt one.', ai));
@@ -250,11 +284,11 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
     } catch (e) { fail(e); }
   });
   cmd('codeatlas.rules.open', async (x: unknown) => {
-    const id = idOf(x); if (!id || !store.root) return;
+    const id = idOf(x); if (!id || !store.key()) return;
     if (!tree.data) await tree.load();
     const r = tree.rule(id);
     if (!r) { void vscode.window.showWarningMessage(`Code Atlas: no rule "${id}" in this project.`); return; }
-    const uri = r.origin === 'project' ? vscode.Uri.file(path.isAbsolute(r.file) ? r.file : path.join(store.root, r.file)) : vscode.Uri.from({ scheme: RULE_SCHEME, path: `/${encodeURIComponent(r.id)}.yml` });
+    const uri = r.origin === 'project' ? tree.projectUri(r.file) : vscode.Uri.from({ scheme: RULE_SCHEME, path: `/${encodeURIComponent(r.id)}.yml` });
     await vscode.window.showTextDocument(uri, { preview: true });
   });
   cmd('codeatlas.rules.enable', (x: unknown) => { const id = idOf(x); if (id) return configure({ id, disabled: false }); });
@@ -269,16 +303,16 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
     if (pick) return configure({ id, severity: pick.value });
   });
   cmd('codeatlas.rules.customize', async (x: unknown) => {
-    const id = idOf(x); if (!id || !store.root) return;
+    const id = idOf(x); if (!id || !store.key()) return;
     try {
-      const rel = await store.core.call<string>('ruleCustomize', store.root, '', id);
+      const rel = await store.core.call<string>('ruleCustomize', store.key(), tree.project, id);
       await tree.load();
-      await vscode.window.showTextDocument(store.uri(rel));
+      await vscode.window.showTextDocument(tree.projectUri(rel));
     } catch (e) { fail(e); }
   });
   // Refine with AI: the assistant writes a project rule with the same id that no longer flags the false positives (Agent mode, in the chat)
   cmd('codeatlas.rules.refine', async (x: unknown) => {
-    const id = idOf(x); if (!id || !store.root) return;
+    const id = idOf(x); if (!id || !store.key()) return;
     if (!tree.data) await tree.load();
     const r = tree.rule(id);
     if (!r) { void vscode.window.showWarningMessage(`Code Atlas: no rule "${id}" in this project.`); return; }
@@ -305,7 +339,8 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
     /** The built-in git extension, whose API gives the commit message box. */
     const git = vscode.extensions.getExtension<{ getAPI(v: 1): { repositories: GitRepo[] } }>('vscode.git');
     const api = git ? (git.isActive ? git.exports : await git.activate()).getAPI(1) : null;
-    const repo = api?.repositories.find((r) => store.root && r.rootUri.fsPath === store.root) || api?.repositories[0];
+    const want = d?.project || store.root;
+    const repo = api?.repositories.find((r) => want && (want === r.rootUri.fsPath || want.startsWith(r.rootUri.fsPath + path.sep))) || api?.repositories[0];
     const msg = repo?.inputBox.value.trim() || '';
     if (cm && msg) {
       let fits = true;
@@ -318,10 +353,10 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
     await vscode.commands.executeCommand('git.commit', repo);
   });
   cmd('codeatlas.rules.delete', async (x: unknown) => {
-    const id = idOf(x); if (!id || !store.root) return;
+    const id = idOf(x); if (!id || !store.key()) return;
     const ok = await vscode.window.showWarningMessage(`Delete the project rule ${id}?`, { modal: true }, vscode.l10n.t('Delete'));
     if (ok !== vscode.l10n.t('Delete')) return;
-    try { await store.core.call('ruleDelete', store.root, '', id); await tree.load(); void store.build({ incremental: true }); } catch (e) { fail(e); }
+    try { await store.core.call('ruleDelete', store.key(), tree.project, id); await tree.load(); void store.refresh(); } catch (e) { fail(e); }
   });
   // Save a project rule (Ctrl/Cmd+S on codeatlas/rules/*.yml): the engine checks its YAML, runs its own examples and the rule itself, then writes it; an invalid rule is not saved and its problems are listed
   const ruleProblems = vscode.languages.createDiagnosticCollection('codeatlas-rule');
@@ -329,15 +364,15 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
   cmd('codeatlas.rules.save', async () => {
     const ed = vscode.window.activeTextEditor;
     const isRule = !!ed && /[\\/]codeatlas[\\/]rules[\\/][^\\/]+\.ya?ml$/.test(ed.document.uri.path);
-    if (!ed || !store.root || !isRule) return vscode.commands.executeCommand('workbench.action.files.save');
+    if (!ed || !store.key() || !isRule) return vscode.commands.executeCommand('workbench.action.files.save');
     const text = ed.document.getText();
     const id = (/^id:\s*([^\s#]+)/m.exec(text) || [])[1] || path.basename(ed.document.uri.path).replace(/\.ya?ml$/, '');
     try {
-      const rel = await store.core.call<string>('ruleWrite', store.root, '', id, text);
+      const rel = await store.core.call<string>('ruleWrite', store.key(), tree.project, id, text);
       ruleProblems.delete(ed.document.uri);
-      if (ed.document.isUntitled) { await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor'); await vscode.window.showTextDocument(store.uri(rel)); }
+      if (ed.document.isUntitled) { await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor'); await vscode.window.showTextDocument(tree.projectUri(rel)); }
       else await ed.document.save(); // the engine wrote the same text; this clears the editor's unsaved state
-      await tree.load(); void store.build({ incremental: true });
+      await tree.load(); void store.refresh();
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       const dg = new vscode.Diagnostic(new vscode.Range(0, 0, 0, Number.MAX_SAFE_INTEGER), msg, vscode.DiagnosticSeverity.Error); dg.source = 'Code Atlas';
@@ -346,11 +381,11 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
     }
   });
   cmd('codeatlas.rules.discover', async () => {
-    if (!store.root) return;
+    if (!store.key()) return;
     if (!store.index) await store.build();
     try {
       const res = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Code Atlas: discovering rules and limits…' },
-        () => store.core.call<{ candidates: Candidate[]; skipped: number; notes: string[] }>('discoverRun', store.root, ''));
+        () => store.core.call<{ candidates: Candidate[]; skipped: number; notes: string[] }>('discoverRun', store.key(), tree.project));
       tree.suggested = res.candidates; tree.refresh();
       await vscode.commands.executeCommand('codeatlas.rules.focus');
       if (!res.candidates.length) { void vscode.window.showInformationMessage(`No new rules or limits to suggest${res.skipped ? ` (${res.skipped} skipped before)` : ''}.`); return; }
@@ -361,7 +396,7 @@ export function registerRules(ctx: vscode.ExtensionContext, store: AtlasStore): 
       if (picks.length) await adopt(picks.map((p) => p.id));
       const rest = res.candidates.filter((c) => !picks.some((p) => p.id === c.id));
       if (rest.length && (await vscode.window.showInformationMessage(`Skip the other ${rest.length} suggestion(s) next time?`, 'Skip them')) === 'Skip them') {
-        await store.core.call('discoverSkip', store.root, '', rest.map((c) => c.id), false);
+        await store.core.call('discoverSkip', store.key(), tree.project, rest.map((c) => c.id), false);
       }
     } catch (e) { fail(e); }
   });

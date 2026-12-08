@@ -85,12 +85,12 @@ function rowLabel(f: Finding): string {
   return colon > 0 && colon < 40 ? m.slice(colon + 2) : m;
 }
 
-/** Dismiss a finding as not useful (or bring it back): hidden, and counted against its rule's noise rate. */
+/** Dismiss a finding as not useful (or bring it back): hidden, and counted against its rule's noise rate. The finding's file goes along, so in a workspace it is recorded in its own repository. */
 async function dismiss(f: Finding): Promise<void> {
   if (!state.root || !f.fp) return;
   const undo = state.filters.dismissed.has(f.fp);
   try {
-    const fb = await window.atlas.findingFeedback(state.root, undo ? { undismiss: { rule: f.rule, fp: f.fp } } : { dismiss: { rule: f.rule, fp: f.fp } });
+    const fb = await window.atlas.findingFeedback(state.root, undo ? { undismiss: { rule: f.rule, fp: f.fp, file: f.file } } : { dismiss: { rule: f.rule, fp: f.fp, file: f.file } });
     state.filters.dismissed = new Set(fb.dismissed);
     if (!undo) toast('Dismissed as not useful — it counts toward the rule\'s noise rate (Rules tab)');
     actions.renderLevel(true);

@@ -210,7 +210,7 @@ class Proposals implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCon
   }
 }
 
-/** Register the Proposals view, its pages and the proposal and review commands: load (verified on load per Settings ▸ Proposals check), add (from the chat's edits), show the intent page (no code), show on the graph, export the merged index, the proposal format help, review (each step shown on the graph and in the Inspector), verify (auto-approve, Revise with AI), apply (Undo, Implement the rest with AI) and implement with AI. */
+/** Register the Proposals view, its pages and the proposal and review commands: load (verified on load per Settings ▸ Proposals check), add (from the chat's edits), show the intent page (no code), show on the graph, export the merged index, the proposal format help, review (each step shown on the graph and in the Inspector), verify (auto-approve, Revise with AI), apply (Undo, Implement the rest with AI) and implement with AI. Apply and Verify work on what is shown (a workspace's repositories too). */
 export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStore, graph: GraphApi): void {
   const pr = new Proposals(ctx, store);
   // the graph overlays the shown proposals (added / changed / removed nodes and links, rejected changes left out)
@@ -344,13 +344,13 @@ export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStor
   cmd('codeatlas.proposal.show', (x?: unknown) => { const p = proposalOf(x); if (p) return preview(page(p.id, 'plan.md')); });
   cmd('codeatlas.proposal.intent', async (x?: unknown) => {
     const p = proposalOf(x);
-    if (!p || !store.root) return;
+    if (!p || !store.key()) return;
     const sv = store.core.lib<SchemaModule>('shared/schemaview.js');
     const ordered = pr.lib().orderedChanges(p);
     // what Apply would find in the files now (nothing is written): applied already, or a conflict
     const outcomes = new Map<string, string>();
     const withCode = ordered.filter((c) => c.code);
-    if (withCode.length) { try { const r = await store.core.call<{ outcomes: { id: string; status: string }[] }>('proposalEdits', store.root, codeChanges(withCode)); for (const o of r.outcomes) outcomes.set(o.id, o.status); } catch { /* review states only */ } }
+    if (withCode.length) { try { const r = await store.core.call<{ outcomes: { id: string; status: string }[] }>('proposalEdits', store.key(), codeChanges(withCode)); for (const o of r.outcomes) outcomes.set(o.id, o.status); } catch { /* review states only */ } }
     const nodes = new Map((store.index?.nodes || []).map((n) => [n.id, n]));
     const incoming = new Map<string, number>();
     for (const e of store.index?.edges || []) incoming.set(e.to, (incoming.get(e.to) || 0) + 1);
@@ -375,12 +375,13 @@ export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStor
    * Verify a proposal's accepted code against the standards and show the result. Where the check is Verify and
    * auto-approve, the changes that pass and have no decision yet are accepted; findings offer Revise with AI (a new
    * planning request for a revised proposal without them).
+   * It checks the shown index's repositories (a workspace too).
    */
   const verify = async (p: Proposal, quiet = false) => {
-    if (!store.root) return;
+    if (!store.key()) return;
     try {
       const r = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Verifying "${p.title}" against the standards…` },
-        () => store.core.call<Standards>('proposalVerify', store.root, codeChanges(pr.accepted(p))));
+        () => store.core.call<Standards>('proposalVerify', store.key(), codeChanges(pr.accepted(p))));
       pr.verified.set(p.id, r);
       let approved = 0;
       if (vscode.workspace.getConfiguration('codeatlas').get<string>('proposalCheck', 'verify') === 'verify-approve') {
@@ -401,7 +402,7 @@ export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStor
     } catch (e) { fail(e); }
   };
   cmd('codeatlas.proposal.verify', async (x?: unknown) => {
-    const p = proposalOf(x); if (!p || !store.root) { void vscode.window.showWarningMessage('Code Atlas: load a proposal first.'); return; }
+    const p = proposalOf(x); if (!p || !store.key()) { void vscode.window.showWarningMessage('Code Atlas: load a proposal first.'); return; }
     await verify(p);
   });
   cmd('codeatlas.proposal.add', (data: unknown) => {
@@ -435,11 +436,11 @@ export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStor
     if (await vscode.workspace.applyEdit(we)) vscode.window.setStatusBarMessage('Apply undone', 3000);
   };
   cmd('codeatlas.proposal.apply', async (x?: unknown) => {
-    const p = proposalOf(x); if (!p || !store.root) { void vscode.window.showWarningMessage('Code Atlas: load a proposal first.'); return; }
+    const p = proposalOf(x); if (!p || !store.key()) { void vscode.window.showWarningMessage('Code Atlas: load a proposal first.'); return; }
     const changes = pr.accepted(p);
     if (!changes.length) { void vscode.window.showWarningMessage('Every change is rejected.'); return; }
     let res: ProposalEdits;
-    try { res = await store.core.call<ProposalEdits>('proposalEdits', store.root, codeChanges(changes)); } catch (e) { fail(e); return; }
+    try { res = await store.core.call<ProposalEdits>('proposalEdits', store.key(), codeChanges(changes)); } catch (e) { fail(e); return; }
     const we = new vscode.WorkspaceEdit();
     const conflicts: string[] = [];
     for (const e of res.edits) {

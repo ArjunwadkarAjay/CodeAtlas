@@ -256,7 +256,7 @@
   "findings.fixOneByOne": {
    "status": "ide",
    "to": "codeatlas.findings.fixOneByOne (chat/queue.ts: one Agent chat, a turn per finding, re-index, results page)",
-   "verifiedBy": "tests/unit/prompts.test.ts (findingStillThere); ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop"
+   "verifiedBy": "tests/unit/prompts.test.ts (findingStillThere); ide/test/e2e.mjs: Document Everything Missing: a full run, level by level, to its summary; ide/test/e2e.mjs: Fix One by One: a full run fixes the checked finding"
   },
   "findings.fixSelection": {
    "status": "ide",
@@ -286,7 +286,7 @@
   "findings.stopQueue": {
    "status": "ide",
    "to": "codeatlas.findings.stopQueue (and Cancel on the progress notification)",
-   "verifiedBy": "ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop"
+   "verifiedBy": "ide/test/e2e.mjs: Document Everything Missing: a full run, level by level, to its summary; ide/test/e2e.mjs: Fix One by One: a full run fixes the checked finding"
   },
   "fit": {
    "status": "ide",
@@ -909,8 +909,8 @@
   },
   "ai:sessionSet": {
    "status": "ide",
-   "to": "not called: the IDE's session stages are moved by the core from the chat's own events (src/core/service.ts), and the Flow view reads them",
-   "verifiedBy": "ide/test/e2e.mjs: Flow view shows the chat stages"
+   "to": "codeatlas.chat (src/chat/participant.ts setStage): Plan waiting for review, implementing, applying, findings ignored — the same stages as the app's flowstate.set; the Flow view reads them",
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal (Flow: waiting for your review)"
   },
   "ai:sessions": {
    "status": "ide",
@@ -1125,8 +1125,8 @@
   },
   "repo:indexPart": {
    "status": "ide",
-   "to": "store.ts (stored index parts read in the extension host)",
-   "verifiedBy": "tests/unit/core.test.ts"
+   "to": "store.ts reload(): the outline, then each folder's chunk, then the findings and design (extra), as in the app",
+   "verifiedBy": "tests/unit/core.test.ts; ide/test/e2e.mjs (CODEATLAS_LAZY_MIN_NODES=1: every check runs on an index loaded in parts)"
   },
   "rule:configSet": {
    "status": "ide",
@@ -1337,7 +1337,7 @@
   "AIA-012": {
    "status": "ide",
    "to": "codeatlas.docs.all (chat/queue.ts)",
-   "verifiedBy": "ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop"
+   "verifiedBy": "ide/test/e2e.mjs: Document Everything Missing: a full run, level by level, to its summary; ide/test/e2e.mjs: Fix One by One: a full run fixes the checked finding"
   },
   "AIA-013": {
    "status": "ide",
@@ -1415,7 +1415,7 @@
   "AIA-028": {
    "status": "ide",
    "to": "codeatlas.proposal.apply: Undo and Implement the other N with AI",
-   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify"
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: verify auto-approves, Apply, then Undo"
   },
   "AIA-029": {
    "status": "native",
@@ -1438,7 +1438,7 @@
   "AIA-033": {
    "status": "ide",
    "to": "the queue and Document Everything run in their own chat whatever is shown; progress notification, Skip item, results page",
-   "verifiedBy": "ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop"
+   "verifiedBy": "ide/test/e2e.mjs: Document Everything Missing: a full run, level by level, to its summary; ide/test/e2e.mjs: Fix One by One: a full run fixes the checked finding"
   },
   "AIA-034": {
    "status": "ide",
@@ -1949,8 +1949,8 @@
   },
   "IDX-027": {
    "status": "ide",
-   "to": "the extension host holds the whole stored index, so a folder's symbols are always loaded",
-   "verifiedBy": "tests/unit/core.test.ts"
+   "to": "store.ts reload(): a large index shows its outline at once and loads every folder's chunk right after (the graph redraws as they arrive)",
+   "verifiedBy": "ide/test/e2e.mjs (CODEATLAS_LAZY_MIN_NODES=1): Graph views and lenses"
   },
   "IDX-028": {
    "status": "ide",
@@ -2304,12 +2304,12 @@
   "RUL-019": {
    "status": "ide",
    "to": "checkboxes in the Findings tree; Fix together / one by one / Add docs / Clear in the view title",
-   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems"
+   "verifiedBy": "ide/test/e2e.mjs: Findings tree and Problems; ide/test/e2e.mjs: Fix One by One: a full run fixes the checked finding"
   },
   "RUL-020": {
    "status": "ide",
    "to": "codeatlas.findings.fixOneByOne",
-   "verifiedBy": "tests/unit/prompts.test.ts (findingStillThere)"
+   "verifiedBy": "tests/unit/prompts.test.ts (findingStillThere); ide/test/e2e.mjs: Fix One by One: a full run fixes the checked finding"
   },
   "RUL-021": {
    "status": "ide",
@@ -2830,8 +2830,8 @@
   },
   "Apply a proposal's code without AI: review, write, undo": {
    "status": "ide",
-   "to": "codeatlas.proposals view: review, codeatlas.proposal.apply (refactor preview; undo with the editor)",
-   "verifiedBy": "ide/test/e2e.mjs: \"Proposals: load, review, verify\"; proposal apply browser check"
+   "to": "codeatlas.proposals view: review, codeatlas.proposal.apply (refactor preview, then Undo / Implement the other N with AI)",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: verify auto-approves, Apply, then Undo"
   },
   "Behaviour docs: wiki brief, checklist, AI context files": {
    "status": "ide",
@@ -2876,7 +2876,7 @@
   "Folder docs: hover summary, Add documentation, Document Everything order": {
    "status": "ide",
    "to": "the Inspector's docs line (\"No documentation — click to add\"), codeatlas.docs.all (folders, then files, then symbols)",
-   "verifiedBy": "ide/test/e2e.mjs: Document Everything Missing: batches in one chat, then stop; ide/test/e2e.mjs: Inspector follows the editor"
+   "verifiedBy": "ide/test/e2e.mjs: Document Everything Missing: a full run, level by level, to its summary; ide/test/e2e.mjs: Inspector follows the editor"
   },
   "Graph navigation and filters": {
    "status": "ide",
@@ -2904,8 +2904,8 @@
   },
   "Lazy loading: the graph first, findings after; an unchanged repository opens without re-indexing": {
    "status": "ide",
-   "to": "store.ts: the skeleton during a first index (index:partial); opening syncs the stored index (no re-index when unchanged); the extension host holds the whole index, so no chunk is ever missing",
-   "verifiedBy": "tests/unit/core.test.ts; ide/test/e2e.mjs: Index status in the status bar"
+   "to": "store.ts: the skeleton during a first index (index:partial); opening syncs the stored index (no re-index when unchanged) and loads it in parts: outline, folder chunks, then findings and design",
+   "verifiedBy": "tests/unit/core.test.ts; ide/test/e2e.mjs (CODEATLAS_LAZY_MIN_NODES=1): Index status in the status bar, Graph views and lenses"
   },
   "Modern components: select, search popup, overflow, reset view, icons": {
    "status": "dropped",
@@ -2918,7 +2918,7 @@
   "OpenWiki and workspaces": {
    "status": "ide",
    "to": "the Docs and Workspaces views, codeatlas.linkWorkspace, codeatlas.wikiVisualize",
-   "verifiedBy": "ide/test/e2e.mjs: Workspaces view: link repositories; ide/test/e2e.mjs: Docs view"
+   "verifiedBy": "ide/test/e2e.mjs: Workspaces view: link repositories; ide/test/e2e.mjs: Docs view; ide/test/e2e.mjs: Workspace: Findings and Rules follow its repositories"
   },
   "Parity snapshot: every command of the app is listed for the Code OSS shell": {
    "status": "ide",
@@ -2967,7 +2967,7 @@
   "Verify a proposal against the standards (rules, design.yml) and auto-approve what passes": {
    "status": "ide",
    "to": "codeatlas.proposal.verify",
-   "verifiedBy": "ide/test/e2e.mjs: \"Proposals: load, review, verify\""
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: verify auto-approves, Apply, then Undo"
   },
   "View bar, proposals end to end (Inspector review, compact views), Flow view": {
    "status": "ide",
@@ -4360,8 +4360,9 @@
    "verifiedBy": "ide/test/e2e.mjs: Docs view; Workspaces view: link repositories; Document Everything Missing"
   },
   "Draw a change proposal to review before applying": {
-   "status": "native",
-   "to": "VS Code colour themes and Preferences: Color Theme"
+   "status": "ide",
+   "to": "the Proposals view and codeatlas.proposal.* (a proposal reviewed before Apply)",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: load, review, verify"
   },
   "Edit": {
    "status": "ide",
@@ -4569,7 +4570,7 @@
   "Fix Selected Findings One by One": {
    "status": "ide",
    "to": "the matching codeatlas.* command title or notification",
-   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts; ide/test/e2e.mjs: Fix One by One: a full run fixes the checked finding"
   },
   "Fix Selected Findings Together": {
    "status": "ide",
@@ -6096,8 +6097,9 @@
    "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
   },
   "Review the edits as a proposal built from them": {
-   "status": "native",
-   "to": "VS Code colour themes and Preferences: Color Theme"
+   "status": "ide",
+   "to": "the chat button Show as proposal (codeatlas.chat.showAsProposal)",
+   "verifiedBy": "tests/unit/fromchanges.test.ts"
   },
   "Rewrite with AI": {
    "status": "ide",
@@ -6456,7 +6458,7 @@
   "Show the chat this queue runs in": {
    "status": "ide",
    "to": "the chat participant (VS Code chat view) and its buttons",
-   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP); ide/test/e2e.mjs: Fix One by One: a full run fixes the checked finding"
   },
   "Show the new findings with Fix / Ignore": {
    "status": "native",
@@ -6556,12 +6558,12 @@
   "Stop Fix Queue": {
    "status": "ide",
    "to": "the matching codeatlas.* command title or notification",
-   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts"
+   "verifiedBy": "node ide/scripts/contributions.mjs --check; tests/unit/parity.test.ts; ide/test/e2e.mjs: Fix One by One: a full run fixes the checked finding"
   },
   "Stop the queue": {
    "status": "ide",
    "to": "the chat participant (VS Code chat view) and its buttons",
-   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP)"
+   "verifiedBy": "ide/test/e2e.mjs: Chat: @codeatlas plans a proposal; Chat: agent changes and Show changes; AI engines: a local CLI (ACP); ide/test/e2e.mjs: Fix One by One: a full run fixes the checked finding"
   },
   "Stop this chat's assistant": {
    "status": "dropped",
@@ -6987,8 +6989,9 @@
    "verifiedBy": "tests/unit/ide-scripts.test.ts (l10n); node ide/scripts/l10n.mjs --report"
   },
   "Verify and auto-approve what passes": {
-   "status": "native",
-   "to": "VS Code colour themes and Preferences: Color Theme"
+   "status": "ide",
+   "to": "the codeatlas.proposalCheck setting (verify-approve) used by codeatlas.proposal.verify",
+   "verifiedBy": "ide/test/e2e.mjs: Proposals: verify auto-approves, Apply, then Undo"
   },
   "Verifying against the rules and design.yml…": {
    "status": "ide",

@@ -34,7 +34,7 @@ import * as ruleset from '../main/ruleset.js';
 import * as discovery from '../main/discover/index.js';
 import { aiCandidates } from '../main/discover/ai.js';
 import { writeBaseline } from '../main/baseline.js';
-import { loadFeedback, recordFeedback, type FeedbackChange } from '../main/feedback.js';
+import { loadFeedback, mergeFeedback, recordFeedback, type FeedbackChange } from '../main/feedback.js';
 import { testReport } from '../main/testsuite.js';
 import { discoverTests, setAiTestCandidates, skipTests, readScenarios } from '../main/discover/tests.js';
 import { testScenariosPrompt } from '../shared/prompts.js';
@@ -204,7 +204,7 @@ export interface CoreService {
   dispose(): void;
 }
 
-/** Create the core service: register every handler (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings) in a table. Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the client loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. Includes the baseline and finding feedback. findingFeedback reads the flagged code of a false positive (inside the root). testsReport reads the test suite. testsDiscover / testsDiscoverAsk / testsSkip find missing tests. Includes the colour schemes (themeList, themeImport, themeDelete). Includes the wiki brief, the behaviour docs checklist, the AI context files and the docs citing changed files (and after Agent runs, the wiki / behaviour docs sync). Keeps one session state per chat (src/shared/session.ts: moved by its events, ai:prompt and ai:sessionSet; sent as ai:session); in Plan mode a turn's proposals are sent when it settles. An agent starts only in an opened repository or workspace (never a fallback folder). */
+/** Create the core service: register every handler (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings) in a table. Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the client loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. Includes the baseline and finding feedback. findingFeedback reads the flagged code of a false positive (inside the root). testsReport reads the test suite. testsDiscover / testsDiscoverAsk / testsSkip find missing tests. Includes the colour schemes (themeList, themeImport, themeDelete). Includes the wiki brief, the behaviour docs checklist, the AI context files and the docs citing changed files (and after Agent runs, the wiki / behaviour docs sync). Keeps one session state per chat (src/shared/session.ts: moved by its events, ai:prompt and ai:sessionSet; sent as ai:session); in Plan mode a turn's proposals are sent when it settles. An agent starts only in an opened repository or workspace (never a fallback folder). In a workspace, finding feedback is merged over its repositories and a change goes to the repository owning its file; discovery and the baseline read the index of the project's own repository. */
 export function createCore(host: HostEnv): CoreService {
   const { settings, secrets, startRepo } = host;
   const table = new Map<string, (...args: unknown[]) => unknown>();
@@ -918,9 +918,14 @@ export function createCore(host: HostEnv): CoreService {
   // ---- discovery of rules and limits (suggestions; writes only on adopt)
   /** Where discovery remembers skipped suggestions (user data, never the repository). */
   const discoverState = () => path.join(userData(), 'state');
+  /** The stored index of the repository that holds a project folder (in a workspace, that project's own repository). */
+  const indexFor = (root: unknown, dir: string) => {
+    const own = roots.repos(String(root)).map((r) => path.resolve(r.root)).sort((a, b) => b.length - a.length).find((r) => dir === r || dir.startsWith(r + path.sep));
+    return store.loadIndex(own || repoDir(root));
+  };
   handle(CHANNELS.discoverRun, (root: unknown, project: unknown) => {
     const dir = projectDir(root, project);
-    const index = store.loadIndex(repoDir(root));
+    const index = indexFor(root, dir);
     if (!index) throw new Error('Index the repository first.');
     return discovery.discoverAll(dir, index, { stateDir: discoverState() });
   });
@@ -930,7 +935,7 @@ export function createCore(host: HostEnv): CoreService {
   });
   handle(CHANNELS.discoverAsk, async (root: unknown, project: unknown, focus: unknown) => {
     const dir = projectDir(root, project);
-    const index = store.loadIndex(repoDir(root));
+    const index = indexFor(root, dir);
     if (!index) throw new Error('Index the repository first.');
     const f = typeof focus === 'string' && focus.trim() ? focus.trim().slice(0, 1500) : '';
     const prompt = 'Find rules this codebase should be checked by, write them as ast-grep rules, and submit them with atlas_submit_rules. Do not edit files.\n\n' +
@@ -947,7 +952,7 @@ export function createCore(host: HostEnv): CoreService {
   });
   handle(CHANNELS.baselineWrite, (root: unknown, project: unknown, rules: unknown) => {
     const dir = projectDir(root, project);
-    const index = store.loadIndex(repoDir(root));
+    const index = indexFor(root, dir);
     if (!index) throw new Error('Index the repository first.');
     return writeBaseline(dir, index, Array.isArray(rules) ? rules.map(String) : null);
   });
@@ -974,7 +979,31 @@ export function createCore(host: HostEnv): CoreService {
   });
   handle(CHANNELS.testsSkip, (root: unknown, ids: unknown, reset: unknown) => skipTests(discoverState(), repoDir(root), Array.isArray(ids) ? ids.map(String) : [], !!reset));
   handle(CHANNELS.findingFeedback, (root: unknown, change: unknown) => {
-    const dir = repoDir(root);
+    // a workspace: every repository's feedback merged; a change goes to the repository owning its file
+    const many = typeof root === 'string' && root.startsWith('workspace:') ? safeRepos(root) : [];
+    if (many.length > 1) {
+      if (!change || typeof change !== 'object') return mergeFeedback(many.map((r) => loadFeedback(discoverState(), r.root)));
+      const c = change as { dismiss?: { file?: unknown }; undismiss?: { file?: unknown }; falsePositive?: { file?: unknown } };
+      const file = [c.falsePositive, c.dismiss, c.undismiss].map((x) => x && x.file).find((f): f is string => typeof f === 'string' && !!f);
+      let owner = many[0].root; let inner = change as Record<string, unknown>;
+      // taking a dismissal back without a file: the repository that holds it
+      const back = (change as { undismiss?: { fp?: unknown } }).undismiss;
+      if (!file && back && typeof back.fp === 'string') owner = (many.find((r) => loadFeedback(discoverState(), r.root).dismissed.includes(back.fp as string)) || many[0]).root;
+      if (file) {
+        const r = roots.resolve(String(root), file);
+        owner = r.repoRoot;
+        const fp = (change as { falsePositive?: Record<string, unknown> }).falsePositive;
+        if (fp) inner = { ...inner, falsePositive: { ...fp, file: r.rel } };
+      }
+      feedbackFor(owner, inner);
+      return mergeFeedback(many.map((r) => loadFeedback(discoverState(), r.root)));
+    }
+    return feedbackFor(repoDir(root), change);
+  });
+  /** The repositories behind a key ([] when it is unknown). */
+  const safeRepos = (root: string): { root: string; prefix: string }[] => { try { return roots.repos(root); } catch { return []; } };
+  /** Load a repository's finding feedback, or apply a change to it (dismiss, undismiss, false positive, fixed counts) and return it. */
+  const feedbackFor = (dir: string, change: unknown) => {
     if (!change || typeof change !== 'object') return loadFeedback(discoverState(), dir);
     const c = change as { dismiss?: { rule?: unknown; fp?: unknown }; undismiss?: { rule?: unknown; fp?: unknown }; falsePositive?: { rule?: unknown; fp?: unknown; file?: unknown; line?: unknown; reason?: unknown }; fixed?: Record<string, unknown> };
     /** A rule and fingerprint pair from the renderer, or undefined. */
@@ -993,7 +1022,7 @@ export function createCore(host: HostEnv): CoreService {
       falsePositive = { ...pair(x)!, file: x.file, line: Math.max(1, Math.round(x.line)), code, reason: typeof x.reason === 'string' ? x.reason : '' };
     }
     return recordFeedback(discoverState(), dir, { dismiss: pair(c.dismiss), undismiss: pair(c.undismiss), falsePositive, fixed });
-  });
+  };
   handle(CHANNELS.discoverSkip, (root: unknown, project: unknown, ids: unknown, reset: unknown) => discovery.skip(discoverState(), projectDir(root, project), Array.isArray(ids) ? ids.map(String) : [], !!reset));
   handle(CHANNELS.designConfigGet, (root: unknown, project: unknown) => {
     const dir = projectDir(root, project);

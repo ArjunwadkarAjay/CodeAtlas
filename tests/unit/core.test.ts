@@ -96,3 +96,49 @@ test('syncOptions turns settings into the same index options for every host', as
   assert.deepEqual(o.rulesDirs, ['/r']);
   assert.equal(syncOptions({}).docs, 'on', 'the default docs mode matches the CLI');
 });
+
+test('in a workspace, finding feedback is merged and goes to the repository owning the file; rules and discovery follow the chosen repository', { timeout: 240000 }, async () => {
+  process.env.CODEATLAS_CACHE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-core-cache-'));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-core-ws-'));
+  process.env.OPENWIKI_CONFIG_DIR = path.join(base, 'cfg');
+  /** A sample repository with a wiki marker, so it can be linked. */
+  const repo = (name: string) => {
+    const d = path.join(base, name);
+    fs.cpSync(SAMPLE_REPO, d, { recursive: true });
+    fs.mkdirSync(path.join(d, 'openwiki'), { recursive: true });
+    fs.writeFileSync(path.join(d, 'openwiki', '.last-update.json'), '{}');
+    fs.mkdirSync(path.join(d, '.git'));
+    return fs.realpathSync(d);
+  };
+  const a = repo('alpha'), b = repo('beta');
+  const { linkWorkspace } = await import('../../src/main/openwiki.js');
+  linkWorkspace('Pair', [a, b]);
+  const core = createCore(host());
+  try {
+    const index = await core.invoke(CHANNELS.openWorkspace, 'Pair', {}) as { meta: { roots: Record<string, string> }; findings?: { file: string; fp?: string; rule: string; line: number }[] };
+    assert.deepEqual(Object.keys(index.meta.roots).sort(), ['alpha', 'beta']);
+    const key = 'workspace:Pair';
+    // dismiss a finding of beta: recorded in beta only, read back merged
+    let fb = await core.invoke(CHANNELS.findingFeedback, key, { dismiss: { rule: 'r1', fp: 'fp-beta', file: 'beta/src/x.ts' } }) as { dismissed: string[]; rules: Record<string, { dismissed: number }> };
+    assert.deepEqual(fb.dismissed, ['fp-beta']);
+    /** A repository's own feedback. */
+    const own = (root: string) => core.invoke(CHANNELS.findingFeedback, root) as Promise<{ dismissed: string[] }>;
+    await core.invoke(CHANNELS.indexRepo, a, { sync: true }); await core.invoke(CHANNELS.indexRepo, b, { sync: true });
+    assert.deepEqual((await own(b)).dismissed, ['fp-beta']);
+    assert.deepEqual((await own(a)).dismissed, []);
+    // a false positive keeps its path inside its own repository
+    fb = await core.invoke(CHANNELS.findingFeedback, key, { falsePositive: { rule: 'r2', fp: 'fp-alpha', file: 'alpha/package.json', line: 1, reason: 'test' } }) as typeof fb;
+    assert.deepEqual([...fb.dismissed].sort(), ['fp-alpha', 'fp-beta']);
+    const fa = await core.invoke(CHANNELS.findingFeedback, a) as { falsePositives: { file: string }[] };
+    assert.equal(fa.falsePositives[0].file, 'package.json');
+    // taking a dismissal back without a file finds the repository that holds it
+    fb = await core.invoke(CHANNELS.findingFeedback, key, { undismiss: { rule: 'r1', fp: 'fp-beta' } }) as typeof fb;
+    assert.deepEqual(fb.dismissed, ['fp-alpha']);
+    // rules list the workspace's repositories as projects; a project picks its repository
+    const rl = await core.invoke(CHANNELS.rulesList, key, b) as { project: string; projects: { path: string; root: string }[] };
+    assert.equal(rl.project, b);
+    assert.deepEqual(rl.projects.map((p) => p.path).sort(), ['alpha', 'beta']);
+    const d = await core.invoke(CHANNELS.discoverRun, key, b) as { candidates: unknown[] };
+    assert.ok(Array.isArray(d.candidates));
+  } finally { core.dispose(); delete process.env.OPENWIKI_CONFIG_DIR; }
+});

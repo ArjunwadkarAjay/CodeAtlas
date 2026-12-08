@@ -5,10 +5,13 @@
  */
 import * as http from 'http';
 
-export type Turn = { tool: string; args: Record<string, unknown> } | { text: string } | { status: number; message: string };
+/** One scripted turn: a tool call, a text answer, or an HTTP error; with `when` (a regular expression), only a request whose user messages match takes it. */
+export type Turn = ({ tool: string; args: Record<string, unknown> } | { text: string } | { status: number; message: string }) & { when?: string };
 
-export interface FakeLlm { url: string; requests: { messages: { role: string; content?: unknown }[]; tools?: { function: { name: string } }[] }[]; close(): Promise<void> }
+/** A running fake model: its URL, the requests it got, add() to script more turns at the end of the queue, and close(). */
+export interface FakeLlm { url: string; requests: { messages: { role: string; content?: unknown }[]; tools?: { function: { name: string } }[] }[]; add(turns: Turn[]): void; close(): Promise<void> }
 
+/** Start the fake model on a free local port with its first turns (add() appends more). */
 export function startFakeLlm(script: Turn[]): Promise<FakeLlm> {
   const queue = [...script];
   const requests: FakeLlm['requests'] = [];
@@ -20,7 +23,10 @@ export function startFakeLlm(script: Turn[]): Promise<FakeLlm> {
       let parsed: FakeLlm['requests'][number] = { messages: [] };
       try { parsed = JSON.parse(body) as typeof parsed; } catch { /* keep empty */ }
       requests.push(parsed);
-      const turn = queue.shift() || { text: 'Done.' };
+      // the first turn without a condition, or whose condition matches this conversation's user messages
+      const asked = parsed.messages.filter((m) => m.role === 'user').map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
+      const at = queue.findIndex((t) => !t.when || new RegExp(t.when).test(asked));
+      const turn: Turn = at >= 0 ? queue.splice(at, 1)[0] : { text: 'Done.' };
       if ('status' in turn) { res.writeHead(turn.status, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: { message: turn.message, type: 'server_error' } })); return; }
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
       const chunk = (delta: Record<string, unknown>, finish: string | null) => res.write(`data: ${JSON.stringify({
@@ -42,6 +48,6 @@ export function startFakeLlm(script: Turn[]): Promise<FakeLlm> {
   });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => {
     const port = (server.address() as { port: number }).port;
-    resolve({ url: `http://127.0.0.1:${port}/v1`, requests, close: () => new Promise((r) => server.close(() => r())) });
+    resolve({ url: `http://127.0.0.1:${port}/v1`, requests, add: (turns) => { queue.push(...turns); }, close: () => new Promise((r) => server.close(() => r())) });
   }));
 }

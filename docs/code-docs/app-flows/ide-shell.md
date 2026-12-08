@@ -213,6 +213,7 @@ Cockburn style, user-goal level. Short on purpose.
 ### Alternative flows
 - **Skip / Stop:** the status bar Skip item aborts the current turn; Cancel on the notification stops the queue.
 - **No progress:** Document Everything leaves a level after two batches that fix nothing.
+- **Flow:** the Flow view shows the chat's stage as the chat moves it (Plan waiting for review, Implement, Applying, ready to commit after Ignore).
 
 **App logic:** `ide/extensions/codeatlas/src/chat/queue.ts`, `src/shared/prompts.ts` (`mixedFixPrompt`, `findingStillThere`, `docGapPhases`, `docBatchPrompt`).
 
@@ -226,11 +227,12 @@ Cockburn style, user-goal level. Short on purpose.
 1. Link Repositories asks for a name and the repositories with a docs wiki (or more folders) and saves the workspace.
 2. Open shows the merged graph with cross-repository links; the status bar says what is shown.
 3. "Use for the agent" makes the chat's agent work on the workspace.
-4. "Back to the repository" shows the folder's index again.
+4. Findings, Rules, Apply and test runs follow the workspace: findings carry their repository's folder name, Not useful / False positive go to that repository, Baseline writes one file per repository, and "Choose Project for Rules…" picks the repository whose rules are shown and edited.
+5. "Back to the repository" shows the folder's index again.
 
 ### Alternative flows
 - **Suggested links:** the chat proposes links the rules could not make; "Review and save links…" saves the checked ones.
 - **Browse the wiki:** the OpenWiki CLI serves the wiki as a site in a terminal.
 - **Index file:** Load Index File shows a prebuilt index, read only.
 
-**App logic:** `ide/extensions/codeatlas/src/views/workspaces.ts`, `store.ts` (`openWorkspace`, `loadFile`, `agentScope`), `src/main/openwiki.ts`.
+**App logic:** `ide/extensions/codeatlas/src/views/workspaces.ts`, `store.ts` (`openWorkspace`, `loadFile`, `agentScope`, `key`, `repos`, `relOf`, `refresh`), `views/rules.ts` (`pickProject`), `src/core/service.ts` (`findingFeedback` in a workspace, `indexFor`), `src/main/feedback.ts` (`mergeFeedback`), `src/main/openwiki.ts`.

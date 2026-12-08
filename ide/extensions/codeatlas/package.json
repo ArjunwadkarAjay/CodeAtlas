@@ -227,6 +227,12 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "codeatlas.rules.pickProject",
+        "title": "Choose Project for Rules…",
+        "category": "Code Atlas",
+        "icon": "$(folder-library)"
+      },
+      {
         "command": "codeatlas.rules.showOff",
         "title": "Show Rules That Are Off",
         "category": "Code Atlas",
@@ -1790,6 +1796,10 @@
         {
           "command": "codeatlas.rules.save",
           "when": "false"
+        },
+        {
+          "command": "codeatlas.rules.pickProject",
+          "when": "codeatlas.rulesProjects"
         }
       ],
       "view/title": [
@@ -2097,6 +2107,11 @@
           "command": "codeatlas.tests.discoverAsk",
           "when": "view == codeatlas.tests",
           "group": "navigation@4"
+        },
+        {
+          "command": "codeatlas.rules.pickProject",
+          "when": "view == codeatlas.rules && codeatlas.rulesProjects",
+          "group": "navigation@0"
         }
       ],
       "codeatlas.findings.groupBy": [

@@ -63,8 +63,10 @@ async function until(what, fn, ms = 60000) {
   }
 }
 
-/** Run one named check; a failure is recorded and the suite goes on. */
+/** Run one named check; a failure is recorded and the suite goes on. With --only <regex>, other checks are left out (to rerun a few while fixing them). */
 async function check(page, name, fn) {
+  const only = opt('--only', '');
+  if (only && !new RegExp(only, 'i').test(name)) return;
   const t0 = Date.now();
   try {
     const note = await fn();
@@ -94,7 +96,7 @@ function report() {
   ].join('\n');
 }
 
-/** The whole suite: the sample repository, the fake LLMs, the scripted ACP agent (its script rewritten per agent start), the IDE server and the remote server, then each check (30). */
+/** The whole suite: the sample repository, the fake LLMs, the scripted ACP agent (its script rewritten per agent start), the IDE server and the remote server, then each check (33). */
 async function main() {
   if (!fs.existsSync(path.join(UP, 'extensions', 'codeatlas', 'package.json'))) throw new Error('No prepared shell: run npm run ide:fetch && npm run ide:prepare && npm run ide:build first.');
   const { startFakeLlm } = require(path.join(ROOT, 'dist/test/tests/fixtures/fake-llm.js'));
@@ -104,6 +106,10 @@ async function main() {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'codeatlas-ide-e2e-'));
   const work = sampleRepo(tmp, 'workspace');
   const serverRepo = sampleRepo(tmp, 'server-repo');
+  // A Code Atlas workspace of two repositories (each with a wiki marker), registered in a temp wiki config.
+  const owCfg = path.join(tmp, 'openwiki-config');
+  const wsRepos = ['ws-a', 'ws-b'].map((n) => { const d = sampleRepo(tmp, n); fs.mkdirSync(path.join(d, 'openwiki'), { recursive: true }); fs.writeFileSync(path.join(d, 'openwiki', '.last-update.json'), '{}'); return fs.realpathSync(d); });
+  require(path.join(ROOT, 'dist/test/src/main/openwiki.js')).linkWorkspace('Pair', wsRepos, owCfg);
 
   // The chat's model: a plan (search, proposal, answer), then an agent turn that writes a file.
   const proposal = { id: 'ai-docs', title: 'Document pricing helpers', plan: { summary: 'Add docstrings', steps: [{ id: 's1', title: 'docs', changes: ['c1'] }] }, changes: [{ id: 'c1', op: 'modify_node', step: 's1', target: 'web/lib/money.ts::formatMoney', patch: { doc: 'Formats cents as money.' }, rationale: 'missing docs' }] };
@@ -139,7 +145,8 @@ async function main() {
   fs.writeFileSync(acpScript, JSON.stringify([
     [{ mcp: { name: 'atlas_search', arguments: { query: 'formatMoney' } } }, { mcp: { name: 'atlas_propose', arguments: { proposal: JSON.stringify(acpProposal) } } }, { say: 'Proposed via ACP.' }],
   ]));
-  const env = { ...process.env, CODEATLAS_CACHE_DIR: path.join(tmp, 'cache'), CODEATLAS_ACP_CLAUDE: path.join(ROOT, 'dist/test/tests/fixtures/fake-acp.js'), FAKE_ACP_SCRIPT: acpScript };
+  // CODEATLAS_LAZY_MIN_NODES=1: the sample index loads in parts (outline, chunks, extra) as a large one would
+  const env = { ...process.env, CODEATLAS_LAZY_MIN_NODES: '1', OPENWIKI_CONFIG_DIR: owCfg, CODEATLAS_CACHE_DIR: path.join(tmp, 'cache'), CODEATLAS_ACP_CLAUDE: path.join(ROOT, 'dist/test/tests/fixtures/fake-acp.js'), FAKE_ACP_SCRIPT: acpScript };
   start(process.execPath, [path.join(ROOT, 'ide/scripts/web.mjs'), '--no-token', '--port', String(PORT), '--folder', work, '--server-data-dir', path.join(tmp, 'srvdata'), '--', '--disable-workspace-trust'], { cwd: ROOT, env }, path.join(tmp, 'web.log'));
   const serveLog = path.join(tmp, 'serve.log');
   const serve = start(process.execPath, [path.join(ROOT, 'dist/node/cli/codeatlas.js'), 'serve', '--root', serverRepo, '--port', String(SERVE_PORT), '--webhooks'], { cwd: ROOT, env: { ...env, CODEATLAS_SERVE_DIR: serveDir, CODEATLAS_CACHE_DIR: path.join(tmp, 'serve-cache'), CODEATLAS_GITHUB_WEBHOOK_SECRET: hookSecret } }, serveLog);
@@ -150,7 +157,7 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  /** Run a command from the palette by its title. */
+  /** Run a command from the palette by its title. It clicks the visible row with exactly this title, or the best match. */
   const run = async (title, wait = 1500) => {
     // A webview keeps the keyboard: take focus back to the workbench first.
     await page.evaluate(() => { const a = document.activeElement; if (a && a.blur) a.blur(); });
@@ -158,7 +165,7 @@ async function main() {
     await page.waitForSelector('.quick-input-widget input', { state: 'visible', timeout: 10000 });
     await page.keyboard.type(title); await page.waitForTimeout(700);
     // Prefer the row with exactly this title over a fuzzy best match.
-    const exact = page.locator('.quick-input-list .monaco-list-row .label-name').filter({ hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) });
+    const exact = page.locator('.quick-input-list .monaco-list-row .label-name').filter({ hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).filter({ visible: true });
     if (await exact.count()) await exact.first().click(); else await page.keyboard.press('Enter');
     await page.waitForTimeout(wait);
   };
@@ -240,6 +247,45 @@ async function main() {
       return `${r.length} rows: ${r[0].replace(/\s+/g, ' ').slice(0, 60)}; verified (${tab.trim()})`;
     });
 
+    await check(page, 'Proposals: verify auto-approves, Apply, then Undo', async () => {
+      // "Verify and auto-approve": the passing changes with no decision are accepted
+      const settingsFile = path.join(work, '.vscode', 'settings.json');
+      const before = fs.readFileSync(settingsFile, 'utf8');
+      fs.writeFileSync(settingsFile, JSON.stringify({ ...JSON.parse(before), 'codeatlas.proposalCheck': 'verify-approve' }));
+      await page.waitForTimeout(1500);
+      try {
+        await run('Code Atlas: Verify Proposal Against Standards (rules, design.yml)', 1000);
+        const ok = await until('changes accepted by the verification', async () => {
+          const t = `${await page.locator('.notifications-toasts').innerText().catch(() => '')}\n${await page.locator('.part.statusbar').innerText().catch(() => '')}`;
+          return /(\d+) (passing )?change\(s\) accepted/.exec(t);
+        }, 60000);
+        await run('View: Close All Editors', 600);
+        // Apply writes the accepted code through the refactor preview; Undo takes it back (the created file goes)
+        const created = path.join(work, 'web', 'components', 'ShippingBadge.tsx');
+        await run('Code Atlas: Apply Proposal (its code, no AI)…', 2500);
+        const apply = page.locator('.part.panel .monaco-button:has-text("Apply"), .monaco-dialog-box .monaco-button:has-text("Apply")').first();
+        await until('the refactor preview', async () => (await apply.count()) > 0, 30000);
+        // every change waits for confirmation (unticked): tick each one, as the developer would, then Apply
+        for (let i = 0; i < 12; i++) {
+          const box = page.locator('.part.panel .edit-checkbox[aria-checked="false"]').first();
+          if (!(await box.count())) break;
+          await box.click(); await page.waitForTimeout(250);
+        }
+        await apply.click();
+        await until('the created file', async () => fs.existsSync(created), 30000);
+        const undo = page.locator('.notifications-toasts .monaco-button:has-text("Undo")').first();
+        await until('the Undo button', async () => (await undo.count()) > 0, 30000);
+        await undo.click();
+        await until('the created file removed by Undo', async () => !fs.existsSync(created), 30000);
+        await run('File: Save All', 800); await run('View: Close All Editors', 600);
+        return `${ok[1]} change(s) accepted; Apply created ShippingBadge.tsx; Undo removed it`;
+      } finally {
+        fs.writeFileSync(settingsFile, before);
+        // the apply left edited buffers: discard them so later checks see the files on disk
+        execFileSync('git', ['checkout', '--', '.'], { cwd: work });
+      }
+    });
+
     await check(page, 'Tests view and Test Explorer', async () => {
       await run('Code Atlas: Show Tests', 2500);
       const r = await until('tests rows', async () => { const x = await rows('codeatlas-tests'); return x.length ? x : null; });
@@ -290,6 +336,25 @@ async function main() {
       const prompt = await until('the workspace name input', async () => { const t = await page.locator('.quick-input-widget').innerText().catch(() => ''); return /workspace|name/i.test(t) ? t : null; }, 10000);
       await page.keyboard.press('Escape');
       return `Workspaces view; ${prompt.split('\n').filter(Boolean)[0]}`;
+    });
+
+    await check(page, 'Workspace: Findings and Rules follow its repositories', async () => {
+      await run('Code Atlas: Open Workspace…', 800);
+      await page.keyboard.type('Pair'); await page.waitForTimeout(500); await page.keyboard.press('Enter');
+      // the merged graph opens (and takes the focus) once both repositories are indexed
+      await until('the workspace shown', async () => /workspace Pair/.test(await page.locator('.part.statusbar').innerText().catch(() => '')), 240000);
+      await page.waitForTimeout(3000);
+      await run('Code Atlas: Show Findings', 800);
+      await run('Code Atlas: Group Findings by File', 1000);
+      const files = await until('findings grouped under the workspace repositories', async () => { const r = await rows('codeatlas-findings'); return r.some((x) => /^ws-a\//.test(x)) && r.some((x) => /^ws-b\//.test(x)) ? r : null; }, 240000);
+      await run('Code Atlas: Choose Project for Rules…', 1200);
+      const pick = await until('the project picker', async () => { const t = await page.locator('.quick-input-list').innerText().catch(() => ''); return /ws-a/.test(t) && /ws-b/.test(t) ? t : null; }, 20000);
+      await page.keyboard.type('ws-b'); await page.waitForTimeout(400); await page.keyboard.press('Enter');
+      const shown = await until('the Rules view on ws-b', async () => { const t = (await page.locator('.part.sidebar').innerText().catch(() => '')); return /ws-b/i.test(t) ? t : null; }, 20000);
+      void pick; void shown;
+      await run('Code Atlas: Group Findings by Rule', 800);
+      await run('Code Atlas: Back to the Repository', 3000);
+      return `${files.filter((x) => /^ws-[ab]\//.test(x)).length} file groups from 2 repositories; Rules project ws-b`;
     });
 
     await check(page, 'Discover rules and limits: suggestions in Rules', async () => {
@@ -355,7 +420,12 @@ async function main() {
       await run('Chat: Open Chat', 2500);
       await send('/propose document the pricing helpers');
       await page.waitForSelector('.interactive-response .monaco-button:has-text("Review proposal")', { timeout: 120000 });
-      return 'Review proposal offered';
+      // the chat's session state: Plan, waiting for the review (the Flow view, as the app's flow stages)
+      await run('Code Atlas: Show Flow', 2000);
+      const fr = await frameWith('.head');
+      await until('the Plan stage waiting in the Flow', async () => /waiting for your review/i.test(await fr.evaluate(() => document.body.innerText)), 20000);
+      await run('Chat: Open Chat', 1500);
+      return 'Review proposal offered; Flow: Plan ready — waiting for your review';
     });
 
     await check(page, 'Chat: agent changes and Show changes', async () => {
@@ -382,14 +452,41 @@ async function main() {
       return (text.split('\n').find((l) => /Suggest scenarios/.test(l)) || '').trim();
     });
 
-    await check(page, 'Document Everything Missing: batches in one chat, then stop', async () => {
+    await check(page, 'Fix One by One: a full run fixes the checked finding', async () => {
+      // the model writes LineItem.tsx with a file header (the docs-ts-file finding), then ends its turn
+      const rel = 'web/components/LineItem.tsx';
+      const file = path.join(work, rel);
+      const orig = fs.readFileSync(file, 'utf8');
+      const when = 'web/components/LineItem\\.tsx[\\s\\S]*Fix only this finding';
+      llm.add([{ when, tool: 'write', args: { path: rel, content: `/* One line of the cart: product, quantity and price. */\n${orig}` } }, { when, text: 'Added the file header.' }]);
+      await run('Code Atlas: Show Findings', 800);
+      await run('Code Atlas: Group Findings by File', 1200);
+      const row = page.locator('[id="workbench.view.extension.codeatlas-findings"] .monaco-list-row').filter({ hasText: rel }).first();
+      await until('the LineItem.tsx group', async () => (await row.count()) > 0, 30000);
+      await row.locator('.custom-view-tree-node-item-checkbox').first().click(); await page.waitForTimeout(600);
+      await run('Code Atlas: Fix Findings One by One', 1200);
+      await page.locator('.monaco-dialog-box .monaco-button:has-text("Fix one by one")').first().click();
+      const end = await until('the queue summary', async () => { const t = await page.locator('.notifications-toasts').innerText().catch(() => ''); return /Fixed \d+ of \d+/.exec(t); }, 240000);
+      if (!/One line of the cart/.test(fs.readFileSync(file, 'utf8'))) throw new Error('the file was not fixed');
+      if (end[0] !== 'Fixed 1 of 1') throw new Error(`queue ended: ${end[0]}`);
+      await row.locator('.custom-view-tree-node-item-checkbox').first().click().catch(() => undefined);
+      await run('Code Atlas: Group Findings by Rule', 800); await run('View: Close All Editors', 600);
+      return `${end[0]}; ${rel} has its header`;
+    });
+
+    await check(page, 'Document Everything Missing: a full run, level by level, to its summary', async () => {
+      // the files level: the first batch writes pricing.ts's header; later turns change nothing, so each level stops after two turns without progress
+      const rel = 'web/lib/pricing.ts';
+      const file = path.join(work, rel);
+      const when = 'missing documentation for these files[\\s\\S]*web/lib/pricing\\.ts';
+      llm.add([{ when, tool: 'write', args: { path: rel, content: `/* Pricing rules: discounts, tax and the quote. */\n${fs.readFileSync(file, 'utf8')}` } }, { when, text: 'Documented pricing.ts.' }]);
       await run('Code Atlas: Document Everything Missing…', 1200);
       await page.locator('.monaco-dialog-box .monaco-button:has-text("Document everything")').first().click();
       await until('the docs progress', async () => /Documenting everything/.test(await page.locator('.notifications-toasts').innerText().catch(() => '')), 30000);
-      const cancel = page.locator('.notifications-toasts .monaco-button:has-text("Cancel")').first();
-      if (await cancel.count()) await cancel.click().catch(() => undefined);
-      const end = await until('the summary', async () => { const t = await page.locator('.notifications-toasts').innerText().catch(() => ''); return /Stopped|Finished|documented/.test(t) ? t : null; }, 240000);
-      return end.split('\n').find((l) => /Stopped|Finished|documented/.test(l)).slice(0, 120);
+      const end = await until('the summary', async () => { const t = await page.locator('.notifications-toasts').innerText().catch(() => ''); return /(Finished with \d+ docs findings left|Everything is documented)[^\n]*/.exec(t); }, 600000);
+      if (!/Pricing rules/.test(fs.readFileSync(file, 'utf8'))) throw new Error('pricing.ts was not documented');
+      if (!/files: /.test(end[0]) || !/symbols: /.test(end[0])) throw new Error(`no per-level summary: ${end[0]}`);
+      return end[0].slice(0, 160);
     });
 
     await check(page, 'AI engines: a local CLI (ACP) runs the assistant, edits and code search', async () => {
@@ -455,7 +552,7 @@ async function main() {
     if (!serve.killed) serve.kill();
     await llm.close(); await llmServe.close();
     if (errors.length) process.stdout.write(`page errors:\n  ${errors.slice(0, 10).join('\n  ')}\n`);
-    if (!process.argv.includes('--keep')) fs.rmSync(tmp, { recursive: true, force: true });
+    if (!process.argv.includes('--keep')) fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
     else process.stdout.write(`kept ${tmp}\n`);
   }
 }

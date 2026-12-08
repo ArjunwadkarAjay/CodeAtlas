@@ -36,7 +36,7 @@ const QUEUE_SCHEME = 'codeatlas-queue';
 /** The running queue: its findings, position, outcomes, chat, and the stop / skip requests. */
 interface Queue { items: Finding[]; i: number; results: Outcome[]; chat: string; stop: boolean; skip: boolean }
 
-/** Register Fix One by One, Stop, Skip and the results page, and Document Everything Missing (folders, then files, then symbols, batch by batch in one Agent chat; re-indexed after each batch; stops when nothing is missing, after two batches without progress or on Cancel). */
+/** Register Fix One by One, Stop, Skip and the results page, and Document Everything Missing (folders, then files, then symbols, batch by batch in one Agent chat; re-indexed after each batch; stops when nothing is missing, after two batches without progress or on Cancel). After each turn the shown index is refreshed (a workspace re-synced) and fully loaded before the findings are checked. */
 export function registerQueue(ctx: vscode.ExtensionContext, store: AtlasStore, findings: FindingsTree): void {
   let queue: Queue | null = null;
   let last: Queue | null = null;
@@ -100,7 +100,7 @@ export function registerQueue(ctx: vscode.ExtensionContext, store: AtlasStore, f
             await done;
             if (q.skip) { q.results[q.i] = 'skipped'; continue; }
             if (q.stop) { q.results[q.i] = 'skipped'; break; }
-            await store.build({ sync: true }).catch(() => undefined);
+            await store.refresh({ sync: true }).catch(() => undefined);
             q.results[q.i] = lib.findingStillThere(f, store.allFindings()) ? 'not fixed' : 'fixed';
           }
         });
@@ -144,7 +144,7 @@ export function registerQueue(ctx: vscode.ExtensionContext, store: AtlasStore, f
               const done = settled(chat);
               await store.core.call('aiPrompt', lib.docBatchPrompt(phase, batch), chat, `Document ${phase}: ${batch.length} of ${before}`);
               await done;
-              await store.build({ sync: true }).catch(() => undefined);
+              await store.refresh({ sync: true }).catch(() => undefined);
               const after = (gaps().find((x) => x.phase === phase) || { findings: [] }).findings.length;
               stalled = after >= before ? stalled + 1 : 0;
               if (stalled >= 2) { left[phase] = vscode.l10n.t('no progress, {0} left', after); break; }

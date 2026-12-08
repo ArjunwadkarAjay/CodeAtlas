@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **IDE: workspaces, lazy loading and flow stages like the app.** With a workspace open, Findings, Rules, Baseline,
+  Discover, proposal Apply / Verify and test runs follow its repositories: feedback is merged and goes to the
+  repository that owns the finding, and "Choose Project for Rules…" picks the repository whose rules are shown (the
+  engine's `finding:feedback` does the same for the app). The IDE loads a stored index in parts (outline, folder
+  chunks, then findings), and the chat moves the Flow stages (`ai:sessionSet`). The IDE e2e suite (33 checks) now
+  runs verify with auto-approve, Apply and Undo, a full Fix One by One and a full Document Everything run, and a
+  two-repository workspace.
 - **IDE parity complete: zero todo.** Every command, IPC channel, requirement, e2e spec, agent tool, setting and UI
   string of the Electron app is mapped in `ide/parity/parity.json` (UI strings classified by the screen that shows
   them), each "ide" entry naming the test or IDE check that verifies it. Also: Save Project Rule checks a rule

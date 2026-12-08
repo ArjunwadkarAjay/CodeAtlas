@@ -42,7 +42,7 @@ export interface TestsApi {
   report(): TestReport | null;
 }
 
-/** Register the test controller, its run and coverage profiles, the Tests tree and its commands (discover, ask the assistant for scenarios, skip); returns the API other views use to run test files and read the tests report. */
+/** Register the test controller, its run and coverage profiles, the Tests tree and its commands (discover, ask the assistant for scenarios, skip); returns the API other views use to run test files and read the tests report. Test runs follow an open workspace. */
 export function registerTests(ctx: vscode.ExtensionContext, store: AtlasStore): TestsApi {
   const ctl = vscode.tests.createTestController('codeatlas', 'Code Atlas');
   let report: TestReport | null = null;
@@ -54,7 +54,7 @@ export function registerTests(ctx: vscode.ExtensionContext, store: AtlasStore): 
   };
   ctl.refreshHandler = async () => { await load(); };
 
-  /** Run the requested tests through the engine; with coverage, load the coverage report afterwards. */
+  /** Run the requested tests through the engine; with coverage, load the coverage report afterwards. Files are grouped by their repository in a workspace. */
   const run = async (req: vscode.TestRunRequest, token: vscode.CancellationToken, coverage: boolean) => {
     if (!store.root) return;
     const tr = ctl.createTestRun(req);
@@ -102,7 +102,7 @@ export function registerTests(ctx: vscode.ExtensionContext, store: AtlasStore): 
     });
     token.onCancellationRequested(() => { if (runId >= 0) void store.core.call('cancelTests', runId); });
     try {
-      const res = await store.core.call<{ runId: number; jobs: PlannedJob[] }>('runTests', store.root, files);
+      const res = await store.core.call<{ runId: number; jobs: PlannedJob[] }>('runTests', store.key(), files);
       jobs.push(...res.jobs); runId = res.runId;
       for (const e of early.filter((x) => x.runId === runId)) { onEvent(e); if (e.type === 'done') resolveDone(); }
       for (const j of res.jobs) if (j.error) tr.appendOutput(`\r\n${j.display}: ${j.error}\r\n`);

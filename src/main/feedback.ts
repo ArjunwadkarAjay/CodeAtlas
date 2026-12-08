@@ -61,6 +61,21 @@ export function recordFeedback(stateDir: string, root: string, c: FeedbackChange
   return fb;
 }
 
+/** Several repositories' feedback as one (a workspace): per-rule counts added, dismissed findings and false positives joined. */
+export function mergeFeedback(list: Feedback[]): Feedback {
+  const out: Feedback = { rules: {}, dismissed: [], falsePositives: [] };
+  for (const fb of list) {
+    for (const [id, r] of Object.entries(fb.rules)) {
+      const o = (out.rules[id] = out.rules[id] || { fixed: 0, dismissed: 0 });
+      o.fixed += r.fixed; o.dismissed += r.dismissed;
+      if (r.falsePositive) o.falsePositive = (o.falsePositive || 0) + r.falsePositive;
+    }
+    for (const d of fb.dismissed) if (!out.dismissed.includes(d)) out.dismissed.push(d);
+    out.falsePositives.push(...fb.falsePositives);
+  }
+  return out;
+}
+
 /** The share of a rule's acted-on findings that were dismissed, or null with too few events. */
 export function noiseRate(r: RuleFeedback | undefined): number | null {
   if (!r) return null;
