@@ -47,6 +47,40 @@
           "ask",
           "edit",
           "agent"
+        ],
+        "commands": [
+          {
+            "name": "propose",
+            "description": "Plan a change as a proposal to review (no edits)"
+          },
+          {
+            "name": "agent",
+            "description": "Make the change: edits are snapshotted and revertible"
+          },
+          {
+            "name": "fix",
+            "description": "Fix the findings of the referenced files (or all shown)"
+          },
+          {
+            "name": "docs",
+            "description": "Write the missing docs of the referenced files"
+          },
+          {
+            "name": "tests",
+            "description": "Write tests for what you describe or the referenced files"
+          },
+          {
+            "name": "design",
+            "description": "Review the design and propose refactorings"
+          },
+          {
+            "name": "find",
+            "description": "Find code by what it does (no edits)"
+          },
+          {
+            "name": "wiki",
+            "description": "Answer from the docs wiki, checked against the code"
+          }
         ]
       }
     ],
@@ -747,6 +781,34 @@
         "title": "Show Proposal Intent (no code)",
         "category": "Code Atlas",
         "icon": "$(symbol-structure)"
+      },
+      {
+        "command": "codeatlas.center.flow",
+        "title": "Show Flow",
+        "category": "Code Atlas",
+        "icon": "$(debug-step-over)"
+      },
+      {
+        "command": "codeatlas.chat.showChanges",
+        "title": "Show Changes of the Chat",
+        "category": "Code Atlas",
+        "icon": "$(diff-multiple)"
+      },
+      {
+        "command": "codeatlas.chat.revert",
+        "title": "Revert the Chat's Changes",
+        "category": "Code Atlas",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "codeatlas.chat.reviewProposal",
+        "title": "Review the Chat's Proposal",
+        "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.chat.proposalIntent",
+        "title": "Show the Chat's Proposal Intent",
+        "category": "Code Atlas"
       }
     ],
     "viewsContainers": {
@@ -785,6 +847,11 @@
           "id": "codeatlas-proposals",
           "title": "Proposals",
           "icon": "$(git-pull-request)"
+        },
+        {
+          "id": "codeatlas-flow",
+          "title": "Flow",
+          "icon": "$(debug-step-over)"
         }
       ]
     },
@@ -857,6 +924,15 @@
           "id": "codeatlas.inspector",
           "name": "Code Atlas Inspector",
           "icon": "media/atlas.svg",
+          "contextualTitle": "Code Atlas"
+        }
+      ],
+      "codeatlas-flow": [
+        {
+          "type": "webview",
+          "id": "codeatlas.flow",
+          "name": "Flow",
+          "icon": "$(debug-step-over)",
           "contextualTitle": "Code Atlas"
         }
       ]
@@ -1062,6 +1138,14 @@
         {
           "command": "codeatlas.proposal.intent",
           "when": "codeatlas.hasProposals"
+        },
+        {
+          "command": "codeatlas.chat.reviewProposal",
+          "when": "false"
+        },
+        {
+          "command": "codeatlas.chat.proposalIntent",
+          "when": "false"
         }
       ],
       "view/title": [

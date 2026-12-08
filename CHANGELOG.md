@@ -6,6 +6,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **IDE: chat in VS Code's chat view.** `@codeatlas` now runs each VS Code chat on the engine's AI session
+  (pi or a local CLI): Ask plans and ends with a proposal (Review proposal, Show intent), Edit / Agent makes the
+  change (Show changes in VS Code's multi-diff, Revert all), with tool calls as steps, the standards, docs and
+  wiki checks of the changes, follow-ups, and `/propose`, `/agent`, `/fix`, `/docs`, `/tests`, `/design`, `/find`,
+  `/wiki`. The model picker lists the engine's models. A Flow view shows every chat's stages, with a badge for the
+  chats waiting for you (ADR 0046).
 - **Core service** (`src/core`): every feature of the app as one host-neutral table of channels, so the
   Electron app, the coming Code OSS shell and `codeatlas serve` share the same handlers and index options
   (ADR 0042). The Electron app is unchanged in behaviour.

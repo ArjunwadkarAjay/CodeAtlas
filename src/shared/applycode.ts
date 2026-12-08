@@ -60,13 +60,13 @@ export interface ChangeOutcome { id: string; status: 'applied' | 'already' | 'co
 /** The new content of one file and the changes that produced it. */
 export interface FileEdit { path: string; original: string | null; updated: string; changes: string[] }
 
-/** One hunk of a unified diff. */
-interface Hunk { oldStart: number; lines: string[] }
+/** One hunk of a unified diff (exported for clients that rebuild a file's text before a change). */
+export interface Hunk { oldStart: number; lines: string[] }
 /** The hunks for one file of a unified diff. */
 interface DiffFile { path: string | null; hunks: Hunk[] }
 
-/** The hunks the other way round (added lines become removed and back), to tell a diff that is already applied. */
-function reverseHunks(hunks: Hunk[]): Hunk[] {
+/** The hunks the other way round (added lines become removed and back), to tell a diff that is already applied, or to rebuild a file's text before a change (the chat's Show changes). */
+export function reverseHunks(hunks: Hunk[]): Hunk[] {
   return hunks.map((h) => ({ oldStart: h.oldStart, lines: h.lines.map((l) => (l.startsWith('+') ? '-' + l.slice(1) : l.startsWith('-') ? '+' + l.slice(1) : l)) }));
 }
 

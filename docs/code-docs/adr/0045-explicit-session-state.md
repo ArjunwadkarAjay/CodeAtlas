@@ -10,4 +10,4 @@
 - In Plan mode the core sends a turn's proposals when the turn settles (before the `settled` event). A mode switch is recorded only with a reason (`user` or `setting`).
 - The Electron renderer's `flowstate.ts` mirrors the core's states (translating the note) instead of inferring them.
 
-**Consequences:** every shell shows the same stage for the same chat, including after a reload; the Flow, the IDE's chat and remote sessions (ADR 0046) read one model. The proposal-only intent view (`src/shared/schemaview.ts`) completes the "proposal and schema display" items: intent without code, states pending / accepted / rejected / conflict / applied, code only in Review and Apply.
+**Consequences:** every shell shows the same stage for the same chat, including after a reload; the Flow, the IDE's chat and remote sessions (ADR 0047) read one model. The proposal-only intent view (`src/shared/schemaview.ts`) completes the "proposal and schema display" items: intent without code, states pending / accepted / rejected / conflict / applied, code only in Review and Apply.

@@ -187,7 +187,7 @@ class Proposals implements vscode.TreeDataProvider<Node>, vscode.TextDocumentCon
   }
 }
 
-/** Register the Proposals view, its pages and the proposal and review commands. Includes Show Proposal Intent (the intent page, no code, with states from the review and from what Apply finds). */
+/** Register the Proposals view, its pages and the proposal and review commands. Load takes a proposal file from the chat (or asks for files) and returns the loaded ids. Includes Show Proposal Intent (the intent page, no code, with states from the review and from what Apply finds). */
 export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStore): void {
   const pr = new Proposals(ctx, store);
   const view = vscode.window.createTreeView('codeatlas.proposals', { treeDataProvider: pr, showCollapseAll: true });
@@ -247,10 +247,11 @@ export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStor
   };
 
   cmd('codeatlas.view.proposals', () => vscode.commands.executeCommand('codeatlas.proposals.focus'));
-  /** Load proposal files: validate, normalize, replace one with the same id. */
-  const load = async () => {
-    const uris = await vscode.window.showOpenDialog({ title: 'Load proposal', canSelectMany: true, filters: { Proposal: ['json'] } });
-    if (!uris) return;
+  /** Load proposal files (the given one, e.g. from the chat, or picked): validate, normalize, replace one with the same id; returns the loaded ids. */
+  const load = async (given?: unknown): Promise<string[]> => {
+    const uris = given instanceof vscode.Uri ? [given] : await vscode.window.showOpenDialog({ title: 'Load proposal', canSelectMany: true, filters: { Proposal: ['json'] } });
+    if (!uris) return [];
+    const ids: string[] = [];
     for (const u of uris) {
       try {
         const data = JSON.parse(Buffer.from(await vscode.workspace.fs.readFile(u)).toString('utf8')) as unknown;
@@ -258,11 +259,13 @@ export function registerProposals(ctx: vscode.ExtensionContext, store: AtlasStor
         if (v.errors.length) { void vscode.window.showErrorMessage(`${u.path.split('/').pop()}: not a valid proposal — ${v.errors.slice(0, 3).join('; ')}`); continue; }
         const p = pr.lib().normalize(data);
         pr.list = [...pr.list.filter((x) => x.id !== p.id), p];
+        ids.push(p.id);
         if (v.warnings.length) void vscode.window.showWarningMessage(`${p.title}: ${v.warnings.slice(0, 3).join('; ')}`);
       } catch (e) { fail(e); }
     }
     pr.save();
     await vscode.commands.executeCommand('codeatlas.proposals.focus');
+    return ids;
   };
   cmd('codeatlas.loadProposal', load);
   cmd('codeatlas.proposal.load', load);

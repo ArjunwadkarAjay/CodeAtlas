@@ -168,7 +168,7 @@ function engine(env) {
   run('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], { cwd: core, env });
 }
 
-/** Copy the Code Atlas extension (built by ide/extensions/codeatlas) into upstream's extensions folder, with the app's renderer modules (and index.html for the graph's icon sprite), its icon (the activity bar icon), the Codicon font for its webviews, and its strings localized from the app's catalogs (l10n.mjs). */
+/** Copy the Code Atlas extension (built by ide/extensions/codeatlas) into upstream's extensions folder, with the app's renderer modules (and index.html for the graph's icon sprite), its icon (the activity bar icon), the Codicon font and class names for its webviews, and its strings localized from the app's catalogs (l10n.mjs). */
 function extension() {
   const src = path.join(IDE, 'extensions', 'codeatlas');
   if (!fs.existsSync(path.join(src, 'out', 'extension.js'))) run('node', [path.join(IDE, 'scripts', 'build-extension.mjs')], { cwd: ROOT });
@@ -177,8 +177,10 @@ function extension() {
   copyDir(path.join(ROOT, 'dist', 'web'), path.join(UP, 'extensions', 'codeatlas', 'media', 'app'), new Set(['monaco']));
   // The activity bar icon is the app's own icon (monochrome, currentColor).
   fs.copyFileSync(path.join(ROOT, 'src', 'renderer', 'assets', 'code-atlas-icon.svg'), path.join(UP, 'extensions', 'codeatlas', 'media', 'atlas.svg'));
-  // Codicons for the Code Search form (webviews cannot use the workbench's font).
+  // Codicons for the Code Search form and the Flow view (webviews cannot use the workbench's font).
   fs.copyFileSync(path.join(UP, 'src', 'vs', 'base', 'browser', 'ui', 'codicons', 'codicon', 'codicon.ttf'), path.join(UP, 'extensions', 'codeatlas', 'media', 'codicon.ttf'));
+  // …and their class names (codicon-<name>) for the Flow view.
+  fs.copyFileSync(path.join(UP, 'node_modules', '@vscode', 'codicons', 'dist', 'codicon.css'), path.join(UP, 'extensions', 'codeatlas', 'media', 'codicon.css'));
   // The manifest and runtime strings in every language of the app's catalogs.
   const cov = localize(path.join(UP, 'extensions', 'codeatlas'));
   log(`l10n: ${Object.keys(cov).length} languages`);

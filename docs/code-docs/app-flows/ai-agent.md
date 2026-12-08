@@ -80,3 +80,25 @@ Requirements: [ears/ai-agent.md](../ears/ai-agent.md) · [terms](../terms.md)
 - **Auto mode:** `--mode auto` adds atlas_rewrite; files changed are snapshotted outside the repository.
 - **Outside the repository:** a path argument outside it is refused.
 - **In the IDE:** VS Code lists "Code Atlas (<folder>)" under MCP servers; `codeatlas.mcpMode` picks plan or auto.
+
+## Use case: Chat with @codeatlas in VS Code's chat view
+- **Actor:** developer in Code Atlas on Code OSS (desktop or browser)
+- **Goal:** plan or make a change with the Code Atlas agent, in VS Code's own chat
+- **Scope:** the `@codeatlas` participant (`ide/extensions/codeatlas/src/chat/participant.ts`), the Flow view, the core's AI sessions
+- **Trigger:** the developer types in the chat view (Code Atlas is the default agent)
+
+### Main flow
+1. The developer asks in Ask mode (or `/propose`): the chat's agent starts in Plan mode and answers; its tool calls show as steps ("Searching the code: formatMoney" → "Searched the code: formatMoney").
+2. The plan's proposal appears once the turn ends, with **Review proposal** and **Show intent (no code)**; the follow-up **Implement this plan** is offered.
+3. The developer reviews it in the Proposals view, then asks in Agent mode (or `/agent`): the same chat's agent restarts in Agent mode and edits.
+4. The changed files are listed with **Show changes** (VS Code's multi-diff: before the chat vs now) and **Revert all**; the standards, docs and wiki checks of the changes follow.
+5. The Flow view shows the chat at **Commit — ready to commit**.
+
+### Alternative flows
+- **Slash commands:** `/fix` (the findings of the referenced files), `/docs`, `/tests`, `/design`, `/find`, `/wiki` pick the mode and the instruction.
+- **Model:** the model picker's Code Atlas entries choose the engine's model for the chat.
+- **Cancel:** the stop button aborts the turn.
+- **Several chats:** each VS Code chat is its own session; the Flow view's selector switches between them and its badge counts the ones waiting.
+- **Revert:** Revert all asks for confirmation, then restores every file the chat changed.
+
+**App logic:** `src/shared/chatbridge.ts` (`chatRequest`, `translate`, `followups`, `flowModel`, `originalText`); the core's `ai:start` / `ai:prompt` / `ai:event` / `ai:session`; `views/flow.ts`; ADR 0046.

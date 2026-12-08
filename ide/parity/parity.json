@@ -35,7 +35,9 @@
    "verifiedBy": "tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10)"
   },
   "center.flow": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.center.flow (the Flow view codeatlas.flow)",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
   },
   "center.graph": {
    "status": "ide",
@@ -699,10 +701,14 @@
  },
  "channels": {
   "ai:abort": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the chat view's stop button (cancellation)",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
   },
   "ai:changes": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.chat.showChanges (native multi-diff)",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
   },
   "ai:chatDelete": {
    "status": "todo"
@@ -730,10 +736,14 @@
    "status": "todo"
   },
   "ai:event": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the @codeatlas participant streams the chat's events (chatbridge translate)",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
   },
   "ai:knownModels": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the codeatlas model provider (model picker)",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
   },
   "ai:linksGet": {
    "status": "todo"
@@ -745,25 +755,37 @@
    "status": "todo"
   },
   "ai:prompt": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the @codeatlas participant sends each request",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
   },
   "ai:revert": {
-   "status": "todo"
+   "status": "ide",
+   "to": "codeatlas.chat.revert",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
   },
   "ai:session": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view codeatlas.flow and the participant's follow-ups",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
   },
   "ai:sessionSet": {
    "status": "todo"
   },
   "ai:sessions": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view codeatlas.flow (sessions at startup)",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
   },
   "ai:setModel": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the codeatlas model provider (picked model)",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
   },
   "ai:start": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the @codeatlas participant starts each chat's agent (src/chat/participant.ts)",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
   },
   "ai:stop": {
    "status": "todo"
@@ -1186,16 +1208,59 @@
    "verifiedBy": "browser check (VS Code MCP: 31 tools discovered); IDE e2e (P10)"
   },
   "AIA-043": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the core's session state, read by the Flow view codeatlas.flow",
+   "verifiedBy": "session.test; chatbridge.test; browser check"
   },
   "AIA-044": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the participant shows the proposal once the turn settles",
+   "verifiedBy": "session.test; browser check"
   },
   "AIA-045": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the participant restarts the agent only on the user's mode choice or slash command",
+   "verifiedBy": "session.test; chatbridge.test"
   },
   "AIA-046": {
-   "status": "todo"
+   "status": "ide",
+   "to": "the Flow view codeatlas.flow shows the code session without a proposal",
+   "verifiedBy": "session.test; chatbridge.test"
+  },
+  "AIA-047": {
+   "status": "ide",
+   "to": "the @codeatlas participant (modes and slash commands)",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+  },
+  "AIA-048": {
+   "status": "ide",
+   "to": "the @codeatlas participant (markdown, thinking, tool invocation parts, cancel)",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+  },
+  "AIA-049": {
+   "status": "ide",
+   "to": "codeatlas.chat.reviewProposal and codeatlas.chat.proposalIntent buttons",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+  },
+  "AIA-050": {
+   "status": "ide",
+   "to": "codeatlas.chat.showChanges and codeatlas.chat.revert buttons; standards / docs / wiki notes",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+  },
+  "AIA-051": {
+   "status": "ide",
+   "to": "the participant's follow-up provider",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+  },
+  "AIA-052": {
+   "status": "ide",
+   "to": "the Flow view codeatlas.flow (codeatlas.center.flow, setting codeatlas.flowOnChat)",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
+  },
+  "AIA-053": {
+   "status": "ide",
+   "to": "the codeatlas language-model provider",
+   "verifiedBy": "chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10)"
   },
   "DSG-001": {
    "status": "ide",

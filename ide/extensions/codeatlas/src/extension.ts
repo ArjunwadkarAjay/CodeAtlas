@@ -1,7 +1,7 @@
 /*
  * Code Atlas extension entry: registers the chat participant at once (so the
  * chat view has its default agent), then starts the engine (core-host.ts) and
- * the index store, the native views (Findings, Rules, Tests, Design, Proposals, Inspector, Docs, Code Search), commands and the
+ * the index store, the native views (Findings, Rules, Tests, Design, Proposals, Inspector, Docs, Code Search, Flow), commands and the
  * status bar. Engine failures are shown in the
  * "Code Atlas" output channel, never thrown out of activation.
  */
@@ -22,23 +22,24 @@ import { registerGraph } from './views/graph';
 import { registerInspector } from './views/inspector';
 import { registerDocs } from './views/docs';
 import { registerSearch } from './views/search';
+import { registerFlow } from './views/flow';
 
 /** The running engine, once started. */
 let core: Promise<Core> | undefined;
 
-/** Register the chat participant, the model and the Code Atlas MCP server definition, then start the engine and, once it runs, the store, views, commands and status bar. */
+/** Register the chat participant (bridged to the engine's AI sessions), the models (the engine's, for the picker) and the Code Atlas MCP server definition, then start the engine and, once it runs, the store, views, commands and status bar. */
 export function activate(ctx: vscode.ExtensionContext): { core: () => Promise<Core> } {
   const log = vscode.window.createOutputChannel('Code Atlas', { log: true });
   ctx.subscriptions.push(log);
   core = startCore(ctx);
-  registerModels(ctx);
+  registerModels(ctx, () => core!);
   registerMcp(ctx);
   registerChat(ctx, () => core!);
   core.then((c) => { log.info('engine started'); startViews(ctx, c); }, (e: Error) => log.error(`engine did not start: ${e.stack || e.message}`));
   return { core: () => core! };
 }
 
-/** Start the index store, the views (Findings, Rules, Tests with the test controller, Design, Proposals, the graph editor, Inspector, Docs, Code Search), the status bar, the commands and the setup walkthrough (once per workspace); index the workspace folder once the workspace is trusted. */
+/** Start the index store, the views (Findings, Rules, Tests with the test controller, Design, Proposals, the graph editor, Inspector, Docs, Code Search, the Flow of each chat), the status bar, the commands and the setup walkthrough (once per workspace); index the workspace folder once the workspace is trusted. */
 function startViews(ctx: vscode.ExtensionContext, c: Core): void {
   const store = new AtlasStore(c);
   ctx.subscriptions.push(store);
@@ -54,6 +55,7 @@ function startViews(ctx: vscode.ExtensionContext, c: Core): void {
   registerInspector(ctx, store, tests, graph);
   registerDocs(ctx, store);
   registerSearch(ctx, store, graph);
+  registerFlow(ctx, store);
   if (!store.root) return;
   if (vscode.workspace.isTrusted) void store.build();
   else ctx.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(() => void store.build()));

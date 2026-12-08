@@ -6,9 +6,9 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Kind | Items | ide | native | dropped | todo |
 | --- | --- | --- | --- | --- | --- |
-| Commands | 176 | 84 | 0 | 0 | 92 |
-| IPC channels and events | 100 | 37 | 0 | 0 | 63 |
-| Requirements (EARS) | 305 | 124 | 0 | 0 | 181 |
+| Commands | 176 | 85 | 0 | 0 | 91 |
+| IPC channels and events | 100 | 47 | 0 | 0 | 53 |
+| Requirements (EARS) | 312 | 135 | 0 | 0 | 177 |
 | End-to-end checks | 38 | 3 | 0 | 0 | 35 |
 | Agent and MCP tools | 36 | 36 | 0 | 0 | 0 |
 | Settings | 39 | 30 | 9 | 0 | 0 |
@@ -28,7 +28,7 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | appearance.theme | Appearance: Theme (Light / Dark / System)… | todo |  |  |
 | center.canvas | View: Canvas (Mod+Shift+2) | ide | codeatlas.center.canvas — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | center.districts | View: Districts (Mod+Shift+4) | ide | codeatlas.center.districts — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
-| center.flow | View: Flow (Mod+Shift+5) | todo |  |  |
+| center.flow | View: Flow (Mod+Shift+5) | ide | codeatlas.center.flow (the Flow view codeatlas.flow) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
 | center.graph | View: Graph (Mod+Shift+1) | ide | codeatlas.center.graph — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | center.lens | Lens: Choose… (Mod+Shift+K) | ide | codeatlas.center.lens — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
 | center.lens.activity | Lens: Activity | ide | codeatlas.center.lens.activity — graph editor (webview running the app's graph modules) | tests/unit/parity.test.ts (contributed); browser check; IDE e2e (P10) |
@@ -199,8 +199,8 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 
 | Item | Electron | Status | In the IDE | Verified by |
 | --- | --- | --- | --- | --- |
-| ai:abort | invoke aiAbort | todo |  |  |
-| ai:changes | invoke aiChanges | todo |  |  |
+| ai:abort | invoke aiAbort | ide | the chat view's stop button (cancellation) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
+| ai:changes | invoke aiChanges | ide | codeatlas.chat.showChanges (native multi-diff) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
 | ai:chatDelete | invoke aiChatDelete | todo |  |  |
 | ai:chatLoad | invoke aiChatLoad | todo |  |  |
 | ai:chatRename | invoke aiChatRename | todo |  |  |
@@ -208,18 +208,18 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | ai:contextStatus | invoke aiContextStatus | ide | Docs view: AI context files section (codeatlas.docs) | browser check; IDE e2e (P10) |
 | ai:contextWrite | invoke aiContextWrite | ide | codeatlas.docs.aiContext | browser check; IDE e2e (P10) |
 | ai:engines | invoke aiEngines | todo |  |  |
-| ai:event | event aiEvent | todo |  |  |
-| ai:knownModels | invoke aiKnownModels | todo |  |  |
+| ai:event | event aiEvent | ide | the @codeatlas participant streams the chat's events (chatbridge translate) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
+| ai:knownModels | invoke aiKnownModels | ide | the codeatlas model provider (model picker) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
 | ai:linksGet | invoke aiLinksGet | todo |  |  |
 | ai:linksSave | invoke aiLinksSave | todo |  |  |
 | ai:models | invoke aiModels | todo |  |  |
-| ai:prompt | invoke aiPrompt | todo |  |  |
-| ai:revert | invoke aiRevert | todo |  |  |
-| ai:session | event aiSession | todo |  |  |
+| ai:prompt | invoke aiPrompt | ide | the @codeatlas participant sends each request | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
+| ai:revert | invoke aiRevert | ide | codeatlas.chat.revert | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
+| ai:session | event aiSession | ide | the Flow view codeatlas.flow and the participant's follow-ups | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
 | ai:sessionSet | invoke aiSessionSet | todo |  |  |
-| ai:sessions | invoke aiSessions | todo |  |  |
-| ai:setModel | invoke aiSetModel | todo |  |  |
-| ai:start | invoke aiStart | todo |  |  |
+| ai:sessions | invoke aiSessions | ide | the Flow view codeatlas.flow (sessions at startup) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
+| ai:setModel | invoke aiSetModel | ide | the codeatlas model provider (picked model) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
+| ai:start | invoke aiStart | ide | the @codeatlas participant starts each chat's agent (src/chat/participant.ts) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
 | ai:stop | invoke aiStop | todo |  |  |
 | app:getState | invoke getState | todo |  |  |
 | baseline:write | invoke baselineWrite | ide | codeatlas.findings.baseline |  |
@@ -346,10 +346,17 @@ Status: **ide** — a Code Atlas contribution in the IDE · **native** — repla
 | AIA-040 | If a tool argument names a path outside the repository, then the MCP server shall refuse the call. | ide | codeatlas mcp (engine CLI, shared by the app and the IDE) | tests/unit/mcp.test.ts |
 | AIA-041 | If an HTTP MCP request lacks the bearer token, names an unknown session or comes from a non-local browser origin, then the server shall refuse it (401, 404, 403). | ide | codeatlas mcp (engine CLI, shared by the app and the IDE) | tests/unit/mcp.test.ts |
 | AIA-042 | In Code Atlas on Code OSS, VS Code's MCP clients shall find the Code Atlas MCP server of each workspace folder (`codeatlas.mcpMode`). | ide | the extension's MCP server definition (setting codeatlas.mcpMode) | browser check (VS Code MCP: 31 tools discovered); IDE e2e (P10) |
-| AIA-043 | The core service shall keep one session state per chat — mode, stage, note, waiting, stages passed, touched files, recent tool calls, last test run, proposal — moved by the chat's events and by explicit user actions, and send it to every client (`ai:session`, `ai:sessions`). | todo |  |  |
-| AIA-044 | While a Plan turn runs, the system shall hold back its proposal and show it once the turn settles, the chat then waiting for the review. | todo |  |  |
-| AIA-045 | A chat's mode shall change from Plan to Agent only on the user's action or their "plan, then implement" setting, never by itself; only Agent sessions edit files. | todo |  |  |
-| AIA-046 | While a chat has no proposal, the Flow shall show its code session (edits, checks, tests), not an empty proposal. | todo |  |  |
+| AIA-043 | The core service shall keep one session state per chat — mode, stage, note, waiting, stages passed, touched files, recent tool calls, last test run, proposal — moved by the chat's events and by explicit user actions, and send it to every client (`ai:session`, `ai:sessions`). | ide | the core's session state, read by the Flow view codeatlas.flow | session.test; chatbridge.test; browser check |
+| AIA-044 | While a Plan turn runs, the system shall hold back its proposal and show it once the turn settles, the chat then waiting for the review. | ide | the participant shows the proposal once the turn settles | session.test; browser check |
+| AIA-045 | A chat's mode shall change from Plan to Agent only on the user's action or their "plan, then implement" setting, never by itself; only Agent sessions edit files. | ide | the participant restarts the agent only on the user's mode choice or slash command | session.test; chatbridge.test |
+| AIA-046 | While a chat has no proposal, the Flow shall show its code session (edits, checks, tests), not an empty proposal. | ide | the Flow view codeatlas.flow shows the code session without a proposal | session.test; chatbridge.test |
+| AIA-047 | When the developer sends a request to @codeatlas in VS Code's chat view, the system shall run it on the core AI session of that chat (one per chat): Plan for the Ask mode and /propose, /design, /find, /wiki; Agent for the Edit and Agent modes and /agent, /fix, /docs, /tests; starting the agent again only when the mode changes. | ide | the @codeatlas participant (modes and slash commands) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
+| AIA-048 | When the chat's agent works, the chat view shall show its text, thinking and each tool call in words (running, then done or failed), and on cancel the system shall abort the turn. | ide | the @codeatlas participant (markdown, thinking, tool invocation parts, cancel) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
+| AIA-049 | When a turn produces a proposal, the chat view shall show its title, summary and number of changes with Review proposal and Show intent (no code), which load it into the Proposals view. | ide | codeatlas.chat.reviewProposal and codeatlas.chat.proposalIntent buttons | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
+| AIA-050 | When an Agent turn changes files, the chat view shall list them with Show changes (VS Code's multi-diff, before the session vs now) and Revert all (after a confirmation), and show the standards, docs and wiki checks of the changes. | ide | codeatlas.chat.showChanges and codeatlas.chat.revert buttons; standards / docs / wiki notes | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
+| AIA-051 | When a turn ends, the chat view shall suggest the next step from the chat's state: implement a reviewed plan, fix the new findings, update the docs, or write tests for the changes. | ide | the participant's follow-up provider | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
+| AIA-052 | The Flow view (Code Atlas: Show Flow) shall show each chat of the repository — selectable — with its stages passed, current and to do, its note, proposal, changed files, recent tool calls and tests; its badge shall count the chats waiting for the developer, and it shall open when a chat starts if "Show the Flow view when a chat starts" is on. | ide | the Flow view codeatlas.flow (codeatlas.center.flow, setting codeatlas.flowOnChat) | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
+| AIA-053 | VS Code's model picker shall list Code Atlas (the configured model) and the engine's known models; the chat's agent shall run on the picked one. | ide | the codeatlas language-model provider | chatbridge.test; browser check (fake LLM: plan → proposal, agent → changes, Flow); IDE e2e (P10) |
 | DSG-001 | When a project is indexed, the system shall compute coupling per folder (Ca, Ce, I, A, D), dependency cycles between files and between folders, layer violations, hotspots and design patterns, and store them with the index. | ide | engine (shared core service, unchanged) | design.test |
 | DSG-002 | The system shall count a cross-file dependency only when it is typed, backed by an import between the files, or within one package folder in package-scoped languages; name-only matches do not count. | ide | engine (shared core service, unchanged) | design.test |
 | DSG-003 | While codeatlas/design.yml defines layers, the system shall report every file dependency that goes against the layer order (or the `allow` rules) as an error finding `design-layer`. | ide | codeatlas.design Layer violations | design.test; e2e: Design view |
