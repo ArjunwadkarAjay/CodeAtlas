@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Remote sessions** (`codeatlas serve`, ADR 0047): run agents on a server, each task in its own git worktree,
+  and review, apply and revert their work from the IDE's Remote Sessions view or `codeatlas sessions`. Clients
+  pair with a one-time token and use an expiring, revocable session token sent only in the Authorization header;
+  the server lists its clients and serves MCP at /mcp behind the same tokens. The agent now refuses to start
+  outside an opened repository.
 - **IDE: chat in VS Code's chat view.** `@codeatlas` now runs each VS Code chat on the engine's AI session
   (pi or a local CLI): Ask plans and ends with a proposal (Review proposal, Show intent), Edit / Agent makes the
   change (Show changes in VS Code's multi-diff, Revert all), with tool calls as steps, the standards, docs and

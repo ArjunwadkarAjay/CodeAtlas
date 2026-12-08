@@ -204,7 +204,7 @@ export interface CoreService {
   dispose(): void;
 }
 
-/** Create the core service: register every handler (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings) in a table. Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the client loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. Includes the baseline and finding feedback. findingFeedback reads the flagged code of a false positive (inside the root). testsReport reads the test suite. testsDiscover / testsDiscoverAsk / testsSkip find missing tests. Includes the colour schemes (themeList, themeImport, themeDelete). Includes the wiki brief, the behaviour docs checklist, the AI context files and the docs citing changed files (and after Agent runs, the wiki / behaviour docs sync). Keeps one session state per chat (src/shared/session.ts: moved by its events, ai:prompt and ai:sessionSet; sent as ai:session); in Plan mode a turn's proposals are sent when it settles. */
+/** Create the core service: register every handler (index, files and saves, proposal edits and verification, standards checks, rules, design config, git, AI with its after-run docs and standards checks, wiki, terminals, settings) in a table. Indexing sends a folders-and-files skeleton first (index:partial). Opening is a store sync; the client loads the stored index parts lazily (indexPart). Index parts include per-folder symbol chunks (chunk:<n>). Indexing passes the coverage and SARIF settings. Includes discovery of rules and limits (run, adopt, skip). Saving a rule runs its own examples first. The rules list carries the commit-message convention. Includes asking the assistant for rules (discoverAsk). Discovery previews the standards packs. Includes the baseline and finding feedback. findingFeedback reads the flagged code of a false positive (inside the root). testsReport reads the test suite. testsDiscover / testsDiscoverAsk / testsSkip find missing tests. Includes the colour schemes (themeList, themeImport, themeDelete). Includes the wiki brief, the behaviour docs checklist, the AI context files and the docs citing changed files (and after Agent runs, the wiki / behaviour docs sync). Keeps one session state per chat (src/shared/session.ts: moved by its events, ai:prompt and ai:sessionSet; sent as ai:session); in Plan mode a turn's proposals are sent when it settles. An agent starts only in an opened repository or workspace (never a fallback folder). */
 export function createCore(host: HostEnv): CoreService {
   const { settings, secrets, startRepo } = host;
   const table = new Map<string, (...args: unknown[]) => unknown>();
@@ -672,7 +672,8 @@ export function createCore(host: HostEnv): CoreService {
     if (prev) { prev.session.stop(); live.delete(chatId); }
     const m = mode === 'auto' ? 'auto' : 'plan';
     const workspace = key.startsWith('workspace:') ? key.slice('workspace:'.length) : undefined;
-    const cwd = repoDir(key);
+    // An agent runs only in an opened (indexed) repository or workspace, never in a fallback folder.
+    const cwd = roots.repoFor(key);
     const id = ++aiSeq;
     const s = settings.get();
     const base = aiBase();

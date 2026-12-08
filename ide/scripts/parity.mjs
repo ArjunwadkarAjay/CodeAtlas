@@ -31,7 +31,10 @@ export const KINDS = {
 /** The statuses an item can have; only "todo" is a gap. */
 export const STATUSES = ['todo', 'ide', 'native', 'dropped'];
 
-/** Every item of the Electron app, by kind: id → label (the IDE's own requirements, ears/ide-shell.md, are left out). Needs the compiled build (dist/node). */
+/** EARS files of domains the Electron app does not have. */
+const NEW_DOMAINS = new Set(['ide-shell.md', 'remote-sessions.md']);
+
+/** Every item of the Electron app, by kind: id → label (requirements that are not the Electron app's — ears/ide-shell.md, ears/remote-sessions.md — are left out). Needs the compiled build (dist/node). */
 export function sources() {
   const req = createRequire(import.meta.url);
   const out = Object.fromEntries(Object.keys(KINDS).map((k) => [k, {}]));
@@ -40,8 +43,8 @@ export function sources() {
   for (const [k, v] of Object.entries(ipc.CHANNELS)) out.channels[v] = `invoke ${k}`;
   for (const [k, v] of Object.entries(ipc.EVENTS)) out.channels[v] = `event ${k}`;
   const earsDir = path.join(ROOT, 'docs', 'code-docs', 'ears');
-  // ide-shell.md holds the IDE's own requirements: it is not part of the Electron app being mapped
-  for (const f of fs.readdirSync(earsDir).filter((n) => n.endsWith('.md') && n !== 'ide-shell.md').sort()) {
+  // ide-shell.md and remote-sessions.md hold requirements that are new (the IDE, `codeatlas serve`): not part of the Electron app being mapped
+  for (const f of fs.readdirSync(earsDir).filter((n) => n.endsWith('.md') && !NEW_DOMAINS.has(n)).sort()) {
     for (const m of fs.readFileSync(path.join(earsDir, f), 'utf8').matchAll(/^\| ([A-Z]+-\d+) \| [^|]+ \| ([^|]+) \|/gm)) out.ears[m[1]] = m[2].trim();
   }
   for (const m of fs.readFileSync(path.join(ROOT, 'tests', 'e2e', 'report.md'), 'utf8').matchAll(/^### (.+)$/gm)) out.e2e[m[1].trim()] = 'Electron e2e spec';

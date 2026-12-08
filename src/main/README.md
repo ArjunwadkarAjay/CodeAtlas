@@ -12,7 +12,7 @@ The Electron main process: owns the file system, child processes and secrets; th
 | `rules.ts`, `patterns.ts`, `query.ts` | Rule scans, structural search and rewrite, English queries |
 | `ruleset.ts` | A project's rule set: default / project / built-in rules, overrides, `codeatlas/rules.yml` |
 | `design.ts` | `codeatlas/design.yml`: parse, validate, write, defaults; attach the design analysis |
-| `git.ts` | Source control through the system git (no shell) |
+| `git.ts` | Source control through the system git (no shell); worktrees, a worktree's patch and applying / reverting patches for remote tasks |
 | `docscheck.ts` | Docs drift check (did the docs change with the code?) |
 | `pi.ts` | Drives the AI agent process over JSON lines |
 | `openwiki.ts`, `workspaces.ts` | Docs wiki CLI and multi-repo workspaces |

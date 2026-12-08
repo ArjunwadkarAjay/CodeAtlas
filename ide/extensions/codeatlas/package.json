@@ -809,6 +809,72 @@
         "command": "codeatlas.chat.proposalIntent",
         "title": "Show the Chat's Proposal Intent",
         "category": "Code Atlas"
+      },
+      {
+        "command": "codeatlas.sessions.attach",
+        "title": "Attach Remote Session…",
+        "category": "Code Atlas",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "codeatlas.sessions.detach",
+        "title": "Detach Remote",
+        "category": "Code Atlas",
+        "icon": "$(debug-disconnect)"
+      },
+      {
+        "command": "codeatlas.sessions.refresh",
+        "title": "Refresh Remote Sessions",
+        "category": "Code Atlas",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "codeatlas.sessions.start",
+        "title": "Start Remote Task…",
+        "category": "Code Atlas",
+        "icon": "$(play)"
+      },
+      {
+        "command": "codeatlas.sessions.review",
+        "title": "Review Remote Task",
+        "category": "Code Atlas",
+        "icon": "$(diff-multiple)"
+      },
+      {
+        "command": "codeatlas.sessions.apply",
+        "title": "Apply Remote Task",
+        "category": "Code Atlas",
+        "icon": "$(check)"
+      },
+      {
+        "command": "codeatlas.sessions.revert",
+        "title": "Revert Remote Task",
+        "category": "Code Atlas",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "codeatlas.sessions.proposal",
+        "title": "Open Remote Task's Proposal",
+        "category": "Code Atlas",
+        "icon": "$(git-pull-request)"
+      },
+      {
+        "command": "codeatlas.sessions.reviewed",
+        "title": "Mark Remote Task as Reviewed",
+        "category": "Code Atlas",
+        "icon": "$(pass)"
+      },
+      {
+        "command": "codeatlas.sessions.stop",
+        "title": "Stop Remote Task",
+        "category": "Code Atlas",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "codeatlas.sessions.remove",
+        "title": "Remove Remote Task",
+        "category": "Code Atlas",
+        "icon": "$(trash)"
       }
     ],
     "viewsContainers": {
@@ -934,6 +1000,12 @@
           "name": "Flow",
           "icon": "$(debug-step-over)",
           "contextualTitle": "Code Atlas"
+        },
+        {
+          "id": "codeatlas.sessions",
+          "name": "Remote Sessions",
+          "icon": "$(remote)",
+          "contextualTitle": "Code Atlas"
         }
       ]
     },
@@ -976,6 +1048,11 @@
       {
         "view": "codeatlas.searchResults",
         "contents": "Matches show here — each with its file, line and code; click one to open it."
+      },
+      {
+        "view": "codeatlas.sessions",
+        "contents": "Run agents on a server: start `codeatlas serve` there, then attach with its URL and pairing token. Tasks run in their own git worktrees; you review and apply their changes here.\n[Attach Remote Session…](command:codeatlas.sessions.attach)",
+        "when": "!codeatlas.hasRemotes"
       }
     ],
     "submenus": [
@@ -1146,6 +1223,42 @@
         {
           "command": "codeatlas.chat.proposalIntent",
           "when": "false"
+        },
+        {
+          "command": "codeatlas.sessions.detach",
+          "when": "codeatlas.hasRemotes"
+        },
+        {
+          "command": "codeatlas.sessions.review",
+          "when": "codeatlas.hasRemotes"
+        },
+        {
+          "command": "codeatlas.sessions.apply",
+          "when": "codeatlas.hasRemotes"
+        },
+        {
+          "command": "codeatlas.sessions.revert",
+          "when": "codeatlas.hasRemotes"
+        },
+        {
+          "command": "codeatlas.sessions.proposal",
+          "when": "codeatlas.hasRemotes"
+        },
+        {
+          "command": "codeatlas.sessions.reviewed",
+          "when": "codeatlas.hasRemotes"
+        },
+        {
+          "command": "codeatlas.sessions.stop",
+          "when": "codeatlas.hasRemotes"
+        },
+        {
+          "command": "codeatlas.sessions.remove",
+          "when": "codeatlas.hasRemotes"
+        },
+        {
+          "command": "codeatlas.sessions.start",
+          "when": "codeatlas.hasRemotes"
         }
       ],
       "view/title": [
@@ -1298,6 +1411,16 @@
           "command": "codeatlas.inspector.showInGraph",
           "when": "view == codeatlas.inspector",
           "group": "navigation@0"
+        },
+        {
+          "command": "codeatlas.sessions.attach",
+          "when": "view == codeatlas.sessions",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeatlas.sessions.refresh",
+          "when": "view == codeatlas.sessions",
+          "group": "navigation@2"
         }
       ],
       "codeatlas.findings.groupBy": [
@@ -1423,6 +1546,51 @@
           "command": "codeatlas.proposal.intent",
           "when": "view == codeatlas.proposals && viewItem == proposal",
           "group": "1_proposal@2"
+        },
+        {
+          "command": "codeatlas.sessions.start",
+          "when": "view == codeatlas.sessions && viewItem == remote",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.sessions.detach",
+          "when": "view == codeatlas.sessions && viewItem == remote",
+          "group": "1_remote@2"
+        },
+        {
+          "command": "codeatlas.sessions.review",
+          "when": "view == codeatlas.sessions && viewItem =~ /^task/",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeatlas.sessions.apply",
+          "when": "view == codeatlas.sessions && viewItem =~ /^task/",
+          "group": "inline@2"
+        },
+        {
+          "command": "codeatlas.sessions.proposal",
+          "when": "view == codeatlas.sessions && viewItem =~ /proposal/",
+          "group": "1_task@1"
+        },
+        {
+          "command": "codeatlas.sessions.revert",
+          "when": "view == codeatlas.sessions && viewItem =~ /^task/",
+          "group": "1_task@2"
+        },
+        {
+          "command": "codeatlas.sessions.reviewed",
+          "when": "view == codeatlas.sessions && viewItem =~ /review/",
+          "group": "1_task@3"
+        },
+        {
+          "command": "codeatlas.sessions.stop",
+          "when": "view == codeatlas.sessions && viewItem =~ /^task/",
+          "group": "2_manage@1"
+        },
+        {
+          "command": "codeatlas.sessions.remove",
+          "when": "view == codeatlas.sessions && viewItem =~ /^task/",
+          "group": "2_manage@2"
         }
       ],
       "editor/context": [

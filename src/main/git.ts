@@ -231,3 +231,54 @@ export async function lineMarks(root: string, rel: string): Promise<LineMark[]> 
   }
   return marks;
 }
+
+/** A full commit id. */
+const SHA = /^[0-9a-f]{40}$/;
+
+/** The commit HEAD points at. */
+export async function headSha(root: string): Promise<string> {
+  return (await git(root, ['rev-parse', 'HEAD'])).trim();
+}
+
+/** Add a detached worktree of the repository at `dir` (outside the repository), checked out at `base` (default HEAD); returns the base commit. Used for remote tasks: an agent works there, never in the developer's checkout. */
+export async function worktreeAdd(root: string, dir: string, base = 'HEAD'): Promise<string> {
+  if (base !== 'HEAD' && !SHA.test(base)) throw new Error('Not a commit.');
+  const top = (await git(root, ['rev-parse', '--show-toplevel'])).trim();
+  const abs = path.resolve(dir);
+  if (abs === top || abs.startsWith(top + path.sep)) throw new Error('A worktree must be outside the repository.');
+  const sha = (await git(root, ['rev-parse', base])).trim();
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  await git(root, ['worktree', 'add', '--detach', '--', abs, sha], { timeoutMs: 120000 });
+  return sha;
+}
+
+/** Remove a worktree added by worktreeAdd (and its files, even with changes), then prune the repository's worktree list. */
+export async function worktreeRemove(root: string, dir: string): Promise<void> {
+  try { await git(root, ['worktree', 'remove', '--force', '--', path.resolve(dir)]); } catch { fs.rmSync(dir, { recursive: true, force: true }); }
+  await git(root, ['worktree', 'prune']).catch(() => '');
+}
+
+/** Everything a worktree changed since `base` (committed or not, new files included) as one binary-safe patch with repository-relative paths; '' when nothing changed. Stages the worktree's own index (never the developer's). */
+export async function diffBetween(worktree: string, base: string): Promise<string> {
+  if (!SHA.test(base)) throw new Error('Not a commit.');
+  await git(worktree, ['add', '-A', '--', '.']);
+  return git(worktree, ['diff', '--cached', '--binary', '--no-color', '--no-ext-diff', base, '--'], { timeoutMs: 120000 });
+}
+
+/** The repository-relative files a patch touches. */
+export function patchFiles(patch: string): string[] {
+  const files = new Set<string>();
+  for (const m of patch.matchAll(/^diff --git a\/(.+?) b\/(.+)$/gm)) files.add(m[2]);
+  return [...files];
+}
+
+/** Apply a patch (from diffBetween) to a checkout, or take it back out (`reverse`). Checks first and changes nothing when any part does not apply (or, with `threeWay`, merges like `git apply --3way`); every touched path must stay inside the checkout. */
+export async function applyPatch(root: string, patch: string, opts: { reverse?: boolean; threeWay?: boolean; check?: boolean } = {}): Promise<string[]> {
+  const files = patchFiles(patch);
+  if (!files.length) return [];
+  checkPaths(root, files);
+  const args = ['apply', '--whitespace=nowarn', ...(opts.reverse ? ['-R'] : []), ...(opts.threeWay ? ['--3way'] : [])];
+  await git(root, [...args, '--check', '-'], { input: patch });
+  if (!opts.check) await git(root, [...args, '-'], { input: patch });
+  return files;
+}

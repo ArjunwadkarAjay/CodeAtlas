@@ -1,7 +1,7 @@
 /*
  * Code Atlas extension entry: registers the chat participant at once (so the
  * chat view has its default agent), then starts the engine (core-host.ts) and
- * the index store, the native views (Findings, Rules, Tests, Design, Proposals, Inspector, Docs, Code Search, Flow), commands and the
+ * the index store, the native views (Findings, Rules, Tests, Design, Proposals, Inspector, Docs, Code Search, Flow, Remote Sessions), commands and the
  * status bar. Engine failures are shown in the
  * "Code Atlas" output channel, never thrown out of activation.
  */
@@ -23,6 +23,7 @@ import { registerInspector } from './views/inspector';
 import { registerDocs } from './views/docs';
 import { registerSearch } from './views/search';
 import { registerFlow } from './views/flow';
+import { registerSessions } from './views/sessions';
 
 /** The running engine, once started. */
 let core: Promise<Core> | undefined;
@@ -39,7 +40,7 @@ export function activate(ctx: vscode.ExtensionContext): { core: () => Promise<Co
   return { core: () => core! };
 }
 
-/** Start the index store, the views (Findings, Rules, Tests with the test controller, Design, Proposals, the graph editor, Inspector, Docs, Code Search, the Flow of each chat), the status bar, the commands and the setup walkthrough (once per workspace); index the workspace folder once the workspace is trusted. */
+/** Start the index store, the views (Findings, Rules, Tests with the test controller, Design, Proposals, the graph editor, Inspector, Docs, Code Search, the Flow of each chat, remote sessions), the status bar, the commands and the setup walkthrough (once per workspace); index the workspace folder once the workspace is trusted. */
 function startViews(ctx: vscode.ExtensionContext, c: Core): void {
   const store = new AtlasStore(c);
   ctx.subscriptions.push(store);
@@ -56,6 +57,7 @@ function startViews(ctx: vscode.ExtensionContext, c: Core): void {
   registerDocs(ctx, store);
   registerSearch(ctx, store, graph);
   registerFlow(ctx, store);
+  registerSessions(ctx, store);
   if (!store.root) return;
   if (vscode.workspace.isTrusted) void store.build();
   else ctx.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(() => void store.build()));

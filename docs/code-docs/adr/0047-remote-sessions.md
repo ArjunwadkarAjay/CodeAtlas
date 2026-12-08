@@ -1,0 +1,16 @@
+# 0047 — Remote sessions: `codeatlas serve`, pairing, worktrees
+
+**Status:** accepted
+
+**Context:** ROADMAP "Remote and cloud sessions": agents should run on a server (a build machine, a cloud VM) while the developer reviews and applies their work in the IDE or the CLI. The browser IDE (`npm run ide:web`) already runs the whole workbench remotely; what was missing is a server for agent tasks that any number of IDEs and CLIs can use, without exposing a token or touching anyone's checkout.
+
+**Decision:**
+- **`codeatlas serve`** (`src/cli/serve.ts`) serves one repository: an HTTP API, the Code Atlas MCP server at `/mcp`, and remote tasks. It reuses the MCP transport (ADR 0044) as a handler behind its own tokens.
+- **Pairing.** The server prints a one-time pairing token (10 minutes; ten failed attempts void the open ones). A client sends it as `Authorization: Pairing <token>` to `POST /pair` and gets a session token (12 hours), sent as `Authorization: Bearer <token>` on every call — never in URLs, argv, logs or chat. `POST /session/refresh` reconnects with a new token (the old one stops working); `DELETE /session` and `DELETE /clients/:id` revoke; `GET /clients` lists the paired IDEs and CLIs (the operator can also type `clients` / `revoke <id>`). Tokens are kept only as SHA-256 hashes. Plain http is accepted by the client only for this machine; elsewhere it must be https (a reverse proxy terminates TLS).
+- **A remote task is a git worktree.** `POST /tasks` adds a detached worktree at HEAD under the user cache (outside the repository), indexes it and runs the core service's AI session there (Plan or Agent mode, the same engine, permissions and session state as everywhere — ADR 0045). The server's checkout and the developer's are never edited by the agent.
+- **Review and apply on the client.** `GET /tasks/:id/diff` is the worktree's patch against its base (`git.ts diffBetween`, binary-safe); `GET /tasks/:id/proposal` a Plan task's proposal. The client applies the patch with `git apply --3way`, checked first so nothing is half-applied, and keeps it outside the repository to revert it (`applyPatch` in `git.ts`: no shell, every path checked to stay inside the checkout).
+- **Clients.** `src/cli/remote.ts` is shared by the CLI (`codeatlas sessions attach|list|start|diff|apply|revert|stop|remove|proposal|clients|detach`, remotes in an owner-only file in the user cache) and the IDE's Remote Sessions view (tokens in SecretStorage; Review in VS Code's multi-diff; Apply after a confirmation).
+- **The agent runs only in an opened repository.** `ai:start` now refuses an unknown root instead of falling back to the home folder.
+- **Settings and the AI token** of the server come from its own folder (`CODEATLAS_SERVE_DIR`, default `~/.config/codeatlas/serve`) and the `CODEATLAS_AI_TOKEN` environment variable, which reaches only the agent's environment.
+
+**Consequences:** agents can run where the compute and credentials are, and their work arrives as a reviewable patch, never as a push. Webhook-triggered runs (ADR 0048) use the same tasks. Not covered: several repositories per server (run one server each), live streaming of a task's events (clients poll its session state).

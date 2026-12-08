@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** The `codeatlas` command line: sync, search, read, impact, grep, rewrite, scan, docs-check, behaviour-check, ai-context, wiki, workspace and MCP. */
+/** The `codeatlas` command line: sync, search, read, impact, grep, rewrite, scan, docs-check, behaviour-check, ai-context, wiki, workspace, MCP, serve and remote sessions. */
 /*
  * codeatlas — command-line companion of the Code Atlas app.
  *
@@ -80,16 +80,24 @@ Structural search & rules (ast-grep; scope: this repo)
                              The same over Streamable HTTP at /mcp; clients send "Authorization: Bearer <token>"
                              (CODEATLAS_MCP_TOKEN, or a token saved once in the user cache)
 
+Remote sessions (a server runs agents in git worktrees; IDEs and CLIs review and apply their changes)
+  serve [--root dir] [--port 7420] [--host 127.0.0.1]
+                             Serve this repository: prints the URL and a one-time pairing token (type "pair" for
+                             another, "clients", "revoke <id>", "tasks"); MCP at /mcp behind the same session tokens
+  sessions attach <url> [--name n]   Pair (pairing token from CODEATLAS_PAIRING_TOKEN or stdin)
+  sessions list | start "<prompt>" [--mode plan|auto] | diff|apply|revert|stop|remove|proposal|reviewed <task>
+           | clients | detach   [--remote <url>]   apply / revert change this checkout (git apply, 3-way)
+
 Global: --cwd <dir>   run as if started in <dir>
 `;
 
 /** Parsed command-line arguments. */
 interface Args { _: string[]; flags: Record<string, string | boolean> }
 
-/** Split argv into positional arguments and flags (valued flags include --port and --host for `mcp --http`). */
+/** Split argv into positional arguments and flags (valued flags include --port and --host for `mcp --http` and `serve`, --root and --remote). */
 function parse(argv: string[]): Args {
   const res: Args = { _: [], flags: {} };
-  const valued = new Set(['port', 'host', 'out', 'mode', 'name', 'kind', 'limit', 'workspace', 'depth', 'cwd', 'lang', 'path', 'rule', 'to', 'category', 'severity', 'docs', 'base']);
+  const valued = new Set(['port', 'host', 'root', 'remote', 'out', 'mode', 'name', 'kind', 'limit', 'workspace', 'depth', 'cwd', 'lang', 'path', 'rule', 'to', 'category', 'severity', 'docs', 'base']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith('--no-')) res.flags[a.slice(5)] = false;
@@ -108,7 +116,7 @@ const log = (m: string) => process.stderr.write(`· ${m}\n`);
 /** A flag value if it is a string, else undefined. */
 const str = (v: string | boolean | undefined) => (typeof v === 'string' ? v : undefined);
 
-/** Run the command given on the command line (sync, scan, rules, design, docs-check, behaviour-check, ai-context, wiki, mcp, …) and return its exit code. Includes `cache export|import` (a portable parse cache, e.g. from CI) and `index --out x.gz`. `design` also prints the code-health report. `discover` lists what fits the repository; `discover --check` checks commit messages for CI. `mcp` serves MCP over stdio, or over HTTP with `--http` (bearer token), in plan or auto mode. */
+/** Run the command given on the command line (sync, scan, rules, design, docs-check, behaviour-check, ai-context, wiki, mcp, …) and return its exit code. Includes `cache export|import` (a portable parse cache, e.g. from CI) and `index --out x.gz`. `design` also prints the code-health report. `discover` lists what fits the repository; `discover --check` checks commit messages for CI. `mcp` serves MCP over stdio, or over HTTP with `--http` (bearer token), in plan or auto mode. `serve` serves the repository to remote clients; `sessions` is the client side. */
 async function main(): Promise<number> {
   const { _: pos, flags } = parse(process.argv.slice(2));
   const cmd = pos.shift() || 'help';
@@ -325,6 +333,10 @@ async function main(): Promise<number> {
       await new Promise<void>((resolve) => { process.once('SIGINT', () => { srv.close(); resolve(); }); process.once('SIGTERM', () => { srv.close(); resolve(); }); });
       return 0;
     }
+    case 'serve':
+      return (await import('./sessions-cli.js')).runServe(flags, cwd);
+    case 'sessions':
+      return (await import('./sessions-cli.js')).runSessions(pos, flags, cwd, json);
     default:
       process.stderr.write(`unknown command "${cmd}"\n\n${HELP}`);
       return 2;
